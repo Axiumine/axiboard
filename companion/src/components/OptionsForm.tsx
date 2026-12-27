@@ -28,7 +28,9 @@ export function OptionsForm({ runtime, values, onChange, resume = false, without
 
   return (
     <View style={styles.form}>
-      {visible.map((field) => <FieldRow key={field.key} field={field} value={values[field.key]} onChange={(v) => set(field.key, v)} />)}
+      {visible.map((field) => (
+        <FieldRow key={field.key} field={field} value={values[field.key]} onChange={(v) => set(field.key, v)} />
+      ))}
       {behindMore.size > 0 ? (
         <Pressable onPress={() => setShowMore(!showMore)} accessibilityRole="button">
           <Text style={styles.more}>{showMore ? 'Fewer options' : 'More options'}</Text>
@@ -72,16 +74,7 @@ function FieldRow({ field, value, onChange }: { field: Field; value: unknown; on
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{field.label}</Text>
-      <TextInput
-        value={typeof value === 'string' ? value : ''}
-        onChangeText={onChange}
-        placeholder={field.placeholder}
-        placeholderTextColor={colors.textFaint}
-        autoCapitalize="none"
-        autoCorrect={false}
-        multiline={field.type === 'textarea'}
-        style={[styles.input, field.type === 'textarea' && styles.textarea]}
-      />
+      <TextInput value={typeof value === 'string' ? value : ''} onChangeText={onChange} placeholder={field.placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} multiline={field.type === 'textarea'} style={[styles.input, field.type === 'textarea' && styles.textarea]} />
       {field.suggestions?.length ? (
         <View style={styles.choices}>
           {field.suggestions.map((s) => (

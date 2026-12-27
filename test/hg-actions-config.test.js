@@ -91,14 +91,17 @@ test('setUserDetails writes [ui] username, keeping the half it was not given', {
   assert.equal(user(), null);
   await w.fails(dir, 'setUserDetails', { name: 'a\n[hooks]' }, /must be one line/);
   await w.fails(dir, 'setUserDetails', { email: '<x>' }, /must be one line/);
-  for (const [own, expected] of [['solo@example.com', 'New <solo@example.com>'], ['Only Name', 'New <test@example.com>']]) {
+  for (const [own, expected] of [
+    ['solo@example.com', 'New <solo@example.com>'],
+    ['Only Name', 'New <test@example.com>'],
+  ]) {
     w.write(dir, '.hg/hgrc', `[ui]\nusername = ${own}\n`);
     await w.ok(dir, 'setUserDetails', { name: 'New' });
     assert.equal(user(), expected);
   }
 });
 
-test('setUserDetails global writes the user\'s own hgrc', { skip }, async () => {
+test("setUserDetails global writes the user's own hgrc", { skip }, async () => {
   const dir = w.repo();
   const home = w.folder('home');
   fs.mkdirSync(home);

@@ -17,13 +17,15 @@ beforeEach(() => {
   restore = setListEnv(partly<ListEnv>({ pathBasename: (path: string) => path.split('/').pop() ?? '' }));
 });
 
-afterEach(() => { setListEnv(restore); });
+afterEach(() => {
+  setListEnv(restore);
+});
 
 /** The click handler React holds for an element: callable once the dialog is gone, as a late event would. */
 function handlerOf(el: Element): () => void {
   const entry = Object.entries(fieldsOf(el)).find(([name]) => name.startsWith('__reactProps$'));
   if (!entry) throw new Error('no props');
-  return (unchecked<{ onClick: () => void }>(entry[1])).onClick;
+  return unchecked<{ onClick: () => void }>(entry[1]).onClick;
 }
 
 describe('the repository question', () => {
@@ -31,8 +33,12 @@ describe('the repository question', () => {
     const answer = askRepoMode('/demo/repo', null);
     const worktree = handlerOf(first(document, '[data-mode="worktree"]'));
     const cancel = handlerOf(first(document, '.add-project-cancel-btn'));
-    act(() => { worktree(); });
-    act(() => { cancel(); });
+    act(() => {
+      worktree();
+    });
+    act(() => {
+      cancel();
+    });
     await expect(answer).resolves.toBe('worktree');
   });
 
@@ -40,8 +46,12 @@ describe('the repository question', () => {
     const answer = askRepoMode('/demo/repo', { branch: 'main' });
     const worktree = first(document, '[data-mode="worktree"]');
     const cancel = first(document, '.add-project-cancel-btn');
-    act(() => { fireEvent.click(worktree); });
-    act(() => { fireEvent.click(cancel); });
+    act(() => {
+      fireEvent.click(worktree);
+    });
+    act(() => {
+      fireEvent.click(cancel);
+    });
     await expect(answer).resolves.toBe('worktree');
     expect(document.querySelector('.np-ask-dialog')).toBeNull();
   });
@@ -49,18 +59,24 @@ describe('the repository question', () => {
   test('it names the branch of one repository, and counts several', async () => {
     const one = askRepoMode('/demo/repo', { branch: 'main' });
     expect(document.body.textContent).toContain('This is a git repository, on main.');
-    act(() => { fireEvent.keyDown(document, { key: 'Escape' }); });
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
     await expect(one).resolves.toBeNull();
 
     const bare = askRepoMode('/demo/repo', null);
     expect(document.body.textContent).toContain('This is a git repository. How should');
-    act(() => { fireEvent.click(first(document, '[data-mode="in-place"]')); });
+    act(() => {
+      fireEvent.click(first(document, '[data-mode="in-place"]'));
+    });
     await expect(bare).resolves.toBe('in-place');
 
     const several = askRepoMode(['/demo/a', '/demo/b'], undefined);
     expect(document.querySelector('h3')?.textContent).toBe('a, b');
     expect(document.body.textContent).toContain('These are 2 git repositories.');
-    act(() => { fireEvent.click(first(document, '.add-project-cancel-btn')); });
+    act(() => {
+      fireEvent.click(first(document, '.add-project-cancel-btn'));
+    });
     await expect(several).resolves.toBeNull();
   });
 });

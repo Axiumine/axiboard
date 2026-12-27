@@ -6,7 +6,12 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-interface Row { label?: string; sep?: boolean; disabled?: boolean; onClick?: () => void }
+interface Row {
+  label?: string;
+  sep?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+}
 const mocks = vi.hoisted(() => ({
   reload: vi.fn(() => Promise.resolve()),
   load: vi.fn(() => Promise.resolve()),
@@ -33,56 +38,29 @@ vi.mock('./tabs-page', () => ({ more: {}, lexical: {} }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: mocks.alert, confirmOnTarget: () => true }));
 
 import { PhaseRow, TodoRow, buildPhaseRow, buildTodoRow, phaseClass, phaseStartsOpen } from './PlanRows';
-import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
+import type { PlanItem, PlanPhase, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
+import { DONE, GO, NOW, answerOf, box, flush, item, must, phase, pick, without } from './PlanRows.scenarios';
 
 const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
 let state: PlanTabState;
 let applied: unknown[];
 let answer: { ok?: boolean; error?: string } | undefined;
 
-const item = (id: string | undefined, text: string, more: Partial<PlanItem> = {}): PlanItem => ({ ...(id === undefined ? {} : { id }), line: 3, text, done: false, ...more });
-const phase = (id: string | undefined, title: string, items: PlanItem[] = [], more: Partial<PlanPhase> = {}): PlanPhase =>
-  ({ ...(id === undefined ? {} : { id }), line: 1, title, headingDone: null, done: false, ticked: 0, items, archivedAt: null, ...more });
-/** The answer without one of its parts, as main leaves it out of a plan or a list it has not got. */
-function without(data: PlanData, part: 'plan' | 'todos'): PlanData {
-  const copy: PlanData = { ...data };
-  Reflect.deleteProperty(copy, part);
-  return copy;
-}
-/** The value of a lookup that must have found one. */
-function must<T>(value: T | null | undefined): T {
-  if (value === undefined || value === null) throw new Error('Missing value');
-  return value;
-}
-const answerOf = (phases: PlanPhase[], more: Partial<PlanData> = {}): PlanData => ({
-  ok: true, trackerPath: '/t', planPath: '/p', todosPath: '/d', store: 'db', links: [],
-  plan: { phases, done: 0, total: 0, next: phases[0] ?? null }, todos: [], ...more,
-});
-const GO = item('i1', 'go');
-const DONE = item('i2', 'went', { done: true });
-const NOW = phase('now', 'Now', [GO, DONE], { ticked: 1 });
-
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
-function pick(root: ParentNode, selector: string, nth = 0): Element {
-  const found = Array.from(root.querySelectorAll(selector)).at(nth);
-  if (!found) throw new Error(`Nothing matches ${selector}`);
-  return found;
-}
-function box(root: ParentNode, selector: string, nth = 0): HTMLInputElement {
-  const found = pick(root, selector, nth);
-  if (!(found instanceof HTMLInputElement)) throw new Error(`${selector} is not an input`);
-  return found;
-}
 /** The row the last context menu was given, by label. */
 function menuRow(label: string): Row {
-  const found = mocks.menu.mock.calls.at(-1)?.[0].find(row => row.label === label);
+  const found = mocks.menu.mock.calls.at(-1)?.[0].find((row) => row.label === label);
   if (!found) throw new Error(`No menu row "${label}"`);
   return found;
 }
-const press = async (label: string): Promise<void> => { await act(async () => { menuRow(label).onClick?.(); await Promise.resolve(); }); };
-const labels = (): Array<string | undefined> => must(mocks.menu.mock.calls.at(-1))[0].map(row => row.label);
+const press = async (label: string): Promise<void> => {
+  await act(async () => {
+    menuRow(label).onClick?.();
+    await Promise.resolve();
+  });
+};
+const labels = (): Array<string | undefined> => must(mocks.menu.mock.calls.at(-1))[0].map((row) => row.label);
 /** The phase row drawn, with the answer in `state`. */
 function drawPhase(entry: PlanPhase, props: { redraw?: () => void } = {}): HTMLElement {
   const data = must(state.data);
@@ -98,11 +76,19 @@ beforeEach(() => {
   answer = { ok: true };
   state = { data: answerOf([NOW]), error: null, expanded: new Set(), showDone: false };
   window.api = partly<typeof window.api>({
-    applyPlanOps: (_id: unknown, ops: unknown) => { applied.push(ops); return Promise.resolve(answer); },
-    setPlanItem: (...args: unknown[]) => { applied.push(args); return Promise.resolve(answer); },
+    applyPlanOps: (_id: unknown, ops: unknown) => {
+      applied.push(ops);
+      return Promise.resolve(answer);
+    },
+    setPlanItem: (...args: unknown[]) => {
+      applied.push(args);
+      return Promise.resolve(answer);
+    },
   });
 });
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 describe('which phase is open and how it looks', () => {
   test('the next phase with items opens, unless the user folded it, and what the user unfolded stays open', () => {
@@ -216,7 +202,10 @@ describe('the ticks of a phase and its items', () => {
     await flush();
     fireEvent.click(box(root, '.ws-phase-item input'));
     await flush();
-    expect(applied).toEqual([['p1', 'plan', 2, true], ['p1', 'plan', 5, true]]);
+    expect(applied).toEqual([
+      ['p1', 'plan', 2, true],
+      ['p1', 'plan', 5, true],
+    ]);
     answer = { error: 'Not there' };
     fireEvent.click(box(root, '.ws-phase-item input'));
     await flush();
@@ -297,7 +286,10 @@ describe('the "…" menu of a phase', () => {
 });
 
 describe('the Add field of a phase', () => {
-  const drawAdding = (): HTMLElement => { state.adding = 'now'; return drawPhase(NOW); };
+  const drawAdding = (): HTMLElement => {
+    state.adding = 'now';
+    return drawPhase(NOW);
+  };
   const type = (root: HTMLElement, text: string, key: string): void => {
     const field = box(root, '.ws-todo-input');
     field.value = text;
@@ -399,7 +391,9 @@ describe('the rows built as elements of their own', () => {
 describe('a todo row', () => {
   const TODO = item('t1', 'call');
   const TODO2 = item('t2', 'write', { done: true });
-  beforeEach(() => { state.data = answerOf([NOW], { todos: [TODO, TODO2] }); });
+  beforeEach(() => {
+    state.data = answerOf([NOW], { todos: [TODO, TODO2] });
+  });
 
   test('an open todo says "Mark done" and can be started with its own prompt; a done one says "Mark open" and cannot', () => {
     const root = drawTodo(TODO);
@@ -459,7 +453,7 @@ describe('the factory mark of a row', () => {
     });
     return factoryAction;
   }
-  const keysIn = (root: ParentNode): Array<string | null> => Array.from(root.querySelectorAll('.fx-mark')).map(mark => mark.getAttribute('data-factory-key'));
+  const keysIn = (root: ParentNode): Array<string | null> => Array.from(root.querySelectorAll('.fx-mark')).map((mark) => mark.getAttribute('data-factory-key'));
 
   test('a phase, an item and a todo each have one, keyed plan:<id> and todo:<id>, beside their Start button', async () => {
     factoryOn(['plan:i1']);

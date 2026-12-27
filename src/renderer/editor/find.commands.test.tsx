@@ -7,14 +7,13 @@ import { noRects } from '../../../testing/editor/rects';
 import { must } from '../../../testing/must';
 import { EditorState } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
-import {
-  closeSearch, createFindBar, editorTarget, findKeymap, frameKeys, findNext, findPrevious, openGotoLine, openSearch, runEditorKeys,
-  saveCommand, useSelectionForFind,
-} from './find';
+import { closeSearch, createFindBar, editorTarget, findKeymap, frameKeys, findNext, findPrevious, openGotoLine, openSearch, runEditorKeys, saveCommand, useSelectionForFind } from './find';
 import { areaOf, closeEditors, count, inputOf, openEditor, part, press, type } from '../../../testing/editor/find-kit';
 
 // CodeMirror reads the platform once, as it loads: the keymap's win and linux bindings (Ctrl+H) are those of Linux.
-vi.hoisted(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true }); });
+vi.hoisted(() => {
+  Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true });
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -142,7 +141,7 @@ describe('the keys of an editor', () => {
 });
 
 describe('the keys of the frame', () => {
-  test('a key pressed on the editor\'s frame reaches the bindings, and the frame can take the focus', () => {
+  test("a key pressed on the editor's frame reaches the bindings, and the frame can take the focus", () => {
     const view = openEditor('foo');
     expect(view.dom.getAttribute('tabindex')).toBe('-1');
     expect(press(view.dom, { key: 'f', code: 'KeyF', ctrlKey: true }).defaultPrevented).toBe(true);
@@ -151,7 +150,7 @@ describe('the keys of the frame', () => {
 
   test('a key someone took already, or one that is not a binding, is left alone', () => {
     const view = openEditor('foo');
-    view.dom.addEventListener('keydown', e => e.preventDefault(), { capture: true });
+    view.dom.addEventListener('keydown', (e) => e.preventDefault(), { capture: true });
     press(view.dom, { key: 'f', code: 'KeyF', ctrlKey: true });
     expect(view.dom.parentElement?.querySelector('.cm-find-bar')).toBeNull();
     const other = openEditor('foo');
@@ -161,7 +160,10 @@ describe('the keys of the frame', () => {
   test('an editor that has a tab index already keeps it', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
-    const setsTabindex = ViewPlugin.define((view) => { view.dom.setAttribute('tabindex', '0'); return {}; });
+    const setsTabindex = ViewPlugin.define((view) => {
+      view.dom.setAttribute('tabindex', '0');
+      return {};
+    });
     const view = new EditorView({ state: EditorState.create({ doc: 'foo', extensions: [setsTabindex, frameKeys] }), parent: host });
     expect(view.dom.getAttribute('tabindex')).toBe('0');
     view.destroy();
@@ -179,7 +181,7 @@ describe('the keys of the frame', () => {
     expect(press(fresh.dom, { key: 'f', code: 'KeyF', ctrlKey: true }).defaultPrevented).toBe(false);
   });
 
-  test('runEditorKeys runs the editor\'s keys for a key pressed outside its text', () => {
+  test("runEditorKeys runs the editor's keys for a key pressed outside its text", () => {
     const view = openEditor('foo');
     const event = new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', ctrlKey: true, cancelable: true });
     expect(runEditorKeys(view, event)).toBe(true);

@@ -9,10 +9,20 @@ import { fieldsFor } from './session-config';
 import { CLI_EFFORTS } from './settings-work';
 
 /** A CLI, as get-harnesses lists it. */
-interface ListedCli { id: string; enabled: boolean }
+interface ListedCli {
+  id: string;
+  enabled: boolean;
+}
 /** A model of Codex, as get-codex-models lists it. */
-interface ListedCodexModel { slug: string; efforts?: readonly string[]; visible?: boolean }
-interface CodexChoice { model: string; efforts: string[] }
+interface ListedCodexModel {
+  slug: string;
+  efforts?: readonly string[];
+  visible?: boolean;
+}
+interface CodexChoice {
+  model: string;
+  efforts: string[];
+}
 
 /** A CLI, and when it is on what can be chosen for it. OpenCode's models are known to its service alone. */
 interface CliChoices {
@@ -29,7 +39,7 @@ const codexEfforts = [...CLI_EFFORTS.codex];
 function cliChoices(clis: readonly ListedCli[], codexModels: readonly ListedCodexModel[]): CliChoices[] {
   const choices: Record<string, Pick<CliChoices, 'models' | 'efforts'>> = {
     claude: { models: fieldsFor('claude').flatMap(({ key, suggestions = [] }) => (key === 'model' ? suggestions : [])), efforts: claudeEfforts },
-    codex: { models: codexModels.filter(({ visible }) => visible).map(({ slug, efforts = [] }) => ({ model: slug, efforts: efforts.filter(effort => codexEfforts.includes(effort)) })) },
+    codex: { models: codexModels.filter(({ visible }) => visible).map(({ slug, efforts = [] }) => ({ model: slug, efforts: efforts.filter((effort) => codexEfforts.includes(effort)) })) },
   };
   return clis.map(({ id, enabled }) => ({ cli: id, on: enabled, ...(enabled ? choices[id] : {}) }));
 }
@@ -38,21 +48,27 @@ function cliChoices(clis: readonly ListedCli[], codexModels: readonly ListedCode
 const withLocalModels = (clis: readonly CliChoices[], models: readonly string[]): CliChoices[] => [...clis, { cli: 'local', on: true, models: [...models] }];
 
 /** What the settings offer for a provider: names of models, and the efforts, null when they can only be written. */
-interface WorkOptions { models: string[]; efforts: string[] | null }
+interface WorkOptions {
+  models: string[];
+  efforts: string[] | null;
+}
 
 /** The models of a provider, and the efforts of `model`: all of the CLI's for a model that is not listed. */
 function workOptions(clis: readonly CliChoices[], provider: string, model: string): WorkOptions {
-  const listed = (clis.find(({ cli }) => cli === provider)?.models ?? []).map(one => (typeof one === 'string' ? { model: one, efforts: [] } : one));
-  const models = listed.map(one => one.model);
+  const listed = (clis.find(({ cli }) => cli === provider)?.models ?? []).map((one) => (typeof one === 'string' ? { model: one, efforts: [] } : one));
+  const models = listed.map((one) => one.model);
   switch (provider) {
-    case 'claude': return { models, efforts: claudeEfforts };
+    case 'claude':
+      return { models, efforts: claudeEfforts };
     case 'codex': {
-      const own = listed.find(one => one.model === model)?.efforts ?? [];
+      const own = listed.find((one) => one.model === model)?.efforts ?? [];
       return { models, efforts: own.length ? own : codexEfforts };
     }
-    case 'opencode': return { models, efforts: null };
+    case 'opencode':
+      return { models, efforts: null };
     // The local model, which takes no effort, and no provider at all.
-    default: return { models, efforts: [] };
+    default:
+      return { models, efforts: [] };
   }
 }
 

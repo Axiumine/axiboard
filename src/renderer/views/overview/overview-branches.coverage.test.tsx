@@ -16,8 +16,11 @@ import { partly, unchecked } from '../../../../testing/stand-in';
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import type { PendingSession } from '../../app/shell/state';
 
-const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map(card => card.dataset.sessionId ?? '');
-const flush = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
+const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map((card) => card.dataset.sessionId ?? '');
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
 
 beforeEach(() => {
   installBrowserParts();
@@ -230,7 +233,7 @@ describe('a card that changes id', () => {
 describe('"+ N older"', () => {
   test('a group that holds closed sessions back ends with a card for them, and a click shows them', () => {
     app.visibleSessionCount = 1;
-    demoSessions(4, i => (i === 0 ? 'running' : 'closed'));
+    demoSessions(4, (i) => (i === 0 ? 'running' : 'closed'));
     ov.setOverviewPrefs({ includeClosed: true });
     ov.openSessionOverview();
     const older = document.querySelector<HTMLElement>('#session-overview .ov-older-card');
@@ -246,7 +249,7 @@ describe('"+ N older"', () => {
     demoSessions(3);
     ov.setOverviewPrefs({ group: { by: 'folder', collapsed: ['/demo/alpha'] }, layout: { mode: 'grid-down' } });
     ov.openSessionOverview();
-    expect(ov.ovState.layout?.shown.filter(shown => shown.collapsed)).toHaveLength(1);
+    expect(ov.ovState.layout?.shown.filter((shown) => shown.collapsed)).toHaveLength(1);
     expect(cardIds()).toEqual(['S2-0000', 'S3-0000']);
   });
 });
@@ -259,7 +262,7 @@ describe('the chips and the sizes of choices the page was not made for', () => {
     Reflect.set(filters, 'status', 'bogus');
     Reflect.set(filters, 'clis', ['martian']);
     ov.renderSessionOverview();
-    expect([...document.querySelectorAll('.ov-filter-chip')].map(chip => chip.firstChild?.textContent)).toEqual(['bogus', 'martian']);
+    expect([...document.querySelectorAll('.ov-filter-chip')].map((chip) => chip.firstChild?.textContent)).toEqual(['bogus', 'martian']);
   });
 
   test('a grouped page with nothing on it still has a size', () => {
@@ -271,7 +274,7 @@ describe('the chips and the sizes of choices the page was not made for', () => {
 });
 
 describe('the docked session Maximize', () => {
-  test('goes to the dock\'s pane first', () => {
+  test("goes to the dock's pane first", () => {
     demoSessions(2);
     ov.openSessionOverview();
     dock.dockInOverview('S2-0000');
@@ -287,7 +290,7 @@ describe('keys that lead to nothing', () => {
     ov.openSessionOverview();
     app.activeSessionId = 'S2-0000';
     ov.overviewPage.calls.turnOverviewPage = () => {
-      document.querySelectorAll('#session-overview .ov-card').forEach(card => card.remove());
+      document.querySelectorAll('#session-overview .ov-card').forEach((card) => card.remove());
       return true;
     };
     mocks.setActiveSession.mockClear();
@@ -299,7 +302,7 @@ describe('keys that lead to nothing', () => {
     expect(mocks.setActiveSession).not.toHaveBeenCalled();
   });
 
-  test('a session shown with no id while the page is open opens the Projects tab\'s own page', () => {
+  test("a session shown with no id while the page is open opens the Projects tab's own page", () => {
     demoSessions(1);
     ov.openSessionOverview();
     ov.onOverviewPageReady();
@@ -309,7 +312,7 @@ describe('keys that lead to nothing', () => {
   });
 });
 
-describe('a project\'s Cards remembering the session in focus', () => {
+describe("a project's Cards remembering the session in focus", () => {
   test('without the tab to save the choice still remembers it', () => {
     demoSessions(3);
     ov.openSessionOverview({ projectId: 'p1' });

@@ -11,16 +11,14 @@
 // the repository it belongs to; a row's key is "<tag>:<hash>" (see
 // gitGraphRepoKey in render.ts). With one repository shown, none of that
 // exists: the state holds the repository's data itself, as always.
-import type { GgApiResult, GgRepo, GgRow, GgSlice, GgState, GgUiPrefs, GgView } from './types';
-import {
-  gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphPlainHash, gitGraphResolveLayoutFn, gitGraphSplitKey,
-} from './render';
+import type { GgRepo, GgRow, GgSlice, GgState, GgUiPrefs, GgView } from './types';
+import { gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphPlainHash, gitGraphResolveLayoutFn, gitGraphSplitKey } from './render';
 import { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphComputeChildren } from './data-answers';
 import { pageDeps } from './page-deps';
-import { pageApi } from './shared/page-api';
+import { gitGraphApi } from './api-call';
 import { present } from '../../../common/present';
 
-export { GG_INITIAL_LOAD, GG_LOAD_MORE };
+export { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphApi };
 
 export type { GgUiPrefs, GgView } from './types';
 
@@ -49,8 +47,8 @@ function historyDefaults() {
     detailsRequest: 0,
     error: '',
     loading: false,
-    rows: [],           // merged Commit[]+pseudo-commits, render order
-    layout: [],          // parallel lane assignments
+    rows: [], // merged Commit[]+pseudo-commits, render order
+    layout: [], // parallel lane assignments
     refs: null,
     remotes: [],
     skip: 0,
@@ -154,46 +152,42 @@ export function gitGraphState(projectId: string): GgState {
   return present(gitGraphTabState.get(projectId), 'Git Graph state');
 }
 
-// --- window.api wrapper: degrades gracefully if the preload bridge doesn't expose a given call yet ---
-
-export function gitGraphApi(name: string, ...args: unknown[]): Promise<GgApiResult> {
-  const api = pageApi();
-  if (!api || !isApiCall(api[name])) {
-    return Promise.resolve({ error: `${name} is not available yet` });
-  }
-  return api[name](...args);
-}
-
-/** A member of window.api as this view calls it: by name, answering with the fields of GgApiResult. */
-const isApiCall = (member: unknown): member is (...args: unknown[]) => Promise<GgApiResult> => typeof member === 'function';
-
 // --- Per-viewer ephemeral UI-state persistence: localStorage, not server-side
 // — resets are acceptable, matching the existing tab-memory idiom. ---
 
-export function gitGraphUiKey(projectId: string): string { return `gitGraph.ui.${projectId}`; }
+export function gitGraphUiKey(projectId: string): string {
+  return `gitGraph.ui.${projectId}`;
+}
 
 export function gitGraphLoadUiPrefs(projectId: string): GgUiPrefs {
   try {
     const raw = localStorage.getItem(gitGraphUiKey(projectId));
     return raw ? JSON.parse(raw) : {};
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 }
 
 export function gitGraphSaveUiPrefs(projectId: string, state: GgState): void {
   try {
-    localStorage.setItem(gitGraphUiKey(projectId), JSON.stringify({
-      selectedRepo: state.selectedRepo,
-      selectedRepos: state.selectedRepos,
-      columns: state.columns,
-      columnWidths: state.columnWidths,
-      branchSelection: state.branchSelection,
-      tagSelection: state.tagSelection,
-      refSort: state.refSort,
-      showRemoteBranches: state.showRemoteBranches,
-      order: state.order,
-      findOpen: state.findOpen,
-    }));
-  } catch { /* private-browsing / disabled storage: ephemeral state only */ }
+    localStorage.setItem(
+      gitGraphUiKey(projectId),
+      JSON.stringify({
+        selectedRepo: state.selectedRepo,
+        selectedRepos: state.selectedRepos,
+        columns: state.columns,
+        columnWidths: state.columnWidths,
+        branchSelection: state.branchSelection,
+        tagSelection: state.tagSelection,
+        refSort: state.refSort,
+        showRemoteBranches: state.showRemoteBranches,
+        order: state.order,
+        findOpen: state.findOpen,
+      }),
+    );
+  } catch {
+    /* private-browsing / disabled storage: ephemeral state only */
+  }
 }
 
 // --- The repositories shown ---
@@ -208,9 +202,9 @@ export function gitGraphSelection(state: GgState): GgSelection {
 export function gitGraphShownRepos(state: GgState): GgRepo[] {
   const repos = state.repositories || [];
   const selection = gitGraphSelection(state);
-  const shown = repos.filter(r => selection.paths.includes(r.path) && r.git !== false);
+  const shown = repos.filter((r) => selection.paths.includes(r.path) && r.git !== false);
   if (shown.length > 1) return shown;
-  const primary = repos.find(r => r.path === state.selectedRepo) || repos.find(r => r.path === selection.primary) || repos[0];
+  const primary = repos.find((r) => r.path === state.selectedRepo) || repos.find((r) => r.path === selection.primary) || repos[0];
   return primary ? [primary] : [];
 }
 
@@ -222,22 +216,42 @@ export function gitGraphIsMulti(state: GgState): boolean {
 /** What the table says when it has no row: the selection reaches no commit, or there is none yet. */
 export function gitGraphNoRowsText(state: GgState): string {
   const views: GgView[] = gitGraphIsMulti(state) ? [...state.slices.values()] : [state];
-  return views.some(view => view.refs?.heads?.length) ? 'No commits in the selected branches and tags.' : 'No commits yet.';
+  return views.some((view) => view.refs?.heads?.length) ? 'No commits in the selected branches and tags.' : 'No commits yet.';
 }
 
 /** What the shown repositories are, as a string: a History loaded for another selection has to be loaded again. */
 export function gitGraphSelectionKey(state: GgState): string {
-  return gitGraphShownRepos(state).map(r => r.path).join('\n');
+  return gitGraphShownRepos(state)
+    .map((r) => r.path)
+    .join('\n');
 }
 
 /** What was read of the repository shown before, and what was open or ticked on its rows. */
 export function gitGraphForgetRepository(state: GgState): void {
   state.checkedHashes.clear();
   Object.assign(state, {
-    rows: [], layout: [], rawCommits: [], refs: null, remotes: [], stashes: [], uncommitted: null, stagedCount: 0,
-    headHash: null, headBranchName: null, repoConfig: null, hasMore: false, skip: 0, childrenByHash: new Map<string, never>(),
-    selectedHash: null, compareHash: null, detailsData: null, openFile: null, codeReview: null, lastViewedFilePath: null,
-    findMatches: [], findIndex: -1,
+    rows: [],
+    layout: [],
+    rawCommits: [],
+    refs: null,
+    remotes: [],
+    stashes: [],
+    uncommitted: null,
+    stagedCount: 0,
+    headHash: null,
+    headBranchName: null,
+    repoConfig: null,
+    hasMore: false,
+    skip: 0,
+    childrenByHash: new Map<string, never>(),
+    selectedHash: null,
+    compareHash: null,
+    detailsData: null,
+    openFile: null,
+    codeReview: null,
+    lastViewedFilePath: null,
+    findMatches: [],
+    findIndex: -1,
     // A record still being read is of what was shown: its answer is dropped.
     detailsRequest: state.detailsRequest + 1,
   });
@@ -256,18 +270,20 @@ export function gitGraphTakeSelection(state: GgState): void {
 
 /** `then`, unless the History has been read for other repositories since `path` was asked about. */
 export function gitGraphWhileShown<T>(state: GgState, path: string, then: (answer: T) => void): (answer: T) => void {
-  return (answer) => { if (state.loadedKey === path) then(answer); };
+  return (answer) => {
+    if (state.loadedKey === path) then(answer);
+  };
 }
 
 /** What the History calls a repository: its tab's label ("project" for the project folder), else its folder's name. */
 export function gitGraphRepoName(state: GgState, path: string): string {
-  const repo = (state.repositories || []).find(r => r.path === path);
+  const repo = (state.repositories || []).find((r) => r.path === path);
   return (repo && repo.label) || pageDeps.pathBasename(path) || path;
 }
 
 /** "r<index>": the repository's position among the tabs, which names its rows (gitGraphRepoKey). */
 export function gitGraphRepoTag(state: GgState, path: string): string | null {
-  const index = (state.repositories || []).findIndex(r => r.path === path);
+  const index = (state.repositories || []).findIndex((r) => r.path === path);
   return index < 0 ? null : `r${index}`;
 }
 
@@ -277,7 +293,7 @@ export function gitGraphRepoByTag(state: GgState, tag: string | null | undefined
 }
 
 export function gitGraphPrimaryRepo(state: GgState): GgRepo | null {
-  return (state.repositories || []).find(r => r.path === state.selectedRepo) || null;
+  return (state.repositories || []).find((r) => r.path === state.selectedRepo) || null;
 }
 
 /** The repository a row belongs to: the one its key names with several shown, the primary otherwise. */
@@ -308,7 +324,7 @@ export function gitGraphViewByPath(state: GgState, path: string): GgView {
 /** The repository the open record (commit or comparison) belongs to. */
 export function gitGraphDetailsRepo(state: GgState): GgRepo | null {
   const path = state.detailsData && state.detailsData.repoPath;
-  return (path && (state.repositories || []).find(r => r.path === path)) || gitGraphPrimaryRepo(state);
+  return (path && (state.repositories || []).find((r) => r.path === path)) || gitGraphPrimaryRepo(state);
 }
 
 export function gitGraphDetailsRepoPath(state: GgState): string | null {
@@ -322,7 +338,7 @@ export function gitGraphDetailsView(state: GgState): GgView {
 
 /** Whether ticked or named commits are of different repositories. */
 export function gitGraphMixedRepos(keys: string[] | null | undefined): boolean {
-  return new Set((keys || []).map(key => gitGraphSplitKey(key).tag)).size > 1;
+  return new Set((keys || []).map((key) => gitGraphSplitKey(key).tag)).size > 1;
 }
 
 // --- What the table and its menus read ---
@@ -355,7 +371,7 @@ export function gitGraphCompareBase(state: GgState): { hash: string; label: stri
     hash = only;
   }
   if (gitGraphPlainHash(hash) === '#uncommitted') return { hash, label: 'Uncommitted Changes' };
-  const row = rowsOf(state).find(r => r.hash === hash);
+  const row = rowsOf(state).find((r) => r.hash === hash);
   return { hash, label: (row && row.shortHash) || gitGraphPlainHash(hash).slice(0, 8) };
 }
 
@@ -370,7 +386,9 @@ export function gitGraphMergedRows(state: GgState): GgRow[] {
 
 /** The rows of the repositories shown, merged into one list (gitGraphMergeSlices), in the order of the tabs. */
 export function gitGraphMultiRows(state: GgState) {
-  const slices = gitGraphShownRepos(state).map(repo => state.slices.get(repo.path)).filter(slice => slice !== undefined);
+  const slices = gitGraphShownRepos(state)
+    .map((repo) => state.slices.get(repo.path))
+    .filter((slice) => slice !== undefined);
   for (const slice of slices) slice.tag = gitGraphRepoTag(state, slice.path);
   return { slices, merged: gitGraphMergeSlices(slices, state.order) };
 }
@@ -383,7 +401,7 @@ export function gitGraphRecomputeLayout(state: GgState): void {
     state.multiHeld = merged.held;
     state.multiLists = merged.lists;
     state.hasMore = merged.hasMore;
-    state.childrenByHash = gitGraphComputeChildren(slices.flatMap(slice => gitGraphNamespaceRows(slice.rawCommits, String(slice.tag), slice.path)));
+    state.childrenByHash = gitGraphComputeChildren(slices.flatMap((slice) => gitGraphNamespaceRows(slice.rawCommits, String(slice.tag), slice.path)));
   } else {
     state.rows = gitGraphMergedRows(state);
   }
@@ -399,11 +417,27 @@ export const GG_SLICE_SETTINGS = ['branchSelection', 'tagSelection', 'showTags',
 
 export function gitGraphNewSlice(path: string): GgSlice {
   return {
-    path, tag: null,
-    rawCommits: [], refs: null, stashes: [], uncommitted: null, stagedCount: 0, headHash: null, headBranchName: null,
-    remotes: [], repoConfig: null, configLoaded: false,
-    branchSelection: 'all', tagSelection: 'all', showTags: true, showStashesPref: true, showUncommittedChangesPref: true, includeReflogCommits: false,
-    hasMore: false, error: '', request: 0,
+    path,
+    tag: null,
+    rawCommits: [],
+    refs: null,
+    stashes: [],
+    uncommitted: null,
+    stagedCount: 0,
+    headHash: null,
+    headBranchName: null,
+    remotes: [],
+    repoConfig: null,
+    configLoaded: false,
+    branchSelection: 'all',
+    tagSelection: 'all',
+    showTags: true,
+    showStashesPref: true,
+    showUncommittedChangesPref: true,
+    includeReflogCommits: false,
+    hasMore: false,
+    error: '',
+    request: 0,
   };
 }
 
@@ -415,7 +449,7 @@ export function gitGraphCopySettings(from: GgView, to: GgView): void {
 /** The slices for the repositories shown: made for the new ones, dropped for those no longer shown, tagged for where the tabs are now. */
 export function gitGraphSyncSlices(state: GgState, repos: GgRepo[]): void {
   if (!state.slices) state.slices = new Map();
-  const paths = new Set(repos.map(r => r.path));
+  const paths = new Set(repos.map((r) => r.path));
   for (const path of [...state.slices.keys()]) if (!paths.has(path)) state.slices.delete(path);
   for (const repo of repos) {
     let slice = state.slices.get(repo.path);
@@ -423,7 +457,10 @@ export function gitGraphSyncSlices(state: GgState, repos: GgRepo[]): void {
       slice = gitGraphNewSlice(repo.path);
       state.slices.set(repo.path, slice);
       // The primary's config is the one the state already holds, when it holds one.
-      if (repo.path === state.selectedRepo && state.repoConfig) { slice.repoConfig = state.repoConfig; slice.configLoaded = true; }
+      if (repo.path === state.selectedRepo && state.repoConfig) {
+        slice.repoConfig = state.repoConfig;
+        slice.configLoaded = true;
+      }
     }
     slice.tag = gitGraphRepoTag(state, repo.path);
     if (repo.path === state.selectedRepo) gitGraphCopySettings(state, slice);

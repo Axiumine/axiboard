@@ -13,11 +13,16 @@ type Go = typeof router.push;
 /** What opens another screen asks first. Returns what gives the router back. */
 function holdRouter(projectId: string): () => void {
   const { push, navigate, replace, dismissTo } = router;
-  const held = (go: Go): Go => (...where) => afterOverview(projectId, () => go(...where));
+  const held =
+    (go: Go): Go =>
+    (...where) =>
+      afterOverview(projectId, () => go(...where));
   const asking = { push: held(push), navigate: held(navigate), replace: held(replace), dismissTo: held(dismissTo) };
   Object.assign(router, asking);
   // Expo Router writes its own in it again when the app opens after Back: those stay.
-  return () => { if (router.push === asking.push) Object.assign(router, { push, navigate, replace, dismissTo }); };
+  return () => {
+    if (router.push === asking.push) Object.assign(router, { push, navigate, replace, dismissTo });
+  };
 }
 
 /**

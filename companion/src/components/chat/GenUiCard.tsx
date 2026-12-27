@@ -25,7 +25,11 @@ export function GenUiCard({ ui }: { ui: GenUiRef }) {
     <View style={styles.card}>
       <Text style={styles.label}>Interactive UI</Text>
       <Text style={styles.title}>{ui.title}</Text>
-      {failed ? <Text style={styles.error} accessibilityRole="alert">{ui.error}</Text> : null}
+      {failed ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          {ui.error}
+        </Text>
+      ) : null}
       {ui.running ? <Text style={styles.note}>Preparing the interface…</Text> : null}
       {!drawn && !failed ? <Text style={styles.note}>Update Axiboard on the computer to see it here.</Text> : null}
       <View style={styles.buttons}>
@@ -38,7 +42,11 @@ export function GenUiCard({ ui }: { ui: GenUiRef }) {
           <Text style={styles.buttonText}>Source</Text>
         </Pressable>
       </View>
-      {showSource ? <Text style={styles.source} selectable>{ui.source}</Text> : null}
+      {showSource ? (
+        <Text style={styles.source} selectable>
+          {ui.source}
+        </Text>
+      ) : null}
     </View>
   );
 }

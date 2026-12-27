@@ -35,7 +35,8 @@ export default function RemoveManyWorktreesScreen() {
     setRemoving(projectId, 'Removing…');
     try {
       const outcome = await removeMany(
-        rows, ticks,
+        rows,
+        ticks,
         (path, opts) => ask<RemoveResult>('worktree-remove', [projectId, path, opts], preRemove ? HOOK_TIMEOUT_MS : SLOW_TIMEOUT_MS),
         ({ wt }) => setRemoving(projectId, `Removing ${worktreeLabel(wt)}…`),
       );
@@ -53,7 +54,11 @@ export default function RemoveManyWorktreesScreen() {
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content}>
       <Stack.Screen options={{ title: 'Remove worktrees' }} />
       <Text style={formStyles.title}>Remove {plural(rows.length, 'worktree')}?</Text>
-      {sessions ? <Text style={formStyles.warn}>{plural(sessions, 'running session')} here will lose {sessions === 1 ? 'its' : 'their'} folder.</Text> : null}
+      {sessions ? (
+        <Text style={formStyles.warn}>
+          {plural(sessions, 'running session')} here will lose {sessions === 1 ? 'its' : 'their'} folder.
+        </Text>
+      ) : null}
       {rows.map(({ repo, wt }) => (
         <Hint key={wt.path}>
           • {worktreeLabel(wt)} · {repo.name} · {shortPath(wt.path, homeDir)}
@@ -63,16 +68,13 @@ export default function RemoveManyWorktreesScreen() {
       {rows.some(({ wt }) => wt.locked) ? <SwitchRow label="Unlock the locked ones" help="Left off, they stay." value={ticks.unlock} onChange={tick('unlock')} disabled={!!progress} /> : null}
       {rows.some(({ wt }) => wt.dirty) ? <SwitchRow label="Discard uncommitted changes" help="They are lost and cannot be brought back. Left off, those worktrees stay." value={ticks.force} onChange={tick('force')} disabled={!!progress} /> : null}
       {rows.some(({ wt }) => wt.branch) ? <SwitchRow label="Also delete their branches" help="One that is not merged stays and is listed." value={ticks.deleteBranch} onChange={tick('deleteBranch')} disabled={!!progress} /> : null}
-      {preRemove ? <Hint>Runs <Code>{preRemove}</Code> in each first. Where it fails, the worktree stays.</Hint> : null}
+      {preRemove ? (
+        <Hint>
+          Runs <Code>{preRemove}</Code> in each first. Where it fails, the worktree stays.
+        </Hint>
+      ) : null}
       <Hint>Files ignored there, like node_modules or a copied .env, go with the folders.</Hint>
-      <PrimaryButton
-        label={`Remove ${plural(count, 'worktree')}`}
-        busyLabel={progress || 'Removing…'}
-        busy={!!progress}
-        disabled={!count || !online}
-        danger
-        onPress={submit}
-      />
+      <PrimaryButton label={`Remove ${plural(count, 'worktree')}`} busyLabel={progress || 'Removing…'} busy={!!progress} disabled={!count || !online} danger onPress={submit} />
     </ScrollView>
   );
 }

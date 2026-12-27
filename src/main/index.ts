@@ -14,4 +14,12 @@ import { runEntry } from './app/entry';
   const testPackage = require('./test-package') as typeof import('./test-package');
   testPackage.applyTestPackage(process.env, process.execPath, (require('node:os') as typeof import('node:os')).homedir());
 }
-runEntry({ app, dialog, log, process, loadMain: () => { require('./main'); } });
+runEntry({
+  app,
+  dialog,
+  log,
+  process,
+  loadMain: () => {
+    require('./main');
+  },
+});

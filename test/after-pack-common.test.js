@@ -61,8 +61,15 @@ const sumOf = (archive) => crypto.createHash('sha256').update(archive).digest('h
 
 function release(root, archive, extra = {}) {
   return {
-    tool: 'tool', version: '1.0.0', target: { name: 'os_x64', exe: 'tool' }, asset: 'tool.tar.gz', archive, want: sumOf(archive),
-    dir: path.join(root, 'cache'), noLicense: 'no licence in the archive\n', ...extra,
+    tool: 'tool',
+    version: '1.0.0',
+    target: { name: 'os_x64', exe: 'tool' },
+    asset: 'tool.tar.gz',
+    archive,
+    want: sumOf(archive),
+    dir: path.join(root, 'cache'),
+    noLicense: 'no licence in the archive\n',
+    ...extra,
   };
 }
 

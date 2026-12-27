@@ -36,13 +36,7 @@ function git(cwd, args) {
 
 /** The tags on main, the highest version first: versions only go up. */
 function tagsOnMain(cwd) {
-  const args = [
-    'for-each-ref',
-    '--merged=refs/remotes/origin/main',
-    '--sort=-version:refname',
-    '--format=%(refname:strip=2)',
-    'refs/tags',
-  ];
+  const args = ['for-each-ref', '--merged=refs/remotes/origin/main', '--sort=-version:refname', '--format=%(refname:strip=2)', 'refs/tags'];
   return git(cwd, args).split('\n').filter(Boolean);
 }
 

@@ -14,7 +14,7 @@ const PLAN_REVISIONS_KEPT = 50;
 const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy'] as const;
 
 /** `a = ?, b = ?` for the columns of an UPDATE. */
-const assignments = (keys: readonly string[]): string => keys.map(key => `${key} = ?`).join(', ');
+const assignments = (keys: readonly string[]): string => keys.map((key) => `${key} = ?`).join(', ');
 
 export function planLinkStore(db: Database.Database, stmts: Statements) {
   function insertPlanLink(row: PlanLinkInput): void {
@@ -66,9 +66,9 @@ export function planEntryStore(db: Database.Database, stmts: Statements) {
   }
 
   function updatePlanEntry(id: string, patch: PlanEntryPatch): number {
-    const keys = PLAN_ENTRY_PATCH_KEYS.filter(key => key in patch);
+    const keys = PLAN_ENTRY_PATCH_KEYS.filter((key) => key in patch);
     if (!keys.length) return 0;
-    const values = keys.map(key => patch[key] ?? null);
+    const values = keys.map((key) => patch[key] ?? null);
     return db.prepare(`UPDATE plan_entries SET ${assignments(keys)} WHERE id = ?`).run(...values, id).changes;
   }
 
@@ -81,9 +81,9 @@ export function planEntryStore(db: Database.Database, stmts: Statements) {
   }
 
   function updatePlanImport(id: number, patch: { kind?: string; backupPath?: string | null; revision?: number | null }): number {
-    const keys = (['kind', 'backupPath', 'revision'] as const).filter(key => key in patch);
+    const keys = (['kind', 'backupPath', 'revision'] as const).filter((key) => key in patch);
     if (!keys.length) return 0;
-    const values = keys.map(key => patch[key] ?? null);
+    const values = keys.map((key) => patch[key] ?? null);
     return db.prepare(`UPDATE plan_imports SET ${assignments(keys)} WHERE id = ?`).run(...values, id).changes;
   }
 

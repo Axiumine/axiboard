@@ -23,7 +23,11 @@ const WHEEL = 0x800;
 export const NOTCH = 120;
 const [EXTENDED, UP, LETTER] = [0x1, 0x2, 0x4];
 
-export interface KeyOf { key: number; scan: number; isExtended: boolean }
+export interface KeyOf {
+  key: number;
+  scan: number;
+  isExtended: boolean;
+}
 
 function mouse(flags: number, { x = 0, y = 0, wheel = 0 }: { x?: number; y?: number; wheel?: number }): (mark: number) => Uint8Array {
   return (mark) => {
@@ -53,7 +57,7 @@ function typed({ key, scan }: Pick<KeyOf, 'key' | 'scan'>, flags: number): (mark
 
 export type Input = ReturnType<typeof mouse>;
 
-const partOf = (at: number, from: number, side: number): number => Math.floor((at - from + INSIDE) * SIDE / side);
+const partOf = (at: number, from: number, side: number): number => Math.floor(((at - from + INSIDE) * SIDE) / side);
 
 /** To a pixel, of all the displays. */
 export const move = ({ x, y }: Point, all: Area): Input => mouse(MOVE, { x: partOf(Math.round(x), all.x, all.width), y: partOf(Math.round(y), all.y, all.height) });
@@ -62,7 +66,7 @@ export const wheel = (by: number): Input => mouse(WHEEL, { wheel: by });
 export const nothing = (): Input => mouse(0, {});
 export const key = (of: KeyOf, down: boolean): Input => typed(of, (of.isExtended ? EXTENDED : 0) | (down ? 0 : UP));
 /** As a letter and not as a key, whatever the layout: each half of one that takes two by itself. */
-export const letter = (text: string): Input[] => Array.from({ length: text.length }, (_, at) => ({ key: 0, scan: text.charCodeAt(at) })).flatMap(of => [typed(of, LETTER), typed(of, LETTER | UP)]);
+export const letter = (text: string): Input[] => Array.from({ length: text.length }, (_, at) => ({ key: 0, scan: text.charCodeAt(at) })).flatMap((of) => [typed(of, LETTER), typed(of, LETTER | UP)]);
 
 export class Win32Input {
   private readonly send: KoffiFunc<(count: number, events: Uint8Array, size: number) => number>;
@@ -75,6 +79,6 @@ export class Win32Input {
 
   /** All of them or, where the user is not at their desktop, an error. */
   make(...events: readonly Input[]): void {
-    if (this.send(events.length, Buffer.concat(events.map(event => event(this.mark))), BYTES) !== events.length) throw new Error('Windows did not take it');
+    if (this.send(events.length, Buffer.concat(events.map((event) => event(this.mark))), BYTES) !== events.length) throw new Error('Windows did not take it');
   }
 }

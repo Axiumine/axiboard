@@ -22,11 +22,16 @@ const REPOSITORY = `https://${COMPUTER.sourceAddress}`;
 
 function describe(status: ReturnType<typeof useConnection.getState>['status']): string {
   switch (status.state) {
-    case 'online': return `Connected through ${status.address}`;
-    case 'connecting': return 'Connecting…';
-    case 'offline': return status.error;
-    case 'rejected': return status.message;
-    default: return 'Not connected';
+    case 'online':
+      return `Connected through ${status.address}`;
+    case 'connecting':
+      return 'Connecting…';
+    case 'offline':
+      return status.error;
+    case 'rejected':
+      return status.message;
+    default:
+      return 'Not connected';
   }
 }
 
@@ -60,17 +65,23 @@ export function ComputerTab() {
       <View style={styles.versions}>
         <SettingRow id="desktop-version" style={styles.half}>
           <Text style={styles.label}>{COMPUTER.desktopVersion}</Text>
-          <Text style={[styles.value, !hello && styles.faint]} selectable={!!hello}>{desktopVersionText(hello?.appVersion)}</Text>
+          <Text style={[styles.value, !hello && styles.faint]} selectable={!!hello}>
+            {desktopVersionText(hello?.appVersion)}
+          </Text>
         </SettingRow>
         <View style={styles.divider} />
         <SettingRow id="mobile-version" style={styles.half}>
           <Text style={styles.label}>{COMPUTER.mobileVersion}</Text>
-          <Text style={styles.value} selectable>{mobileVersionText(APP_VERSION)}</Text>
+          <Text style={styles.value} selectable>
+            {mobileVersionText(APP_VERSION)}
+          </Text>
         </SettingRow>
       </View>
       <SettingRow id="source">
         <Pressable
-          onPress={() => { Linking.openURL(REPOSITORY).catch(() => {}); }}
+          onPress={() => {
+            Linking.openURL(REPOSITORY).catch(() => {});
+          }}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           accessibilityRole="link"
           accessibilityLabel="Source code on GitHub"
@@ -80,12 +91,7 @@ export function ComputerTab() {
         </Pressable>
       </SettingRow>
       <SettingRow id="licenses">
-        <Pressable
-          onPress={() => router.push('/licenses')}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={COMPUTER.licenses}
-        >
+        <Pressable onPress={() => router.push('/licenses')} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={COMPUTER.licenses}>
           <Text style={styles.label}>{COMPUTER.licenses}</Text>
           <Text style={[styles.value, styles.link]}>{COMPUTER.licensesHelp}</Text>
         </Pressable>
@@ -127,7 +133,12 @@ function Notifications() {
         {enabled && allowed === false ? (
           <>
             <Text style={styles.blocked}>{COMPUTER.notificationsBlocked}</Text>
-            <Pressable onPress={() => { Linking.openSettings().catch(() => {}); }} accessibilityRole="button">
+            <Pressable
+              onPress={() => {
+                Linking.openSettings().catch(() => {});
+              }}
+              accessibilityRole="button"
+            >
               <Text style={[styles.value, styles.link]}>{COMPUTER.openSystemSettings}</Text>
             </Pressable>
           </>
@@ -146,7 +157,9 @@ function Row({ id, label, value }: { id: string; label: string; value: string })
   return (
     <SettingRow id={id} style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} selectable>{value}</Text>
+      <Text style={styles.value} selectable>
+        {value}
+      </Text>
     </SettingRow>
   );
 }

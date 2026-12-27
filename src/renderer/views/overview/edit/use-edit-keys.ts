@@ -19,7 +19,12 @@ interface KeysOf {
   onEscape: () => void;
 }
 
-const ARROWS = new Map<string, Direction>([['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'], ['ArrowDown', 'down']]);
+const ARROWS = new Map<string, Direction>([
+  ['ArrowLeft', 'left'],
+  ['ArrowRight', 'right'],
+  ['ArrowUp', 'up'],
+  ['ArrowDown', 'down'],
+]);
 
 const WIDER: Readonly<Record<Direction, { w: number; h: number }>> = { left: { w: -1, h: 0 }, right: { w: 1, h: 0 }, up: { w: 0, h: -1 }, down: { w: 0, h: 1 } };
 
@@ -29,7 +34,7 @@ const isField = (target: Element): boolean => target.matches('input, textarea, s
 /** The keys on a widget, or on one of its buttons. */
 function onWidget(event: KeyboardEvent, target: Element, edit: EditNow): boolean {
   const id = target.closest<HTMLElement>('[data-slot]')?.dataset['slot'];
-  const item = edit.items.find(one => one.id === id);
+  const item = edit.items.find((one) => one.id === id);
   if (!item) return false;
   if (event.key === 'Delete' || event.key === 'Backspace') {
     edit.remove(item.id);
@@ -78,19 +83,25 @@ function isForEditor(target: EventTarget | null, editor: HTMLElement | null): ta
 
 export function useEditKeys(keys: KeysOf): void {
   const latest = useRef(keys);
-  useLayoutEffect(() => { latest.current = keys; });
-  useEffect(() => registerKeys({
-    id: 'overview-edit',
-    target: 'document',
-    phase: 'bubble',
-    windows: 'this',
-    handler: (event) => {
-      const { target } = event;
-      if (event.defaultPrevented || event.isComposing || !isForEditor(target, latest.current.editor.current)) return false;
-      if (!onKey(event, target, latest.current)) return false;
-      event.preventDefault();
-      event.stopPropagation();
-      return true;
-    },
-  }), []);
+  useLayoutEffect(() => {
+    latest.current = keys;
+  });
+  useEffect(
+    () =>
+      registerKeys({
+        id: 'overview-edit',
+        target: 'document',
+        phase: 'bubble',
+        windows: 'this',
+        handler: (event) => {
+          const { target } = event;
+          if (event.defaultPrevented || event.isComposing || !isForEditor(target, latest.current.editor.current)) return false;
+          if (!onKey(event, target, latest.current)) return false;
+          event.preventDefault();
+          event.stopPropagation();
+          return true;
+        },
+      }),
+    [],
+  );
 }

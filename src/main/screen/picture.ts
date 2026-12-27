@@ -35,7 +35,10 @@ export class ImagePicture implements Picture {
 }
 
 /** A window over a picture, in its pixels. */
-interface Over { area: Area; isOurs: boolean }
+interface Over {
+  area: Area;
+  isOurs: boolean;
+}
 
 /** Paints Axiboard's windows black where nothing covers them. `windows` go from the front to the back. */
 export function paintOver(pixels: Buffer, size: Size, windows: readonly Over[]): Buffer {
@@ -46,6 +49,8 @@ export function paintOver(pixels: Buffer, size: Size, windows: readonly Over[]):
     for (let y = Math.max(0, area.y); y < bottom && left < right; y += 1) hidden.fill(isOurs ? 1 : 0, y * size.width + left, y * size.width + right);
   }
   const painted = Buffer.from(pixels);
-  hidden.forEach((isHidden, i) => { if (isHidden) BLACK.copy(painted, i * BLACK.length); });
+  hidden.forEach((isHidden, i) => {
+    if (isHidden) BLACK.copy(painted, i * BLACK.length);
+  });
   return painted;
 }

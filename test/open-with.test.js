@@ -37,14 +37,20 @@ function setup({ missing = [] } = {}) {
   const deps = {
     openedFiles: {
       checkDroppedPaths: async (paths) => ({
-        files: paths.filter(p => !missing.includes(p)),
-        rejected: paths.filter(p => missing.includes(p)).map(filePath => ({ filePath, reason: 'missing' })),
+        files: paths.filter((p) => !missing.includes(p)),
+        rejected: paths.filter((p) => missing.includes(p)).map((filePath) => ({ filePath, reason: 'missing' })),
       }),
       addOpened: openedFiles.addOpened,
     },
     readOpenedFilesState: () => state,
-    saveOpenedFilesState: (next, options) => { state = next; calls.saved.push({ state: next, options }); },
-    openFileWindow: (filePath, options) => { calls.windows.push([filePath, options]); return true; },
+    saveOpenedFilesState: (next, options) => {
+      state = next;
+      calls.saved.push({ state: next, options });
+    },
+    openFileWindow: (filePath, options) => {
+      calls.windows.push([filePath, options]);
+      return true;
+    },
     emit: (channel) => calls.emitted.push(channel),
     log: { warn: (...args) => calls.warned.push(args) },
     dialog: { showMessageBox: async (...args) => calls.told.push(args) },
@@ -62,7 +68,10 @@ test('paths opened before ready wait, then open in order', async () => {
   assert.deepEqual(calls.windows, []);
   openWith.ready();
   await opened();
-  assert.deepEqual(calls.windows, [['/a.md', { reuse: true }], ['/b.md', { reuse: true }]]);
+  assert.deepEqual(calls.windows, [
+    ['/a.md', { reuse: true }],
+    ['/b.md', { reuse: true }],
+  ]);
 });
 
 test('an opened path is added to the history, saved with reindex and announced', async () => {
@@ -98,7 +107,11 @@ test('nothing to open does nothing', async () => {
 test('a failure while opening is logged, not thrown at what handed the file over', async () => {
   const warned = [];
   const openWith = createOpenWith(() => ({
-    openedFiles: { checkDroppedPaths: async () => { throw new Error('no settings'); } },
+    openedFiles: {
+      checkDroppedPaths: async () => {
+        throw new Error('no settings');
+      },
+    },
     log: { warn: (...args) => warned.push(args) },
   }));
   openWith.ready();

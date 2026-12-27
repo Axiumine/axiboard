@@ -65,7 +65,10 @@ export function bindScrollingTabs(tabs: HTMLElement | null | undefined, activeSe
   if (typeof ResizeObserver !== 'undefined') {
     // A window made narrower keeps the open tab in sight, and so does a tab
     // that grows (the plan and todo counts arrive after the page is drawn).
-    const observer = new ResizeObserver(() => { reveal(); sync(); });
+    const observer = new ResizeObserver(() => {
+      reveal();
+      sync();
+    });
     observer.observe(tabs);
     for (const item of tabs.children) observer.observe(item);
     scrollingTabsObservers.set(activeSelector, observer);
@@ -80,7 +83,10 @@ export function addScrollArrows(tabs: HTMLElement): void {
   box.className = 'tabs-scroll';
   tabs.replaceWith(box);
   box.append(tabs);
-  for (const [side, step, icon] of [['left', -1, chevronLeft], ['right', 1, chevronRight]] as const) {
+  for (const [side, step, icon] of [
+    ['left', -1, chevronLeft],
+    ['right', 1, chevronRight],
+  ] as const) {
     const arrow = document.createElement('button');
     arrow.type = 'button';
     arrow.className = `tabs-arrow tabs-arrow--${side}`;

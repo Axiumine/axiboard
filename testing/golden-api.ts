@@ -6,7 +6,10 @@ import type { Context } from 'node:vm';
 import type { ReactElement } from 'react';
 import { unchecked } from './stand-in';
 
-export interface ApiCall { method: string; args: unknown[] }
+export interface ApiCall {
+  method: string;
+  args: unknown[];
+}
 
 /** A page of the harness, with its interactions; renderReact and loadLegacy put a view in it. */
 export interface GoldenPage {

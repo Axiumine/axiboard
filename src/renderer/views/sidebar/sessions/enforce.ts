@@ -15,10 +15,13 @@ import type { RefObject } from 'react';
  */
 export function useEnforcedClass<T extends HTMLElement>(className: string, skip = false, generation?: number): RefObject<T | null> {
   const ref = useRef<T>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!skip && el && el.className !== className) el.className = className;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, generation === undefined ? undefined : [generation, skip]);
+  useLayoutEffect(
+    () => {
+      const el = ref.current;
+      if (!skip && el && el.className !== className) el.className = className;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- without a generation, every draw sets the class
+    generation === undefined ? undefined : [generation, skip],
+  );
   return ref;
 }

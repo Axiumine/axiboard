@@ -2,10 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  countText, deploymentState, dispatchFields, graphLayout, logLines, parseQuery, pollDelay, RUN_MENU_LABELS, runMenu, setQualifier,
-  STATE_ICONS, stateOf, triggerText, validateDispatch,
-} from '../model';
+import { countText, deploymentState, dispatchFields, graphLayout, logLines, parseQuery, pollDelay, RUN_MENU_LABELS, runMenu, setQualifier, STATE_ICONS, stateOf, triggerText, validateDispatch } from '../model';
 
 const run = (extra: Record<string, unknown> = {}) => ({ status: 'completed', conclusion: 'success', ...extra });
 
@@ -38,14 +35,14 @@ describe('the words and icons of the list', () => {
     expect(setQualifier(parseQuery('flaky').text, 'is', 'failure')).toBe('is:failure flaky');
   });
 
-  it('reads a deployment\'s state', () => {
+  it("reads a deployment's state", () => {
     expect(deploymentState({ state: 'active', status: 'success' })).toEqual({ bucket: 'success', label: 'Active' });
     expect(deploymentState({ state: 'inactive', status: 'in_progress' })).toEqual({ bucket: 'running', label: 'In progress' });
   });
 });
 
 describe('reading again by itself', () => {
-  it('every 30 s for a list, every 5 s for a running run, never past GitHub\'s budget', () => {
+  it("every 30 s for a list, every 5 s for a running run, never past GitHub's budget", () => {
     expect(pollDelay(undefined, false, true)).toBe(30_000);
     expect(pollDelay({ ok: true }, true)).toBe(5_000);
     expect(pollDelay({ ok: true }, false)).toBe(false);
@@ -56,7 +53,13 @@ describe('reading again by itself', () => {
 
 describe('the shared model on the phone', () => {
   it('builds the graph and the "Run workflow" fields as the desktop', () => {
-    const graph = graphLayout([{ key: 'build', matrix: true }, { key: 'test', needs: ['build'] }], [{ id: 1, name: 'build (a)', status: 'completed', conclusion: 'success' }]);
+    const graph = graphLayout(
+      [
+        { key: 'build', matrix: true },
+        { key: 'test', needs: ['build'] },
+      ],
+      [{ id: 1, name: 'build (a)', status: 'completed', conclusion: 'success' }],
+    );
     expect(graph.columns.map((c) => c.map((n) => n.key))).toEqual([['build'], ['test']]);
     const fields = dispatchFields({ dry: { type: 'boolean', default: true } });
     expect(validateDispatch(fields, { dry: 'false' })).toEqual({ inputs: { dry: 'false' } });

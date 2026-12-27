@@ -204,10 +204,14 @@ export class SessionMarks {
    * recent ones, and none while the lists are empty: an update empties them, and makes them again.
    */
   sweep(): void {
-    this.#db.prepare<[string]>(`
+    this.#db
+      .prepare<[string]>(
+        `
       DELETE FROM session_marks WHERE MAX(COALESCE(finishedAt, ''), COALESCE(askedAt, '')) < ?
         AND EXISTS (SELECT 1 FROM session_cache)
-        AND NOT EXISTS (SELECT 1 FROM session_cache c WHERE c.sessionId = session_marks.sessionId)`).run(textOf(this.#now() - KEPT_MS));
+        AND NOT EXISTS (SELECT 1 FROM session_cache c WHERE c.sessionId = session_marks.sessionId)`,
+      )
+      .run(textOf(this.#now() - KEPT_MS));
   }
 
   #get(sessionId: string): MarkRow | undefined {
@@ -215,8 +219,12 @@ export class SessionMarks {
   }
 
   #ask(sessionId: string, askedAt: string | null, kind: AskedKind | null): void {
-    this.#db.prepare<[string, string | null, string | null]>(`
+    this.#db
+      .prepare<[string, string | null, string | null]>(
+        `
       INSERT INTO session_marks (sessionId, askedAt, askedKind, isAsking) VALUES (?, ?, ?, 1)
-      ON CONFLICT(sessionId) DO UPDATE SET askedAt = excluded.askedAt, askedKind = excluded.askedKind, isAsking = 1`).run(sessionId, askedAt, kind);
+      ON CONFLICT(sessionId) DO UPDATE SET askedAt = excluded.askedAt, askedKind = excluded.askedKind, isAsking = 1`,
+      )
+      .run(sessionId, askedAt, kind);
   }
 }

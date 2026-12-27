@@ -89,12 +89,7 @@ scenario('global-attached-single-view', FIXTURE(), async (page, add) => {
     look: look(page),
   });
   add('in another text field (a textarea): the same', [], {
-    keys: await press(page, [
-      { key: 'ArrowDown', init: CMD, target: '#kb-probe' },
-      { key: '[', init: { ...CMD_SHIFT, code: 'BracketLeft' }, target: '#kb-probe' },
-      G('main', '#kb-probe'),
-      G('main', '#kb-probe'),
-    ]),
+    keys: await press(page, [{ key: 'ArrowDown', init: CMD, target: '#kb-probe' }, { key: '[', init: { ...CMD_SHIFT, code: 'BracketLeft' }, target: '#kb-probe' }, G('main', '#kb-probe'), G('main', '#kb-probe')]),
     look: look(page),
   });
   const handled = [
@@ -135,9 +130,17 @@ scenario('global-attached-overview', FIXTURE(), async (page, add) => {
  * Some keys leave the Session Overview (Cmd+Shift+] from a text field shows a session): `when === 'overview'` opens it again before each step.
  */
 async function detachedSweep(/** @type {import('./types').AppPage} */ page, /** @type {import('./types').AddStep} */ add, /** @type {string} */ when) {
-  const prep = async () => { if (when === 'overview') await openOverview(page); };
+  const prep = async () => {
+    if (when === 'overview') await openOverview(page);
+  };
   addTextarea(page.child(), 'kb-probe');
-  /** @type {['main' | 'child', string | undefined, string][]} */ const rounds = [['main', undefined, "the main window's body"], ['child', undefined, "the sidebar window's body"], ['child', '#search-input', "the sidebar window's search box"], ['child', '#kb-probe', "a textarea in the sidebar window"]]; for (const [where, target, label] of rounds) {
+  /** @type {['main' | 'child', string | undefined, string][]} */ const rounds = [
+    ['main', undefined, "the main window's body"],
+    ['child', undefined, "the sidebar window's body"],
+    ['child', '#search-input', "the sidebar window's search box"],
+    ['child', '#kb-probe', 'a textarea in the sidebar window'],
+  ];
+  for (const [where, target, label] of rounds) {
     await prep();
     add(`${when}: the navigation keys in ${label}`, [], { keys: await press(page, NAV(where, target)), look: look(page) });
     await prep();
@@ -145,7 +148,13 @@ async function detachedSweep(/** @type {import('./types').AppPage} */ page, /** 
     await prep();
     add(`${when}: Cmd+Shift+G twice in ${label}`, [], { keys: await press(page, [G(where, target), G(where, target)]), look: look(page) });
     await prep();
-    add(`${when}: _handled keys in ${label}`, [], { keys: await press(page, [{ in: where, target, key: 'g', init: { ...CMD_SHIFT, _handled: true } }, { in: where, target, key: 'ArrowRight', init: { ...CMD, _handled: true } }]), look: look(page) });
+    add(`${when}: _handled keys in ${label}`, [], {
+      keys: await press(page, [
+        { in: where, target, key: 'g', init: { ...CMD_SHIFT, _handled: true } },
+        { in: where, target, key: 'ArrowRight', init: { ...CMD, _handled: true } },
+      ]),
+      look: look(page),
+    });
   }
 }
 
@@ -183,24 +192,42 @@ scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
     add(`${when}: Cmd+Shift+K again in ${w}`, ['.cmdp'], { keys: await press(page, [{ in: where, key: 'k', init: K }]), look: look(page) });
     add(`${when}: Cmd+Shift+B in ${w} (the Improve prompt window)`, [], { keys: await press(page, [{ in: where, key: 'b', init: B }]), look: look(page) });
     add(`${when}: Cmd+Shift+B again in ${w}`, [], { keys: await press(page, [{ in: where, key: 'b', init: B }]), look: look(page) });
-    add(`${when}: Ctrl+S (Save Page is cancelled), Cmd+S in ${w}`, [], { keys: await press(page, [{ in: where, key: 's', init: { ctrlKey: true } }, { in: where, key: 's', init: CMD }]), look: look(page) });
+    add(`${when}: Ctrl+S (Save Page is cancelled), Cmd+S in ${w}`, [], {
+      keys: await press(page, [
+        { in: where, key: 's', init: { ctrlKey: true } },
+        { in: where, key: 's', init: CMD },
+      ]),
+      look: look(page),
+    });
     add(`${when}: Ctrl+F (the transcript's find; jsdom has no Mac platform, so Ctrl) and Cmd+F in ${w}`, [], {
-      keys: await press(page, [{ in: where, key: 'f', init: { ctrlKey: true, code: 'KeyF' } }, { in: where, key: 'f', init: { ...CMD, code: 'KeyF' } }]), look: look(page),
+      keys: await press(page, [
+        { in: where, key: 'f', init: { ctrlKey: true, code: 'KeyF' } },
+        { in: where, key: 'f', init: { ...CMD, code: 'KeyF' } },
+      ]),
+      look: look(page),
     });
     add(`${when}: Cmd+Shift+F, H, E in ${w} (the Files search: no Files tab on screen)`, [], {
-      keys: await press(page, ['F', 'H', 'E'].map(c => ({ in: where, key: c.toLowerCase(), init: { ...CMD_SHIFT, code: `Key${c}` } }))), look: look(page),
+      keys: await press(
+        page,
+        ['F', 'H', 'E'].map((c) => ({ in: where, key: c.toLowerCase(), init: { ...CMD_SHIFT, code: `Key${c}` } })),
+      ),
+      look: look(page),
     });
     add(`${when}: Cmd+Alt+Arrows in ${w} (the tile view's keys: no split on screen)`, [], {
-      keys: await press(page, ['ArrowLeft', 'ArrowRight'].map(k => ({ in: where, key: k, init: { ...CMD, altKey: true } }))), look: look(page),
+      keys: await press(
+        page,
+        ['ArrowLeft', 'ArrowRight'].map((k) => ({ in: where, key: k, init: { ...CMD, altKey: true } })),
+      ),
+      look: look(page),
     });
   };
   await sweep('attached', 'main');
   // The find bar stays open (its own keys close it): closed by hand before the sidebar leaves.
-  await page.call(w => w.jsonlSearch.close(false));
+  await page.call((w) => w.jsonlSearch.close(false));
   await page.detach();
   add('the sidebar is in its own window', [], { look: look(page) });
   await sweep('detached', 'main');
-  await page.call(w => w.jsonlSearch.close(false));
+  await page.call((w) => w.jsonlSearch.close(false));
   await sweep('detached', 'child');
 });
 
@@ -209,11 +236,21 @@ scenario('main-only-shortcuts', DETACHED(), async (page, add) => {
 // ======================================================================
 
 /** A dialog built outside React: ui/prompt-dialog.ts (listens on both windows, bubbling). @param {import('./types').AppPage} page */
-const openPrompt = page => page.call(w => { w.__kbResult = null; w.showPromptDialog({ title: 'Name' }).then(value => { w.__kbResult = { value }; }); });
+const openPrompt = (page) =>
+  page.call((w) => {
+    w.__kbResult = null;
+    w.showPromptDialog({ title: 'Name' }).then((value) => {
+      w.__kbResult = { value };
+    });
+  });
 /** A React dialog: views/dialogs/dialogs.tsx's New session form (useGlobalEvent on both windows). @param {import('./types').AppPage} page */
-const openReact = page => page.call(w => { w.__kbResult = null; return w.showNewSessionDialog({ projectPath: '/work/alpha' }); });
+const openReact = (page) =>
+  page.call((w) => {
+    w.__kbResult = null;
+    return w.showNewSessionDialog({ projectPath: '/work/alpha' });
+  });
 /** What the prompt answered, once it closed (null while it is open or for the React dialog). @param {import('./types').AppPage} page */
-const answered = page => page.w.__kbResult || null;
+const answered = (page) => page.w.__kbResult || null;
 
 /** The same rounds for a dialog, in the windows there are. `opened()` is how the page tells it is open. */
 async function dialogRounds(/** @type {import('./types').AppPage} */ page, /** @type {import('./types').AddStep} */ add, /** @type {string} */ when, /** @type {(page: import('./types').AppPage) => Promise<unknown>} */ open, /** @type {boolean} */ detached) {
@@ -228,11 +265,13 @@ async function dialogRounds(/** @type {import('./types').AppPage} */ page, /** @
   }
   await open(page);
   add(`${when}: opened again, then Cmd+Shift+G twice in the main window (does the overview toggle under it?), and Cmd+Shift+]`, [], {
-    keys: await press(page, [G('main'), G('main'), { key: ']', init: { ...CMD_SHIFT, code: 'BracketRight' } }]), ...state(),
+    keys: await press(page, [G('main'), G('main'), { key: ']', init: { ...CMD_SHIFT, code: 'BracketRight' } }]),
+    ...state(),
   });
   if (detached) {
     add(`${when}: Cmd+Shift+G twice in the sidebar window, and Cmd+Shift+]`, [], {
-      keys: await press(page, [G('child'), G('child'), { in: 'child', key: ']', init: { ...CMD_SHIFT, code: 'BracketRight' } }]), ...state(),
+      keys: await press(page, [G('child'), G('child'), { in: 'child', key: ']', init: { ...CMD_SHIFT, code: 'BracketRight' } }]),
+      ...state(),
     });
   }
   add(`${when}: a key that is not a shortcut, and Enter with the field empty`, [], { keys: await press(page, [{ key: 'x' }, { key: 'Enter' }]), ...state() });
@@ -269,16 +308,24 @@ scenario('dialog-react', DETACHED(), async (page, add) => {
 // e. Escape: what closes first
 // ======================================================================
 
-const MENU_ITEMS = [{ label: 'One', onClick() {} }, { label: 'Two', onClick() {} }];
+const MENU_ITEMS = [
+  { label: 'One', onClick() {} },
+  { label: 'Two', onClick() {} },
+];
 /** A context menu (ui/context-menu.ts; its key and click listeners are added on the next tick). @param {import('./types').AppPage} page */
 async function openMenu(page) {
-  await page.call(w => w.showContextMenu(MENU_ITEMS, { x: 10, y: 10 }));
+  await page.call((w) => w.showContextMenu(MENU_ITEMS, { x: 10, y: 10 }));
   await page.tick(10);
 }
 /** Puts a maximized card back (the overview keeps its maximized card while it is open). @param {import('./types').AppPage} page */
-const unmaximize = async page => { const id = overviewOf(page).maximized; if (id) await page.call(w => w.toggleOverviewMaximize(id)); };
+const unmaximize = async (page) => {
+  const id = overviewOf(page).maximized;
+  if (id) await page.call((w) => w.toggleOverviewMaximize(id));
+};
 /** Maximizes the card of a session in the Session Overview. @param {import('./types').AppPage} page @param {string} id */
-const maximize = async (page, id) => { if (overviewOf(page).maximized !== id) await page.call(w => w.toggleOverviewMaximize(id)); };
+const maximize = async (page, id) => {
+  if (overviewOf(page).maximized !== id) await page.call((w) => w.toggleOverviewMaximize(id));
+};
 
 /** Escape, one press per step, so each step shows what that press closed. @param {import('./types').AppPage} page @param {import('./types').AddStep} add @param {'main' | 'child'} where @param {number} count */
 async function escapes(page, add, where, count) {
@@ -359,7 +406,13 @@ async function overviewKeys(page, add, where, when) {
   add(`${when}: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)`, [], { keys: await press(page, NAV(where)), look: look(page) });
   await openOverview(page);
   await unmaximize(page);
-  add(`${when}: Cmd+Alt+Arrows (the dock's keys: no session is docked)`, [], { keys: await press(page, ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map(k => ({ in: where, key: k, init: { ...CMD, altKey: true } }))), look: look(page) });
+  add(`${when}: Cmd+Alt+Arrows (the dock's keys: no session is docked)`, [], {
+    keys: await press(
+      page,
+      ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map((k) => ({ in: where, key: k, init: { ...CMD, altKey: true } })),
+    ),
+    look: look(page),
+  });
   await openOverview(page);
   await unmaximize(page);
   add(`${when}: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)`, [], {
@@ -381,12 +434,7 @@ async function overviewKeys(page, add, where, when) {
   await openOverview(page);
   await maximize(page, 'a1');
   add(`${when}: Escape from a text field, a terminal's textarea${where === 'main' ? ', a terminal' : ''} and the sidebar search box does not restore the card`, [], {
-    keys: await press(page, [
-      { in: where, key: 'Escape', target: probe },
-      { in: where, key: 'Escape', target: term },
-      ...(where === 'main' ? [{ in: where, key: 'Escape', target: '.terminal-container' }] : []),
-      { in: where, key: 'Escape', target: '#search-input' },
-    ]),
+    keys: await press(page, [{ in: where, key: 'Escape', target: probe }, { in: where, key: 'Escape', target: term }, ...(where === 'main' ? [{ in: where, key: 'Escape', target: '.terminal-container' }] : []), { in: where, key: 'Escape', target: '#search-input' }]),
     look: look(page),
   });
   await openOverview(page);

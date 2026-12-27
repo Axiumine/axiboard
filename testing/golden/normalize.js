@@ -23,19 +23,26 @@ const isDocument = (/** @type {Node} */ node) => node.nodeType === 9;
 function normalizeStyle(/** @type {string} */ style) {
   return String(style)
     .split(';')
-    .map(d => d.trim())
+    .map((d) => d.trim())
     .filter(Boolean)
-    .map(d => {
+    .map((d) => {
       const at = d.indexOf(':');
       if (at < 0) return d.toLowerCase();
-      return `${d.slice(0, at).trim().toLowerCase()}: ${d.slice(at + 1).trim().replace(/\s+/g, ' ')}`;
+      return `${d.slice(0, at).trim().toLowerCase()}: ${d
+        .slice(at + 1)
+        .trim()
+        .replace(/\s+/g, ' ')}`;
     })
     .sort()
     .join('; ');
 }
 
-function escapeText(/** @type {string} */ s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
-function escapeAttr(/** @type {string} */ s) { return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;'); }
+function escapeText(/** @type {string} */ s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;');
+}
+function escapeAttr(/** @type {string} */ s) {
+  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;');
+}
 
 function attributesOf(/** @type {AnyElement} */ el, /** @type {NormalizeOptions} */ opts) {
   const ignore = new Set(opts.ignoreAttrs || []);
@@ -80,7 +87,10 @@ function childrenOf(/** @type {Node} */ node, /** @type {NormalizeOptions} */ op
     if (isElement(child) && opts.skip && child.matches(opts.skip)) continue;
     if (isText(child)) {
       const last = out[out.length - 1];
-      if (last && last.text !== undefined) { last.text += child.data; continue; }
+      if (last && last.text !== undefined) {
+        last.text += child.data;
+        continue;
+      }
       out.push({ text: child.data });
       continue;
     }
@@ -146,8 +156,8 @@ function normalizeHtml(nodeOrHtml, opts = {}) {
   /** @type {string[]} */
   const lines = [];
   if (isElement(node) && !opts.inner) lines.push(...element(node, opts, 0));
-  else serialize(isDocument(node) ? node.documentElement.parentNode ?? node : node, opts, 0, lines);
-  return (opts.indent === 0 ? lines.map(l => l.trim()).join('') : lines.join('\n'));
+  else serialize(isDocument(node) ? (node.documentElement.parentNode ?? node) : node, opts, 0, lines);
+  return opts.indent === 0 ? lines.map((l) => l.trim()).join('') : lines.join('\n');
 }
 
 module.exports = { normalizeHtml, normalizeStyle };

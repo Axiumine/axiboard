@@ -34,7 +34,14 @@ import { useTabScroll } from '../useTabScroll';
  * dragged into, by the handle at their end), tracks and their other sessions,
  * the sessions of no track, schedules and folders.
  */
-export function ClassicOverview({ project, now, run, onRename, onRefresh, onSelectTab }: {
+export function ClassicOverview({
+  project,
+  now,
+  run,
+  onRename,
+  onRefresh,
+  onSelectTab,
+}: {
   project: Project;
   now: number;
   run: Run;
@@ -91,11 +98,14 @@ export function ClassicOverview({ project, now, run, onRename, onRefresh, onSele
   const roots = [{ path: project.root, title: 'Project folder', hint: 'plan, memory, notes' }, ...project.folders.map((f) => ({ path: f.path, title: shortProjectPath(f.path), hint: f.mode === 'worktree' ? `worktree${f.branch ? ` · ${f.branch}` : ''}` : 'folder' }))];
 
   return (
-    <ReorderProvider onOrder={(group, ids) => { saveOrder(group as OrderGroup, ids); }} onDragChange={setDragging}>
+    <ReorderProvider
+      onOrder={(group, ids) => {
+        saveOrder(group as OrderGroup, ids);
+      }}
+      onDragChange={setDragging}
+    >
       <ScrollView {...scroll} scrollEnabled={!dragging} refreshControl={pull}>
-        {status || state !== 'idle' ? (
-          <Text style={styles.status}>{[status, state === 'attention' ? 'a session needs you' : state === 'busy' ? 'working' : state === 'subagent' ? 'a subagent is working' : state === 'unread' ? 'unread' : null].filter(Boolean).join(' · ')}</Text>
-        ) : null}
+        {status || state !== 'idle' ? <Text style={styles.status}>{[status, state === 'attention' ? 'a session needs you' : state === 'busy' ? 'working' : state === 'subagent' ? 'a subagent is working' : state === 'unread' ? 'unread' : null].filter(Boolean).join(' · ')}</Text> : null}
 
         {factoryLine ? (
           <Section title="Factory">
@@ -105,9 +115,15 @@ export function ClassicOverview({ project, now, run, onRename, onRefresh, onSele
 
         {pinned.length ? (
           <Section title="Pinned">
-            {pinned.map((session) => (canOrder
-              ? <ReorderItem key={session.sessionId} group={pinGroup} id={session.sessionId} ids={pinIds} rowKey={session.sessionId}>{sessionRow(session, { handle: true, showTrack: true })}</ReorderItem>
-              : sessionRow(session, { showTrack: true })))}
+            {pinned.map((session) =>
+              canOrder ? (
+                <ReorderItem key={session.sessionId} group={pinGroup} id={session.sessionId} ids={pinIds} rowKey={session.sessionId}>
+                  {sessionRow(session, { handle: true, showTrack: true })}
+                </ReorderItem>
+              ) : (
+                sessionRow(session, { showTrack: true })
+              ),
+            )}
           </Section>
         ) : null}
 
@@ -125,13 +141,7 @@ export function ClassicOverview({ project, now, run, onRename, onRefresh, onSele
 
         <Section title="Schedules" action="New" onAction={() => router.push({ pathname: '/schedule', params: { projectId: project.id } })}>
           {project.schedules.map((schedule) => (
-            <InfoRow
-              key={schedule.id}
-              title={schedule.name}
-              meta={[scheduleSummary(schedule), schedule.lastRunAt ? `last run ${relativeTime(schedule.lastRunAt)}` : null].filter(Boolean).join(' · ')}
-              dim={!schedule.enabled}
-              onPress={() => setScheduleActions(schedule)}
-            />
+            <InfoRow key={schedule.id} title={schedule.name} meta={[scheduleSummary(schedule), schedule.lastRunAt ? `last run ${relativeTime(schedule.lastRunAt)}` : null].filter(Boolean).join(' · ')} dim={!schedule.enabled} onPress={() => setScheduleActions(schedule)} />
           ))}
           {!project.schedules.length ? <Text style={styles.empty}>Nothing scheduled.</Text> : null}
           <SectionLink label="Calendar" onPress={() => router.push({ pathname: '/schedules', params: { projectId: project.id } })} />
@@ -139,8 +149,7 @@ export function ClassicOverview({ project, now, run, onRename, onRefresh, onSele
 
         <Section title="Files">
           {roots.map((root) => (
-            <InfoRow key={root.path} title={root.title} meta={root.hint} onPress={() => router.push({ pathname: '/files', params: { root: root.path, title: root.title } })}
-              onLongPress={root.path === project.root ? undefined : () => setFolderActions(project.folders.find((f) => f.path === root.path) || null)} />
+            <InfoRow key={root.path} title={root.title} meta={root.hint} onPress={() => router.push({ pathname: '/files', params: { root: root.path, title: root.title } })} onLongPress={root.path === project.root ? undefined : () => setFolderActions(project.folders.find((f) => f.path === root.path) || null)} />
           ))}
           <SectionLink label="Attach a folder…" onPress={() => router.push({ pathname: '/folders', params: { projectId: project.id } })} />
         </Section>
@@ -150,17 +159,27 @@ export function ClassicOverview({ project, now, run, onRename, onRefresh, onSele
       <Sheet
         visible={!!folderActions}
         title={folderActions ? shortProjectPath(folderActions.path) : ''}
-        options={folderActions ? [{
-          label: folderActions.mode === 'worktree' ? 'Detach and remove the worktree' : 'Detach from the project', destructive: true,
-          onPress: () => {
-            const folder = folderActions;
-            if (folder.mode !== 'worktree') { run('detach-project-folder', [project.id, folder.path, { removeWorktree: false }]); return; }
-            Alert.alert('Remove the worktree?', `${shortProjectPath(folder.path)} is deleted from disk, with files git ignores (such as .env copies). Its branch stays.`, [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Remove', style: 'destructive', onPress: () => run('detach-project-folder', [project.id, folder.path, { removeWorktree: true }]) },
-            ]);
-          },
-        }] : []}
+        options={
+          folderActions
+            ? [
+                {
+                  label: folderActions.mode === 'worktree' ? 'Detach and remove the worktree' : 'Detach from the project',
+                  destructive: true,
+                  onPress: () => {
+                    const folder = folderActions;
+                    if (folder.mode !== 'worktree') {
+                      run('detach-project-folder', [project.id, folder.path, { removeWorktree: false }]);
+                      return;
+                    }
+                    Alert.alert('Remove the worktree?', `${shortProjectPath(folder.path)} is deleted from disk, with files git ignores (such as .env copies). Its branch stays.`, [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Remove', style: 'destructive', onPress: () => run('detach-project-folder', [project.id, folder.path, { removeWorktree: true }]) },
+                    ]);
+                  },
+                },
+              ]
+            : []
+        }
         onClose={() => setFolderActions(null)}
       />
       <Sheet visible={!!scheduleActions} title={scheduleActions?.name} options={scheduleActions ? scheduleOptions(project, scheduleActions, run) : []} onClose={() => setScheduleActions(null)} />

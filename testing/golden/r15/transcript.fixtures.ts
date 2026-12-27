@@ -131,9 +131,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       h.snap('left before the reply');
       const third = h.call('openJsonlViewer', SESSION);
       await third;
-      h.record('current', [
-        h.env.window.isJsonlViewCurrent ? callPage(h.env.window, 'isJsonlViewCurrent', 99, SESSION) : null,
-      ]);
+      h.record('current', [h.env.window.isJsonlViewCurrent ? callPage(h.env.window, 'isJsonlViewCurrent', 99, SESSION) : null]);
       h.snap('opened by itself');
     },
   }),
@@ -375,11 +373,13 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       const { env } = h;
       h.answer('getActiveSessions', []);
       h.answer('readSessionTail', tail(3, 25, 12));
-      h.answer('readSessionBefore', (_id: string, before: number, count: number) => Promise.resolve({
-        entries: Array.from({ length: Math.min(count, before) }, (_, i) => entry('user', `Earlier ${before - i}`)).reverse(),
-        before: Math.max(0, before - count),
-        earlier: Math.max(0, before - count),
-      }));
+      h.answer('readSessionBefore', (_id: string, before: number, count: number) =>
+        Promise.resolve({
+          entries: Array.from({ length: Math.min(count, before) }, (_, i) => entry('user', `Earlier ${before - i}`)).reverse(),
+          before: Math.max(0, before - count),
+          earlier: Math.max(0, before - count),
+        }),
+      );
       await h.call('selectSession', stopped());
       h.snap('first look');
       // A keyboard click, and one a pointer made (it loads on release).
@@ -419,10 +419,10 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       await env.dispatch('#load-earlier-btn', 'lostpointercapture', {}, 'Event');
       h.snap('lost the capture');
       // Scrolling away hides the button.
-      inPage(env, "jsonlViewerBody.scrollTop = 500");
+      inPage(env, 'jsonlViewerBody.scrollTop = 500');
       await env.dispatch('#jsonl-viewer-body', 'scroll', {}, 'Event');
       h.snap('scrolled down');
-      inPage(env, "jsonlViewerBody.scrollTop = 20");
+      inPage(env, 'jsonlViewerBody.scrollTop = 20');
       await env.dispatch('#jsonl-viewer-body', 'scroll', {}, 'Event');
       h.snap('scrolled up');
       await h.call('loadEarlierMessages', 100);

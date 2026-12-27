@@ -11,7 +11,9 @@ function fakeWindow() {
   const state = { destroyed: false };
   const handlers = new Map();
   const contents = {
-    on() {}, send() {}, setWindowOpenHandler() {},
+    on() {},
+    send() {},
+    setWindowOpenHandler() {},
   };
   return {
     state,
@@ -21,9 +23,16 @@ function fakeWindow() {
     setAlwaysOnTop() {},
     removeMenu() {},
     getBounds: () => ({ x: 10, y: 20, width: 1400, height: 900 }),
-    on(name, fn) { handlers.set(name, fn); },
-    fire(name, ...args) { handlers.get(name)?.(...args); },
-    destroy() { state.destroyed = true; handlers.get('closed')?.(); },
+    on(name, fn) {
+      handlers.set(name, fn);
+    },
+    fire(name, ...args) {
+      handlers.get(name)?.(...args);
+    },
+    destroy() {
+      state.destroyed = true;
+      handlers.get('closed')?.();
+    },
   };
 }
 

@@ -7,7 +7,7 @@ const sessionWord = (count: number): string => `${count} session${count === 1 ? 
 
 /** `running` sessions out of `sessions`, the archived ones among them. */
 function sessionCounts(running: number, sessions: readonly object[]): { text: string; title: string } {
-  const archived = sessions.filter(session => 'archived' in session && !!session.archived).length;
+  const archived = sessions.filter((session) => 'archived' in session && !!session.archived).length;
   return {
     text: `${running}/${sessionWord(sessions.length)}`,
     title: `${running} running out of ${sessionWord(sessions.length)}: ${sessions.length - archived} active, ${archived} archived`,

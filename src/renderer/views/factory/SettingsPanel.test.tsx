@@ -31,7 +31,9 @@ function setup(settings: FactorySettings = settingsOf(), folders = [A, B], calls
   return { api, view };
 }
 
-const save = (): void => { fireEvent.click(screen.getByText('Save')); };
+const save = (): void => {
+  fireEvent.click(screen.getByText('Save'));
+};
 
 describe('the fields', () => {
   test('show the settings, a block for each folder', () => {
@@ -41,7 +43,7 @@ describe('the fields', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Trusted bots').value).toBe('sentry');
     expect(screen.getByLabelText<HTMLInputElement>('From hour').value).toBe('8');
     expect(screen.getAllByLabelText('Check command')).toHaveLength(2);
-    expect(screen.getAllByRole('heading', { level: 4 }).map(h => h.textContent)).toEqual([A, B]);
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual([A, B]);
     expect(screen.getByText('Automatic').hasAttribute('disabled')).toBe(false);
   });
 
@@ -129,7 +131,7 @@ describe('Save', () => {
     expect(screen.getByText('Left as they were, because they were blank: Issue label, Highest load per CPU, Max rounds, Daily jobs, Judge budget.')).toBeInTheDocument();
     expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', expect.objectContaining({ concurrency: 2 }));
     const patch = unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1]);
-    expect(Object.keys(patch).filter(key => key !== 'resources' && key !== 'concurrency')).toEqual([]);
+    expect(Object.keys(patch).filter((key) => key !== 'resources' && key !== 'concurrency')).toEqual([]);
   });
 
   test('a blank in one field is told in the singular, a blank hour counts only when the hours are limited, and the note goes at the next change', async () => {
@@ -188,7 +190,7 @@ describe('Save', () => {
     fireEvent.change(screen.getByLabelText('Setup command'), { target: { value: 'npm ci' } });
     save();
     expect(await screen.findByText('Saved')).toBeInTheDocument();
-    const folders = (unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1])).folders;
+    const folders = unchecked<Partial<FactorySettings>>(callsOf(api.saveFactorySettings)[0]?.[1]).folders;
     expect(folders?.[A]?.protectedPaths).toEqual(['docs/**']);
   });
 
@@ -267,7 +269,7 @@ describe('concurrency', () => {
     expect(input('Concurrency').max).toBe('8');
   });
 
-  test('warns above 3, and the highest value moves the field\'s ceiling', async () => {
+  test("warns above 3, and the highest value moves the field's ceiling", async () => {
     const { api } = setup(settingsOf({ concurrency: 3 }), [A]);
     expect(screen.queryByText(/More jobs at once/)).toBeNull();
     fireEvent.change(input('Highest concurrency'), { target: { value: '12' } });
@@ -281,7 +283,7 @@ describe('concurrency', () => {
 });
 
 describe('the machine room', () => {
-  test('starts blank while the engine\'s own values hold, and saves nothing until both numbers are known', async () => {
+  test("starts blank while the engine's own values hold, and saves nothing until both numbers are known", async () => {
     const { api } = setup(storedSettingsOf(), [A]);
     expect(screen.getByLabelText<HTMLInputElement>('Highest load per CPU').value).toBe('');
     fireEvent.change(screen.getByLabelText('Highest load per CPU'), { target: { value: '1.5' } });
@@ -290,7 +292,7 @@ describe('the machine room', () => {
     expect(api.saveFactorySettings).toHaveBeenCalledWith('p1', {});
   });
 
-  test('shows the engine\'s own numbers when the settings come normalized', () => {
+  test("shows the engine's own numbers when the settings come normalized", () => {
     setup(settingsOf(), [A]);
     expect(screen.getByLabelText<HTMLInputElement>('Highest load per CPU').value).toBe('0.9');
     expect(screen.getByLabelText<HTMLInputElement>('Lowest free memory in MB').value).toBe('1024');
@@ -409,7 +411,7 @@ describe('the consents and the off switch', () => {
     fireEvent.click(screen.getByText('Revoke working without branch protection'));
     fireEvent.click(screen.getByText('Revoke the autopilot consent'));
     await waitFor(() => expect(api.factoryAction).toHaveBeenCalledTimes(3));
-    expect(callsOf(api.factoryAction).map(call => fieldsOf(call[1]).what)).toEqual(['merge', 'unprotected', 'autopilot']);
+    expect(callsOf(api.factoryAction).map((call) => fieldsOf(call[1]).what)).toEqual(['merge', 'unprotected', 'autopilot']);
   });
 
   test('with no autopilot consent there is nothing to revoke', () => {

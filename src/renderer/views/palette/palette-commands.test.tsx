@@ -13,7 +13,9 @@ const h = vi.hoisted(() => ({
   hasCatalog: true,
   improver: true,
   commands: true,
-  runner: (name: string) => () => { h.ran.push(name); },
+  runner: (name: string) => () => {
+    h.ran.push(name);
+  },
   canChat: false,
   canClose: false,
 }));
@@ -21,13 +23,18 @@ vi.mock('../../app/shortcuts/close-pane', () => ({ canClosePane: () => h.canClos
 vi.mock('../chat/chat-mode', () => ({ canSwitchChat: () => h.canChat }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => h.projectWindow, sessionWindow: () => h.sessionWindow }));
-vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { kind?: string; project?: object } | null) => (place?.kind === 'project' || place?.kind === 'session' ? place.project ?? null : null) }));
-vi.mock('../../app/shortcuts/bindings', () => ({ keysNow: (id: string) => ({ 'session-overview': 'Cmd+Shift+KeyG', 'improve-prompt': 'Cmd+Shift+KeyB' } as Record<string, string>)[id] ?? null }));
+vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { kind?: string; project?: object } | null) => (place?.kind === 'project' || place?.kind === 'session' ? (place.project ?? null) : null) }));
+vi.mock('../../app/shortcuts/bindings', () => ({ keysNow: (id: string) => (({ 'session-overview': 'Cmd+Shift+KeyG', 'improve-prompt': 'Cmd+Shift+KeyB' }) as Record<string, string>)[id] ?? null }));
 vi.mock('../../terminal/platform', () => ({ platformIsMac: () => true }));
 vi.mock('../../app/shortcuts/run', () => ({
   RUN: { fork: h.runner('fork'), 'project-git': h.runner('project-git'), settings: h.runner('settings'), back: h.runner('back'), 'new-project': h.runner('new-project'), new: h.runner('new'), 'chat-terminal': h.runner('chat-terminal'), 'close-pane': h.runner('close-pane') },
 }));
-vi.mock('../grid/grid-view', () => ({ toggleGridView: h.runner('overview'), navigateSession: (step: number) => { h.ran.push(`step ${step}`); } }));
+vi.mock('../grid/grid-view', () => ({
+  toggleGridView: h.runner('overview'),
+  navigateSession: (step: number) => {
+    h.ran.push(`step ${step}`);
+  },
+}));
 vi.mock('../commands/page-calls', () => ({ sessionCanImprove: () => h.improver && h.canImprove, sessionHasCommandCatalog: () => h.commands && h.hasCatalog }));
 vi.mock('../listening/dictate', () => ({ dictateHere: h.runner('dictate') }));
 vi.mock('../commands/CommandPalette', () => ({
@@ -48,7 +55,7 @@ import { promptSteps } from '../chat/prompt-steps';
 // The project beside the session is for the stand-in of projectOf, which reads it off the place.
 const SESSION: Place & { project: { id: string } } = { kind: 'session', session: partly<PSession>({ sessionId: 's1' }), project: { id: 'p1' } };
 const PROJECT = partly<Place>({ kind: 'project', project: partly<PProject>({ id: 'p1' }), tab: 'files' });
-const ids = (place: Place | null = h.place) => paletteCommands(place).map(command => command.id);
+const ids = (place: Place | null = h.place) => paletteCommands(place).map((command) => command.id);
 const openUntitledFile = vi.fn();
 
 beforeEach(() => {
@@ -57,15 +64,17 @@ beforeEach(() => {
   openUntitledFile.mockClear();
   setApi({ openUntitledFile });
 });
-afterEach(() => { dropApi(); });
+afterEach(() => {
+  dropApi();
+});
 
 describe('the commands that show', () => {
   test('in a session: the session’s and the project’s, with the keys they have now', () => {
     const here = paletteCommands(SESSION);
-    expect(here.find(command => command.id === 'improve-prompt')).toMatchObject({ id: 'improve-prompt', label: 'Improve prompt', group: 'Session', keys: '⇧⌘B' });
-    expect(here.map(command => command.id)).toEqual(expect.arrayContaining(['commands', 'fork', 'project-git', 'settings', 'session-overview', 'new']));
-    expect(here.find(command => command.id === 'session-overview')?.keys).toBe('⇧⌘G');
-    expect(here.find(command => command.id === 'fork')?.keys).toBe('');
+    expect(here.find((command) => command.id === 'improve-prompt')).toMatchObject({ id: 'improve-prompt', label: 'Improve prompt', group: 'Session', keys: '⇧⌘B' });
+    expect(here.map((command) => command.id)).toEqual(expect.arrayContaining(['commands', 'fork', 'project-git', 'settings', 'session-overview', 'new']));
+    expect(here.find((command) => command.id === 'session-overview')?.keys).toBe('⇧⌘G');
+    expect(here.find((command) => command.id === 'fork')?.keys).toBe('');
     expect(ids(SESSION)).not.toContain('command-palette');
   });
 
@@ -115,20 +124,20 @@ describe('the commands that show', () => {
 
   test('without a place it asks where the user is', () => {
     h.place = PROJECT;
-    expect(paletteCommands().map(command => command.id)).toEqual(paletteCommands(PROJECT).map(command => command.id));
+    expect(paletteCommands().map((command) => command.id)).toEqual(paletteCommands(PROJECT).map((command) => command.id));
   });
 });
 
 describe('the ones used last', () => {
   const jump = { id: 'session:s2', label: 'Go to session Fix login', group: 'Sessions', keys: '', run: () => undefined };
-  const listed = (place: Place | null) => usedFirst(paletteCommands(place), [jump]).map(command => command.id);
+  const listed = (place: Place | null) => usedFirst(paletteCommands(place), [jump]).map((command) => command.id);
 
   test('come first, the last one first, a place among them; a wrong list is no list', () => {
     for (const id of ['settings', 'back', 'session:s2', 'settings']) rememberCommand(id);
     expect(listed(PROJECT).slice(0, 3)).toEqual(['settings', 'session:s2', 'back']);
     expect(listed(SESSION).slice(0, 3)).toEqual(['settings', 'session:s2', 'back']);
     // Each once, and a place only when it was used.
-    expect(listed(PROJECT).filter(id => id === 'settings')).toHaveLength(1);
+    expect(listed(PROJECT).filter((id) => id === 'settings')).toHaveLength(1);
     for (const wrong of ['{', '{"a":1}']) {
       localStorage.setItem('commandPalette.recent', wrong);
       expect(listed(PROJECT)).toEqual(ids(PROJECT));
@@ -141,13 +150,13 @@ describe('the ones used last', () => {
     const used = ['new-project', 'session-overview', 'project-git', 'settings', 'back'];
     for (const id of ['new', ...[...used].reverse(), 'fork']) rememberCommand(id);
     expect(listed(PROJECT).slice(0, 5)).toEqual(used);
-    expect(listed(PROJECT).slice(5)).toEqual(ids(PROJECT).filter(id => !used.includes(id)));
+    expect(listed(PROJECT).slice(5)).toEqual(ids(PROJECT).filter((id) => !used.includes(id)));
   });
 });
 
 describe('what is typed', () => {
   const here = () => paletteCommands(SESSION);
-  const labels = (query: string) => matchCommands(here(), query).map(command => command.label);
+  const labels = (query: string) => matchCommands(here(), query).map((command) => command.label);
 
   test('nothing typed is the whole list, in its order', () => {
     expect(matchCommands(here(), '  ')).toEqual(here());
@@ -160,8 +169,8 @@ describe('what is typed', () => {
     expect(labels('git tabs')).toEqual(['Project Git']);
     expect(labels('prjgt')).toEqual(['Project Git']);
     expect(labels('zzz')).toEqual([]);
-    const alike = ['Alpha one', 'Beta one', 'Gamma one'].map(label => ({ id: 'settings' as const, label, group: 'App', keys: '', run: () => undefined }));
-    expect(matchCommands(alike, 'one').map(command => command.label)).toEqual(['Alpha one', 'Beta one', 'Gamma one']);
+    const alike = ['Alpha one', 'Beta one', 'Gamma one'].map((label) => ({ id: 'settings' as const, label, group: 'App', keys: '', run: () => undefined }));
+    expect(matchCommands(alike, 'one').map((command) => command.label)).toEqual(['Alpha one', 'Beta one', 'Gamma one']);
   });
 });
 
@@ -169,19 +178,27 @@ describe('what each one runs', () => {
   test('Previous and Next prompt show in a session whose chat is drawn, and step it', () => {
     expect(ids(SESSION)).not.toContain('previous-prompt');
     const steps: number[] = [];
-    promptSteps.run = (direction) => { steps.push(direction); };
+    promptSteps.run = (direction) => {
+      steps.push(direction);
+    };
     expect(ids(PROJECT)).not.toContain('next-prompt');
-    for (const id of ['previous-prompt', 'next-prompt']) paletteCommands(SESSION).find(command => command.id === id)?.run();
+    for (const id of ['previous-prompt', 'next-prompt'])
+      paletteCommands(SESSION)
+        .find((command) => command.id === id)
+        ?.run();
     expect(steps).toEqual([-1, 1]);
     // A chat taken down between the list and the choice: nothing happens.
-    const listed = paletteCommands(SESSION).filter(command => command.id.endsWith('-prompt') && command.id !== 'improve-prompt');
+    const listed = paletteCommands(SESSION).filter((command) => command.id.endsWith('-prompt') && command.id !== 'improve-prompt');
     promptSteps.run = null;
     for (const command of listed) command.run();
     expect(steps).toEqual([-1, 1]);
   });
 
   test('the commands of Settings › Shortcuts run what their keys run; the ones other modules hear, the same call', () => {
-    const run = (id: string, place: Place | null = SESSION) => paletteCommands(place).find(command => command.id === id)?.run();
+    const run = (id: string, place: Place | null = SESSION) =>
+      paletteCommands(place)
+        .find((command) => command.id === id)
+        ?.run();
     for (const id of ['fork', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt', 'dictate']) run(id);
     expect(h.ran).toEqual(['fork', 'overview', 'step -1', 'step 1', 'commands', 'improve', 'dictate']);
     run('new-untitled-file');

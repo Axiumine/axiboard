@@ -28,22 +28,24 @@ const target = { projectId: 'p1', projectPath: '/demo/shop' };
 type Mocks = (name: string) => Mock;
 
 function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks } {
-  const made = new Map<string, unknown>(Object.entries({
-    launchTargetFor: vi.fn(() => target),
-    starIconSvg: vi.fn(() => '<svg></svg>'),
-    pathBasename: vi.fn((path: string) => path.split('/').pop() ?? ''),
-    sessionsOfTrack: vi.fn(() => []),
-    projectForSession: vi.fn(() => null),
-    isSessionRunning: vi.fn(() => false),
-    isDismissibleSession: vi.fn(() => false),
-    sessionTitle: vi.fn(() => 'Fix it'),
-    currentLaunchIndex: vi.fn(() => ({})),
-    responseReadySessions: new Set<string>(),
-    splitMenuItems: undefined,
-    launchMenuItems: undefined,
-    cachedProjectTreeAll: undefined,
-    ...values,
-  }));
+  const made = new Map<string, unknown>(
+    Object.entries({
+      launchTargetFor: vi.fn(() => target),
+      starIconSvg: vi.fn(() => '<svg></svg>'),
+      pathBasename: vi.fn((path: string) => path.split('/').pop() ?? ''),
+      sessionsOfTrack: vi.fn(() => []),
+      projectForSession: vi.fn(() => null),
+      isSessionRunning: vi.fn(() => false),
+      isDismissibleSession: vi.fn(() => false),
+      sessionTitle: vi.fn(() => 'Fix it'),
+      currentLaunchIndex: vi.fn(() => ({})),
+      responseReadySessions: new Set<string>(),
+      splitMenuItems: undefined,
+      launchMenuItems: undefined,
+      cachedProjectTreeAll: undefined,
+      ...values,
+    }),
+  );
   const get = (name: string | symbol): unknown => {
     if (typeof name !== 'string') return undefined;
     if (!made.has(name)) made.set(name, vi.fn());
@@ -52,9 +54,9 @@ function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks
   return { env: new Proxy<ListEnv>(partly<ListEnv>({}), { get: (_t, name) => get(name) }), m: (name) => unchecked<Mock>(get(name)) };
 }
 
-const labels = (items: ReadonlyArray<unknown>): string[] => (unchecked<MenuItem[]>(items)).map(item => item.label ?? (unchecked<{ head?: string }>(item)).head ?? '---');
+const labels = (items: ReadonlyArray<unknown>): string[] => unchecked<MenuItem[]>(items).map((item) => item.label ?? unchecked<{ head?: string }>(item).head ?? '---');
 const named = (items: ReadonlyArray<unknown>, label: string): MenuItem => {
-  const found = (unchecked<MenuItem[]>(items)).find(item => item.label === label);
+  const found = unchecked<MenuItem[]>(items).find((item) => item.label === label);
   if (!found) throw new Error(`no row ${label}`);
   return found;
 };
@@ -99,7 +101,7 @@ describe('the menu of a track', () => {
     expect(named(items, 'CLI').hint).toBe('ask');
   });
 
-  test('a latest session to resume, a project folder that is not the default, attached folders, the track\'s own folder and CLI', () => {
+  test("a latest session to resume, a project folder that is not the default, attached folders, the track's own folder and CLI", () => {
     const sessions = [session({ sessionId: 'old' })];
     setup({ sessionsOfTrack: vi.fn(() => sessions) });
     const p = project({ defaultCwd: '/demo/shop/web', folders: [{ path: '/demo/docs' }] });
@@ -108,12 +110,12 @@ describe('the menu of a track', () => {
     expect(m('openSession')).toHaveBeenCalledWith(sessions[0]);
     const cwd = submenu(named(items, 'Sessions start in'));
     expect(labels(cwd)).toEqual(['Project default (web)', 'Project folder (shop)', 'docs']);
-    expect(cwd.map(o => o.hint)).toEqual(['', '', 'current']);
+    expect(cwd.map((o) => o.hint)).toEqual(['', '', 'current']);
     expect(named(items, 'Sessions start in').hint).toBe('docs');
     const cli = submenu(named(items, 'CLI'));
     expect(labels(cli)).toEqual(['Ask each time', 'Claude', 'Codex', 'OpenCode']);
     expect(named(items, 'CLI').hint).toBe('Codex');
-    expect(cli.map(o => o.muted)).toEqual([false, false, true, false]);
+    expect(cli.map((o) => o.muted)).toEqual([false, false, true, false]);
     expect(labels(items)).toContain('Reopen track');
   });
 
@@ -132,7 +134,7 @@ describe('the menu of a track', () => {
     named(items, 'Delete track…').onClick?.();
     expect(m('deleteTrackFlow')).toHaveBeenCalledWith(p, t);
     for (const option of submenu(named(items, 'Sessions start in'))) await option.onClick?.();
-    expect(api.updateTrack.mock.calls.map(call => call[1])).toEqual([{ cwd: null }, { cwd: '/demo/docs' }]);
+    expect(api.updateTrack.mock.calls.map((call) => call[1])).toEqual([{ cwd: null }, { cwd: '/demo/docs' }]);
     for (const option of submenu(named(items, 'CLI'))) await option.onClick?.();
     expect(api.updateTrack).toHaveBeenLastCalledWith('t1', { cli: 'opencode' });
     expect(m('loadProjects')).toHaveBeenCalled();
@@ -149,12 +151,7 @@ describe('the menu of a track', () => {
 });
 
 describe('where a session can be moved', () => {
-  const projects = (): PProject[] => [
-    project({ id: 'p2', name: 'Docs', tracks: [track({ id: 'a', name: 'Alpha' }), track({ id: 'b', name: 'Beta', status: 'done' })] }),
-    project({ id: 'p3', name: 'Blog', tracks: undefined }),
-    project({ id: 'p4', name: 'Old', status: 'done' }),
-    project({ id: 'p1', name: 'Shop' }),
-  ];
+  const projects = (): PProject[] => [project({ id: 'p2', name: 'Docs', tracks: [track({ id: 'a', name: 'Alpha' }), track({ id: 'b', name: 'Beta', status: 'done' })] }), project({ id: 'p3', name: 'Blog', tracks: undefined }), project({ id: 'p4', name: 'Old', status: 'done' }), project({ id: 'p1', name: 'Shop' })];
 
   test('a session of a project: its tracks, General, a new track, and the other projects behind one row', async () => {
     const own = project({ tracks: [track({ id: 't1', name: 'Build' }), track({ id: 't2', name: 'Old', status: 'done' }), track({ id: 't3', name: 'Ship' })] });
@@ -255,7 +252,9 @@ describe('where a session can be moved', () => {
     expect(api.setSessionAssignment).not.toHaveBeenCalled();
     remove.onClick?.();
     expect(confirmOnTarget).toHaveBeenLastCalledWith(expect.stringContaining('Remove Fix it from Shop?'));
-    await vi.waitFor(() => { expect(api.setSessionAssignment).toHaveBeenCalledWith('s1', null, null); });
+    await vi.waitFor(() => {
+      expect(api.setSessionAssignment).toHaveBeenCalledWith('s1', null, null);
+    });
   });
 
   test('with no project known it says "project" and "its project"', () => {
@@ -354,8 +353,26 @@ describe('the menu of a session', () => {
     });
     const items = sessionMenuItems(session());
     expect(labels(items)).toEqual([
-      'Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Link pull request…', '---', 'Launched by x', '---', 'Move within Shop', 'General', 'New track from here…', '---', 'Filed by its folder', '---',
-      'Split right', 'Pin session', 'Rename…', 'Copy session ID', 'Archive',
+      'Resume with config…',
+      'Fork',
+      'Mark as unread',
+      'View messages',
+      'Continue in…',
+      'Link pull request…',
+      '---',
+      'Launched by x',
+      '---',
+      'Move within Shop',
+      'General',
+      'New track from here…',
+      '---',
+      'Filed by its folder',
+      '---',
+      'Split right',
+      'Pin session',
+      'Rename…',
+      'Copy session ID',
+      'Archive',
     ]);
     expect(m('launchMenuItems')).toHaveBeenCalledWith(expect.anything(), {}, m('selectSession'));
   });
@@ -364,13 +381,13 @@ describe('the menu of a session', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const bare = sessionMenuItems(session({ type: 'terminal' }));
     expect(labels(bare)[0]).toBe('Pin session');
-    expect(bare.some(item => item.sep)).toBe(false);
+    expect(bare.some((item) => item.sep)).toBe(false);
   });
 
   test('actions and move rows with no state rows after them have no separator at the end', () => {
     setup({ projectForSession: vi.fn(() => ({ project: project() })), splitMenuItems: undefined });
     const items = sessionMenuItems(session());
     expect(items.at(-1)?.label).toBe('Archive');
-    expect(items.filter(item => item.sep)).toHaveLength(2);
+    expect(items.filter((item) => item.sep)).toHaveLength(2);
   });
 });

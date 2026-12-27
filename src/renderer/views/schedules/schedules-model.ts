@@ -80,35 +80,35 @@ let cachedSchedules: Schedule[] = [];
  * A test seam: a test that runs the model outside a page gives its stand-in (test/session-config.test.js).
  */
 export const scheduleCalls = {
-  launchNewSession: (target: NonNullable<ScheduleLaunch['target']>, options: Record<string, unknown>, behavior: { focus?: boolean }): Promise<unknown> =>
-    launchNewSession(target, options, behavior),
+  launchNewSession: (target: NonNullable<ScheduleLaunch['target']>, options: Record<string, unknown>, behavior: { focus?: boolean }): Promise<unknown> => launchNewSession(target, options, behavior),
 };
 
 export async function loadSchedules(): Promise<Schedule[]> {
   try {
     const list = await window.api.listSchedules();
     cachedSchedules = Array.isArray(list) ? (list as Schedule[]) : [];
-  } catch { cachedSchedules = []; }
+  } catch {
+    cachedSchedules = [];
+  }
   return cachedSchedules;
 }
 
 export function scheduleById(id: string | null | undefined): Schedule | null {
-  return cachedSchedules.find(s => s.id === id) || null;
+  return cachedSchedules.find((s) => s.id === id) || null;
 }
 
 /** Folder schedules of a Sessions-tab folder. */
 export function schedulesForFolder(projectPath: string): Schedule[] {
-  return cachedSchedules.filter(s => !s.projectId && s.cwd === projectPath);
+  return cachedSchedules.filter((s) => !s.projectId && s.cwd === projectPath);
 }
 
 /** A project's schedules, from the tree node when it has them, else the cache. */
 export function schedulesForProject(project: ScheduleProject | null | undefined): Schedule[] {
   if (Array.isArray(project?.schedules)) return project.schedules;
-  return cachedSchedules.filter(s => s.projectId === project?.id);
+  return cachedSchedules.filter((s) => s.projectId === project?.id);
 }
 
-const trackDone = (schedule: Schedule, project: ScheduleProject | null): boolean =>
-  !!schedule.trackId && project?.tracks?.find(t => t.id === schedule.trackId)?.status === 'done';
+const trackDone = (schedule: Schedule, project: ScheduleProject | null): boolean => !!schedule.trackId && project?.tracks?.find((t) => t.id === schedule.trackId)?.status === 'done';
 
 /**
  * Why a schedule is not firing, in words, or '' when it is. Mirrors
@@ -181,7 +181,10 @@ export async function launchScheduledSession(launch: ScheduleLaunch | null | und
 
 export async function runScheduleNow(schedule: Schedule): Promise<void> {
   const launch = await window.api.resolveScheduleLaunch(schedule.id);
-  if (launch?.error) { alertOnTarget(launch.error); return; }
+  if (launch?.error) {
+    alertOnTarget(launch.error);
+    return;
+  }
   await launchScheduledSession(launch);
 }
 
@@ -241,33 +244,38 @@ export function scheduleMenuItems(schedules: Schedule[], place: SchedulePlace, p
 
 /** The calendar of these schedules: the ones that are on, each opening its dialog; `skipped` counts those that are off or paused. */
 export function showSchedulesCalendar(schedules: Schedule[], title: string, project: ScheduleProject | null = null): void {
-  const planned = schedules.filter(s => !schedulePauseLabel(s, project));
-  showScheduleCalendar({ schedules: planned, title, skipped: schedules.length - planned.length, onOpen: s => showScheduleDialog({ schedule: s, project }) });
+  const planned = schedules.filter((s) => !schedulePauseLabel(s, project));
+  showScheduleCalendar({ schedules: planned, title, skipped: schedules.length - planned.length, onOpen: (s) => showScheduleDialog({ schedule: s, project }) });
 }
 
-const calendarItem = (schedules: Schedule[], title: string, project: ScheduleProject | null = null): ScheduleMenuItem =>
-  ({ label: 'Calendar…', icon: PICONS.dashboard(13), onClick: () => showSchedulesCalendar(schedules, title, project) });
+const calendarItem = (schedules: Schedule[], title: string, project: ScheduleProject | null = null): ScheduleMenuItem => ({ label: 'Calendar…', icon: PICONS.dashboard(13), onClick: () => showSchedulesCalendar(schedules, title, project) });
 
 /** The Sessions-tab clock: straight to the dialog when the folder has none, else the list. */
 export function showFolderScheduleMenu(projectPath: string, anchor: Element): void {
   const schedules = schedulesForFolder(projectPath);
-  if (!schedules.length) { showScheduleDialog({ cwd: projectPath }); return; }
+  if (!schedules.length) {
+    showScheduleDialog({ cwd: projectPath });
+    return;
+  }
   showContextMenu([...scheduleMenuItems(schedules, { cwd: projectPath }), calendarItem(schedules, shortProjectPath(projectPath))] as MenuEntry[], { anchor });
 }
 
 /** The project view's Schedules button: rows grouped by track. */
 export function showProjectScheduleMenu(project: ScheduleProject, anchor: Element): void {
   const schedules = schedulesForProject(project);
-  if (!schedules.length) { showScheduleDialog({ projectId: project.id, trackId: null, project }); return; }
+  if (!schedules.length) {
+    showScheduleDialog({ projectId: project.id, trackId: null, project });
+    return;
+  }
   const items: ScheduleMenuItem[] = [];
-  const groups: { track: ScheduleTrack | null; list: Schedule[] }[] = [{ track: null, list: schedules.filter(s => !s.trackId) }];
-  for (const t of project.tracks || []) groups.push({ track: t, list: schedules.filter(s => s.trackId === t.id) });
+  const groups: { track: ScheduleTrack | null; list: Schedule[] }[] = [{ track: null, list: schedules.filter((s) => !s.trackId) }];
+  for (const t of project.tracks || []) groups.push({ track: t, list: schedules.filter((s) => s.trackId === t.id) });
   for (const g of groups) {
     if (!g.list.length) continue;
     const rows = scheduleMenuItems(g.list, { projectId: project.id, trackId: g.track?.id || null }, project);
     // One heading per track, then its rows without the generic one.
     items.push({ head: g.track ? g.track.name : 'General' });
-    items.push(...rows.filter(r => !r.head && !(r.label && r.label.startsWith('New scheduled'))).filter(r => !r.sep));
+    items.push(...rows.filter((r) => !r.head && !(r.label && r.label.startsWith('New scheduled'))).filter((r) => !r.sep));
   }
   items.push({ sep: true });
   items.push({ label: 'New scheduled task…', icon: PICONS.plus(13), onClick: () => showScheduleDialog({ projectId: project.id, trackId: null, project }) });
@@ -277,12 +285,16 @@ export function showProjectScheduleMenu(project: ScheduleProject, anchor: Elemen
 
 /** Tint and badge for a clock button, from how many schedules it has. */
 export function decorateScheduleButton(btn: HTMLElement, schedules: Schedule[]): void {
-  const live = schedules.filter(s => s.enabled).length;
+  const live = schedules.filter((s) => s.enabled).length;
   btn.classList.toggle('has-schedules', schedules.length > 0);
   btn.classList.toggle('all-off', schedules.length > 0 && live === 0);
   let badge = btn.querySelector('.schedule-count');
   if (schedules.length) {
-    if (!badge) { badge = document.createElement('span'); badge.className = 'schedule-count'; btn.appendChild(badge); }
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'schedule-count';
+      btn.appendChild(badge);
+    }
     badge.textContent = String(schedules.length);
     btn.title = schedules.length === 1 ? '1 scheduled task' : `${schedules.length} scheduled tasks`;
   } else {

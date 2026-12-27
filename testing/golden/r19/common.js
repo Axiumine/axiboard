@@ -13,7 +13,7 @@ const { legacyOrClassic } = require('../../classic/pages');
 const GOLDENS = path.join(__dirname, '__goldens__');
 
 /** Is the classic script still a file of src/renderer/legacy (phase A), or has it become a module (phase B)? @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
 /**
  * Loads a page, runs `body(page, add)` and closes it. `add(name, extra, selector)` takes a snapshot of

@@ -16,7 +16,10 @@ beforeEach(() => mock.timers.enable({ apis: ['Date'], now: NOW }));
 afterEach(() => mock.timers.reset());
 const wait = (ms) => mock.timers.tick(ms);
 /** Until every promise that can go on has. */
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** A computer that answers when the test says, and what it was asked: “plan”, “plan!” when forced. */
 function computer() {
@@ -24,22 +27,37 @@ function computer() {
   const open = [];
   const state = { isInSight: true };
   const reader = {
-    ask: (projectId, name, force) => new Promise((resolve, reject) => {
-      asked.push(`${name}${force ? '!' : ''}`);
-      open.push({ projectId, name, resolve, reject });
-    }),
+    ask: (projectId, name, force) =>
+      new Promise((resolve, reject) => {
+        asked.push(`${name}${force ? '!' : ''}`);
+        open.push({ projectId, name, resolve, reject });
+      }),
     isInSight: () => state.isInSight,
     textIn: (error) => error.message,
   };
-  const take = () => { const calls = asked.join(' '); asked.length = 0; return calls; };
-  const next = (name) => open.splice(open.findIndex((one) => one.name === name), 1)[0];
+  const take = () => {
+    const calls = asked.join(' ');
+    asked.length = 0;
+    return calls;
+  };
+  const next = (name) =>
+    open.splice(
+      open.findIndex((one) => one.name === name),
+      1,
+    )[0];
   return {
     state,
     reader,
     take,
     /** Answers the oldest question about `name`. */
-    answer: async (name, value) => { next(name).resolve(value === null ? null : { state: 'ready', value, readAt: Date.now() }); await settled(); },
-    fail: async (name, message) => { next(name).reject(new Error(message)); await settled(); },
+    answer: async (name, value) => {
+      next(name).resolve(value === null ? null : { state: 'ready', value, readAt: Date.now() });
+      await settled();
+    },
+    fail: async (name, message) => {
+      next(name).reject(new Error(message));
+      await settled();
+    },
     /** Answers every question there is. */
     answerAll: async (value = 1) => {
       open.splice(0).forEach(({ resolve }) => resolve({ state: 'ready', value, readAt: Date.now() }));
@@ -80,7 +98,9 @@ test('who listens hears every answer, until it stops', async () => {
   const store = new SourceStore('shop', there.reader);
   let heard = 0;
   assert.equal(store.isInUse, false);
-  const stop = store.subscribe(() => { heard++; });
+  const stop = store.subscribe(() => {
+    heard++;
+  });
   assert.equal(store.isInUse, true);
   store.show(ONE, ['plan', 'git']);
   await there.answer('plan', 1);
@@ -276,11 +296,17 @@ test('the answers of six projects are kept, and those of one in use always', () 
   assert.equal(stores.of('p0'), first);
   for (let i = 1; i <= 7; i++) stores.of(`p${i}`);
   assert.equal(stores.known('p0'), first);
-  assert.deepEqual([1, 2, 7].map((i) => stores.known(`p${i}`) !== undefined), [false, true, true]);
+  assert.deepEqual(
+    [1, 2, 7].map((i) => stores.known(`p${i}`) !== undefined),
+    [false, true, true],
+  );
   // Opened again it is the latest.
   stores.of('p2');
   stores.of('p8');
-  assert.deepEqual([2, 3].map((i) => stores.known(`p${i}`) !== undefined), [true, false]);
+  assert.deepEqual(
+    [2, 3].map((i) => stores.known(`p${i}`) !== undefined),
+    [true, false],
+  );
 });
 
 test('on another computer the projects in use are read again and the others forgotten', async () => {

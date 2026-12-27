@@ -8,7 +8,9 @@ export type HistoryWriter = (projectId: string, request: unknown, fileFor: (name
 
 let writer: HistoryWriter | null = null;
 
-const offerHistoryWriter = (offered: HistoryWriter): void => { writer = offered; };
+const offerHistoryWriter = (offered: HistoryWriter): void => {
+  writer = offered;
+};
 const historyWriter = (): HistoryWriter | null => writer;
 
 export { offerHistoryWriter, historyWriter };

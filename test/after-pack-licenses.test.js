@@ -37,7 +37,7 @@ async function packed(t, platform, { arch = 1, covered = ['@s/moved@2.0.0', 'ws@
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-licenses-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const appDir = path.join(root, 'app');
-  write(path.join(appDir, 'LICENSE'), 'The product\'s licence\n');
+  write(path.join(appDir, 'LICENSE'), "The product's licence\n");
   write(path.join(appDir, 'build/licenses/THIRD-PARTY-NOTICES.txt'), 'Notices\n');
   write(path.join(appDir, 'build/licenses/packages.json'), JSON.stringify(covered));
 
@@ -80,23 +80,23 @@ async function packed(t, platform, { arch = 1, covered = ['@s/moved@2.0.0', 'ws@
   return { context, options, asked, appDir, appOutDir, resources, licenses: path.join(resources, 'licenses') };
 }
 
-test('every app carries the product\'s licence and the notices', async (t) => {
+test("every app carries the product's licence and the notices", async (t) => {
   for (const platform of ['darwin', 'linux', 'win32']) {
     const { context, options, licenses } = await packed(t, platform);
     assert.equal(await afterPack(context, options), licenses);
-    assert.equal(fs.readFileSync(path.join(licenses, 'LICENSE.txt'), 'utf8'), 'The product\'s licence\n', platform);
+    assert.equal(fs.readFileSync(path.join(licenses, 'LICENSE.txt'), 'utf8'), "The product's licence\n", platform);
     assert.equal(fs.readFileSync(path.join(licenses, 'THIRD-PARTY-NOTICES.txt'), 'utf8'), 'Notices\n', platform);
   }
 });
 
-test('the product\'s licence is shipped as it is in the repository from a Windows checkout too', async (t) => {
+test("the product's licence is shipped as it is in the repository from a Windows checkout too", async (t) => {
   const { context, options, appDir, licenses } = await packed(t, 'win32');
-  write(path.join(appDir, 'LICENSE'), 'The product\'s licence\r\nline two\r\n');
+  write(path.join(appDir, 'LICENSE'), "The product's licence\r\nline two\r\n");
   await afterPack(context, options);
-  assert.equal(fs.readFileSync(path.join(licenses, 'LICENSE.txt'), 'utf8'), 'The product\'s licence\nline two\n');
+  assert.equal(fs.readFileSync(path.join(licenses, 'LICENSE.txt'), 'utf8'), "The product's licence\nline two\n");
 });
 
-test('an app without the product\'s licence stops the build', async (t) => {
+test("an app without the product's licence stops the build", async (t) => {
   const { context, options, appDir } = await packed(t, 'linux');
   fs.rmSync(path.join(appDir, 'LICENSE'));
   await assert.rejects(afterPack(context, options), /LICENSE/);
@@ -116,11 +116,8 @@ test('a Mac app of an arch electron-builder does not name asks for the arch as i
   assert.deepEqual(asked, [{ platform: 'darwin', arch: '7' }]);
 });
 
-test('the licences of this computer\'s Electron come from the installed one, without a download', async () => {
-  const { license, chromium } = await fetchElectronLicenses(
-    { platform: process.platform, arch: process.arch },
-    { download: async () => assert.fail('downloaded') },
-  );
+test("the licences of this computer's Electron come from the installed one, without a download", async () => {
+  const { license, chromium } = await fetchElectronLicenses({ platform: process.platform, arch: process.arch }, { download: async () => assert.fail('downloaded') });
   assert.match(String(license), /Electron contributors/);
   assert.ok(chromium.includes('FFmpeg'));
 });
@@ -136,10 +133,18 @@ test('the licences of another arch come from its own Electron download', { skip:
   const asked = [];
   const { license, chromium } = await fetchElectronLicenses(
     { platform: 'darwin', arch },
-    { download: async (what) => { asked.push(what); return path.join(dir, 'electron.zip'); } },
+    {
+      download: async (what) => {
+        asked.push(what);
+        return path.join(dir, 'electron.zip');
+      },
+    },
   );
   assert.deepEqual([String(license), String(chromium)], ['Other Electron', 'Other Chromium']);
-  assert.deepEqual(asked.map(a => [a.platform, a.arch, a.version, a.artifactName]), [['darwin', arch, require('electron/package.json').version, 'electron']]);
+  assert.deepEqual(
+    asked.map((a) => [a.platform, a.arch, a.version, a.artifactName]),
+    [['darwin', arch, require('electron/package.json').version, 'electron']],
+  );
   assert.ok(asked[0].checksums, 'the download is checked');
 });
 
@@ -167,7 +172,13 @@ test('the build stops when the app has a package, or a version of it, that the n
   for (const covered of [['@s/moved@2.0.0'], ['@s/moved@2.0.0', 'ws@0.9.0']]) {
     const { context, options } = await packed(t, 'linux', { covered });
     await assert.rejects(afterPack(context, options), (err) => {
-      assert.deepEqual(err.message.split('\n').slice(1).map(line => line.trim()), ['ws@1.0.0']);
+      assert.deepEqual(
+        err.message
+          .split('\n')
+          .slice(1)
+          .map((line) => line.trim()),
+        ['ws@1.0.0'],
+      );
       return true;
     });
   }
@@ -211,18 +222,23 @@ async function realArchive(t, { files = PACKAGES, fill = () => {}, ...options } 
       if (node.files) add(node.files, `${folder}${name}/`);
       else if (!node.unpacked && !node.link) packed.push({ name: `${folder}${name}`, start: 8 + headerSize + Number(node.offset), size: node.size });
     }
-  }(header.files, ''));
+  })(header.files, '');
   const length = packed.reduce((sum, { size }) => sum + size, 8 + headerSize);
   const deadline = Date.now() + 10_000;
   while (fs.statSync(built).size < length) {
     assert.ok(Date.now() < deadline, 'the archive is never complete');
-    await new Promise((resolve) => { setTimeout(resolve, 5); });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
   }
   const bytes = fs.readFileSync(built);
   assert.equal(bytes.length, length);
   return {
-    dir, bytes, headerEnd: 8 + headerSize, name: path.join(dir, 'app.asar'),
-    startOf: pkgName => packed.find(({ name }) => name === `node_modules/${pkgName}/package.json`).start,
+    dir,
+    bytes,
+    headerEnd: 8 + headerSize,
+    name: path.join(dir, 'app.asar'),
+    startOf: (pkgName) => packed.find(({ name }) => name === `node_modules/${pkgName}/package.json`).start,
   };
 }
 
@@ -246,16 +262,26 @@ test('an archive that is complete after a moment is read whole, wherever it stop
   const { bytes, headerEnd, name, startOf } = await realArchive(t);
   assert.ok(startOf('first') < startOf('last') && startOf('last') < startOf('middle'));
   const stops = {
-    'before anything': 0, 'in the size of the header': 5, 'at the start of the header': 8, 'in the header': Math.floor(headerEnd / 2),
-    'one byte before the end of the header': headerEnd - 1, 'at the end of the header': headerEnd,
-    'between two files': startOf('last'), 'in a file': startOf('last') + 10,
-    'in the last file': startOf('middle') + 10, 'one byte before the end': bytes.length - 1,
+    'before anything': 0,
+    'in the size of the header': 5,
+    'at the start of the header': 8,
+    'in the header': Math.floor(headerEnd / 2),
+    'one byte before the end of the header': headerEnd - 1,
+    'at the end of the header': headerEnd,
+    'between two files': startOf('last'),
+    'in a file': startOf('last') + 10,
+    'in the last file': startOf('middle') + 10,
+    'one byte before the end': bytes.length - 1,
   };
   for (const [what, stop] of Object.entries(stops)) {
     await t.test(what, async () => {
       fs.writeFileSync(name, bytes.subarray(0, stop));
       const some = stop + Math.ceil((bytes.length - stop) / 2);
-      const wait = waitsOf(() => {}, () => fs.writeFileSync(name, bytes.subarray(0, some)), () => fs.writeFileSync(name, bytes));
+      const wait = waitsOf(
+        () => {},
+        () => fs.writeFileSync(name, bytes.subarray(0, some)),
+        () => fs.writeFileSync(name, bytes),
+      );
       assert.deepEqual((await packedPackages(name, wait)).sort(), PACKAGES);
       assert.equal(wait.count, some === bytes.length ? 2 : 3);
     });
@@ -302,7 +328,11 @@ test('an archive that is never complete stops the build after 30 seconds, and it
 
 test('a complete archive is read at once, and a damaged one fails at once, as it always did', async (t) => {
   const { bytes, headerEnd, name, startOf } = await realArchive(t);
-  const changed = (at, ...values) => { const copy = Buffer.from(bytes); copy.set(values, at); return copy; };
+  const changed = (at, ...values) => {
+    const copy = Buffer.from(bytes);
+    copy.set(values, at);
+    return copy;
+  };
   fs.writeFileSync(name, bytes);
   assert.deepEqual((await packedPackages(name, waitsOf())).sort(), PACKAGES);
   fs.writeFileSync(name, Buffer.concat([bytes, Buffer.alloc(100)]));
@@ -344,7 +374,15 @@ test('what is outside the archive is not waited for: unpacked files, and links',
   assert.ok(bytes.length < 100_000);
   assert.deepEqual((await packedPackages(name, waitsOf())).sort(), all);
   fs.writeFileSync(name, bytes.subarray(0, -1));
-  assert.deepEqual((await packedPackages(name, waitsOf(() => fs.writeFileSync(name, bytes)))).sort(), all);
+  assert.deepEqual(
+    (
+      await packedPackages(
+        name,
+        waitsOf(() => fs.writeFileSync(name, bytes)),
+      )
+    ).sort(),
+    all,
+  );
 });
 
 test('an empty archive has no packages, and its header is waited for', async (t) => {
@@ -354,7 +392,13 @@ test('an empty archive has no packages, and its header is waited for', async (t)
   assert.deepEqual(await packedPackages(name, waitsOf()), []);
   asar.uncache(name);
   fs.writeFileSync(name, bytes.subarray(0, -1));
-  assert.deepEqual(await packedPackages(name, waitsOf(() => fs.writeFileSync(name, bytes))), []);
+  assert.deepEqual(
+    await packedPackages(
+      name,
+      waitsOf(() => fs.writeFileSync(name, bytes)),
+    ),
+    [],
+  );
 });
 
 test('the header is always read from the file, not from what the library kept of an earlier one', async (t) => {
@@ -364,7 +408,12 @@ test('the header is always read from the file, not from what the library kept of
   assert.ok(asar.listPackage(old.name).length > 0);
   fs.writeFileSync(old.name, bytes.subarray(0, -1));
   // While it waits, something else reads it through the library.
-  const wait = waitsOf(() => { asar.listPackage(old.name); }, () => fs.writeFileSync(old.name, bytes));
+  const wait = waitsOf(
+    () => {
+      asar.listPackage(old.name);
+    },
+    () => fs.writeFileSync(old.name, bytes),
+  );
   assert.deepEqual((await packedPackages(old.name, wait)).sort(), PACKAGES);
 });
 
@@ -379,7 +428,7 @@ test('a program in the app needs its licence, and one left out on purpose does n
   await afterPack(context, options);
 });
 
-test('the app for Windows needs herdr-core\'s licences, and the one for Windows on Arm, which has no herdr-core, does not', async (t) => {
+test("the app for Windows needs herdr-core's licences, and the one for Windows on Arm, which has no herdr-core, does not", async (t) => {
   for (const file of ['licenses/herdr-core/LICENSE', 'licenses/herdr-core/THIRD-PARTY-NOTICES']) {
     const { context, options, resources } = await packed(t, 'win32');
     fs.rmSync(path.join(resources, file));
@@ -389,9 +438,12 @@ test('the app for Windows needs herdr-core\'s licences, and the one for Windows 
   await afterPack(context, options);
 });
 
-test('the build runs the hook after the programs are in the app, and names the owner in the app\'s copyright', () => {
+test("the build runs the hook after the programs are in the app, and names the owner in the app's copyright", () => {
   const hook = fs.readFileSync(path.join(APP_DIR, 'scripts/after-pack.js'), 'utf8');
-  const order = ['herdr.afterPack(context)', 'gh.afterPack(context)', 'glab.afterPack(context)', 'gitMq.afterPack(context)', 'licenses.afterPack(context)'].map(call => hook.indexOf(call));
-  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), String(order));
+  const order = ['herdr.afterPack(context)', 'gh.afterPack(context)', 'glab.afterPack(context)', 'gitMq.afterPack(context)', 'licenses.afterPack(context)'].map((call) => hook.indexOf(call));
+  assert.ok(
+    order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])),
+    String(order),
+  );
   assert.equal(pkg.build.copyright, 'Copyright © 2026 Vincenzo Favara and Giovanni Manzoni');
 });

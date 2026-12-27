@@ -17,9 +17,7 @@ function fakeSecurity({ failFind = false, failAdd = false } = {}) {
     if (args[0] === 'find-generic-password') {
       if (failFind) return { code: 36, stdout: '', stderr: 'security: the keychain is locked' };
       const value = entries.get(nameOf(args[2], args[4]));
-      return value === undefined
-        ? { code: 44, stdout: '', stderr: 'security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.' }
-        : { code: 0, stdout: `${value}\n`, stderr: '' };
+      return value === undefined ? { code: 44, stdout: '', stderr: 'security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.' } : { code: 0, stdout: `${value}\n`, stderr: '' };
     }
     const added = /^add-generic-password -s "([^"]*)" -a "([^"]*)" -w ([0-9a-f]+)\n$/.exec(input ?? '');
     if (args.length !== 1 || args[0] !== '-i' || added === null) return { code: 2, stdout: '', stderr: 'security: bad command' };

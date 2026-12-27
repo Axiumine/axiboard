@@ -16,12 +16,22 @@ const { createRemoteTerminals, createTypeIntoSession } = require(srcPaths.file('
 function dyingPty() {
   const seen = [];
   let over = false;
-  const refuse = () => { if (over) throw new Error('ioctl(2) failed, EBADF'); };
+  const refuse = () => {
+    if (over) throw new Error('ioctl(2) failed, EBADF');
+  };
   return {
     seen,
-    ends: () => { over = true; },
-    write: (data) => { refuse(); seen.push(['write', data]); },
-    resize: (cols, rows) => { refuse(); seen.push(['resize', cols, rows]); },
+    ends: () => {
+      over = true;
+    },
+    write: (data) => {
+      refuse();
+      seen.push(['write', data]);
+    },
+    resize: (cols, rows) => {
+      refuse();
+      seen.push(['resize', cols, rows]);
+    },
   };
 }
 
@@ -39,7 +49,10 @@ test('a write or a resize that works says nothing and tells so', (t) => {
     assert.equal(writePty({ pty }, 'ls\r'), true);
     assert.equal(resizePty({ pty }, 100, 30), true);
   });
-  assert.deepEqual(pty.seen, [['write', 'ls\r'], ['resize', 100, 30]]);
+  assert.deepEqual(pty.seen, [
+    ['write', 'ls\r'],
+    ['resize', 100, 30],
+  ]);
   assert.deepEqual(said, []);
 });
 
@@ -75,7 +88,10 @@ test('a window that sizes a session that has just ended throws nothing, whatever
   const pty = dyingPty();
   const agent = { pty, firstResize: true };
   const plain = { pty, isPlainTerminal: true };
-  const activeSessions = new Map([['agent', agent], ['plain', plain]]);
+  const activeSessions = new Map([
+    ['agent', agent],
+    ['plain', plain],
+  ]);
   registerSize(rec.ipcMain, () => ({
     activeSessions,
     sessionWindows: { mayControl: () => true },
@@ -107,7 +123,11 @@ test('the shake after the first resize is made a column wider and back when the 
   rec.send('terminal-resize', 'a', 80, 24);
   timers.shift()();
   timers.shift()();
-  assert.deepEqual(pty.seen, [['resize', 80, 24], ['resize', 81, 24], ['resize', 80, 24]]);
+  assert.deepEqual(pty.seen, [
+    ['resize', 80, 24],
+    ['resize', 81, 24],
+    ['resize', 80, 24],
+  ]);
 });
 
 test('what a phone or a squad does to a session that has just ended throws nothing either', (t) => {
@@ -123,6 +143,13 @@ test('what a phone or a squad does to a session that has just ended throws nothi
     resizeForRemote(activeSessions.get('s1'), 60, 20);
     assert.deepEqual({ ...releaseRemoteFit(activeSessions.get('s1'), 'phone') }, { cols: 100, rows: 40 });
   });
-  assert.deepEqual(resized, [[60, 20], [100, 40]], 'the other phones are told all the same');
+  assert.deepEqual(
+    resized,
+    [
+      [60, 20],
+      [100, 40],
+    ],
+    'the other phones are told all the same',
+  );
   assert.equal(said.length, 3);
 });

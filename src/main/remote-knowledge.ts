@@ -31,16 +31,18 @@ import { arrayOf, fields, isBool, isInt, isPath, isPlainObject, isString, isText
 
 const isId = isString(200);
 /** A JSON value no larger than `max` bytes (a tool's arguments, a trace). */
-const smallJson = (max: number): Check => v => {
-  try { return Buffer.byteLength(JSON.stringify(v)) <= max; } catch { return false; }
-};
+const smallJson =
+  (max: number): Check =>
+  (v) => {
+    try {
+      return Buffer.byteLength(JSON.stringify(v)) <= max;
+    } catch {
+      return false;
+    }
+  };
 
 // Same lists as knowledge.js.
-export const READ_TOOLS = [
-  'search_graph', 'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline',
-  'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'index_status',
-  'check_index_coverage',
-];
+export const READ_TOOLS = ['search_graph', 'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline', 'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'index_status', 'check_index_coverage'];
 const isMode: Check = oneOf('full', 'moderate', 'fast');
 
 const SETTINGS_PATCH = fields({
@@ -49,22 +51,22 @@ const SETTINGS_PATCH = fields({
   toolProfile: oneOf('all', 'analysis', 'scout'),
   crossRepo: isBool,
   autoRefresh: isBool,
-  share: v => isPlainObject(v) && Object.keys(v).length <= 100 && Object.entries(v).every(([k, b]) => isPath(k) && isBool(b)),
+  share: (v) => isPlainObject(v) && Object.keys(v).length <= 100 && Object.entries(v).every(([k, b]) => isPath(k) && isBool(b)),
   savedQueries: arrayOf(fields({ name: isText(80), query: isString(4000) }, ['query']), 100),
 });
 const ADR_OPTS = fields({
   mode: oneOf('outline', 'get', 'update', 'set_sections'),
   content: isText(8000 * 4),
-  section_updates: v => isPlainObject(v) && Object.keys(v).length <= 100 && Object.values(v).every(isText(16000)),
+  section_updates: (v) => isPlainObject(v) && Object.keys(v).length <= 100 && Object.values(v).every(isText(16000)),
   section_limit: isInt(1, 500),
   section_offset: isInt(0, 100000),
 });
-const TRACE: Check = v => isPlainObject(v) && smallJson(8192)(v);
+const TRACE: Check = (v) => isPlainObject(v) && smallJson(8192)(v);
 
 allow('get-knowledge-status', [isId]);
 allow('get-knowledge-settings', [isId]);
 allow('set-knowledge-settings', [isId, SETTINGS_PATCH]);
-allow('knowledge-query', [isId, isPath, oneOf(...READ_TOOLS), optional(v => isPlainObject(v) && smallJson(64 * 1024)(v))]);
+allow('knowledge-query', [isId, isPath, oneOf(...READ_TOOLS), optional((v) => isPlainObject(v) && smallJson(64 * 1024)(v))]);
 allow('knowledge-compare', [isId, isPath, isPath, optional(fields({ limit: isInt(1, 1000), scan_limit: isInt(1, 10_000_000) }))]);
 allow('knowledge-prompt', [isId, isPath, oneOf('explore_codebase', 'review_change_impact'), optional(fields({ question: isText(2000), change: isText(2000), base_branch: isText(200) }))]);
 allow('knowledge-index', [isId, isPath, optional(fields({ mode: isMode }))]);

@@ -31,8 +31,18 @@ type Row = { path: string; cells: (FileChange | null)[] };
  * table when there is room, on its own screen otherwise.
  */
 export default function CompareScreen() {
-  const { projectId, folder, hashes, labels: labelsParam, subjects: subjectsParam } = useLocalSearchParams<{
-    projectId: string; folder: string; hashes: string; labels: string; subjects?: string;
+  const {
+    projectId,
+    folder,
+    hashes,
+    labels: labelsParam,
+    subjects: subjectsParam,
+  } = useLocalSearchParams<{
+    projectId: string;
+    folder: string;
+    hashes: string;
+    labels: string;
+    subjects?: string;
   }>();
   const labels = splitParam(labelsParam);
   const subjects = parseSubjects(subjectsParam);
@@ -70,14 +80,14 @@ export default function CompareScreen() {
   };
   const chosenRow = chosen ? matrix.find((row) => row.path === chosen.path) : undefined;
 
-  const rows: TreeRow<Row>[] = useMemo(() => (view === 'tree'
-    ? treeRows(matrix, { collapsed, compact })
-    : matrix.map((row) => ({ kind: 'file', key: row.path, depth: 0, name: row.path, item: row }))), [matrix, view, collapsed, compact]);
-  const toggleFolder = (key: string) => setCollapsed((previous) => {
-    const next = new Set(previous);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+  const rows: TreeRow<Row>[] = useMemo(() => (view === 'tree' ? treeRows(matrix, { collapsed, compact }) : matrix.map((row) => ({ kind: 'file', key: row.path, depth: 0, name: row.path, item: row }))), [matrix, view, collapsed, compact]);
+  const toggleFolder = (key: string) =>
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   if (!steps.length) return <Text style={styles.message}>Pick two to four commits to compare.</Text>;
   if (loading) return <ActivityIndicator style={styles.spinner} color={colors.accent} />;
@@ -89,41 +99,46 @@ export default function CompareScreen() {
       keyExtractor={(row) => `${row.kind === 'folder' ? 'd' : 'f'}:${row.key}`}
       extraData={chosen}
       stickyHeaderIndices={[0]}
-      ListHeaderComponent={(
+      ListHeaderComponent={
         <View style={styles.head}>
           {labels.map((label, i) => (
             <View key={`${i}:${label}`} style={styles.commit}>
-              <Text style={styles.sha} numberOfLines={1}>{label}</Text>
-              <Text style={styles.subject} numberOfLines={1}>{subjects[i] || ''}</Text>
+              <Text style={styles.sha} numberOfLines={1}>
+                {label}
+              </Text>
+              <Text style={styles.subject} numberOfLines={1}>
+                {subjects[i] || ''}
+              </Text>
             </View>
           ))}
           <View style={styles.summaryLine}>
-            <Text style={styles.summary}>
-              {matrix.length ? `${matrix.length} file${matrix.length === 1 ? '' : 's'} changed across ${steps.length} step${steps.length === 1 ? '' : 's'}` : 'No files changed'}
-            </Text>
+            <Text style={styles.summary}>{matrix.length ? `${matrix.length} file${matrix.length === 1 ? '' : 's'} changed across ${steps.length} step${steps.length === 1 ? '' : 's'}` : 'No files changed'}</Text>
             {matrix.length ? <FileViewToggle view={view} onChange={setView} /> : null}
           </View>
           <View style={styles.cells}>
-            {steps.map((step, i) => <Text key={`${step.from}:${step.to}`} style={styles.column} numberOfLines={1}>{stepTitle(labels, i)}</Text>)}
+            {steps.map((step, i) => (
+              <Text key={`${step.from}:${step.to}`} style={styles.column} numberOfLines={1}>
+                {stepTitle(labels, i)}
+              </Text>
+            ))}
           </View>
         </View>
-      )}
-      renderItem={({ item }) => (item.kind === 'folder' ? (
-        <Pressable
-          onPress={() => toggleFolder(item.key)}
-          style={({ pressed }) => [styles.folder, { paddingLeft: spacing.md + item.depth * INDENT }, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: !item.collapsed }}
-        >
-          <Ionicons name={item.collapsed ? 'chevron-forward' : 'chevron-down'} size={12} color={colors.textFaint} />
-          <Ionicons name={item.collapsed ? 'folder-outline' : 'folder-open-outline'} size={14} color={colors.textDim} />
-          {/* A compacted chain loses its start first: the deepest folder says the most. */}
-          <Text style={styles.folderName} numberOfLines={1} ellipsizeMode="head">{item.name}</Text>
-          <Text style={styles.count}>{item.count}</Text>
-        </Pressable>
-      ) : (
-        <FileRow row={item.item} name={item.name} indent={view === 'tree' ? item.depth * INDENT + 16 : 0} chosenStep={chosen?.path === item.item.path ? chosen.step : null} onOpen={choose} />
-      ))}
+      }
+      renderItem={({ item }) =>
+        item.kind === 'folder' ? (
+          <Pressable onPress={() => toggleFolder(item.key)} style={({ pressed }) => [styles.folder, { paddingLeft: spacing.md + item.depth * INDENT }, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: !item.collapsed }}>
+            <Ionicons name={item.collapsed ? 'chevron-forward' : 'chevron-down'} size={12} color={colors.textFaint} />
+            <Ionicons name={item.collapsed ? 'folder-outline' : 'folder-open-outline'} size={14} color={colors.textDim} />
+            {/* A compacted chain loses its start first: the deepest folder says the most. */}
+            <Text style={styles.folderName} numberOfLines={1} ellipsizeMode="head">
+              {item.name}
+            </Text>
+            <Text style={styles.count}>{item.count}</Text>
+          </Pressable>
+        ) : (
+          <FileRow row={item.item} name={item.name} indent={view === 'tree' ? item.depth * INDENT + 16 : 0} chosenStep={chosen?.path === item.item.path ? chosen.step : null} onOpen={choose} />
+        )
+      }
     />
   );
 
@@ -133,48 +148,41 @@ export default function CompareScreen() {
       <View style={styles.tablePane}>{table}</View>
       <View style={styles.diffPane}>
         {chosen && chosenRow ? (
-          <StepDiffPager
-            projectId={projectId}
-            folder={folder}
-            path={chosenRow.path}
-            steps={steps}
-            labels={labels}
-            cells={chosenRow.cells}
-            step={chosen.step}
-            onStep={(step) => setChosen({ path: chosenRow.path, step })}
-          />
-        ) : <Text style={styles.message}>Pick a file and a step to see its diff.</Text>}
+          <StepDiffPager projectId={projectId} folder={folder} path={chosenRow.path} steps={steps} labels={labels} cells={chosenRow.cells} step={chosen.step} onStep={(step) => setChosen({ path: chosenRow.path, step })} />
+        ) : (
+          <Text style={styles.message}>Pick a file and a step to see its diff.</Text>
+        )}
       </View>
     </View>
   );
 }
 
-const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen }: {
-  row: Row; name: string; indent: number; chosenStep: number | null; onOpen: (path: string, step: number) => void;
-}) {
+const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen }: { row: Row; name: string; indent: number; chosenStep: number | null; onOpen: (path: string, step: number) => void }) {
   // The name opens the first step where the file changed.
-  const first = Math.max(0, row.cells.findIndex((cell) => cell));
+  const first = Math.max(
+    0,
+    row.cells.findIndex((cell) => cell),
+  );
   return (
     <View style={styles.row}>
       <Pressable onPress={() => onOpen(row.path, first)} accessibilityRole="button" accessibilityHint="Opens the diff" style={({ pressed }) => [{ paddingLeft: indent }, pressed && styles.pressed]}>
-        <Text style={styles.path} numberOfLines={1} ellipsizeMode="middle">{name}</Text>
+        <Text style={styles.path} numberOfLines={1} ellipsizeMode="middle">
+          {name}
+        </Text>
       </Pressable>
       <View style={styles.cells}>
         {row.cells.map((cell, step) => (
-          <Pressable
-            key={step}
-            onPress={() => onOpen(row.path, step)}
-            style={({ pressed }) => [styles.cell, chosenStep === step && styles.chosen, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: chosenStep === step }}
-            accessibilityHint="Opens the diff"
-          >
+          <Pressable key={step} onPress={() => onOpen(row.path, step)} style={({ pressed }) => [styles.cell, chosenStep === step && styles.chosen, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ selected: chosenStep === step }} accessibilityHint="Opens the diff">
             {cell ? (
               <>
                 <Text style={[styles.letter, { color: STATUS_COLORS[cell.status] }]}>{statusLetter(cell)}</Text>
                 <DiffStat file={cell} />
               </>
-            ) : <Text style={styles.none} accessibilityLabel="No change in this step">·</Text>}
+            ) : (
+              <Text style={styles.none} accessibilityLabel="No change in this step">
+                ·
+              </Text>
+            )}
           </Pressable>
         ))}
       </View>

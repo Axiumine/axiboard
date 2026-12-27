@@ -36,7 +36,7 @@ const col = (a: TileNode, b: TileNode): TileNode => ({ split: 'col', ratio: 0.5,
 function drawn(ids: string[], tree: TileNode, { visible }: { visible?: string } = {}): Record<string, FakeEntry> {
   const [first = ''] = ids;
   const shown = visible ?? first;
-  const entries = Object.fromEntries(ids.map(id => [id, addSession(id, { visible: id === shown })]));
+  const entries = Object.fromEntries(ids.map((id) => [id, addSession(id, { visible: id === shown })]));
   tileStore().set('L1', tree, 'main');
   app.activeSessionId = first;
   syncTileLayout(first);
@@ -53,8 +53,13 @@ const shownPane = (made: HTMLElement, name: string): HTMLButtonElement => {
   return found;
 };
 
-beforeEach(() => { resetWorld(view); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  resetWorld(view);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('focus, maximize and leaving the split', () => {
   it('a pane takes the focus without showSession: the header, the file panel, the sidebar row and the project follow', () => {
@@ -91,9 +96,21 @@ describe('focus, maximize and leaving the split', () => {
       return fns.refreshProjectDrawers.mock.calls.length;
     };
     const inOrder = row(leaf('B'), row(leaf('A'), leaf('C')));
-    expect(drawnAgain(() => { tileStore().set('L1', inOrder, 'main'); })).toBe(1);
-    expect(drawnAgain(() => { tileStore().set('L1', { ...inOrder, ratio: 0.7 }, 'main'); })).toBe(0);
-    expect(drawnAgain(() => { removeFromSplit('B'); })).toBeGreaterThan(0);
+    expect(
+      drawnAgain(() => {
+        tileStore().set('L1', inOrder, 'main');
+      }),
+    ).toBe(1);
+    expect(
+      drawnAgain(() => {
+        tileStore().set('L1', { ...inOrder, ratio: 0.7 }, 'main');
+      }),
+    ).toBe(0);
+    expect(
+      drawnAgain(() => {
+        removeFromSplit('B');
+      }),
+    ).toBeGreaterThan(0);
   });
 
   it('focus without the terminal, for the pane that is in focus already, and for a project the helpers do not know', () => {
@@ -129,7 +146,7 @@ describe('focus, maximize and leaving the split', () => {
     expect(focusTilePane('A')).toBe(false);
   });
 
-  it('a focus on a layout whose terminal is not shown just takes the focus, and a pane that left the app uses its terminal\'s session', () => {
+  it("a focus on a layout whose terminal is not shown just takes the focus, and a pane that left the app uses its terminal's session", () => {
     const entries = drawn(['A', 'B'], row(leaf('A'), leaf('B')), { visible: 'none' });
     sessionMap().delete('B');
     Reflect.deleteProperty(entryOf(entries, 'B'), 'session');
@@ -245,7 +262,7 @@ describe('Remove from split', () => {
     expect(tileState.panes.has('Y')).toBe(true);
   });
 
-  it('follows a session that was re-keyed, and the menu\'s Remove takes it out with what is on screen', () => {
+  it("follows a session that was re-keyed, and the menu's Remove takes it out with what is on screen", () => {
     drawn(['A', 'B', 'C'], row(leaf('A'), row(leaf('B'), leaf('C'))));
     tileState.rekeys.set('Bold', 'B');
     expect(removeFromSplit('Bold')).toBe(true);

@@ -10,12 +10,42 @@ import { pageEditor } from '../../app/page-vendors';
 const MAX_COLOURED = 30_000;
 
 // The names a block is written with that are not an extension the editors know.
-const EXTENSIONS = new Map(Object.entries({
-  javascript: 'js', ecmascript: 'js', node: 'js', typescript: 'ts', python: 'py', rust: 'rs', golang: 'go', 'c++': 'cpp',
-  csharp: 'cs', 'c#': 'cs', ruby: 'rb', elixir: 'ex', terraform: 'tf', kotlin: 'kt', 'objective-c': 'm', objc: 'm',
-  haskell: 'hs', ocaml: 'ml', 'f#': 'fs', fsharp: 'fs', powershell: 'ps1', pwsh: 'ps1', erlang: 'erl', julia: 'jl',
-  perl: 'pl', shell: 'sh', shellscript: 'sh', console: 'sh', dotenv: 'env', cql: 'cyp', jsonc: 'json', json5: 'json',
-}));
+const EXTENSIONS = new Map(
+  Object.entries({
+    javascript: 'js',
+    ecmascript: 'js',
+    node: 'js',
+    typescript: 'ts',
+    python: 'py',
+    rust: 'rs',
+    golang: 'go',
+    'c++': 'cpp',
+    csharp: 'cs',
+    'c#': 'cs',
+    ruby: 'rb',
+    elixir: 'ex',
+    terraform: 'tf',
+    kotlin: 'kt',
+    'objective-c': 'm',
+    objc: 'm',
+    haskell: 'hs',
+    ocaml: 'ml',
+    'f#': 'fs',
+    fsharp: 'fs',
+    powershell: 'ps1',
+    pwsh: 'ps1',
+    erlang: 'erl',
+    julia: 'jl',
+    perl: 'pl',
+    shell: 'sh',
+    shellscript: 'sh',
+    console: 'sh',
+    dotenv: 'env',
+    cql: 'cyp',
+    jsonc: 'json',
+    json5: 'json',
+  }),
+);
 
 /** A file name whose language is the block's: what the highlighter asks for. */
 export function codeFileName(language: string): string {
@@ -24,8 +54,14 @@ export function codeFileName(language: string): string {
   return `block.${EXTENSIONS.get(name) ?? name}`;
 }
 
-export const unescapeHtml = (text: string) => text
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&');
+export const unescapeHtml = (text: string) =>
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, '\u00a0')
+    .replace(/&amp;/g, '&');
 
 /** What hears of a language still being loaded: the load, true once it colours. */
 export type Waits = (load: Promise<boolean>) => void;

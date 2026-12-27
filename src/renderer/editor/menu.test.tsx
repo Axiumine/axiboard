@@ -8,10 +8,10 @@ import type { MenuItem } from './menu';
 import { nth } from '../../../testing/nth';
 
 /** Let the menu's own timer (it listens from the next turn) run. */
-const listening = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+const listening = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const rows = () => [...document.querySelectorAll<HTMLElement>('.cm-editor-menu .ctx-item')];
-const labels = () => rows().map(row => row.querySelector('.ctx-label')?.textContent);
+const labels = () => rows().map((row) => row.querySelector('.ctx-label')?.textContent);
 const key = (name: string) => {
   const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
   document.body.dispatchEvent(event);
@@ -31,27 +31,27 @@ afterEach(() => {
 describe('the rows', () => {
   test('a row has its label, its hint and a tick when it is checked', () => {
     const run = vi.fn();
-    const menu = showEditorMenu([
-      { label: 'Plain', run },
-      { label: 'With hint', hint: 'Ctrl+K', run },
-      { label: 'On', checked: true, run },
-    ], { x: 10, y: 20 });
+    const menu = showEditorMenu(
+      [
+        { label: 'Plain', run },
+        { label: 'With hint', hint: 'Ctrl+K', run },
+        { label: 'On', checked: true, run },
+      ],
+      { x: 10, y: 20 },
+    );
     expect(menu.getAttribute('role')).toBe('menu');
     expect(labels()).toEqual(['Plain', 'With hint', 'On']);
     expect(nth(rows(), 1).querySelector('.ctx-hint')?.textContent).toBe('Ctrl+K');
     expect(nth(rows(), 0).querySelector('.ctx-hint')).toBeNull();
     expect(nth(rows(), 2).querySelector('.ctx-icon')?.textContent).toBe('✓');
     expect(nth(rows(), 0).querySelector('.ctx-icon')?.textContent).toBe('');
-    expect(rows().every(row => row.getAttribute('role') === 'menuitem')).toBe(true);
+    expect(rows().every((row) => row.getAttribute('role') === 'menuitem')).toBe(true);
   });
 
   test('anything that is not an item is left out; separators never lead, trail or double', () => {
     const run = vi.fn();
-    showEditorMenu([
-      { sep: true }, null, undefined, false,
-      { label: 'A', run }, { sep: true }, { sep: true }, { label: 'B', run }, { sep: true },
-    ] as MenuItem[], { x: 0, y: 0 });
-    const kinds = [...document.querySelectorAll('.cm-editor-menu > div')].map(el => (el.classList.contains('ctx-sep') ? 'sep' : 'row'));
+    showEditorMenu([{ sep: true }, null, undefined, false, { label: 'A', run }, { sep: true }, { sep: true }, { label: 'B', run }, { sep: true }] as MenuItem[], { x: 0, y: 0 });
+    const kinds = [...document.querySelectorAll('.cm-editor-menu > div')].map((el) => (el.classList.contains('ctx-sep') ? 'sep' : 'row'));
     expect(kinds).toEqual(['row', 'sep', 'row']);
   });
 
@@ -66,7 +66,7 @@ describe('the rows', () => {
     expect(document.querySelector('.cm-editor-menu')).not.toBeNull();
   });
 
-  test('a click closes the menu first, then runs the row; pressing the mouse keeps the editor\'s focus', () => {
+  test("a click closes the menu first, then runs the row; pressing the mouse keeps the editor's focus", () => {
     const order: string[] = [];
     const onClose = () => order.push('closed');
     showEditorMenu([{ label: 'Go', run: () => order.push(`run, menu in page: ${!!document.querySelector('.cm-editor-menu')}`) }], { x: 0, y: 0 }, { onClose });
@@ -124,11 +124,35 @@ describe('where the menu opens', () => {
 describe('the keyboard and the pointer', () => {
   const open = async (onClose?: () => void) => {
     const run = vi.fn();
-    showEditorMenu([{ label: 'A', run: () => { run('A'); } }, { label: 'B', run: () => { run('B'); } }, { label: 'C', disabled: true, run }, { label: 'D', run: () => { run('D'); } }], { x: 0, y: 0 }, onClose ? { onClose } : {});
+    showEditorMenu(
+      [
+        {
+          label: 'A',
+          run: () => {
+            run('A');
+          },
+        },
+        {
+          label: 'B',
+          run: () => {
+            run('B');
+          },
+        },
+        { label: 'C', disabled: true, run },
+        {
+          label: 'D',
+          run: () => {
+            run('D');
+          },
+        },
+      ],
+      { x: 0, y: 0 },
+      onClose ? { onClose } : {},
+    );
     await listening();
     return run;
   };
-  const current = () => rows().findIndex(row => row.classList.contains('open'));
+  const current = () => rows().findIndex((row) => row.classList.contains('open'));
 
   test('Down and Up move through the rows that can be used, round the ends', async () => {
     await open();
@@ -203,6 +227,6 @@ describe('the keyboard and the pointer', () => {
     add.mockClear();
     await listening();
     // Only the menu that is open listens: pointerdown and keydown, on the document.
-    expect(add.mock.calls.map(call => call[0]).sort((a, b) => a.localeCompare(b))).toEqual(['keydown', 'pointerdown']);
+    expect(add.mock.calls.map((call) => call[0]).sort((a, b) => a.localeCompare(b))).toEqual(['keydown', 'pointerdown']);
   });
 });

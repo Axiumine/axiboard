@@ -32,17 +32,14 @@ export interface WaitingDeps extends OpenSessionsDeps {
   marks: Pick<SessionMarks, 'of'>;
 }
 
-type Untitled = WaitingItem extends infer Item ? Item extends WaitingItem ? Omit<Item, 'session'> : never : never;
+type Untitled = WaitingItem extends infer Item ? (Item extends WaitingItem ? Omit<Item, 'session'> : never) : never;
 
-const ofConfirmation = (confirmation: Confirmation): Untitled =>
-  ({ kind: 'confirmation', sessionId: confirmation.sessionId, askedAt: confirmation.askedAt, confirmation });
+const ofConfirmation = (confirmation: Confirmation): Untitled => ({ kind: 'confirmation', sessionId: confirmation.sessionId, askedAt: confirmation.askedAt, confirmation });
 
 /** With the agents' words switched off the text only says that it waits: that is no text of the question. */
-const ofQuestion = ({ sessionId, callId, text, more, at }: OpenQuestion): Untitled =>
-  ({ kind: 'question', sessionId, askedAt: at, callId, text: text === ATTENTION_BODY ? null : text, more });
+const ofQuestion = ({ sessionId, callId, text, more, at }: OpenQuestion): Untitled => ({ kind: 'question', sessionId, askedAt: at, callId, text: text === ATTENTION_BODY ? null : text, more });
 
-const ofDiff = ({ sessionId, diffId, oldFilePath, tabName, openedAt }: PendingDiff): Untitled =>
-  ({ kind: 'diff', sessionId, askedAt: openedAt, diffId, file: oldFilePath || tabName || null });
+const ofDiff = ({ sessionId, diffId, oldFilePath, tabName, openedAt }: PendingDiff): Untitled => ({ kind: 'diff', sessionId, askedAt: openedAt, diffId, file: oldFilePath || tabName || null });
 
 function ofMark(sessionId: string, mark: SessionMark | undefined): Untitled {
   if (!mark?.isAsking || mark.askedAt === null) return { kind: 'attention', sessionId };
@@ -89,7 +86,7 @@ export const OPEN_EVENTS = [...STATE_EVENTS, ...DIFF_EVENTS, 'global-settings-ch
 /** The live sessions by the id they have now, and those that wait for the user. */
 export async function openStates(ask: ReadTools['ask'], from: Parameters<typeof readWaits>[1]): Promise<{ states: Map<string, SessionState>; asking: Set<string> }> {
   const { told, silent, states } = await readWaits(ask, from);
-  return { states: new Map(states.map(state => [state.sessionId, state])), asking: new Set([...told.map(({ sessionId }) => sessionId), ...silent]) };
+  return { states: new Map(states.map((state) => [state.sessionId, state])), asking: new Set([...told.map(({ sessionId }) => sessionId), ...silent]) };
 }
 
 export function waitingReader({ pendingDiffs, sessions, marks }: WaitingDeps): SourceReader<WaitingSource, 'now'> {
@@ -99,22 +96,20 @@ export function waitingReader({ pendingDiffs, sessions, marks }: WaitingDeps): S
     async read({ id: projectId }, { ask }) {
       const { told, silent } = await readWaits(ask, { pendingDiffs, sessions });
       const known = marks.of(new Set(silent));
-      const everywhere = [...told, ...silent.map(sessionId => ofMark(sessionId, known.get(sessionId)))];
+      const everywhere = [...told, ...silent.map((sessionId) => ofMark(sessionId, known.get(sessionId)))];
       const own = sessions.among(projectId, new Set(everywhere.map(({ sessionId }) => sessionId)));
       // An app outside Axiboard has no session, and its question says the project when it is about one.
       const isOwn = (item: Untitled): boolean => own.has(item.sessionId) || (item.kind === 'confirmation' && item.confirmation.projectId === projectId);
-      return { value: { items: everywhere.filter(isOwn).map(item => ({ ...item, session: sessions.titleOf(item.sessionId) })) } };
+      return { value: { items: everywhere.filter(isOwn).map((item) => ({ ...item, session: sessions.titleOf(item.sessionId) })) } };
     },
   };
 }
 
 /** No more of a live session than the widgets say. */
-const liveOf = ({ busy, attention, exited, starting, subagents, context, quiet }: SessionState): OpenSession['live'] =>
-  ({ busy, attention, exited, starting, subagents, ...(context && { context }), ...(quiet && { quiet }) });
+const liveOf = ({ busy, attention, exited, starting, subagents, context, quiet }: SessionState): OpenSession['live'] => ({ busy, attention, exited, starting, subagents, ...(context && { context }), ...(quiet && { quiet }) });
 
 /** Since when it works; nothing for one that does not. */
-const workingSince = ({ _workingSince: since }: OpenTerminal['session'], { busy, subagents, exited }: SessionState): { workingSince?: number } =>
-  (since !== undefined && (busy || subagents) && !exited ? { workingSince: since } : {});
+const workingSince = ({ _workingSince: since }: OpenTerminal['session'], { busy, subagents, exited }: SessionState): { workingSince?: number } => (since !== undefined && (busy || subagents) && !exited ? { workingSince: since } : {});
 
 function openSession({ id, session }: OpenTerminal, state: SessionState, { title, isAsking }: { title: string; isAsking: boolean }): OpenSession {
   const { projectPath, runtime, isPlainTerminal } = session;

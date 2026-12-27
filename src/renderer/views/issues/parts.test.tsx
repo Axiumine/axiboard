@@ -59,7 +59,11 @@ describe('the state of an issue', () => {
 
 describe('Empty and Reading', () => {
   test('Empty has a title and what goes under it', () => {
-    const { container } = render(<Empty title="Nothing here">Some <b>words</b></Empty>);
+    const { container } = render(
+      <Empty title="Nothing here">
+        Some <b>words</b>
+      </Empty>,
+    );
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('Nothing here');
     expect(container.textContent).toBe('Nothing hereSome words');
   });

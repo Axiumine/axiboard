@@ -47,7 +47,9 @@ function Computer() {
     <>
       <Pressable onPress={() => setChoosing(true)} style={styles.computer} accessibilityRole="button" accessibilityLabel={`Computer: ${desktop.name}. Choose another`}>
         <View style={[styles.dot, { backgroundColor: online ? colors.running : state === 'connecting' ? colors.attention : colors.danger }]} />
-        <Text style={[styles.text, styles.name]} numberOfLines={1}>{online ? desktop.name : `${desktop.name}: ${state === 'connecting' ? 'connecting…' : 'not connected'}`}</Text>
+        <Text style={[styles.text, styles.name]} numberOfLines={1}>
+          {online ? desktop.name : `${desktop.name}: ${state === 'connecting' ? 'connecting…' : 'not connected'}`}
+        </Text>
         <Ionicons name="chevron-up" size={12} color={colors.textFaint} />
       </Pressable>
       <ComputerChoices visible={choosing} onClose={() => setChoosing(false)} />
@@ -81,19 +83,43 @@ export function StatusBar() {
 
   const titles: Record<Part, string> = { counts: counts?.title ?? '', resources: resources.title, quotas: quotaTitle(quotas) };
   const page = part && part !== 'counts' ? PAGES[part] : null;
-  const popOut = page && canOpenWindows ? () => { openWindow({ kind: page }); close(); } : undefined;
+  const popOut =
+    page && canOpenWindows
+      ? () => {
+          openWindow({ kind: page });
+          close();
+        }
+      : undefined;
   const over = (name: Part, children: ReactNode) => (
     <Hover onEnter={() => show(name)} onLeave={leave} onLayout={({ nativeEvent }) => setLefts((all) => ({ ...all, [name]: nativeEvent.layout.x }))} style={name === 'resources' ? styles.whole : styles.shrinks}>
       {children}
     </Hover>
   );
-  const opens = (name: keyof typeof PAGES, label: string, children: ReactNode) => over(name, (
-    <Pressable onPress={() => { close(); router.navigate(`/${PAGES[name]}`); }} accessibilityRole="button" accessibilityLabel={label}>{children}</Pressable>
-  ));
+  const opens = (name: keyof typeof PAGES, label: string, children: ReactNode) =>
+    over(
+      name,
+      <Pressable
+        onPress={() => {
+          close();
+          router.navigate(`/${PAGES[name]}`);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+      >
+        {children}
+      </Pressable>,
+    );
   return (
     <>
       <View style={[styles.bar, { height: STATUS_BAR_HEIGHT + bottom, paddingBottom: bottom }]}>
-        {counts ? over('counts', <Text style={styles.text} numberOfLines={1}>{counts.text}</Text>) : null}
+        {counts
+          ? over(
+              'counts',
+              <Text style={styles.text} numberOfLines={1}>
+                {counts.text}
+              </Text>,
+            )
+          : null}
         {resources.ram || resources.disk ? opens('resources', 'Task Manager', <Resources resources={resources} />) : null}
         {quotas.length ? opens('quotas', 'Stats', <QuotaBars groups={quotas} />) : null}
         <View style={styles.space} />
@@ -106,8 +132,13 @@ export function StatusBar() {
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12,
-    backgroundColor: regions?.statusBar.background ?? colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 12,
+    backgroundColor: regions?.statusBar.background ?? colors.background,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
   text: { color: regions?.statusBar.foreground ?? colors.textDim, fontSize: 12.5 },
   resources: { flexDirection: 'row', alignItems: 'center', gap: 6 },

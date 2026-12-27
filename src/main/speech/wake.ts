@@ -45,7 +45,11 @@ const SOUNDS: readonly (readonly [RegExp, string])[] = [
 ];
 
 /** A word as it is compared: small letters, no accents. */
-const letters = (word: string): string => word.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const letters = (word: string): string =>
+  word
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z0-9]/g, '');
 
 const soundOf = (word: string): string => SOUNDS.reduce((text, [from, to]) => text.replace(from, to), word);
 

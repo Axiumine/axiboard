@@ -12,7 +12,9 @@ const codedError = (message: string, code: string): Error => Object.assign(new E
 /** Only a file that is on disk, plain and not a link may be written. */
 async function assertEditable(abs: string): Promise<void> {
   let stat: fs.Stats;
-  try { stat = await fs.promises.lstat(abs); } catch (err) {
+  try {
+    stat = await fs.promises.lstat(abs);
+  } catch (err) {
     if (codeOf(err) === 'ENOENT') throw codedError('The file is not on disk', 'MISSING');
     throw err;
   }

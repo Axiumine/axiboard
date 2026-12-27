@@ -64,7 +64,7 @@ function speechTarget(platform, arch) {
  * @param {string} dir
  * @returns {string[]}
  */
-const foldersIn = dir => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+const foldersIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
 
 /**
  * Stop the build when the native packages of an app are not its system's, whole and of the right version.
@@ -72,22 +72,18 @@ const foldersIn = dir => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
  * @param {SpeechTarget | null} target
  */
 function checkLibrary(modules, target) {
-  const others = [
-    ...foldersIn(path.join(modules, '@transcribe-cpp')).filter(name => name !== target?.library),
-    ...foldersIn(path.join(modules, '@koromix')).filter(name => name !== target?.binding),
-  ];
+  const others = [...foldersIn(path.join(modules, '@transcribe-cpp')).filter((name) => name !== target?.library), ...foldersIn(path.join(modules, '@koromix')).filter((name) => name !== target?.binding)];
   if (others.length) throw new Error(`The app carries the dictation library of another system (${others.join(', ')}): see build.files in package.json`);
   if (!target) return;
   const contract = `@transcribe-cpp/${target.library}/contract.json`;
-  const missing = [`@transcribe-cpp/${target.library}/${target.file}`, contract, `@koromix/${target.binding}/${target.node}`]
-    .filter(file => !fs.existsSync(path.join(modules, file)));
+  const missing = [`@transcribe-cpp/${target.library}/${target.file}`, contract, `@koromix/${target.binding}/${target.node}`].filter((file) => !fs.existsSync(path.join(modules, file)));
   if (missing.length) {
     /** @type {{ packages: Record<string, { version: string } | undefined> }} */
     const { packages } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package-lock.json'), 'utf8'));
     const koffi = packages['node_modules/koffi']?.version;
-    throw new Error(`The app lacks ${missing.join(', ')}, which dictation needs. For an arch that is not this computer's, first run: `
-      + `npm install --no-save --force @transcribe-cpp/${target.library}@${LIBRARY_VERSION} @koromix/${target.binding}@${koffi}. `
-      + 'Set AXIBOARD_SKIP_SPEECH=1 to build without it on purpose.');
+    throw new Error(
+      `The app lacks ${missing.join(', ')}, which dictation needs. For an arch that is not this computer's, first run: ` + `npm install --no-save --force @transcribe-cpp/${target.library}@${LIBRARY_VERSION} @koromix/${target.binding}@${koffi}. ` + 'Set AXIBOARD_SKIP_SPEECH=1 to build without it on purpose.',
+    );
   }
   /** @type {{ version: string }} */
   const { version } = JSON.parse(fs.readFileSync(path.join(modules, contract), 'utf8'));
@@ -120,7 +116,7 @@ function modelFiles() {
   const { ENGINES, VOICE_DETECTOR, addressOf } = require('../src/main/speech/catalog.ts');
   /** @type {import('../src/main/speech/catalog').ModelFile[]} */
   const files = [VOICE_DETECTOR, ...ENGINES.map((/** @type {import('../src/main/speech/catalog').SpeechEngine} */ engine) => engine.file)];
-  return files.map(file => ({ name: file.name, bytes: file.bytes, sha256: file.sha256, address: addressOf(file) }));
+  return files.map((file) => ({ name: file.name, bytes: file.bytes, sha256: file.sha256, address: addressOf(file) }));
 }
 
 /**
@@ -149,7 +145,7 @@ async function addressProblem({ name, bytes, sha256, address }) {
  */
 async function addressProblems(files) {
   const found = await Promise.all(files.map(addressProblem));
-  return found.filter(problem => problem !== null);
+  return found.filter((problem) => problem !== null);
 }
 
 /**
@@ -177,10 +173,7 @@ const problemsOnce = once(() => addressProblems(modelFiles()));
 async function warnings({ latest, problems, env }) {
   const mark = env.GITHUB_ACTIONS === 'true' ? '::warning::' : '  • ';
   const [newest, moved] = await Promise.all([latest(), problems()]);
-  return [
-    ...(newest && isNewerVersion(newest, LIBRARY_VERSION) ? [`transcribe-cpp ${newest} is out, the app carries ${LIBRARY_VERSION}: update it in package.json`] : []),
-    ...moved.map(problem => `a speech model is not where src/main/speech/catalog.ts says: ${problem}`),
-  ].map(message => `${mark}${message}`);
+  return [...(newest && isNewerVersion(newest, LIBRARY_VERSION) ? [`transcribe-cpp ${newest} is out, the app carries ${LIBRARY_VERSION}: update it in package.json`] : []), ...moved.map((problem) => `a speech model is not where src/main/speech/catalog.ts says: ${problem}`)].map((message) => `${mark}${message}`);
 }
 
 /**

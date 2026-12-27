@@ -7,10 +7,10 @@
 import { CHANGES, choice, schema, text, type Tool, type ToolProperty } from '../tool-schema';
 
 const SESSION_OPS = ['rename', 'archive', 'unarchive', 'star', 'unstar', 'move'] as const;
-export type SessionOp = typeof SESSION_OPS[number];
-export const isSessionOp = (op: string): op is SessionOp => SESSION_OPS.some(one => one === op);
+export type SessionOp = (typeof SESSION_OPS)[number];
+export const isSessionOp = (op: string): op is SessionOp => SESSION_OPS.some((one) => one === op);
 const PROJECT_OPS = ['set', 'add_track', 'set_track'] as const;
-export type ProjectOp = typeof PROJECT_OPS[number];
+export type ProjectOp = (typeof PROJECT_OPS)[number];
 
 /** The channel, as a window calls it, of each operation; remove_track is undo_change's, of an add_track. */
 export const CHANNELS: Record<SessionOp | ProjectOp | 'remove_track', string> = {
@@ -27,9 +27,7 @@ export const CHANNELS: Record<SessionOp | ProjectOp | 'remove_track', string> = 
 };
 
 /** Why a name an agent gives is not taken, or null: it goes into lists and into the brief every session reads. */
-export const nameProblem = (name: string): string | null => (
-  /[\p{Cc}\p{Zl}\p{Zp}]|<!--/u.test(name) ? '"name" must be one line of plain text, without "<!--".' : null
-);
+export const nameProblem = (name: string): string | null => (/[\p{Cc}\p{Zl}\p{Zp}]|<!--/u.test(name) ? '"name" must be one line of plain text, without "<!--".' : null);
 
 const sessionChange: ToolProperty = {
   type: 'object',
@@ -54,13 +52,16 @@ export const CHANGE_TOOLS: Tool[] = [
   {
     name: 'update_project',
     description: '"done" closes a project and stops its schedules. Reopening may ask the user.',
-    inputSchema: schema({
-      op: choice('Do.', [...PROJECT_OPS]),
-      project: text('Name or id; yours if left out.', { maxLength: 200 }),
-      track: text('set_track: name or id.', { maxLength: 200 }),
-      name: text('New.', { minLength: 1, maxLength: 100 }),
-      status: choice('New.', ['active', 'done']),
-    }, ['op']),
+    inputSchema: schema(
+      {
+        op: choice('Do.', [...PROJECT_OPS]),
+        project: text('Name or id; yours if left out.', { maxLength: 200 }),
+        track: text('set_track: name or id.', { maxLength: 200 }),
+        name: text('New.', { minLength: 1, maxLength: 100 }),
+        status: choice('New.', ['active', 'done']),
+      },
+      ['op'],
+    ),
     annotations: CHANGES,
   },
   {

@@ -60,10 +60,7 @@ test('turning merging alone on tells the user once, and where to lower it; stayi
   const h = createRig();
   h.enable({ autonomy: 'pr', autopilotConsentAt: CONSENT_AT });
   await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' });
-  assert.deepEqual(h.names('notifyProject'), [[
-    'notifyProject', h.P,
-    'Merging alone is on: the factory now merges the pull requests its approver approves, and nobody reads them first. To lower it, choose another level of autonomy in the Factory tab, on the computer or on a phone.',
-  ]]);
+  assert.deepEqual(h.names('notifyProject'), [['notifyProject', h.P, 'Merging alone is on: the factory now merges the pull requests its approver approves, and nobody reads them first. To lower it, choose another level of autonomy in the Factory tab, on the computer or on a phone.']]);
   await h.engine.setAutonomy(h.P, 'merge', { typed: 'Proj' });
   await h.engine.setAutonomy(h.P, 'pr');
   assert.equal(h.names('notifyProject').length, 1, 'nothing changed, or it went down');
@@ -109,7 +106,11 @@ test('lowering from merging alone keeps the autopilot, drops the typed consent a
   assert.deepEqual(await h.engine.setAutonomy(h.P, 'pr'), { ok: true, autonomy: { from: 'merge', to: 'pr' }, jobs: [] });
   const settings = settingsOf(h);
   assert.deepEqual([settings.level, settings.autopilot, settings.autopilotConsentAt, settings.mergeConsentAt], ['pr', true, CONSENT_AT, undefined]);
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.level), ['pr', 'merge', 'pr'], 'the open job loses the level, the merged one keeps it');
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.level),
+    ['pr', 'merge', 'pr'],
+    'the open job loses the level, the merged one keeps it',
+  );
   await h.engine.setAutonomy(h.P, 'manual');
   assert.equal(settingsOf(h).autopilotConsentAt, undefined);
   h.cleanup();
@@ -130,14 +131,23 @@ test('the same level changes nothing, not even a consent kept for a job of its o
 test('run now queues the marked work at once, at the new level, and leaves out what has a job', async () => {
   const h = createRig();
   h.enable({ autonomy: 'manual' });
-  for (const key of ['todo:a', 'todo:b', 'todo:c']) { h.item(key); h.engine.setMark(h.P, key, true); }
+  for (const key of ['todo:a', 'todo:b', 'todo:c']) {
+    h.item(key);
+    h.engine.setMark(h.P, key, true);
+  }
   h.job({ seq: 1, item: h.item('todo:a') });
   const answer = await h.engine.setAutonomy(h.P, 'assisted', { runNow: true });
   assert.equal(answer.ok, true);
   assert.deepEqual(answer.autonomy, { from: 'manual', to: 'assisted' });
   assert.equal(answer.jobs.length, 2, 'the item that has a job already is left out');
   const queued = h.engine.state(h.P).jobs.filter((job) => answer.jobs.includes(job.id));
-  assert.deepEqual(queued.map((job) => [job.item.key, job.level]), [['todo:b', 'pr'], ['todo:c', 'pr']]);
+  assert.deepEqual(
+    queued.map((job) => [job.item.key, job.level]),
+    [
+      ['todo:b', 'pr'],
+      ['todo:c', 'pr'],
+    ],
+  );
   h.cleanup();
 });
 

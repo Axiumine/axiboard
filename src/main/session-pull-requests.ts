@@ -101,10 +101,18 @@ function pullRequestOf({ url, state, title, isDraft, review, checks, readAt }: L
   const place = pullRequestAt(url);
   if (!place) return [];
   const isKnown = state !== null && state !== 'GONE' && readAt !== null;
-  return [{
-    url, repo: `${place.owner}/${place.repo}`, number: place.number, title: title ?? '', isDraft: isDraft === 1, review, checks,
-    ...(isKnown && { state, readAt }),
-  }];
+  return [
+    {
+      url,
+      repo: `${place.owner}/${place.repo}`,
+      number: place.number,
+      title: title ?? '',
+      isDraft: isDraft === 1,
+      review,
+      checks,
+      ...(isKnown && { state, readAt }),
+    },
+  ];
 }
 
 export class SessionPullRequests {
@@ -161,12 +169,16 @@ export class SessionPullRequests {
   /** The open ones and those not read yet, of the sessions that are not archived; `withClosed`: also those that may be opened, or seen, again. */
   toRead({ withClosed = false }: { withClosed?: boolean } = {}): PullRequestToRead[] {
     // The lists' tables are db.ts's: they are there by the time this is asked.
-    const rows = this.#db.prepare<[], { url: string; readAt: number | null; activeAt: string | null }>(`
+    const rows = this.#db
+      .prepare<[], { url: string; readAt: number | null; activeAt: string | null }>(
+        `
       SELECT l.url, s.readAt, MAX(c.modified) AS activeAt
       FROM session_pull_requests l LEFT JOIN session_pull_request_states s ON s.url = l.url
         LEFT JOIN session_cache c ON c.sessionId = l.sessionId LEFT JOIN session_meta m ON m.sessionId = l.sessionId
       WHERE l.isRemoved = 0 AND COALESCE(m.archived, 0) = 0 AND (s.state IS NULL OR s.state = 'OPEN' ${withClosed ? "OR s.state IN ('CLOSED', 'GONE')" : ''})
-      GROUP BY l.url ORDER BY activeAt DESC`).all();
+      GROUP BY l.url ORDER BY activeAt DESC`,
+      )
+      .all();
     return rows.flatMap(({ url, readAt, activeAt }) => {
       const place = pullRequestAt(url);
       return place ? [{ ...place, readAt, activeAt: Date.parse(activeAt ?? '') || 0 }] : [];

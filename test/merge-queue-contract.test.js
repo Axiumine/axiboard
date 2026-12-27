@@ -20,24 +20,27 @@ let skipped = false;
 if (!asked) skipped = 'set AXIBOARD_TEST_GIT_MQ=1 to run against the real git-mq';
 else if (!locateGitMq()) skipped = 'no git-mq on this computer';
 
-const states = async (engine, root) => Object.fromEntries((await engine.status(root)).entries.map(entry => [entry.id, entry.state]));
-const entryOf = async (engine, root, id) => (await engine.status(root)).entries.find(entry => entry.id === id);
+const states = async (engine, root) => Object.fromEntries((await engine.status(root)).entries.map((entry) => [entry.id, entry.state]));
+const entryOf = async (engine, root, id) => (await engine.status(root)).entries.find((entry) => entry.id === id);
 
 function scenarios(name) {
   const engine = createEngine(name);
-  const open = options => contractRepo(options);
+  const open = (options) => contractRepo(options);
 
   test('three commits land in one batch, and the worktrees stay', async () => {
     const { root, work, landed } = open();
-    const folders = ['one', 'two', 'three'].map(file => work(file));
+    const folders = ['one', 'two', 'three'].map((file) => work(file));
     const sent = [];
     for (const folder of folders) sent.push((await engine.submit(folder, by(path.basename(folder)))).id);
     const waiting = (await engine.status(root)).entries;
-    assert.deepEqual(waiting.map(entry => [entry.state, entry.submittedBy, entry.owner]), sent.map(() => ['queued', 'agent', null]));
+    assert.deepEqual(
+      waiting.map((entry) => [entry.state, entry.submittedBy, entry.owner]),
+      sent.map(() => ['queued', 'agent', null]),
+    );
     const drained = await engine.drain(root);
     assert.deepEqual([drained.landed, drained.rejected, drained.gateRuns], [sent, [], 1]);
     assert.ok(['one', 'two', 'three'].every(landed));
-    assert.ok(folders.every(folder => fs.existsSync(folder)));
+    assert.ok(folders.every((folder) => fs.existsSync(folder)));
     const entry = await entryOf(engine, root, sent[0]);
     assert.deepEqual([entry.state, entry.title, entry.branch, entry.landedCommit !== null, entry.finishedAt !== null], ['landed', 'feat: one', 'one', true, true]);
     await assert.rejects(engine.submit(folders[0], by('one')), { code: 'refused' });
@@ -59,7 +62,7 @@ function scenarios(name) {
     assert.ok(card.ownerExpiresAt > Date.now());
     const entry = await entryOf(engine, root, bad.id);
     assert.deepEqual([entry.state, entry.reason, entry.owner], ['rejected', 'check-failed', 'agent']);
-    const kinds = new Set((await engine.events(root)).map(event => event.kind));
+    const kinds = new Set((await engine.events(root)).map((event) => event.kind));
     for (const kind of ['submitted', 'landed', 'rejected']) assert.ok(kinds.has(kind), kind);
   });
 
@@ -123,10 +126,13 @@ function scenarios(name) {
     const { root, work, landed } = open();
     const parent = await engine.submit(work('parent'), by('s1'));
     await engine.cancel(root, parent.id);
-    const folders = [[work('child'), parent.id], [work('other'), 'nope-12345678']];
+    const folders = [
+      [work('child'), parent.id],
+      [work('other'), 'nope-12345678'],
+    ];
     // git-mq keeps such a commit in the queue; the app's engine does not take it.
     for (const [folder, id] of folders) {
-      await engine.submit(folder, { ...by('s2'), after: [id] }).catch(err => assert.equal(err.code, 'not-found'));
+      await engine.submit(folder, { ...by('s2'), after: [id] }).catch((err) => assert.equal(err.code, 'not-found'));
     }
     assert.deepEqual((await engine.drain(root)).landed, []);
     assert.ok(!landed('child') && !landed('other'));
@@ -168,7 +174,7 @@ function scenarios(name) {
     await assert.rejects(engine.cancel(root, parent.id), { code: 'not-found' });
     await assert.rejects(engine.cancel(root, 'nothing'), { code: 'not-found' });
     await assert.rejects(engine.retry(root, 'nothing'), { code: 'not-found' });
-    assert.ok((await engine.events(root)).some(event => event.kind === 'cancelled'));
+    assert.ok((await engine.events(root)).some((event) => event.kind === 'cancelled'));
   });
 
   test('a rejected entry can be retried; a landed or queued one cannot', async () => {
@@ -181,7 +187,7 @@ function scenarios(name) {
     await assert.rejects(engine.cancel(root, good.id), { code: 'refused' });
     assert.equal((await engine.retry(root, bad.id)).state, 'queued');
     assert.deepEqual((await engine.drain(root)).rejected, [bad.id]);
-    assert.ok((await engine.events(root)).some(event => event.kind === 'retried'));
+    assert.ok((await engine.events(root)).some((event) => event.kind === 'retried'));
   });
 
   test('one who claims a failure keeps it until the claim ends', async () => {
@@ -202,7 +208,7 @@ function scenarios(name) {
     await until(async () => Date.now() > claim.expiresAt + 1100);
     assert.equal((await engine.claim(root, { owner: 'other', entryId: bad.id })).entryId, bad.id);
     assert.equal(await engine.claim(root, { owner: 'other', entryId: 'nothing' }), null);
-    assert.ok((await engine.events(root)).some(event => event.kind === 'claimed'));
+    assert.ok((await engine.events(root)).some((event) => event.kind === 'claimed'));
   });
 
   test('a paused queue takes commits and verifies nothing', async () => {

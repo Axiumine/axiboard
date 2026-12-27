@@ -36,7 +36,6 @@ test('folders get their named icon, open or closed, in any of their usual spelli
 });
 
 test('every icon the theme can give has its SVG file in the package', () => {
-  const names = new Set([theme.file, theme.folder, theme.folderOpen, ...Object.values(theme.fileNames), ...Object.values(theme.fileExtensions),
-    ...Object.values(theme.folderNames).flatMap(i => [i, `${i}-open`])]);
+  const names = new Set([theme.file, theme.folder, theme.folderOpen, ...Object.values(theme.fileNames), ...Object.values(theme.fileExtensions), ...Object.values(theme.folderNames).flatMap((i) => [i, `${i}-open`])]);
   for (const name of names) assert.ok(fs.existsSync(path.join(iconsDir, `${icons.fileIconFile(theme, name)}.svg`)), name);
 });

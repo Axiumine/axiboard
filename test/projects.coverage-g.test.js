@@ -78,7 +78,7 @@ test('the .gitignore block of a project folder: nothing for a folder that is not
   });
   assert.equal(projects.ensureProjectGitignore(row()), false, 'a file that cannot be read');
   mock.mock.restore();
-  fs.writeFileSync(file, '# axiboard:managed start (the project folder\'s local files and the repositories inside it; kept by Axiboard)\nold\ndist/\n');
+  fs.writeFileSync(file, "# axiboard:managed start (the project folder's local files and the repositories inside it; kept by Axiboard)\nold\ndist/\n");
   assert.equal(projects.ensureProjectGitignore(row()), true);
   assert.match(fs.readFileSync(file, 'utf8'), /axiboard:managed end/, 'the block is made whole again');
 });

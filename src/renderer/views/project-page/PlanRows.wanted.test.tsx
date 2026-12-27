@@ -21,13 +21,17 @@ const inSight: (string | null | undefined)[] = [];
 
 beforeEach(() => {
   inSight.length = 0;
-  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) { inSight.push(this.querySelector('.ws-phase-title')?.textContent); };
+  Element.prototype.scrollIntoView = function scrollIntoView(this: Element) {
+    inSight.push(this.querySelector('.ws-phase-title')?.textContent);
+  };
   window.api = unchecked<typeof window.api>({ getProjectPlan: () => Promise.resolve(PLAN) });
   body = document.body.appendChild(document.createElement('div'));
   Object.assign(planState(project), { data: PLAN });
 });
 afterEach(() => {
-  act(() => { unmountIsland(body, { sync: true }); });
+  act(() => {
+    unmountIsland(body, { sync: true });
+  });
   body.remove();
   vi.restoreAllMocks();
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
@@ -35,7 +39,11 @@ afterEach(() => {
 });
 
 test('asked for while the tab is on screen or before it: the next draw shows it, and the one after leaves the page where it is', async () => {
-  const draw = (): void => { act(() => { renderPhasesBody(project, body, planState(project)); }); };
+  const draw = (): void => {
+    act(() => {
+      renderPhasesBody(project, body, planState(project));
+    });
+  };
   draw();
   expect(inSight).toEqual([]);
   must(await wantPhase(project, 'two'))();

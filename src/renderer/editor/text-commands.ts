@@ -12,7 +12,10 @@ import { foldAll, unfoldAll } from '@codemirror/language';
 import { present } from '../../common/present';
 
 /** What a StateCommand is given: a state and a way to dispatch a transaction (an EditorView is one). */
-interface CommandTarget { state: EditorState; dispatch: (tr: Transaction) => void }
+interface CommandTarget {
+  state: EditorState;
+  dispatch: (tr: Transaction) => void;
+}
 
 /** A StateCommand: does nothing (false) when it cannot apply. */
 type Command = (target: CommandTarget) => boolean;
@@ -33,7 +36,7 @@ function selectedLineSpans(state: EditorState): [number, number][] {
 
 /** The spans of lines a command over lines works on: the selected lines, or every line when nothing is selected. */
 function lineSpansOrDocument(state: EditorState): [number, number][] {
-  if (state.selection.ranges.every(r => r.empty)) return [[1, state.doc.lines]];
+  if (state.selection.ranges.every((r) => r.empty)) return [[1, state.doc.lines]];
   return selectedLineSpans(state);
 }
 
@@ -49,22 +52,27 @@ function replaceLines({ state, dispatch }: CommandTarget, spans: [number, number
     for (let n = first; n <= last; n++) lines.push(state.doc.line(n).text);
     return { from: state.doc.line(first).from, to: state.doc.line(last).to, insert: transform(lines).join(state.lineBreak) };
   });
-  const changes = edits.filter(e => e.insert !== state.sliceDoc(e.from, e.to));
+  const changes = edits.filter((e) => e.insert !== state.sliceDoc(e.from, e.to));
   if (!changes.length) return false;
   const changeSet = state.changes(changes);
   let selection: EditorSelection;
-  if (state.selection.ranges.every(r => r.empty)) {
+  if (state.selection.ranges.every((r) => r.empty)) {
     const doc = changeSet.apply(state.doc);
-    selection = EditorSelection.create(state.selection.ranges.map((r) => {
-      const line = state.doc.lineAt(r.head);
-      const target = doc.line(Math.min(line.number, doc.lines));
-      return EditorSelection.cursor(target.from + Math.min(r.head - line.from, target.length));
-    }), state.selection.mainIndex);
+    selection = EditorSelection.create(
+      state.selection.ranges.map((r) => {
+        const line = state.doc.lineAt(r.head);
+        const target = doc.line(Math.min(line.number, doc.lines));
+        return EditorSelection.cursor(target.from + Math.min(r.head - line.from, target.length));
+      }),
+      state.selection.mainIndex,
+    );
   } else {
-    selection = EditorSelection.create(edits.map((e) => {
-      const from = changeSet.mapPos(e.from, -1);
-      return EditorSelection.range(from, from + e.insert.length);
-    }));
+    selection = EditorSelection.create(
+      edits.map((e) => {
+        const from = changeSet.mapPos(e.from, -1);
+        return EditorSelection.range(from, from + e.insert.length);
+      }),
+    );
   }
   dispatch(state.update({ changes: changeSet, selection, scrollIntoView: true, userEvent }));
   return true;
@@ -75,10 +83,15 @@ const compareLines = new Intl.Collator().compare;
 function sortLines(descending: boolean): Command {
   return (target) => {
     const spans = lineSpansOrDocument(target.state).filter(([first, last]) => last > first);
-    return replaceLines(target, spans, lines => {
-      const sorted = [...lines].sort(compareLines);
-      return descending ? sorted.reverse() : sorted;
-    }, 'input.sort');
+    return replaceLines(
+      target,
+      spans,
+      (lines) => {
+        const sorted = [...lines].sort(compareLines);
+        return descending ? sorted.reverse() : sorted;
+      },
+      'input.sort',
+    );
   };
 }
 
@@ -87,19 +100,24 @@ const sortLinesDescending = sortLines(true);
 
 /** Delete the lines that repeat an earlier one, in the selected lines or the document. */
 function deleteDuplicateLines(target: CommandTarget): boolean {
-  return replaceLines(target, lineSpansOrDocument(target.state), lines => {
-    const seen = new Set<string>();
-    return lines.filter((line) => {
-      if (seen.has(line)) return false;
-      seen.add(line);
-      return true;
-    });
-  }, 'delete.dedupe');
+  return replaceLines(
+    target,
+    lineSpansOrDocument(target.state),
+    (lines) => {
+      const seen = new Set<string>();
+      return lines.filter((line) => {
+        if (seen.has(line)) return false;
+        seen.add(line);
+        return true;
+      });
+    },
+    'delete.dedupe',
+  );
 }
 
 /** Delete the spaces and tabs at the end of every line of the document (or of the selected lines). */
 function trimTrailingWhitespace(target: CommandTarget): boolean {
-  return replaceLines(target, lineSpansOrDocument(target.state), lines => lines.map(line => line.replace(/[ \t]+$/, '')), 'delete.trim');
+  return replaceLines(target, lineSpansOrDocument(target.state), (lines) => lines.map((line) => line.replace(/[ \t]+$/, '')), 'delete.trim');
 }
 
 /**
@@ -135,7 +153,10 @@ function transformCase(transform: (text: string) => string): Command {
     let delta = 0;
     for (const range of state.selection.ranges) {
       const target = range.empty ? state.wordAt(range.head) : range;
-      if (!target) { ranges.push(EditorSelection.cursor(range.head + delta)); continue; }
+      if (!target) {
+        ranges.push(EditorSelection.cursor(range.head + delta));
+        continue;
+      }
       const text = state.sliceDoc(target.from, target.to);
       const insert = transform(text);
       const grow = insert.length - text.length;
@@ -158,8 +179,8 @@ function titleCase(text: string): string {
   return text.replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (_: string, before: string, letter: string) => before + letter.toLocaleUpperCase());
 }
 
-const upperCase = transformCase(text => text.toLocaleUpperCase());
-const lowerCase = transformCase(text => text.toLocaleLowerCase());
+const upperCase = transformCase((text) => text.toLocaleUpperCase());
+const lowerCase = transformCase((text) => text.toLocaleLowerCase());
 const toTitleCase = transformCase(titleCase);
 
 /**
@@ -178,7 +199,4 @@ const foldChordsKeymap = keymap.of([
   { key: 'Mod-k Mod-j', run: unfoldAll, preventDefault: true },
 ]);
 
-export {
-  selectedLineSpans, sortLinesAscending, sortLinesDescending, deleteDuplicateLines, trimTrailingWhitespace,
-  joinLines, upperCase, lowerCase, toTitleCase, titleCase, textCommandsKeymap, foldChordsKeymap,
-};
+export { selectedLineSpans, sortLinesAscending, sortLinesDescending, deleteDuplicateLines, trimTrailingWhitespace, joinLines, upperCase, lowerCase, toTitleCase, titleCase, textCommandsKeymap, foldChordsKeymap };

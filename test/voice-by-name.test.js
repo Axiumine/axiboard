@@ -24,16 +24,27 @@ const { wordsOf } = require(srcPaths.file('src/main/voice/heard-words'));
 
 /** Each thing that can be decided, as it is said. */
 const SAID = {
-  yes: 'sì', 'do-it': 'fallo tu', guide: 'guidami', resume: 'riprendi', undo: 'annulla l\'ultima cosa', again: 'riprova', 'show-where': 'fammi vedere dove', pick: 'la prima',
-  no: 'no', stop: 'stop', cancel: 'annulla', pause: 'aspetta', explain: 'spiega meglio', 'explain-step': 'spiega il passo 1', 'step-done': 'fatto', 'remove-step': 'togli il passo 1',
+  yes: 'sì',
+  'do-it': 'fallo tu',
+  guide: 'guidami',
+  resume: 'riprendi',
+  undo: "annulla l'ultima cosa",
+  again: 'riprova',
+  'show-where': 'fammi vedere dove',
+  pick: 'la prima',
+  no: 'no',
+  stop: 'stop',
+  cancel: 'annulla',
+  pause: 'aspetta',
+  explain: 'spiega meglio',
+  'explain-step': 'spiega il passo 1',
+  'step-done': 'fatto',
+  'remove-step': 'togli il passo 1',
 };
 /** What has a task thought through, or its plan otherwise. */
 const PLANNED = ['aiutami a ragionare su come rifare il menu', 'cambia il piano: usa due passi', 'ragiona con Codex'];
 /** What a yes does, whoever says it, and what changes a plan that is there. */
-const YES = [
-  'board.again', 'board.change', 'board.thinkWith', 'changes.undoLast', 'confirmations.answerByVoice yes', 'list.pick', 'plans.approveByVoice', 'plans.removeStepByVoice', 'plans.resume',
-  'where.showByVoice', 'work.stepDoneByVoice', 'work.tryAgain',
-];
+const YES = ['board.again', 'board.change', 'board.thinkWith', 'changes.undoLast', 'confirmations.answerByVoice yes', 'list.pick', 'plans.approveByVoice', 'plans.removeStepByVoice', 'plans.resume', 'where.showByVoice', 'work.stepDoneByVoice', 'work.tryAgain'];
 /** Only looked at, to know what a word would do. */
 const LOOKS = new Set(['work.doneBeginsNext']);
 
@@ -42,24 +53,51 @@ function decidingOn({ asked = false, state = '', lines = 0, thinks = false }) {
   const calls = /** @type {string[]} */ ([]);
   const answers = {
     'confirmations.list': () => (asked ? [{ id: 'q', sessionId: 'user:voice', askedAt: 0, answers: 'voice-or-click' }] : []),
-    'confirmations.answerByVoice': () => 'taken', 'plans.current': () => (state ? { state, apps: [], proposedAt: 0, content: { questions: [] } } : null), 'plans.isOpen': () => ['proposed', 'approved', 'paused'].includes(state),
-    'plans.approveByVoice': () => 'approved', 'plans.removeStepByVoice': () => 'removed', 'work.stepDoneByVoice': () => 'done', 'where.showByVoice': () => ({ did: 'looking', whyNot: '' }),
-    'board.again': () => 'no-plan', 'board.explain': () => 'thinking', 'board.view': () => (state || thinks ? { plan: state ? { state } : null, thinking: thinks ? {} : null } : null), 'board.isRewriting': () => false,
-    'board.think': () => 'thinking', 'board.change': () => 'thinking', 'board.thinkWith': () => 'thinking', 'work.doneBeginsNext': () => true,
+    'confirmations.answerByVoice': () => 'taken',
+    'plans.current': () => (state ? { state, apps: [], proposedAt: 0, content: { questions: [] } } : null),
+    'plans.isOpen': () => ['proposed', 'approved', 'paused'].includes(state),
+    'plans.approveByVoice': () => 'approved',
+    'plans.removeStepByVoice': () => 'removed',
+    'work.stepDoneByVoice': () => 'done',
+    'where.showByVoice': () => ({ did: 'looking', whyNot: '' }),
+    'board.again': () => 'no-plan',
+    'board.explain': () => 'thinking',
+    'board.view': () => (state || thinks ? { plan: state ? { state } : null, thinking: thinks ? {} : null } : null),
+    'board.isRewriting': () => false,
+    'board.think': () => 'thinking',
+    'board.change': () => 'thinking',
+    'board.thinkWith': () => 'thinking',
+    'work.doneBeginsNext': () => true,
   };
-  const watched = (/** @type {string} */ of) => new Proxy({}, { get: (_, method) => (/** @type {unknown[]} */ ...args) => {
-    const call = `${of}.${String(method)}`;
-    const answer = args[1] ? 'yes' : 'no';
-    if (!LOOKS.has(call)) calls.push(call === 'confirmations.answerByVoice' ? `${call} ${answer}` : call);
-    return answers[call]?.();
-  } });
+  const watched = (/** @type {string} */ of) =>
+    new Proxy(
+      {},
+      {
+        get:
+          (_, method) =>
+          (/** @type {unknown[]} */ ...args) => {
+            const call = `${of}.${String(method)}`;
+            const answer = args[1] ? 'yes' : 'no';
+            if (!LOOKS.has(call)) calls.push(call === 'confirmations.answerByVoice' ? `${call} ${answer}` : call);
+            return answers[call]?.();
+          },
+      },
+    );
   const confirmations = watched('confirmations');
-  const spoken = new SpokenControl(/** @type {any} */ ({
-    confirmations: () => confirmations, ...Object.fromEntries(['plans', 'changes', 'board', 'work', 'where'].map(of => [of, watched(of)])), projects: () => [], byHand: what => `Press the keys and say ${what}, or click`,
-  }));
+  const spoken = new SpokenControl(
+    /** @type {any} */ ({
+      confirmations: () => confirmations,
+      ...Object.fromEntries(['plans', 'changes', 'board', 'work', 'where'].map((of) => [of, watched(of)])),
+      projects: () => [],
+      byHand: (what) => `Press the keys and say ${what}, or click`,
+    }),
+  );
   spoken.list.offer(lines);
   const pick = spoken.list.pick.bind(spoken.list);
-  spoken.list.pick = (...args) => { calls.push('list.pick'); return pick(...args); };
+  spoken.list.pick = (...args) => {
+    calls.push('list.pick');
+    return pick(...args);
+  };
   return { calls, spoken };
 }
 
@@ -81,18 +119,27 @@ async function askedBy(/** @type {'hand' | 'name'} */ by) {
 test('of all that the words can do, what always listening cannot is each way of a yes, and no other', async () => {
   assert.deepEqual(Object.keys(SAID).sort(), Object.keys(BY_NAME).sort(), 'a new word: say here how it is said, and whether it is a yes');
   const [byHand, byName] = [await askedBy('hand'), await askedBy('name')];
-  assert.deepEqual([...byHand].filter(call => !byName.has(call)).sort(), YES);
-  assert.deepEqual([...byName].filter(call => !byHand.has(call)), []);
+  assert.deepEqual([...byHand].filter((call) => !byName.has(call)).sort(), YES);
+  assert.deepEqual(
+    [...byName].filter((call) => !byHand.has(call)),
+    [],
+  );
 });
 
-test('what always listening hears goes to the voice\'s words and to what stops the screen, and to nobody else', () => {
-  const files = fs.readdirSync(srcPaths.file('src/main'), { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.ts'));
-  const heardIn = files.filter(file => /\b(?:listening|listener)\.(?:onCommand|during)\(/i.test(fs.readFileSync(path.join(srcPaths.file('src/main'), file), 'utf8')));
-  assert.deepEqual(heardIn.map(file => file.split(path.sep).join('/')).sort(), ['app/screen-control-wiring.ts', 'app/voice-wiring.ts', 'listening/service.ts']);
+test("what always listening hears goes to the voice's words and to what stops the screen, and to nobody else", () => {
+  const files = fs.readdirSync(srcPaths.file('src/main'), { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.ts'));
+  const heardIn = files.filter((file) => /\b(?:listening|listener)\.(?:onCommand|during)\(/i.test(fs.readFileSync(path.join(srcPaths.file('src/main'), file), 'utf8')));
+  assert.deepEqual(heardIn.map((file) => file.split(path.sep).join('/')).sort(), ['app/screen-control-wiring.ts', 'app/voice-wiring.ts', 'listening/service.ts']);
 });
 
 const WORK = { project: 'App', prompt: 'Fix the parser' };
-const PLAN = { goal: 'A page', steps: [{ text: 'Look', does: ['adds'] }, { text: 'Read', does: ['adds'] }] };
+const PLAN = {
+  goal: 'A page',
+  steps: [
+    { text: 'Look', does: ['adds'] },
+    { text: 'Read', does: ['adds'] },
+  ],
+};
 
 /** The voice with its real questions and plans, all in sight. */
 function speaking(t) {
@@ -100,19 +147,31 @@ function speaking(t) {
   const app = createVoiceApp();
   const { control, plans, spoken } = app.voice;
   const conversation = control.startConversation();
-  t.after(() => { app.confirmations.closeAll(); plans.stop(); });
-  const inSight = (tell) => { for (let time = 0; time < 5; time++) { tell(); t.mock.timers.tick(250); } };
+  t.after(() => {
+    app.confirmations.closeAll();
+    plans.stop();
+  });
+  const inSight = (tell) => {
+    for (let time = 0; time < 5; time++) {
+      tell();
+      t.mock.timers.tick(250);
+    }
+  };
   return {
     ...app,
     say: (said, by) => spoken.hear(said, Date.now(), by),
     ask: async () => {
       await control.call('start_session', WORK, conversation);
       const [{ id }] = app.confirmations.list();
-      inSight(() => { app.confirmations.inSight(id, 1, true); });
+      inSight(() => {
+        app.confirmations.inSight(id, 1, true);
+      });
     },
     propose: (asked = PLAN) => {
       const plan = control.propose(asked, conversation);
-      inSight(() => { plans.inSight(plan, 1, true); });
+      inSight(() => {
+        plans.inSight(plan, 1, true);
+      });
     },
   };
 }
@@ -205,7 +264,10 @@ test('"Axiboard, done" has nothing of the app\'s begin: it counts where the step
   app.voice.plans.stop();
   app.propose({ goal: 'A page', steps: [code, { text: 'Look', does: ['adds'] }] });
   await app.say('guidami', 'hand');
-  for (const left of [['done', 'waiting'], ['done', 'done']]) {
+  for (const left of [
+    ['done', 'waiting'],
+    ['done', 'done'],
+  ]) {
     t.mock.timers.tick(5000);
     assert.deepEqual([await app.say('fatto', 'name'), steps()], [{ did: 'step-done' }, left]);
   }
@@ -214,7 +276,9 @@ test('"Axiboard, done" has nothing of the app\'s begin: it counts where the step
 test('an empty session opens with the name alone, one every five minutes: counted for all that is said, whoever understands it', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
   const app = createVoiceApp();
-  t.after(() => { app.confirmations.closeAll(); });
+  t.after(() => {
+    app.confirmations.closeAll();
+  });
   const { control, immediate } = app.voice;
   const say = async (said, by) => {
     void immediate.said(said, Date.now(), by);
@@ -234,7 +298,14 @@ test('an empty session opens with the name alone, one every five minutes: counte
   app.confirmations.closeAll();
   assert.deepEqual(await model('name'), [1, ['start_empty_session']]);
   app.confirmations.closeAll();
-  assert.deepEqual([(await say(NEW, 'hand')).slice(0, 2), (await say(NEW, 'hand')).slice(0, 2), await model('hand')], [[2, 0], [3, 0], [4, []]]);
+  assert.deepEqual(
+    [(await say(NEW, 'hand')).slice(0, 2), (await say(NEW, 'hand')).slice(0, 2), await model('hand')],
+    [
+      [2, 0],
+      [3, 0],
+      [4, []],
+    ],
+  );
   t.mock.timers.tick(5 * 60_000 - 1);
   assert.deepEqual((await say(NEW, 'name')).slice(0, 2), [4, 1]);
   app.confirmations.closeAll();
@@ -253,8 +324,10 @@ test('with the name alone a note and a draft are asked about; what only reads, o
     app.core.live.onEvent('cli-busy-state', ['menu', false]);
   });
   const CALLS = [
-    ['add_note', { text: 'Buy bread' }, 'write in the notes: buy bread'], ['put_draft', { text: 'Buy bread' }, 'write a draft: buy bread'],
-    ['watch', { session: 'Menu' }, 'tell me when menu is done'], ['run_app_command', { command: 'settings' }, 'open the settings'],
+    ['add_note', { text: 'Buy bread' }, 'write in the notes: buy bread'],
+    ['put_draft', { text: 'Buy bread' }, 'write a draft: buy bread'],
+    ['watch', { session: 'Menu' }, 'tell me when menu is done'],
+    ['run_app_command', { command: 'settings' }, 'open the settings'],
   ];
   const asked = async (by) => {
     const names = [];
@@ -274,7 +347,11 @@ test('with the name alone a note and a draft are asked about; what only reads, o
 test('the model is told how what it hears was heard, also of what the user then chose by hand', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
   const asked = [];
-  const app = talkingTo({ ask: async (said, by) => { asked.push([said, by]); } });
+  const app = talkingTo({
+    ask: async (said, by) => {
+      asked.push([said, by]);
+    },
+  });
   for (const by of ['name', 'hand']) await app.say('scrivi in note: compra il pane', by);
   app.voice.control.propose(PLAN, app.voice.control.startConversation());
   // It may be for the plan on the board or for the project: the user says which.
@@ -282,7 +359,11 @@ test('the model is told how what it hears was heard, also of what the user then 
   await app.say(CHANGE, 'name');
   app.read(t);
   await app.say('la seconda', 'hand');
-  assert.deepEqual(asked, [['scrivi in note: compra il pane', 'name'], ['scrivi in note: compra il pane', 'hand'], [CHANGE, 'name']]);
+  assert.deepEqual(asked, [
+    ['scrivi in note: compra il pane', 'name'],
+    ['scrivi in note: compra il pane', 'hand'],
+    [CHANGE, 'name'],
+  ]);
   app.voice.plans.stop();
 });
 
@@ -290,9 +371,26 @@ test('what the model does of a sentence is held to how that sentence was heard',
   const { world } = worldOnDisk(t);
   const app = createToolsApp({ world });
   const step = async () => ({ text: '', isCut: false, calls: [{ name: 'add_note', args: { text: 'Buy bread' } }] });
-  const thinking = new Thinking({ model: { isChosen: () => true, note: () => '', warm: async () => {}, step }, control: app.control, now: () => 0, log: { error: (...args) => { throw new Error(args.join(' ')); } } });
+  const thinking = new Thinking({
+    model: { isChosen: () => true, note: () => '', warm: async () => {}, step },
+    control: app.control,
+    now: () => 0,
+    log: {
+      error: (...args) => {
+        throw new Error(args.join(' '));
+      },
+    },
+  });
   const outcomes = [];
-  const audience = { signal: new AbortController().signal, show: ({ outcome }) => { outcomes.push(outcome); }, choose() {}, look() {}, offer() {} };
+  const audience = {
+    signal: new AbortController().signal,
+    show: ({ outcome }) => {
+      outcomes.push(outcome);
+    },
+    choose() {},
+    look() {},
+    offer() {},
+  };
   await thinking.ask({ text: 'write in the notes: buy bread', by: 'name' }, audience);
   assert.deepEqual([app.question()?.tool, outcomes.at(-1)], ['add_note', 'It waits for your answer: the question is on the screen.']);
   app.host.app.confirmations().closeAll();
@@ -310,7 +408,11 @@ test('the name alone has a task thought through where no plan waits or is at wor
   for (const open of [{ state: 'proposed' }, { state: 'approved' }, { state: 'paused' }, { thinks: true }, { state: 'done', thinks: true }]) {
     const { spoken, calls } = decidingOn(open);
     for (const said of [TASK, WITH]) assert.equal((await spoken.hear(said, 0, 'name'))?.did, 'by-hand', `${JSON.stringify(open)}: ${said}`);
-    assert.deepEqual(calls.filter(call => /think/i.test(call)), [], JSON.stringify(open));
+    assert.deepEqual(
+      calls.filter((call) => /think/i.test(call)),
+      [],
+      JSON.stringify(open),
+    );
   }
   const { spoken } = decidingOn({ state: 'proposed' });
   for (const said of [CHANGE, 'togli il passo 1']) assert.equal((await spoken.hear(said, 0, 'name'))?.did, 'by-hand', said);

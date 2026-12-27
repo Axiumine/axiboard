@@ -28,7 +28,10 @@ describe('the screen of a job', () => {
     expect(detail.title).toBe('Add the thing');
     expect(detail.facts.map((fact) => fact.label)).toEqual(['Stage', 'Level', 'Folder', 'Branch', 'Cost']);
     expect(detail.buttons).toEqual([
-      { action: 'stop', label: 'Stop', mode: null }, { action: 'retry', label: 'Retry', mode: null }, { action: 'feedback', label: 'Feedback', mode: 'feedback' }, { action: 'reject', label: 'Reject', mode: 'reject' },
+      { action: 'stop', label: 'Stop', mode: null },
+      { action: 'retry', label: 'Retry', mode: null },
+      { action: 'feedback', label: 'Feedback', mode: 'feedback' },
+      { action: 'reject', label: 'Reject', mode: 'reject' },
     ]);
     expect(detail).toMatchObject({ rejected: null, merge: null, sessionId: 's1', builtOn: null });
   });
@@ -45,7 +48,7 @@ describe('the screen of a job', () => {
   });
 });
 
-describe('what a button of the job\'s screen sends', () => {
+describe("what a button of the job's screen sends", () => {
   it('is a request for Stop and Retry, and words first for the others', () => {
     const job = makeJob({ id: 'j', stage: 'build' });
     expect(detailRequest(job, 'stop')).toEqual({ op: 'job', jobId: 'j', action: { op: 'stop' }, stage: 'build' });

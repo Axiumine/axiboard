@@ -19,8 +19,16 @@ export function splitRow(line: string): string[] {
   let cell = '';
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    if (ch === '\\' && text[i + 1] === '|') { cell += '|'; i++; continue; }
-    if (ch === '|') { cells.push(cell.trim()); cell = ''; continue; }
+    if (ch === '\\' && text[i + 1] === '|') {
+      cell += '|';
+      i++;
+      continue;
+    }
+    if (ch === '|') {
+      cells.push(cell.trim());
+      cell = '';
+      continue;
+    }
     cell += ch;
   }
   cells.push(cell.trim());
@@ -49,7 +57,10 @@ export function tables(md: string | null | undefined): MarkdownTable[] {
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
+    if (/^\s*(```|~~~)/.test(line)) {
+      fence = !fence;
+      continue;
+    }
     if (fence) continue;
     const heading = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (heading) {
@@ -71,8 +82,7 @@ export function tables(md: string | null | undefined): MarkdownTable[] {
 
 /** The first table whose columns start with `headers`, or null. */
 export function findTable(md: string | null | undefined, headers: string[], { under }: { under?: string } = {}): MarkdownTable | null {
-  return tables(md).find((t) => headers.every((h, i) => t.headers[i] === h)
-    && (!under || t.headings.includes(under))) || null;
+  return tables(md).find((t) => headers.every((h, i) => t.headers[i] === h) && (!under || t.headings.includes(under))) || null;
 }
 
 /** The contents of the code spans of a Markdown fragment, in order. */
@@ -111,7 +121,10 @@ export function inlineText(md: string | null | undefined): string {
  * "e.g. foo" do not split it.
  */
 export function sentences(text: string | null | undefined): string[] {
-  return String(text || '').split(/(?<=[.!?])\s+(?=[A-Z0-9"'`(/\-[])/).map((s) => s.trim()).filter(Boolean);
+  return String(text || '')
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"'`(/\-[])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 /** The first `n` sentences, at most `max` characters (cut on a word, with "…"). */
@@ -128,7 +141,10 @@ export function firstSentences(text: string | null | undefined, n = 2, max = 320
 
 /** Lower-case words joined with dashes, for ids. */
 export function slug(text: string | null | undefined): string {
-  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 /** The entry without its empty fields (undefined, '' or an empty list). */

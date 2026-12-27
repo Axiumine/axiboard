@@ -23,7 +23,12 @@ async function soundOfThisComputer(): Promise<MediaStream> {
   }
 }
 
-const letGo = (stream: MediaStream) => { for (const track of stream.getTracks()) { track.onended = null; track.stop(); } };
+const letGo = (stream: MediaStream) => {
+  for (const track of stream.getTracks()) {
+    track.onended = null;
+    track.stop();
+  }
+};
 
 /** The sound, once the user is here: they may have gone to another app while the system asked, and it is not left open behind that one. */
 async function soundInFront(): Promise<MediaStream> {
@@ -42,7 +47,9 @@ export async function openMicrophone({ onSound, onEnded }: MicrophoneListener): 
   // Chromium brings the sound of any microphone to this rate.
   const context = new AudioContext({ sampleRate: DICTATION_RATE });
   // The microphone does not stay open behind another app, nor in a window that is hidden: its page is not always told that it is.
-  const stopWatching = needShell().onFocus((isFocused) => { if (!isFocused) onEnded(); });
+  const stopWatching = needShell().onFocus((isFocused) => {
+    if (!isFocused) onEnded();
+  });
   const close = () => {
     stopWatching();
     letGo(stream);

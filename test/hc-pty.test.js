@@ -14,13 +14,13 @@ const EVENTS = 1;
 async function engineWithErrors(t, plans = []) {
   const errors = [];
   const warnings = [];
-  const w = await reconnectingEngine(t, plans, { log: { ...quiet, error: (...args) => errors.push(args.map(String).join(' ')), warn: text => warnings.push(text) } });
+  const w = await reconnectingEngine(t, plans, { log: { ...quiet, error: (...args) => errors.push(args.map(String).join(' ')), warn: (text) => warnings.push(text) } });
   return Object.assign(w, { errors, warnings });
 }
 /** A terminal started and attached, which the core can stream to. */
 async function openTerminal(w) {
   const pty = await w.open();
-  return Object.assign(pty, { stream: text => w.connections[0].stream(pty.address, text) });
+  return Object.assign(pty, { stream: (text) => w.connections[0].stream(pty.address, text) });
 }
 const eventLine = (type, terminal, data) => frameBytes(EVENTS, KIND.DATA, Buffer.from(`${JSON.stringify({ jsonrpc: '2.0', method: 'event', params: { type, terminal, data } })}\n`));
 
@@ -28,14 +28,21 @@ test('a data listener that throws is logged, and the listeners after it still ge
   const w = await engineWithErrors(t);
   const pty = await openTerminal(w);
   const heard = [];
-  pty.onData(text => heard.push(['first', text]));
-  pty.onData(() => { throw new Error('listener broke'); });
-  pty.onData(text => heard.push(['third', text]));
+  pty.onData((text) => heard.push(['first', text]));
+  pty.onData(() => {
+    throw new Error('listener broke');
+  });
+  pty.onData((text) => heard.push(['third', text]));
   pty.stream('one');
   await soon(() => heard.length === 2, 'the output arrives');
   pty.stream('two');
   await soon(() => heard.length === 4, 'the next output arrives too');
-  assert.deepEqual(heard, [['first', 'one'], ['third', 'one'], ['first', 'two'], ['third', 'two']]);
+  assert.deepEqual(heard, [
+    ['first', 'one'],
+    ['third', 'one'],
+    ['first', 'two'],
+    ['third', 'two'],
+  ]);
   assert.equal(w.errors.length, 2);
   assert.match(w.errors[0], /\[hc] a data listener failed.*listener broke/);
   w.engine.close();
@@ -48,7 +55,12 @@ test('output that came before anyone listened is given to a listener that throws
   const pty = await w.engine.adopt(w.terminals[0], { history: 10 });
   await soon(() => pty._early.length === 1, 'the first paint waits');
   const heard = [];
-  assert.doesNotThrow(() => pty.onData((text) => { heard.push(text); throw new Error('late listener'); }));
+  assert.doesNotThrow(() =>
+    pty.onData((text) => {
+      heard.push(text);
+      throw new Error('late listener');
+    }),
+  );
   assert.deepEqual(heard, ['screen']);
   assert.match(w.errors[0], /a data listener failed.*late listener/);
   w.engine.close();
@@ -58,11 +70,16 @@ test('an exit listener that throws is logged, and the listeners after it still h
   const w = await engineWithErrors(t);
   const pty = await openTerminal(w);
   const heard = [];
-  pty.onExit(info => heard.push(['first', info.exitCode]));
-  pty.onExit(() => { throw new Error('exit listener broke'); });
-  pty.onExit(info => heard.push(['third', info.exitCode]));
+  pty.onExit((info) => heard.push(['first', info.exitCode]));
+  pty.onExit(() => {
+    throw new Error('exit listener broke');
+  });
+  pty.onExit((info) => heard.push(['third', info.exitCode]));
   pty._finish({ exit_code: 4 });
-  assert.deepEqual(heard, [['first', 4], ['third', 4]]);
+  assert.deepEqual(heard, [
+    ['first', 4],
+    ['third', 4],
+  ]);
   assert.match(w.errors[0], /\[hc] a exit listener failed.*exit listener broke/);
   w.engine.close();
 });
@@ -72,8 +89,10 @@ test('a terminal that is over tells a listener that comes late, at once, and kee
   const pty = await openTerminal(w);
   pty._finish({ exit_code: 3, signal: 'SIGTERM' });
   const heard = [];
-  const subscription = pty.onExit(info => heard.push(info));
-  pty.onExit(() => { throw new Error('late exit listener'); });
+  const subscription = pty.onExit((info) => heard.push(info));
+  pty.onExit(() => {
+    throw new Error('late exit listener');
+  });
   assert.deepEqual(heard, [{ exitCode: 3, signal: 'SIGTERM' }]);
   assert.equal(w.errors.length, 1);
   assert.equal(subscription.dispose(), false, 'nothing was kept to be taken away');
@@ -95,7 +114,13 @@ test('what is typed before a terminal is attached is kept up to a limit, and the
   await soon(() => pty.channel !== null, 'the terminal is attached');
   await turns();
   const sent = w.typedOn(0);
-  assert.deepEqual(sent.map(([channel, text]) => [channel, text.length, text[0]]), [[5, 200 * 1024, 'x'], [5, 50 * 1024, 'z']]);
+  assert.deepEqual(
+    sent.map(([channel, text]) => [channel, text.length, text[0]]),
+    [
+      [5, 200 * 1024, 'x'],
+      [5, 50 * 1024, 'z'],
+    ],
+  );
   pty.write('after');
   await turns();
   assert.deepEqual(w.typedOn(0).at(-1), [5, 'after']);
@@ -103,7 +128,7 @@ test('what is typed before a terminal is attached is kept up to a limit, and the
   w.engine.close();
 });
 
-test('a terminal that cannot be attached when it is picked up is not kept, and what the core says of it is nobody\'s', async (t) => {
+test("a terminal that cannot be attached when it is picked up is not kept, and what the core says of it is nobody's", async (t) => {
   const refuse = {
     onCall: (msg, { fail }) => {
       if (msg.method !== 'terminal.attach') return false;
@@ -114,7 +139,9 @@ test('a terminal that cannot be attached when it is picked up is not kept, and w
   const w = await engineWithErrors(t, [refuse]);
   w.terminals.push({ address: 'kept', state: 'live', labels: { app: 'axiboard' }, pid: 7 });
   const finished = [];
-  t.mock.method(HcPty.prototype, '_finish', function recorded() { finished.push(this.address); });
+  t.mock.method(HcPty.prototype, '_finish', function recorded() {
+    finished.push(this.address);
+  });
   await assert.rejects(w.engine.adopt(w.terminals[0]), /diagnostic withheld/);
   w.connections[0].toEngine.write(eventLine('finished', 'kept', { exit_code: 1 }));
   await turns();
@@ -133,9 +160,13 @@ test('a terminal that ends while it is picked up has no channel, and tells its e
   hold[0]();
   const { value: pty } = await adopting();
   assert.equal(pty.channel, null);
-  assert.deepEqual(w.connections[0].frames.filter(frame => frame.kind === KIND.CLOSE).map(frame => frame.channel), [5], 'the channel it was given is hung up');
+  assert.deepEqual(
+    w.connections[0].frames.filter((frame) => frame.kind === KIND.CLOSE).map((frame) => frame.channel),
+    [5],
+    'the channel it was given is hung up',
+  );
   const heard = [];
-  pty.onExit(info => heard.push(info));
+  pty.onExit((info) => heard.push(info));
   assert.deepEqual(heard, [{ exitCode: 3, signal: undefined }]);
   w.engine.close();
 });

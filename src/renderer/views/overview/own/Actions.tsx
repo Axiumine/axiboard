@@ -11,7 +11,12 @@ import { TodoField } from '../bodies/TodoField';
 import { WIDGET_ICONS } from '../widget-icons';
 import type { OwnProps } from './index';
 
-interface Quick { icon: Exclude<IconName, 'dot'>; text: string; name: string; action: Action }
+interface Quick {
+  icon: Exclude<IconName, 'dot'>;
+  text: string;
+  name: string;
+  action: Action;
+}
 
 const NEW_SESSION: Quick = { icon: 'session', text: 'New session', name: 'New session', action: { op: 'new-session' } };
 const OTHERS: readonly Quick[] = [
@@ -22,7 +27,9 @@ const OTHERS: readonly Quick[] = [
 
 const Face = ({ icon, text }: Pick<Quick, 'icon' | 'text'>): ReactElement => (
   <>
-    <span className="ov-w-quick-icon" aria-hidden="true"><Icon svg={WIDGET_ICONS[icon]} /></span>
+    <span className="ov-w-quick-icon" aria-hidden="true">
+      <Icon svg={WIDGET_ICONS[icon]} />
+    </span>
     <span className="ov-w-quick-text">{text}</span>
   </>
 );
@@ -43,12 +50,16 @@ export function Actions({ onAction }: OwnProps): ReactElement {
 
   if (isWriting) return <TodoField onAction={onAction} onLeave={leave} />;
   const button = ({ icon, text, name, action }: Quick): ReactElement => (
-    <ActionButton key={text} className="ov-w-button" action={action} label={name} title={name} onAction={onAction}><Face icon={icon} text={text} /></ActionButton>
+    <ActionButton key={text} className="ov-w-button" action={action} label={name} title={name} onAction={onAction}>
+      <Face icon={icon} text={text} />
+    </ActionButton>
   );
   return (
     <div className="ov-w-quick">
       {button(NEW_SESSION)}
-      <button ref={addTodo} type="button" className="ov-w-button" aria-label="Add a todo" title="Add a todo" onClick={() => setIsWriting(true)}><Face icon="todo" text="Add todo" /></button>
+      <button ref={addTodo} type="button" className="ov-w-button" aria-label="Add a todo" title="Add a todo" onClick={() => setIsWriting(true)}>
+        <Face icon="todo" text="Add todo" />
+      </button>
       {OTHERS.map(button)}
     </div>
   );

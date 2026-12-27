@@ -96,10 +96,7 @@ test('Pull Request Config: choosing Custom requires picking a configured custom 
 
 test('gitGraphSummarizeTrustFields lists only the fields actually present in the untrusted config', () => {
   assert.deepEqual(dialogs.gitGraphSummarizeTrustFields({}), []);
-  assert.deepEqual(
-    dialogs.gitGraphSummarizeTrustFields({ customDisplayName: 'Shared', issueLinking: { regex: '#(\\d+)', url: 'https://x/$1' } }),
-    ['Display name: Shared', 'Issue Linking: #(\\d+) → https://x/$1'],
-  );
+  assert.deepEqual(dialogs.gitGraphSummarizeTrustFields({ customDisplayName: 'Shared', issueLinking: { regex: '#(\\d+)', url: 'https://x/$1' } }), ['Display name: Shared', 'Issue Linking: #(\\d+) → https://x/$1']);
 });
 
 test('Trust Repo Config resolves true on Trust and Apply, false on Not Now / Escape', async () => {
@@ -163,7 +160,7 @@ test('Delete Tag escapes an attacker-controlled tag name, and calls deleteTag', 
   assert.deepEqual(runCalls, [{ projectId: 'p', folderPath: '/r', actionId: 'deleteTag', params: { name: GG_XSS_PAYLOAD, deleteOnRemotes: [] } }]);
 });
 
-test('Delete Remote (already covered) and every dialog title also escape, via gitGraphOpenDialog\'s own escapeHtml(title)', async () => {
+test("Delete Remote (already covered) and every dialog title also escape, via gitGraphOpenDialog's own escapeHtml(title)", async () => {
   setup();
   dialogs.gitGraphShowPushTagDialog({ projectId: 'p', folderPath: '/r', name: GG_XSS_PAYLOAD, remotes: [{ name: 'origin' }] });
   const dialog = openDialogNode();

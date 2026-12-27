@@ -10,7 +10,10 @@ const TREE = { worktree: '/wt/job', branch: 'job/001-job', round: 1, roundLimit:
 
 /** Lets `minutes` go by, a look of the engine each. */
 async function pass(h, minutes) {
-  for (let i = 0; i < minutes; i += 1) { h.clock.t += MINUTE; await h.settle(); }
+  for (let i = 0; i < minutes; i += 1) {
+    h.clock.t += MINUTE;
+    await h.settle();
+  }
 }
 
 /** A rig whose worktrees start with no commit of their own, over a base branch whose checks answer `state.pass`. */
@@ -26,7 +29,10 @@ function baseRig(over = {}) {
   };
   const built = new Set();
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { built.add(job.worktree); return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    built.add(job.worktree);
+    return build(job, input);
+  };
   h.deps.gitOps.commitMessages = async (dir) => (built.has(dir) ? ['feat(x): do it'] : []);
   h.deps.gitOps.remoteHead = async () => base.head;
   h.deps.gitOps.head = async () => (base.head === 'r1' ? 'r1' : HEAD);
@@ -136,12 +142,20 @@ test('two jobs that start together run the checks of the base branch once; when 
     const gate = h.deps.runGate;
     let first = true;
     h.deps.runGate = async (job, purpose, opts) => {
-      if (purpose === 'base' && first) { first = false; await wait.promise; }
+      if (purpose === 'base' && first) {
+        first = false;
+        await wait.promise;
+      }
       return gate(job, purpose, opts);
     };
     h.job({ seq: 1 });
     h.job({ seq: 2 });
-    for (let i = 0; i < 6; i += 1) { await h.engine.tick(); await new Promise((resolve) => { setImmediate(resolve); }); }
+    for (let i = 0; i < 6; i += 1) {
+      await h.engine.tick();
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+    }
     if (stopFirst) await h.engine.act(h.P, '001-job', { op: 'stop' });
     wait.release();
     await h.settle();
@@ -162,7 +176,12 @@ test('a job stopped while it waits for the run of another one runs nothing of it
   };
   h.job({ seq: 1 });
   h.job({ seq: 2 });
-  for (let i = 0; i < 6; i += 1) { await h.engine.tick(); await new Promise((resolve) => { setImmediate(resolve); }); }
+  for (let i = 0; i < 6; i += 1) {
+    await h.engine.tick();
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+  }
   await h.engine.act(h.P, '001-job', { op: 'stop' });
   await h.engine.act(h.P, '002-job', { op: 'stop' });
   wait.release();

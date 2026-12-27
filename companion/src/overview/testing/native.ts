@@ -23,12 +23,18 @@ jest.mock('react-native-gesture-handler', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   const made = (kind: string, of: unknown[] = []) => {
     const does: Record<string, unknown> = {};
-    const gesture: object = new Proxy({ kind, of, does }, {
-      get: (target, name) => (name in target ? Reflect.get(target, name) : (value: unknown) => {
-        does[String(name)] = value;
-        return gesture;
-      }),
-    });
+    const gesture: object = new Proxy(
+      { kind, of, does },
+      {
+        get: (target, name) =>
+          name in target
+            ? Reflect.get(target, name)
+            : (value: unknown) => {
+                does[String(name)] = value;
+                return gesture;
+              },
+      },
+    );
     return gesture;
   };
   return {

@@ -25,7 +25,16 @@ build:
   script: [make]
 `;
 const file = (text) => fake.json({ file_name: '.gitlab-ci.yml', file_path: '.gitlab-ci.yml', size: text.length, encoding: 'base64', content: Buffer.from(text).toString('base64'), ref: 'main' });
-const LINT = { valid: true, errors: [], warnings: ['jobs:build may allow multiple pipelines to run for a single action'], includes: [{ type: 'local', location: 'ci/extra.yml', blob: 'x', raw: 'y' }, { type: 'remote', location: '' }], merged_yaml: 'build:\n  script:\n  - make\n' };
+const LINT = {
+  valid: true,
+  errors: [],
+  warnings: ['jobs:build may allow multiple pipelines to run for a single action'],
+  includes: [
+    { type: 'local', location: 'ci/extra.yml', blob: 'x', raw: 'y' },
+    { type: 'remote', location: '' },
+  ],
+  merged_yaml: 'build:\n  script:\n  - make\n',
+};
 
 function gitlab(overrides = {}, project = { default_branch: 'main', ci_config_path: '' }) {
   return fake.install((endpoint) => {
@@ -45,7 +54,7 @@ test('the CI file at the default branch comes with the lint of it', async () => 
   assert.deepEqual([result.ok, result.path, result.ref, result.defaultBranch, result.text, result.note], [true, '.gitlab-ci.yml', 'main', 'main', YAML, null]);
   assert.deepEqual(result.lint, { valid: true, errors: [], warnings: ['jobs:build may allow multiple pipelines to run for a single action'], includes: [{ type: 'local', location: 'ci/extra.yml' }], mergedYaml: LINT.merged_yaml });
   assert.equal(result.lintError, null);
-  const endpoints = calls.filter(c => c.args[0] === 'api').map(c => c.args[1]);
+  const endpoints = calls.filter((c) => c.args[0] === 'api').map((c) => c.args[1]);
   assert.ok(endpoints.includes('projects/acme%2Fwidgets/repository/files/.gitlab-ci.yml?ref=main'));
   assert.ok(endpoints.includes('projects/acme%2Fwidgets/ci/lint?content_ref=main&dry_run=false'));
 });
@@ -53,7 +62,7 @@ test('the CI file at the default branch comes with the lint of it', async () => 
 test('a ref asked for is the one read; one that is not a ref is refused', async () => {
   const calls = gitlab();
   assert.equal((await files.ciFile('/code/widgets', { ref: 'feature/x' })).ref, 'feature/x');
-  assert.ok(calls.some(c => c.args[1] === 'projects/acme%2Fwidgets/repository/files/.gitlab-ci.yml?ref=feature%2Fx'));
+  assert.ok(calls.some((c) => c.args[1] === 'projects/acme%2Fwidgets/repository/files/.gitlab-ci.yml?ref=feature%2Fx'));
   assert.deepEqual(await files.ciFile('/code/widgets', { ref: '--evil' }), { error: 'Not a branch, tag or commit', code: 'bad-request' });
   assert.equal((await files.runForm('/code/widgets', { ref: 'a b' })).code, 'bad-request');
 });
@@ -100,9 +109,9 @@ test('the run form lists the branches and tags that match, and the variables the
     { key: 'COUNT', value: '3', description: '', options: [] },
     { key: 'PICK', value: 'a', description: '', options: ['a', 'b'] },
   ]);
-  assert.ok(calls.some(c => c.args[1] === 'projects/acme%2Fwidgets/repository/branches?per_page=30&search=fe'));
+  assert.ok(calls.some((c) => c.args[1] === 'projects/acme%2Fwidgets/repository/branches?per_page=30&search=fe'));
   await files.runForm('/code/widgets', { query: 5, ref: 'v1.0.0' });
-  assert.ok(calls.some(c => c.args[1] === 'projects/acme%2Fwidgets/repository/files/.gitlab-ci.yml?ref=v1.0.0'));
+  assert.ok(calls.some((c) => c.args[1] === 'projects/acme%2Fwidgets/repository/files/.gitlab-ci.yml?ref=v1.0.0'));
 });
 
 test('a run form still opens when GitLab will not list refs or the file cannot be read', async () => {

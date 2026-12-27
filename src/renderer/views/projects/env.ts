@@ -8,10 +8,7 @@
 import { noteScreen } from '../../app/nav/nav-back';
 import { loadProjects } from '../../app/shell/projects';
 import { confirmAndStopSession, dismissSession, isDismissibleSession, pollActiveSessions } from '../../app/shell/running';
-import {
-  app, attentionSessions, openSessions, responseReadySessions, sessionBusyState, sessionMap, sessionSubagentState,
-  projectWindow, sessionWindow,
-} from '../../app/shell/state';
+import { app, attentionSessions, openSessions, responseReadySessions, sessionBusyState, sessionMap, sessionSubagentState, projectWindow, sessionWindow } from '../../app/shell/state';
 import { paintSessionMemory, sessionMemoryElement } from '../../app/shell/status-bar';
 import { sessionEventTime } from '../../app/shell/activity';
 import { projectWokeAt } from '../../../../shared/src/snooze';
@@ -120,33 +117,75 @@ export function noteScreenOfThisWindow(): (() => unknown) | undefined {
 
 /** The page's own state and functions, each from the module that defines it, read when used. */
 export const pageHelpersEnv: HelpersEnv = {
-  get cachedProjectTree() { return app.cachedProjectTree; },
-  get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
-  get showArchived() { return app.showArchived; },
-  get hideSidebarMessageCount() { return app.hideSidebarMessageCount; },
-  get searchMatchIds() { return app.searchMatchIds; },
-  get activeSessionId() { return app.activeSessionId; },
-  get activePtyIds() { return app.activePtyIds; },
-  get attentionSessions() { return attentionSessions; },
-  get responseReadySessions() { return responseReadySessions; },
-  get sessionBusyState() { return sessionBusyState; },
-  get sessionSubagentState() { return sessionSubagentState; },
-  get openSessions() { return openSessions; },
-  get tasksByPath() { return tasksByPath; },
+  get cachedProjectTree() {
+    return app.cachedProjectTree;
+  },
+  get cachedProjectTreeAll() {
+    return app.cachedProjectTreeAll;
+  },
+  get showArchived() {
+    return app.showArchived;
+  },
+  get hideSidebarMessageCount() {
+    return app.hideSidebarMessageCount;
+  },
+  get searchMatchIds() {
+    return app.searchMatchIds;
+  },
+  get activeSessionId() {
+    return app.activeSessionId;
+  },
+  get activePtyIds() {
+    return app.activePtyIds;
+  },
+  get attentionSessions() {
+    return attentionSessions;
+  },
+  get responseReadySessions() {
+    return responseReadySessions;
+  },
+  get sessionBusyState() {
+    return sessionBusyState;
+  },
+  get sessionSubagentState() {
+    return sessionSubagentState;
+  },
+  get openSessions() {
+    return openSessions;
+  },
+  get tasksByPath() {
+    return tasksByPath;
+  },
   // null in a project or session window (no sidebar to detach).
-  get sidebarBridge() { return currentSidebarBridge(); },
-  get projectsUi() { return projectsUi(); },
-  get PICONS() { return PICONS; },
-  get sessionMap() { return sessionMap(); },
+  get sidebarBridge() {
+    return currentSidebarBridge();
+  },
+  get projectsUi() {
+    return projectsUi();
+  },
+  get PICONS() {
+    return PICONS;
+  },
+  get sessionMap() {
+    return sessionMap();
+  },
   openFileInWindow: (file) => openFileInWindow(file),
   refreshProjectViews: (options) => refreshProjectViews(options),
-  get noteScreen() { return noteScreenOfThisWindow(); },
-  get stoppedSessionShown() { return stoppedSessionShown; },
+  get noteScreen() {
+    return noteScreenOfThisWindow();
+  },
+  get stoppedSessionShown() {
+    return stoppedSessionShown;
+  },
   showStoppedSession: (session) => showStoppedSession(session),
   // The owners' chains: the project and session windows wrap them (wrapShowSession, wrapLaunchNewSession, wrapSelectSession).
   showSession: (sessionId) => showSessionChain(sessionId),
-  get schedulesForProject() { return schedulesForProject; },
-  get scheduleChipHtml() { return scheduleChipHtml; },
+  get schedulesForProject() {
+    return schedulesForProject;
+  },
+  get scheduleChipHtml() {
+    return scheduleChipHtml;
+  },
   resolveDefaultSessionOptions: (target) => resolveDefaultSessionOptions(target),
   launchNewSession: (target, options) => launchNewSessionChain(target, options),
   showNewSessionMenu: (project, track, anchor) => showNewSessionMenu(project, track, anchor),
@@ -158,9 +197,15 @@ export const pageHelpersEnv: HelpersEnv = {
   refreshProjectDrawers: () => refreshProjectDrawers(),
   projectSnoozedKey: (projects) => projectFlows().projectSnoozedKey(projects),
   renderProjectList: () => renderProjectList(),
-  get refreshSessionsBar() { return refreshSessionsBar; },
-  forgetTerminalHistory: (sessionId) => { forgetTerminalHistory(sessionId); },
-  get isDismissibleSession() { return isDismissibleSession; },
+  get refreshSessionsBar() {
+    return refreshSessionsBar;
+  },
+  forgetTerminalHistory: (sessionId) => {
+    forgetTerminalHistory(sessionId);
+  },
+  get isDismissibleSession() {
+    return isDismissibleSession;
+  },
   dismissSession: (sessionId) => dismissSession(sessionId),
   confirmAndStopSession: (sessionId) => confirmAndStopSession(sessionId),
   forkSessionInPlace: (session) => forkSessionInPlace(session),
@@ -172,7 +217,9 @@ export const pageHelpersEnv: HelpersEnv = {
   selectSession: (session) => selectSession(session),
   showContextMenu: (items, position) => showContextMenu(items, position),
   sessionMenuItems: (session) => sessionMenuItems(session),
-  get renderJsonlText() { return renderJsonlText; },
+  get renderJsonlText() {
+    return renderJsonlText;
+  },
   pollActiveSessions: () => pollActiveSessions(),
   loadProjects: () => loadProjects(),
 };

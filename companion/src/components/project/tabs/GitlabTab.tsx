@@ -34,7 +34,16 @@ export function GitlabTab({ projectId, view, repo, active = true }: { projectId:
   } else if (!status.data) {
     body = status.error ? <Problem title="GitLab" text={status.error.message} onRetry={() => status.refetch()} /> : <Loading text="Reading GitLab…" />;
   } else if (problem) {
-    body = <Problem title={problem.title} text={problem.text} onRetry={() => { status.refetch().catch(() => {}); reloadGitlab(ref).catch(() => {}); }} />;
+    body = (
+      <Problem
+        title={problem.title}
+        text={problem.text}
+        onRetry={() => {
+          status.refetch().catch(() => {});
+          reloadGitlab(ref).catch(() => {});
+        }}
+      />
+    );
   } else body = <List gitlabRef={ref} active={active} />;
 
   return (

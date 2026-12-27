@@ -10,7 +10,10 @@ import { instance, must } from '../../../../testing/must';
 
 afterEach(cleanup);
 
-const SORTS = [['recent', 'Recent'], ['name', 'Name']] as const;
+const SORTS = [
+  ['recent', 'Recent'],
+  ['name', 'Name'],
+] as const;
 
 function actions(): { [K in keyof SessionsBarActions]: Mock<SessionsBarActions[K]> } {
   return {
@@ -39,9 +42,9 @@ test('a bar that was not refreshed yet has no pressed state, no sort choices and
 
 test('the view on screen is the pressed one', () => {
   const { container } = bar({ mode: 'cards' });
-  const pressed = [...container.querySelectorAll('.ax-seg button')].map(b => `${b.getAttribute('data-mode')}:${b.getAttribute('aria-pressed')}:${b.className}`);
+  const pressed = [...container.querySelectorAll('.ax-seg button')].map((b) => `${b.getAttribute('data-mode')}:${b.getAttribute('aria-pressed')}:${b.className}`);
   expect(pressed).toEqual(['chat:false:', 'terminal:false:', 'cards:true:active']);
-  expect([...container.querySelectorAll('.ax-sort option')].map(o => o.textContent)).toEqual(['Recent', 'Name']);
+  expect([...container.querySelectorAll('.ax-sort option')].map((o) => o.textContent)).toEqual(['Recent', 'Name']);
 });
 
 test('Chat says why it is off, and a click in the switch goes to the handler', () => {
@@ -70,7 +73,7 @@ test('Add to split passes its own button and can be off', () => {
   expect(screen.getByText('+ Add to split').hasAttribute('disabled')).toBe(true);
 });
 
-test('the cards\' tools: Sort, Reverse order, Filter & view with its count, Re-sort', () => {
+test("the cards' tools: Sort, Reverse order, Filter & view with its count, Re-sort", () => {
   const { container, handlers } = bar({ mode: 'cards', dirAsc: true, viewOpen: true, badgeHidden: false, badgeText: '3' });
   fireEvent.change(must(container.querySelector<HTMLSelectElement>('.ax-sort')), { target: { value: 'name' } });
   expect(handlers.onSort).toHaveBeenCalledWith('name');
@@ -89,7 +92,7 @@ test('the cards\' tools: Sort, Reverse order, Filter & view with its count, Re-s
   expect(handlers.onResort).toHaveBeenCalledTimes(1);
 });
 
-test('the cards\' tools when the order is not reversed and the popover is shut', () => {
+test("the cards' tools when the order is not reversed and the popover is shut", () => {
   const { container } = bar();
   expect(container.querySelector('.ax-dir')?.className).toBe('ax-icon-btn ax-dir');
   expect(container.querySelector('.ax-dir')?.getAttribute('aria-pressed')).toBe('false');

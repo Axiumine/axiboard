@@ -78,7 +78,9 @@ export type DrawerGroup = {
  * dragged into (pinned-order.js), then the ones without a place, newest first.
  */
 export function pinnedSessions(project: Project): Session[] {
-  return projectSessions(project).filter((s) => s.starred && !s.archived).sort(compareByRank((s: Session) => s.pinRank, newestFirst));
+  return projectSessions(project)
+    .filter((s) => s.starred && !s.archived)
+    .sort(compareByRank((s: Session) => s.pinRank, newestFirst));
 }
 
 /**
@@ -97,7 +99,11 @@ function unpinnedGroups(project: Project, mode: GroupMode, stateOf: (sessionId: 
 
   if (mode === 'track') {
     const groups: DrawerGroup[] = project.tracks.map((track) => ({
-      key: track.id, title: track.name, track, sessions: shown(track.sessions), done: track.status === 'done',
+      key: track.id,
+      title: track.name,
+      track,
+      sessions: shown(track.sessions),
+      done: track.status === 'done',
     }));
     if (project.sessions.length || !groups.length) groups.push({ key: 'general', title: 'General', track: null, sessions: shown(project.sessions) });
     return groups;
@@ -141,7 +147,10 @@ function startsWord(word: string): boolean {
 
 /** The two letters on a project's mark: the first two of one word, or the first of two. */
 export function projectInitials(name: string): string {
-  const words = String(name || '').trim().split(/[\s_-]+/).filter((w) => w && startsWord(w));
+  const words = String(name || '')
+    .trim()
+    .split(/[\s_-]+/)
+    .filter((w) => w && startsWord(w));
   if (!words.length) return '?';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();
@@ -158,7 +167,10 @@ export function markTint(projectId: string): Tint {
 /** One colour per track, spread around the wheel from the project's hue; General is grey. */
 export function trackTint(project: Pick<Project, 'id' | 'tracks'>, track: Pick<Track, 'id'> | null | undefined): Tint {
   if (!track) return { fg: '#9090a8', bg: 'rgba(255,255,255,0.08)' };
-  const index = Math.max(0, project.tracks.findIndex((t) => t.id === track.id));
+  const index = Math.max(
+    0,
+    project.tracks.findIndex((t) => t.id === track.id),
+  );
   const h = Math.round((projectHue(project.id) + 40 + index * 137.5) % 360);
   return { fg: `hsl(${h}, 78%, 72%)`, bg: `hsla(${h}, 70%, 60%, 0.16)` };
 }
@@ -198,8 +210,15 @@ export type ListUi = {
 };
 
 export const DEFAULT_LIST_UI: ListUi = {
-  groupMode: 'time', expanded: {}, searchOverride: {}, snoozedOpen: false, doneOpen: false, otherOpen: false,
-  otherFolders: {}, expandedLists: {}, archivedOpen: {},
+  groupMode: 'time',
+  expanded: {},
+  searchOverride: {},
+  snoozedOpen: false,
+  doneOpen: false,
+  otherOpen: false,
+  otherFolders: {},
+  expandedLists: {},
+  archivedOpen: {},
 };
 
 export type ListRow =
@@ -241,7 +260,7 @@ export function drawerOpen(ui: ListUi, projectId: string, searching: boolean): b
 
 /** "No project" opens by its own toggle, or while a search finds sessions under it. */
 export function otherOpen(ui: ListUi, searching: boolean): boolean {
-  return searching ? ui.searchOverride.other ?? true : ui.otherOpen;
+  return searching ? (ui.searchOverride.other ?? true) : ui.otherOpen;
 }
 
 function drawerRows(project: Project, { ui, stateOf, archivedOf, now }: ListInput): ListRow[] {
@@ -257,8 +276,12 @@ function drawerRows(project: Project, { ui, stateOf, archivedOf, now }: ListInpu
     const limit = group.unlimited || ui.expandedLists[listKey] ? Infinity : mode === 'track' ? LIST_LIMIT : GROUP_LIMIT;
     for (const session of group.sessions.slice(0, limit)) {
       rows.push({
-        kind: 'session', key: `${base}:${group.key}:${session.sessionId}`, project, session,
-        showTrack: !!group.ordered || mode !== 'track', ...(group.ordered ? { ordered: true } : {}),
+        kind: 'session',
+        key: `${base}:${group.key}:${session.sessionId}`,
+        project,
+        session,
+        showTrack: !!group.ordered || mode !== 'track',
+        ...(group.ordered ? { ordered: true } : {}),
       });
     }
     if (!group.sessions.length) rows.push({ kind: 'none', key: `${base}:none:${group.key}` });

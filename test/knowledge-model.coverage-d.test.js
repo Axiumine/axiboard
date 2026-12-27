@@ -27,7 +27,10 @@ test('compareModel takes the project names off and drops what both sides have', 
     { qn: 'api.refund', name: 'refund', label: 'Function', file: 'api/pay.js', start: null, end: null },
     { qn: 'shop-feature', name: 'shop-feature', label: 'Folder', file: null, start: null, end: null },
   ]);
-  assert.deepEqual(c.removedNodes.map((n) => [n.qn, n.label, n.file]), [['api.legacy', 'Class', 'api/old.js']]);
+  assert.deepEqual(
+    c.removedNodes.map((n) => [n.qn, n.label, n.file]),
+    [['api.legacy', 'Class', 'api/old.js']],
+  );
   assert.deepEqual(c.addedEdges, [{ type: 'CALLS', from: 'charge', to: 'refund', fromFile: 'api/pay.js' }]);
   assert.deepEqual(c.removedEdges, [{ type: 'CALLS', from: 'charge', to: 'legacy', fromFile: null }]);
   assert.deepEqual(c.base, { project: 'shop-main', nodes: 5, edges: 4, generation: 'g1' });
@@ -36,7 +39,12 @@ test('compareModel takes the project names off and drops what both sides have', 
 });
 
 test('compareModel is partial when CBM cut any of its four lists short', () => {
-  for (const [side, kind] of [['nodes', 'added'], ['nodes', 'removed'], ['edges', 'added'], ['edges', 'removed']]) {
+  for (const [side, kind] of [
+    ['nodes', 'added'],
+    ['nodes', 'removed'],
+    ['edges', 'added'],
+    ['edges', 'removed'],
+  ]) {
     assert.equal(KM.compareModel({ [side]: { [kind]: { items: [], truncated: true } } }).partial, true, `${side} ${kind}`);
   }
   assert.equal(KM.compareModel({ nodes: { added: { items: [], truncated: false } } }).partial, false);
@@ -44,14 +52,22 @@ test('compareModel is partial when CBM cut any of its four lists short', () => {
 
 test('compareModel keeps a name that is not under the project as it is', () => {
   const c = KM.compareModel({
-    base: { project: 'a' }, target: { project: 'b' },
+    base: { project: 'a' },
+    target: { project: 'b' },
     nodes: {
       added: { items: [node('b.x', 'Function'), node('other.y', 'Function'), node('bb.z', 'Function'), node('', 'Function'), node('b.nolabel')] },
       removed: { items: [node('a.nolabel'), node('a.gone', 'Function')] },
     },
   });
-  assert.deepEqual(c.addedNodes.map((n) => n.qn), ['x', 'other.y', 'bb.z', 'b'], 'an unlabelled node with its twin on the other side is the same node');
-  assert.deepEqual(c.removedNodes.map((n) => n.qn), ['gone']);
+  assert.deepEqual(
+    c.addedNodes.map((n) => n.qn),
+    ['x', 'other.y', 'bb.z', 'b'],
+    'an unlabelled node with its twin on the other side is the same node',
+  );
+  assert.deepEqual(
+    c.removedNodes.map((n) => n.qn),
+    ['gone'],
+  );
 });
 
 test('compareModel with no project names reads the names as they are', () => {
@@ -59,9 +75,18 @@ test('compareModel with no project names reads the names as they are', () => {
     nodes: { added: { items: [node('x.y', 'Function')] }, removed: { items: [node(undefined, 'Function')] } },
     edges: { added: { items: [{ type: undefined, source: undefined, target: undefined }, { source: node('p.q', undefined, '{}') }] } },
   });
-  assert.deepEqual(c.addedNodes.map((n) => n.qn), ['x.y']);
-  assert.deepEqual(c.removedNodes.map((n) => n.qn), ['']);
-  assert.deepEqual(c.addedEdges, [{ type: null, from: '', to: '', fromFile: null }, { type: null, from: 'q', to: '', fromFile: null }]);
+  assert.deepEqual(
+    c.addedNodes.map((n) => n.qn),
+    ['x.y'],
+  );
+  assert.deepEqual(
+    c.removedNodes.map((n) => n.qn),
+    [''],
+  );
+  assert.deepEqual(c.addedEdges, [
+    { type: null, from: '', to: '', fromFile: null },
+    { type: null, from: 'q', to: '', fromFile: null },
+  ]);
   assert.deepEqual(c.base, { project: '', nodes: 0, edges: 0, generation: null });
 });
 
@@ -117,7 +142,10 @@ test('ago takes the present as now when none is given', () => {
 
 test('a document that describes a file is read with its section and line, or with empty ones', () => {
   const o = KM.outlineModel({ possibly_described_in: [{ section: 'Payments', file_path: 'docs/pay.md', start_line: 4 }, {}] });
-  assert.deepEqual(o.docs, [{ section: 'Payments', file: 'docs/pay.md', line: 4 }, { section: '', file: '', line: 0 }]);
+  assert.deepEqual(o.docs, [
+    { section: 'Payments', file: 'docs/pay.md', line: 4 },
+    { section: '', file: '', line: 0 },
+  ]);
 });
 
 test('answers of an unexpected shape read as empty', () => {

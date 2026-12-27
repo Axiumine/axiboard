@@ -14,7 +14,10 @@ jest.mock('@/sessions/titles', () => ({ titleOf: (id: string) => `Title of ${id}
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const many = ['1', '2', '3', '4', '5', '6', '7'];
 
-beforeEach(() => { mockOpen.mockClear(); alert.mockClear(); });
+beforeEach(() => {
+  mockOpen.mockClear();
+  alert.mockClear();
+});
 
 it('opens each session in a window of its own, with its title', () => {
   openSessionWindows(['a', 'b']);
@@ -38,16 +41,37 @@ it('asks first when they are more than six', () => {
 
 it('leaves out the sessions that have a window already, until it closes', async () => {
   let list!: ReturnType<typeof useShownSessions>;
-  const keep = (value: typeof list) => { list = value; };
-  const List = ({ on }: { on: typeof keep }) => { on(useShownSessions()); return null; };
-  const Own = ({ id }: { id: string }) => { useSessionInWindow(id); return null; };
+  const keep = (value: typeof list) => {
+    list = value;
+  };
+  const List = ({ on }: { on: typeof keep }) => {
+    on(useShownSessions());
+    return null;
+  };
+  const Own = ({ id }: { id: string }) => {
+    useSessionInWindow(id);
+    return null;
+  };
   const renderer = createRoot();
-  await act(async () => { renderer.render(<List on={keep} />); });
+  await act(async () => {
+    renderer.render(<List on={keep} />);
+  });
   expect(list.toOpen).toEqual([]);
-  await act(async () => { list.onShown(['a', 'b']); });
+  await act(async () => {
+    list.onShown(['a', 'b']);
+  });
   expect(list.toOpen).toEqual(['a', 'b']);
-  await act(async () => { renderer.render(<><List on={keep} /><Own id="a" /></>); });
+  await act(async () => {
+    renderer.render(
+      <>
+        <List on={keep} />
+        <Own id="a" />
+      </>,
+    );
+  });
   expect(list.toOpen).toEqual(['b']);
-  await act(async () => { renderer.render(<List on={keep} />); });
+  await act(async () => {
+    renderer.render(<List on={keep} />);
+  });
   expect(list.toOpen).toEqual(['a', 'b']);
 });

@@ -30,6 +30,16 @@ function shellCommand(command: string, cwd: string, mainPath: string | undefined
   return { file, args: ['-lc', withEnvFiles(given.db, file, command, { folder: cwd, mainPath })] };
 }
 
+/** Signals the command and what its shell started (its process group); on Windows, the command alone. */
+function signalGroup(child: ChildProcessByStdio<null, Readable, Readable>, name: NodeJS.Signals, isWindows: boolean): void {
+  try {
+    if (isWindows) child.kill();
+    else process.kill(-Number(child.pid), name);
+  } catch {
+    /* gone already */
+  }
+}
+
 /**
  * Run a command the user set, in a login shell so their PATH (npm, pnpm…) is
  * there even when the app was opened from the Dock. Resolves with
@@ -52,33 +62,32 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
     };
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {
-      child = cp.spawn(file, args, {
-        cwd,
-        env: { ...given.commandEnv(), ...extraEnv },
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsVerbatimArguments: isWindows,
-        // Its own process group, so a timeout stops what the shell started too.
-        detached: !isWindows,
-      });
+      // Its own process group, so a timeout stops what the shell started too.
+      child = cp.spawn(file, args, { cwd, env: { ...given.commandEnv(), ...extraEnv }, stdio: ['ignore', 'pipe', 'pipe'], windowsVerbatimArguments: isWindows, detached: !isWindows });
     } catch (err) {
       resolve({ ok: false, code: null, timedOut: false, output: messageOf(err) });
       return;
     }
-    const signal = (name: NodeJS.Signals) => {
-      try { if (isWindows) child.kill(); else process.kill(-Number(child.pid), name); } catch { /* gone already */ }
+    const signal = (name: NodeJS.Signals) => signalGroup(child, name, isWindows);
+    const keep = (chunk: Buffer | string) => {
+      output = (output + chunk.toString()).slice(-HOOK_OUTPUT_MAX);
     };
-    const keep = (chunk: Buffer | string) => { output = (output + chunk.toString()).slice(-HOOK_OUTPUT_MAX); };
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
-    timers.push(setTimeout(() => {
-      timedOut = true;
-      signal('SIGTERM');
-      // A command that ignores SIGTERM is killed, and the caller is answered
-      // either way: a dialog must never wait on it forever.
-      timers.push(setTimeout(() => signal('SIGKILL'), HOOK_KILL_GRACE_MS));
-      timers.push(setTimeout(() => finish({ ok: false, code: null }), HOOK_KILL_GRACE_MS + HOOK_PIPE_WAIT_MS));
-    }, timeoutMs));
-    child.on('error', (err: Error) => { output += `\n${err.message}`; finish({ ok: false, code: null }); });
+    timers.push(
+      setTimeout(() => {
+        timedOut = true;
+        signal('SIGTERM');
+        // A command that ignores SIGTERM is killed, and the caller is answered
+        // either way: a dialog must never wait on it forever.
+        timers.push(setTimeout(() => signal('SIGKILL'), HOOK_KILL_GRACE_MS));
+        timers.push(setTimeout(() => finish({ ok: false, code: null }), HOOK_KILL_GRACE_MS + HOOK_PIPE_WAIT_MS));
+      }, timeoutMs),
+    );
+    child.on('error', (err: Error) => {
+      output += `\n${err.message}`;
+      finish({ ok: false, code: null });
+    });
     // Something left in the background may hold the pipes open: answer shortly after the exit, not when they close.
     child.on('exit', (code: number | null) => {
       timers.push(setTimeout(() => finish({ ok: code === 0 && !timedOut, code }), HOOK_PIPE_WAIT_MS));

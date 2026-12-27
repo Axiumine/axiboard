@@ -1,13 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The project Files tab's actions on an entry: what main's answer does (rename, trash, create, paste, duplicate), Compare, Open
-// With, adding a file to a chat or a new chat, and the context menu a row or the empty tree gets.
+// With, and the context menu a row or the empty tree gets. Adding a file to a chat or a new chat: files-tab.chats.test.tsx.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-interface MenuRow { label?: string; head?: string; disabled?: boolean; hint?: string; submenu?: MenuRow[] | null; onClick?: () => unknown }
+interface MenuRow {
+  label?: string;
+  head?: string;
+  disabled?: boolean;
+  hint?: string;
+  submenu?: MenuRow[] | null;
+  onClick?: () => unknown;
+}
 const h = vi.hoisted((): { alerts: unknown[]; prompts: Array<string | null>; menus: unknown[] } => ({ alerts: [], prompts: [], menus: [] }));
 
-vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', async (original) => ({
+  ...(await original<typeof import('../../ui/overlay-target')>()),
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 vi.mock('../../ui/prompt-dialog', () => ({ showPromptDialog: () => Promise.resolve(h.prompts.shift() ?? null) }));
 
 import { must, setHtml } from '../../../../testing/dom-query';
@@ -15,12 +27,22 @@ import { APP, ROOT, installApi, loadTab } from '../../../../testing/files-tab-co
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
 
-interface Entry { name: string; relativePath: string; type: string; viewable?: boolean }
+interface Entry {
+  name: string;
+  relativePath: string;
+  type: string;
+  viewable?: boolean;
+}
 const FILE: Entry = { name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true };
 const DIR: Entry = { name: 'docs', relativePath: 'docs', type: 'directory' };
 const result = (action: string, rel: string, to?: string, more: Record<string, unknown> = {}): Record<string, unknown> => ({
-  ok: true, action, projectPath: ROOT, relativePath: rel, filePath: `${ROOT}/${rel}`,
-  ...(to ? { newProjectPath: ROOT, newRelativePath: to, newFilePath: `${ROOT}/${to}` } : {}), ...more,
+  ok: true,
+  action,
+  projectPath: ROOT,
+  relativePath: rel,
+  filePath: `${ROOT}/${rel}`,
+  ...(to ? { newProjectPath: ROOT, newRelativePath: to, newFilePath: `${ROOT}/${to}` } : {}),
+  ...more,
 });
 
 let world: TabWorld;
@@ -31,10 +53,12 @@ beforeEach(async () => {
   world = await loadTab();
   setHtml(world.viewer, '<div class="ws-editor-area"><div id="ws-editor"></div></div><div id="ws-files-list"></div>');
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-const labels = (rows: MenuRow[]): Array<string | undefined> => rows.map(row => row.label ?? row.head);
-const rowOf = (rows: MenuRow[], label: string): MenuRow => must(rows.find(row => row.label === label));
+const labels = (rows: MenuRow[]): Array<string | undefined> => rows.map((row) => row.label ?? row.head);
+const rowOf = (rows: MenuRow[], label: string): MenuRow => must(rows.find((row) => row.label === label));
 const menu = (entry: Entry | null, root = ROOT): MenuRow[] => world.tab.explorerMenuItems(world.project, root, entry);
 
 describe('explorerResult', () => {
@@ -52,7 +76,7 @@ describe('explorerResult', () => {
     world.log.length = 0;
     const copy = result('copy', 'docs/a.md', 'docs/b.md');
     await world.tab.explorerResult(world.project, copy, 'x');
-    expect(world.log.filter(entry => entry[0] === 'applyBrowserFileAction')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'applyBrowserFileAction')).toEqual([]);
   });
 });
 
@@ -85,7 +109,9 @@ describe('explorerManage', () => {
     await world.tab.explorerManage(world.project, ROOT, FILE, 'open-folder');
     api.manageProjectEntry.mockResolvedValue({ ok: true });
     await world.tab.explorerManage(world.project, ROOT, FILE, 'reveal');
-    api.manageProjectEntry.mockImplementation(() => { throw new Error('Offline'); });
+    api.manageProjectEntry.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.explorerManage(world.project, ROOT, FILE, 'trash');
     expect(h.alerts).toEqual(['No file manager', 'Could not show the item.', 'Offline']);
   });
@@ -97,7 +123,9 @@ describe('explorerNewEntry', () => {
     await world.tab.explorerNewEntry(world.project, ROOT, '', 'file');
     h.prompts.push('x.md');
     await world.tab.explorerNewEntry(world.project, ROOT, 'docs', 'file');
-    api.createProjectEntry.mockImplementation(() => { throw new Error('Offline'); });
+    api.createProjectEntry.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     h.prompts.push('y.md');
     await world.tab.explorerNewEntry(world.project, ROOT, '', 'folder');
     expect(h.alerts).toEqual(['Exists', 'Offline']);
@@ -155,7 +183,9 @@ describe('cut, copy, paste, duplicate', () => {
     expect(world.tab.getFilesClipboard()).toBeNull();
     world.tab.explorerClip(world.project, ROOT, DIR, 'copy');
     expect(world.tab.getFilesClipboard()?.isDir).toBe(true);
-    api.pasteProjectEntry.mockImplementation(() => { throw new Error('Offline'); });
+    api.pasteProjectEntry.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.explorerPaste(world.project, ROOT, DIR);
     expect(h.alerts).toEqual(['Offline']);
     expect(world.tab.filesState(world.project, ROOT).expanded.has('docs')).toBe(false);
@@ -165,7 +195,9 @@ describe('cut, copy, paste, duplicate', () => {
     const api = installApi({ duplicateProjectEntry: result('duplicate', 'docs/a.md', 'docs/a copy.md') });
     await world.tab.explorerDuplicate(world.project, ROOT, FILE);
     expect(api.duplicateProjectEntry).toHaveBeenCalledWith(ROOT, 'docs/a.md');
-    api.duplicateProjectEntry.mockImplementation(() => { throw new Error('Offline'); });
+    api.duplicateProjectEntry.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.explorerDuplicate(world.project, ROOT, FILE);
     api.duplicateProjectEntry.mockResolvedValue({ ok: false });
     await world.tab.explorerDuplicate(world.project, ROOT, FILE);
@@ -207,9 +239,13 @@ describe('Open With', () => {
     await world.tab.openWithDefaultApp(ROOT, 'a.md');
     api.openFileExternally.mockResolvedValue(null);
     await world.tab.openWithDefaultApp(ROOT, 'a.md');
-    api.openFileExternally.mockImplementation(() => { throw new Error('Offline'); });
+    api.openFileExternally.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.openWithDefaultApp(ROOT, 'a.md');
-    api.openFileExternally.mockImplementation(() => { throw new Error(''); });
+    api.openFileExternally.mockImplementation(() => {
+      throw new Error('');
+    });
     await world.tab.openWithDefaultApp(ROOT, 'a.md');
     expect(h.alerts).toEqual(['No app', 'Could not open the file in its default application.', 'Offline', 'Could not open the file in its default application.']);
   });
@@ -224,7 +260,9 @@ describe('Open With', () => {
     expect(world.tab.recentOpenWithApps()).toHaveLength(1);
     api.openFileWithApp.mockResolvedValue({ ok: false, error: 'Refused' });
     await world.tab.openWithApp(ROOT, 'a.md', null);
-    api.openFileWithApp.mockImplementation(() => { throw new Error('Offline'); });
+    api.openFileWithApp.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.openWithApp(ROOT, 'a.md', null);
     api.openFileWithApp.mockResolvedValue(null);
     api.openFileWithApp.mockImplementation(() => Promise.resolve(null));
@@ -234,16 +272,16 @@ describe('Open With', () => {
 
   test('the menu: the editor (not for a file with no preview), the default application, and on macOS the recent ones', async () => {
     installApi({ readProjectFile: { ok: true, content: '' } });
-    let rows = world.tab.openWithItems(world.project, ROOT, FILE) ;
+    let rows = world.tab.openWithItems(world.project, ROOT, FILE);
     expect(labels(rows)).toEqual(['Axiboard Editor', 'Default Application']);
     expect(rows[0]).toMatchObject({ disabled: false, hint: '' });
     await rows[0]?.onClick?.();
     expect(world.tab.filesState(world.project, ROOT).selected).toBe('docs/a.md');
-    rows = world.tab.openWithItems(world.project, ROOT, { ...FILE, viewable: false }) ;
+    rows = world.tab.openWithItems(world.project, ROOT, { ...FILE, viewable: false });
     expect(rows[0]).toMatchObject({ disabled: true, hint: 'no preview' });
     const api = installApi({ openFileExternally: { ok: true }, openFileWithApp: { ok: true } }, 'darwin');
     world.tab.rememberOpenWithApp({ path: '/Apps/Edit.app', name: 'Edit' });
-    rows = world.tab.openWithItems(world.project, ROOT, FILE) ;
+    rows = world.tab.openWithItems(world.project, ROOT, FILE);
     expect(labels(rows)).toEqual(['Axiboard Editor', 'Default Application', undefined, 'Edit', undefined, 'Other Application…']);
     await rowOf(rows, 'Edit').onClick?.();
     await rowOf(rows, 'Other Application…').onClick?.();
@@ -251,112 +289,44 @@ describe('Open With', () => {
     expect(api.openFileWithApp).toHaveBeenCalledTimes(2);
     expect(api.openFileExternally).toHaveBeenCalledTimes(1);
     localStorage.clear();
-    expect(labels(world.tab.openWithItems(world.project, ROOT, FILE) )).toEqual(['Axiboard Editor', 'Default Application', undefined, 'Other Application…']);
-  });
-});
-
-describe('chats', () => {
-  const sessions = [
-    { sessionId: 's1', runtime: 'claude', title: 'Older', projectPath: ROOT, modified: '2026-01-01T10:00:00.000Z' },
-    { sessionId: 's2', runtime: 'codex', title: 'Newer chat with a rather long title to cut', projectPath: ROOT, modified: '2026-01-01T12:00:00.000Z' },
-    { sessionId: 's3', runtime: 'claude', title: 'A shell', projectPath: ROOT, modified: '2026-01-01T13:00:00.000Z', type: 'terminal' },
-    { sessionId: 's4', runtime: 'claude', title: 'Not running', projectPath: ROOT, modified: '2026-01-01T14:00:00.000Z' },
-  ];
-
-  test('the running chats of the project, the newest first, without the terminals and the ones not running', () => {
-    world.globals.projectSessionsAll = () => sessions;
-    world.globals.activePtyIds = new Set(['s1', 's2', 's3']);
-    expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s2', 's1']);
-    world.globals.activePtyIds = undefined;
-    expect(world.tab.runningChatsOf(world.project)).toEqual([]);
-    world.globals.activePtyIds = new Set(['s1', 's2']);
-    world.globals.sessionEventTime = () => 0;
-    expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s2', 's1']);
-    world.globals.projectSessionsAll = () => [{ sessionId: 's1' }, { sessionId: 's2' }];
-    expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s1', 's2']);
-    world.globals.projectSessionsAll = () => [{ sessionId: 's1', modified: 'not a date' }, { sessionId: 's2', modified: '2026-01-01T00:00:00.000Z' }];
-    expect(world.tab.runningChatsOf(world.project).map(s => s.sessionId)).toEqual(['s2', 's1']);
-  });
-
-  test('a file is added to a chat as a mention, and the chat is opened', () => {
-    const api = installApi({ sendInput: undefined });
-    const session = must(sessions[0]);
-    world.tab.addFileToChat(session, `${ROOT}/docs/a b.md`);
-    expect(api.sendInput).toHaveBeenCalledWith('s1', '@"docs/a b.md" ');
-    expect(world.log).toContainEqual(['openSession', session]);
-  });
-
-  test('the menu: no chat is disabled, one is named, several are a list; a new chat per CLI', () => {
-    world.globals.activePtyIds = new Set<string>();
-    world.globals.projectSessionsAll = () => sessions;
-    let rows = world.tab.chatMenuItems(world.project, ROOT, FILE) ;
-    expect(rows[0]).toMatchObject({ label: 'Add File to Chat', disabled: true, hint: 'no running chat' });
-    expect(labels(rows)).toEqual(['Add File to Chat', 'Add File to New Chat']);
-    expect(labels(rowOf(rows, 'Add File to New Chat').submenu ?? [])).toEqual(['Claude', 'Codex', 'OpenCode']);
-    world.globals.activePtyIds = new Set(['s2']);
-    rows = world.tab.chatMenuItems(world.project, ROOT, DIR) ;
-    expect(rows[0]).toMatchObject({ label: 'Add Folder to Chat', hint: 'Newer chat with a rather lon' });
-    installApi({ sendInput: undefined });
-    rows[0]?.onClick?.();
-    world.globals.activePtyIds = new Set(['s1', 's2']);
-    rows = world.tab.chatMenuItems(world.project, ROOT, FILE) ;
-    expect(labels(rows[0]?.submenu ?? [])).toEqual(['Newer chat with a rather long title to cut', 'Older']);
-    rows[0]?.submenu?.[0]?.onClick?.();
-  });
-
-  test('a new chat is started with the options, and gets the mention once its CLI has gone quiet; or after twenty seconds', async () => {
-    vi.useFakeTimers();
-    const listeners: Array<(id: unknown) => void> = [];
-    const api = installApi({ sendInput: undefined, onTerminalData: (listener: (id: unknown) => void) => { listeners.push(listener); } });
-    await world.tab.addFileToNewChat(world.project, `${ROOT}/docs/a.md`, 'codex');
-    expect(world.log).toContainEqual(['launchNewSession', expect.objectContaining({ projectPath: ROOT }), { model: 'default', runtime: 'codex' }]);
-    expect(world.tab.chatPrefills.has('new-1')).toBe(true);
-    listeners[0]?.('someone-else');
-    listeners[0]?.('new-1');
-    await vi.advanceTimersByTimeAsync(899);
-    expect(api.sendInput).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(api.sendInput).toHaveBeenCalledWith('new-1', 'docs/a.md ');
-    expect(world.tab.chatPrefills.has('new-1')).toBe(false);
-    world.tab.sendChatPrefill('new-1');
-    expect(api.sendInput).toHaveBeenCalledTimes(1);
-    world.tab.prefillChatWhenReady('late', 'text ');
-    expect(listeners).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(20000);
-    expect(api.sendInput).toHaveBeenLastCalledWith('late', 'text ');
-  });
-
-  test('output after the deadline sends at once; a session that did not start gets no mention', async () => {
-    vi.useFakeTimers();
-    const listeners: Array<(id: unknown) => void> = [];
-    const api = installApi({ sendInput: undefined, onTerminalData: (listener: (id: unknown) => void) => { listeners.push(listener); } });
-    world.tab.prefillChatWhenReady('s9', 'x ');
-    await vi.advanceTimersByTimeAsync(19000);
-    vi.setSystemTime(Date.now() + 5000);
-    listeners[0]?.('s9');
-    await vi.advanceTimersByTimeAsync(0);
-    expect(api.sendInput).toHaveBeenCalledWith('s9', 'x ');
-    world.globals.launchNewSession = () => Promise.resolve(undefined);
-    await world.tab.addFileToNewChat(world.project, `${ROOT}/a.md`, 'claude');
-    expect(world.tab.chatPrefills.size).toBe(0);
-  });
-
-  test('without a terminal feed there is no listening, only the deadline', async () => {
-    vi.useFakeTimers();
-    const api = installApi({ sendInput: undefined });
-    world.tab.prefillChatWhenReady('s9', 'x ');
-    await vi.advanceTimersByTimeAsync(20000);
-    expect(api.sendInput).toHaveBeenCalledWith('s9', 'x ');
+    expect(labels(world.tab.openWithItems(world.project, ROOT, FILE))).toEqual(['Axiboard Editor', 'Default Application', undefined, 'Other Application…']);
   });
 });
 
 describe('explorerMenuItems', () => {
+  // The names of the rows follow the platform: not the one the case before installed.
+  beforeEach(() => {
+    installApi({});
+  });
+
   test('a folder: new entries, search, reveal, terminal, chat, timeline, cut and copy, paste, paths, rename, delete and duplicate', () => {
     const rows = menu(DIR);
     expect(labels(rows)).toEqual([
-      'docs', 'New File…', 'New Folder…', undefined, 'Find in Folder…', undefined, 'Reveal in File Manager', 'Open in Integrated Terminal', undefined,
-      'Add Folder to Chat', 'Add Folder to New Chat', undefined, 'Open Timeline', undefined, 'Cut', 'Copy', 'Paste', undefined, 'Copy Path', 'Copy Relative Path', undefined,
-      'Rename…', 'Delete', undefined, 'Duplicate',
+      'docs',
+      'New File…',
+      'New Folder…',
+      undefined,
+      'Find in Folder…',
+      undefined,
+      'Reveal in File Manager',
+      'Open in Integrated Terminal',
+      undefined,
+      'Add Folder to Chat',
+      'Add Folder to New Chat',
+      undefined,
+      'Open Timeline',
+      undefined,
+      'Cut',
+      'Copy',
+      'Paste',
+      undefined,
+      'Copy Path',
+      'Copy Relative Path',
+      undefined,
+      'Rename…',
+      'Delete',
+      undefined,
+      'Duplicate',
     ]);
     expect(rowOf(rows, 'Paste')).toMatchObject({ disabled: true, hint: '' });
     expect(rowOf(rows, 'Find in Folder…').hint).toBe('Shift+Alt+F');
@@ -421,8 +391,12 @@ describe('explorerMenuItems', () => {
 
   test('each action of a row goes to its function', async () => {
     const api = installApi({
-      writeClipboard: undefined, manageProjectEntry: result('reveal', 'docs/a.md'), duplicateProjectEntry: result('duplicate', 'docs/a.md', 'docs/a copy.md'),
-      readProjectFile: { ok: true, content: '' }, pasteProjectEntry: result('copy', 'docs/a.md', 'docs/z.md'), listProjectDirectory: { ok: true, entries: [] },
+      writeClipboard: undefined,
+      manageProjectEntry: result('reveal', 'docs/a.md'),
+      duplicateProjectEntry: result('duplicate', 'docs/a.md', 'docs/a copy.md'),
+      readProjectFile: { ok: true, content: '' },
+      pasteProjectEntry: result('copy', 'docs/a.md', 'docs/z.md'),
+      listProjectDirectory: { ok: true, entries: [] },
     });
     const rows = menu(FILE);
     await rowOf(rows, 'Open to the Side').onClick?.();

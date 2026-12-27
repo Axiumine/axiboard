@@ -71,21 +71,11 @@ function judgeFilesystem(spec: AgentStageSpec, ctx: CodexContext): Toml {
 /** What a builder may write in the git folder of the repository, for a commit in its linked worktree. */
 function gitWrites(layout: GitLayout): [string, string][] {
   const { commonDir, gitDir } = layout;
-  return [
-    gitDir,
-    `${commonDir}/objects`,
-    `${commonDir}/refs/heads/${JOB_BRANCH_PREFIX}`,
-    `${commonDir}/logs/refs/heads/${JOB_BRANCH_PREFIX}`,
-    `${commonDir}/packed-refs`,
-    `${commonDir}/packed-refs.lock`,
-  ].map((folder) => [folder, 'write']);
+  return [gitDir, `${commonDir}/objects`, `${commonDir}/refs/heads/${JOB_BRANCH_PREFIX}`, `${commonDir}/logs/refs/heads/${JOB_BRANCH_PREFIX}`, `${commonDir}/packed-refs`, `${commonDir}/packed-refs.lock`].map((folder) => [folder, 'write']);
 }
 
 /** Where credentials live in the home folder: tools, clouds and the other coding agents (a prompt-injected spec could commit what it reads). */
-const HOME_SECRETS = [
-  '.aws', '.config/gh', '.netrc', '.gnupg', '.npmrc',
-  '.claude', '.claude.json', '.git-credentials', '.docker', '.kube', '.config/gcloud', '.local/share/opencode', '.config/opencode',
-];
+const HOME_SECRETS = ['.aws', '.config/gh', '.netrc', '.gnupg', '.npmrc', '.claude', '.claude.json', '.git-credentials', '.docker', '.kube', '.config/gcloud', '.local/share/opencode', '.config/opencode'];
 
 /** Where credentials live: the builder may not read them (a signing key file is read again after its folder is denied). */
 function deniedReads(ctx: CodexContext): [string, string][] {
@@ -100,7 +90,12 @@ function deniedReads(ctx: CodexContext): [string, string][] {
  * and the job folders are in it. What the app puts in the data folder later is closed too.
  */
 function appDataRules(dataDir: string | null): [string, string][] {
-  return dataDir === null ? [] : [[dataDir, 'none'], [`${dataDir}/factory`, 'read']];
+  return dataDir === null
+    ? []
+    : [
+        [dataDir, 'none'],
+        [`${dataDir}/factory`, 'read'],
+      ];
 }
 
 /** The access of a builder: everything readable, its worktree and temporary folder writable, the git writes of a commit. */
@@ -113,11 +108,7 @@ function builderFilesystem(ctx: CodexContext): Toml {
 function profile(spec: AgentStageSpec, ctx: CodexContext): string[] {
   const judge = spec.mode === 'judge';
   const name = judge ? 'judge' : 'builder';
-  return [
-    ...override('default_permissions', JSON.stringify(name)),
-    ...override(`permissions.${name}.filesystem`, tomlOf(judge ? judgeFilesystem(spec, ctx) : builderFilesystem(ctx))),
-    ...override(`permissions.${name}.network.enabled`, 'false'),
-  ];
+  return [...override('default_permissions', JSON.stringify(name)), ...override(`permissions.${name}.filesystem`, tomlOf(judge ? judgeFilesystem(spec, ctx) : builderFilesystem(ctx))), ...override(`permissions.${name}.network.enabled`, 'false')];
 }
 
 /** The variables of the project, as the commands of the run get them (a name that is not a variable name is left out). */
@@ -129,7 +120,8 @@ function commandEnv(env: Record<string, string>): string[] {
 /** What every run has: the output as events, no user configuration, no approvals, no web, no skills, the environment cut to the core, the answer's schema. */
 function common(spec: AgentStageSpec, ctx: CodexContext): string[] {
   return [
-    '--json', '--ignore-user-config',
+    '--json',
+    '--ignore-user-config',
     ...(spec.model === '' ? [] : ['-m', spec.model]),
     ...(spec.effort !== undefined && EFFORTS.includes(spec.effort) ? override('model_reasoning_effort', JSON.stringify(spec.effort)) : []),
     ...override('approval_policy', '"never"'),
@@ -137,7 +129,10 @@ function common(spec: AgentStageSpec, ctx: CodexContext): string[] {
     ...override('skills.include_instructions', 'false'),
     ...override('shell_environment_policy.inherit', '"core"'),
     ...commandEnv(ctx.commandEnv),
-    '--output-schema', ctx.schemaFile, '-o', ctx.lastFile,
+    '--output-schema',
+    ctx.schemaFile,
+    '-o',
+    ctx.lastFile,
   ];
 }
 

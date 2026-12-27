@@ -11,25 +11,38 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react';
 import { Html } from './HtmlNodes';
 
-export interface RootTab { path: string; label: string; icon: string; active: boolean }
+export interface RootTab {
+  path: string;
+  label: string;
+  icon: string;
+  active: boolean;
+}
 
 export function RootTabs({ roots, onPick }: { roots: RootTab[]; onPick?: (path: string) => void }) {
   return (
     <>
-      {roots.map(root => (
-        <button
-          key={root.path} type="button" className={`ws-files-root${root.active ? ' active' : ''}`} role="tab" aria-selected={root.active}
-          data-root={root.path} title={root.path} onClick={() => onPick?.(root.path)}
-        >
-          <Html html={root.icon} /><span>{root.label}</span>
+      {roots.map((root) => (
+        <button key={root.path} type="button" className={`ws-files-root${root.active ? ' active' : ''}`} role="tab" aria-selected={root.active} data-root={root.path} title={root.path} onClick={() => onPick?.(root.path)}>
+          <Html html={root.icon} />
+          <span>{root.label}</span>
         </button>
       ))}
     </>
   );
 }
 
-export interface ViewButton { name: string; label: string; icon: string; on: boolean }
-export interface HeadAction { act: string; label: string; icon: string; fold?: boolean }
+export interface ViewButton {
+  name: string;
+  label: string;
+  icon: string;
+  on: boolean;
+}
+export interface HeadAction {
+  act: string;
+  label: string;
+  icon: string;
+  fold?: boolean;
+}
 
 export interface FilesHeadProps {
   viewButtons: ViewButton[];
@@ -48,28 +61,31 @@ export interface FilesHeadProps {
 
 export function FilesHead({ viewButtons, title, root, actions, search, moreIcon, find, onView, onAct }: FilesHeadProps) {
   const more = (
-    <button type="button" className="ws-ghost ws-files-action ws-files-more" data-act="more" title="More Actions…" aria-label="More Actions" onClick={event => onAct?.('more', event)}>
+    <button type="button" className="ws-ghost ws-files-action ws-files-more" data-act="more" title="More Actions…" aria-label="More Actions" onClick={(event) => onAct?.('more', event)}>
       <Html html={moreIcon} />
     </button>
   );
   return (
     <>
       <span className="ws-files-views" role="tablist" aria-label="Side panel">
-        {viewButtons.map(button => (
-          <button
-            key={button.name} type="button" className={`ws-files-view${button.on ? ' on' : ''}`} data-view={button.name} role="tab" aria-selected={button.on}
-            title={button.label} aria-label={button.label} onClick={() => onView?.(button.name)}
-          >
+        {viewButtons.map((button) => (
+          <button key={button.name} type="button" className={`ws-files-view${button.on ? ' on' : ''}`} data-view={button.name} role="tab" aria-selected={button.on} title={button.label} aria-label={button.label} onClick={() => onView?.(button.name)}>
             <Html html={button.icon} />
           </button>
         ))}
       </span>
-      <button type="button" className="ws-files-view" data-act="go-to-file" title={find.label} aria-label={find.label} onClick={event => onAct?.('go-to-file', event)}><Html html={find.icon} /></button>
-      <span className="ws-card-title ws-files-title" title={root}>{title}</span>
+      <button type="button" className="ws-files-view" data-act="go-to-file" title={find.label} aria-label={find.label} onClick={(event) => onAct?.('go-to-file', event)}>
+        <Html html={find.icon} />
+      </button>
+      <span className="ws-card-title ws-files-title" title={root}>
+        {title}
+      </span>
       <span className="ws-files-count" aria-live="polite" hidden />
       <span className="ws-files-actions">
-        {actions.map(action => (
-          <ActionButton key={action.act} action={action} onAct={onAct}>{!search && action.act === 'collapse' ? more : null}</ActionButton>
+        {actions.map((action) => (
+          <ActionButton key={action.act} action={action} onAct={onAct}>
+            {!search && action.act === 'collapse' ? more : null}
+          </ActionButton>
         ))}
         {search ? more : null}
       </span>
@@ -80,10 +96,7 @@ export function FilesHead({ viewButtons, title, root, actions, search, moreIcon,
 function ActionButton({ action, children, onAct }: { action: HeadAction; children: ReactNode; onAct?: FilesHeadProps['onAct'] }) {
   return (
     <>
-      <button
-        type="button" className={`ws-ghost ws-files-action${action.fold ? ' is-foldable' : ''}`} data-act={action.act} title={action.label} aria-label={action.label}
-        onClick={event => onAct?.(action.act, event)}
-      >
+      <button type="button" className={`ws-ghost ws-files-action${action.fold ? ' is-foldable' : ''}`} data-act={action.act} title={action.label} aria-label={action.label} onClick={(event) => onAct?.(action.act, event)}>
         <Html html={action.icon} />
       </button>
       {children}
@@ -111,10 +124,14 @@ const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and t
 export function FilesTabView({ roots, onRoot, view, root, isProject, head }: FilesTabViewProps) {
   return (
     <>
-      <div className="ws-files-roots" role="tablist" aria-label="Folders"><RootTabs roots={roots} onPick={onRoot} /></div>
+      <div className="ws-files-roots" role="tablist" aria-label="Folders">
+        <RootTabs roots={roots} onPick={onRoot} />
+      </div>
       <div className="ws-files">
         <div className="ws-files-side" data-view={view}>
-          <div className="ws-files-head"><FilesHead {...head} /></div>
+          <div className="ws-files-head">
+            <FilesHead {...head} />
+          </div>
           {view === 'search' ? (
             <div className="ws-search" id="ws-search" data-root={root} />
           ) : (
@@ -127,7 +144,9 @@ export function FilesTabView({ roots, onRoot, view, root, isProject, head }: Fil
         </div>
         <div className="ws-files-divider" role="separator" aria-label="Resize file tree" aria-orientation="vertical" tabIndex={0} />
         <div className="ws-editor-area">
-          <div className="ws-editor" id="ws-editor"><div className="ws-editor-empty">Pick a file to read or edit it here.</div></div>
+          <div className="ws-editor" id="ws-editor">
+            <div className="ws-editor-empty">Pick a file to read or edit it here.</div>
+          </div>
           <div className="ws-editor ws-editor--side" id="ws-editor-side" hidden />
         </div>
       </div>
@@ -165,22 +184,36 @@ export interface FileRowView {
 export function FileRows({ rows }: { rows: FileRowView[] }) {
   return (
     <>
-      {rows.map(row => (
+      {rows.map((row) => (
         <div
-          key={row.rel} role="treeitem" tabIndex={0} data-rel={row.rel} title={row.title}
+          key={row.rel}
+          role="treeitem"
+          tabIndex={0}
+          data-rel={row.rel}
+          title={row.title}
           className={'ws-file-row' + (row.isDir ? ' is-dir' : '') + (row.binary ? ' is-binary' : '') + (row.selected ? ' selected' : '') + (row.cut ? ' is-cut' : '') + (row.picked ? ' is-picked' : '')}
           aria-expanded={row.expanded === null ? undefined : row.expanded}
           aria-selected={row.ariaSelected ? row.picked : undefined}
           style={{ paddingLeft: `${row.paddingLeft}px` }}
-          onClick={row.onClick} onContextMenu={row.onContextMenu} onKeyDown={row.onKeyDown}
+          onClick={row.onClick}
+          onContextMenu={row.onContextMenu}
+          onKeyDown={row.onKeyDown}
         >
           {row.checkbox ? (
             <input
-              type="checkbox" className="ws-file-check" tabIndex={-1} aria-label={`Select ${row.name}`} defaultChecked={row.tickedAtDraw}
-              ref={box => { if (box) box.checked = row.picked; }}
+              type="checkbox"
+              className="ws-file-check"
+              tabIndex={-1}
+              aria-label={`Select ${row.name}`}
+              defaultChecked={row.tickedAtDraw}
+              ref={(box) => {
+                if (box) box.checked = row.picked;
+              }}
             />
           ) : null}
-          <span className="ws-file-twistie"><Html html={row.twistie} /></span>
+          <span className="ws-file-twistie">
+            <Html html={row.twistie} />
+          </span>
           <Html html={row.icon} />
           <span className="ws-file-name">{row.name}</span>
         </div>
@@ -220,10 +253,16 @@ export function TimelineHead({ rel, name, refreshIcon, closeIcon, onRefresh, onC
   return (
     <>
       <span className="ws-card-title">Timeline</span>
-      <span className="ws-timeline-file" title={rel}>{name}</span>
+      <span className="ws-timeline-file" title={rel}>
+        {name}
+      </span>
       <span className="ws-flex" />
-      <button type="button" className="ws-ghost ws-files-action" data-act="refresh" title="Refresh" aria-label="Refresh the Timeline" onClick={() => onRefresh()}><Html html={refreshIcon} /></button>
-      <button type="button" className="ws-ghost ws-files-action" data-act="close" title="Close" aria-label="Close the Timeline" onClick={() => onClose()}><Html html={closeIcon} /></button>
+      <button type="button" className="ws-ghost ws-files-action" data-act="refresh" title="Refresh" aria-label="Refresh the Timeline" onClick={() => onRefresh()}>
+        <Html html={refreshIcon} />
+      </button>
+      <button type="button" className="ws-ghost ws-files-action" data-act="close" title="Close" aria-label="Close the Timeline" onClick={() => onClose()}>
+        <Html html={closeIcon} />
+      </button>
     </>
   );
 }
@@ -232,33 +271,60 @@ export function TimelineHead({ rel, name, refreshIcon, closeIcon, onRefresh, onC
 export function TimelineView({ note, rows, ...head }: TimelineViewProps) {
   return (
     <>
-      <div className="ws-timeline-head"><TimelineHead {...head} /></div>
+      <div className="ws-timeline-head">
+        <TimelineHead {...head} />
+      </div>
       <div className="ws-timeline-list" role="list">
-        {note !== null ? <Note className="ws-timeline-note">{note}</Note> : rows.map(row => (
-          <div
-            key={row.key} role="listitem" tabIndex={0} title={row.title} className={'ws-timeline-row' + (row.working ? ' is-working' : '')}
-            onClick={() => row.onOpen()}
-            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); row.onOpen(); } }}
-            onContextMenu={row.onContextMenu}
-          >
-            <span className="ws-timeline-dot" /><span className="ws-timeline-subject">{row.subject}</span><span className="ws-timeline-meta">{row.meta}</span>
-          </div>
-        ))}
+        {note !== null ? (
+          <Note className="ws-timeline-note">{note}</Note>
+        ) : (
+          rows.map((row) => (
+            <div
+              key={row.key}
+              role="listitem"
+              tabIndex={0}
+              title={row.title}
+              className={'ws-timeline-row' + (row.working ? ' is-working' : '')}
+              onClick={() => row.onOpen()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  row.onOpen();
+                }
+              }}
+              onContextMenu={row.onContextMenu}
+            >
+              <span className="ws-timeline-dot" />
+              <span className="ws-timeline-subject">{row.subject}</span>
+              <span className="ws-timeline-meta">{row.meta}</span>
+            </div>
+          ))
+        )}
       </div>
     </>
   );
 }
 
-export interface DiffHeadProps { icon: string; title: string; detail: string; closeIcon: string; onClose?: () => void }
+export interface DiffHeadProps {
+  icon: string;
+  title: string;
+  detail: string;
+  closeIcon: string;
+  onClose?: () => void;
+}
 
 export function DiffHead({ icon, title, detail, closeIcon, onClose }: DiffHeadProps) {
   return (
     <>
-      <span className="ws-diff-icon"><Html html={icon} /></span>
+      <span className="ws-diff-icon">
+        <Html html={icon} />
+      </span>
       <span className="ws-diff-title">{title}</span>
       {detail ? <span className="ws-diff-detail">{detail}</span> : null}
       <span className="ws-flex" />
-      <button type="button" className="ws-ghost ws-files-action ws-diff-close" title="Close" aria-label="Close" onClick={() => onClose?.()}><Html html={closeIcon} /></button>
+      <button type="button" className="ws-ghost ws-files-action ws-diff-close" title="Close" aria-label="Close" onClick={() => onClose?.()}>
+        <Html html={closeIcon} />
+      </button>
     </>
   );
 }
@@ -267,7 +333,9 @@ export function DiffHead({ icon, title, detail, closeIcon, onClose }: DiffHeadPr
 export function DiffShell({ same, ...head }: DiffHeadProps & { same: boolean }) {
   return (
     <>
-      <div className="ws-diff-head"><DiffHead {...head} /></div>
+      <div className="ws-diff-head">
+        <DiffHead {...head} />
+      </div>
       <div className="ws-diff-body">{same ? <div className="ws-editor-empty">No differences.</div> : null}</div>
     </>
   );

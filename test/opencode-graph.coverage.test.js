@@ -12,7 +12,9 @@ const { createOpencodeGraph, FIRST_LOAD_MS } = require(srcPaths.file('opencode-g
 const APP = '/work/app';
 const NAME = 'codebase-memory-mcp';
 const SERVER = { name: NAME, config: { type: 'local', command: ['/opt/cbm/codebase-memory-mcp'] } };
-const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve)); };
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+};
 
 function fakeTimers() {
   let now = 0;
@@ -20,8 +22,14 @@ function fakeTimers() {
   return {
     pending,
     now: () => now,
-    setTimeout(fn, ms) { const timer = { at: now + ms, fn }; pending.add(timer); return timer; },
-    clearTimeout(timer) { pending.delete(timer); },
+    setTimeout(fn, ms) {
+      const timer = { at: now + ms, fn };
+      pending.add(timer);
+      return timer;
+    },
+    clearTimeout(timer) {
+      pending.delete(timer);
+    },
     async advance(ms) {
       await settle();
       const end = now + ms;
@@ -43,7 +51,9 @@ function fakeTimers() {
 function fakeService(answers = {}) {
   const service = {
     requests: [],
-    async discover() { return { ok: true, id: 'svc-1', version: '2.4.3', url: 'http://127.0.0.1:4096' }; },
+    async discover() {
+      return { ok: true, id: 'svc-1', version: '2.4.3', url: 'http://127.0.0.1:4096' };
+    },
     async request(method, apiPath) {
       service.requests.push(`${method} ${apiPath}`);
       const own = answers[`${method} ${apiPath}`]?.();
@@ -59,7 +69,10 @@ function makeGraph({ service = fakeService(), registered = () => false } = {}) {
   const timers = fakeTimers();
   const log = { info() {}, warn() {} };
   const graph = createOpencodeGraph({
-    service, timers, log, registered,
+    service,
+    timers,
+    log,
+    registered,
     realpath: (folder) => {
       if (folder.includes('gone')) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
       return folder;
@@ -69,7 +82,11 @@ function makeGraph({ service = fakeService(), registered = () => false } = {}) {
 }
 
 test('a configuration that cannot be read cannot say that the graph is missing: the folder is left alone', async () => {
-  const { graph, service } = makeGraph({ registered: () => { throw new Error('unreadable'); } });
+  const { graph, service } = makeGraph({
+    registered: () => {
+      throw new Error('unreadable');
+    },
+  });
   assert.equal(await graph.ensure(APP, SERVER), 'present');
   assert.deepEqual(service.requests, []);
   graph.close();
@@ -85,7 +102,10 @@ test('odd answers while the server connects are waited out until OpenCode says i
     { status: 200, body: { data: [{ name: NAME, status: { status: 'connected' } }] } },
   ];
   const service = fakeService({
-    'PUT /api/experimental/mcp/codebase-memory-mcp': () => { added = true; return { status: 204, body: null }; },
+    'PUT /api/experimental/mcp/codebase-memory-mcp': () => {
+      added = true;
+      return { status: 204, body: null };
+    },
     'GET /api/mcp': () => (added ? polls.shift() : undefined),
   });
   const { graph, timers } = makeGraph({ service });
@@ -125,10 +145,16 @@ test('a folder that is gone is removed under its own name, and nothing was added
 });
 
 test('the graph is taken away when OpenCode answers 200 as well as 204, and kept when it refuses', async () => {
-  for (const [status, expected] of [[200, true], [500, false]]) {
+  for (const [status, expected] of [
+    [200, true],
+    [500, false],
+  ]) {
     let added = false;
     const service = fakeService({
-      'PUT /api/experimental/mcp/codebase-memory-mcp': () => { added = true; return { status: 204, body: null }; },
+      'PUT /api/experimental/mcp/codebase-memory-mcp': () => {
+        added = true;
+        return { status: 204, body: null };
+      },
       'GET /api/mcp': () => (added ? { status: 200, body: { data: [{ name: NAME, status: { status: 'failed' } }] } } : undefined),
       'DELETE /api/experimental/mcp/codebase-memory-mcp': () => ({ status, body: null }),
     });

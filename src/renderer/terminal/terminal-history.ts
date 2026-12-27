@@ -78,11 +78,17 @@ function readTerminalHistoryStore(): HistoryStore {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(TERMINAL_HISTORY_KEY) || '{}');
     return isHistoryStore(value) ? value : {};
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 }
 
 function writeTerminalHistoryStore(store: HistoryStore): void {
-  try { localStorage.setItem(TERMINAL_HISTORY_KEY, JSON.stringify(store)); } catch { /* storage full or closed */ }
+  try {
+    localStorage.setItem(TERMINAL_HISTORY_KEY, JSON.stringify(store));
+  } catch {
+    /* storage full or closed */
+  }
 }
 
 /** Remove retained scrollback and cancel a delayed save for this session. */
@@ -165,7 +171,11 @@ export function persistedTerminalRecord(session: Partial<TerminalSession> | null
 
 export function parsePersistedTerminalSessions(raw: string | null | undefined): TerminalSession[] {
   let rows: unknown;
-  try { rows = JSON.parse(raw || '[]'); } catch { return []; }
+  try {
+    rows = JSON.parse(raw || '[]');
+  } catch {
+    return [];
+  }
   if (!isList(rows)) return [];
   const seen = new Set<string>();
   const sessions: TerminalSession[] = [];
@@ -179,18 +189,25 @@ export function parsePersistedTerminalSessions(raw: string | null | undefined): 
 }
 
 export function persistedTerminalSessions(): TerminalSession[] {
-  try { return parsePersistedTerminalSessions(localStorage.getItem(PERSISTED_TERMINALS_KEY)); }
-  catch { return []; }
+  try {
+    return parsePersistedTerminalSessions(localStorage.getItem(PERSISTED_TERMINALS_KEY));
+  } catch {
+    return [];
+  }
 }
 
 function writePersistedTerminalSessions(sessions: TerminalSession[]): void {
-  try { localStorage.setItem(PERSISTED_TERMINALS_KEY, JSON.stringify(sessions)); } catch { /* storage full or closed */ }
+  try {
+    localStorage.setItem(PERSISTED_TERMINALS_KEY, JSON.stringify(sessions));
+  } catch {
+    /* storage full or closed */
+  }
 }
 
 export function persistTerminalSession(session: Partial<TerminalSession> | null | undefined): void {
   const record = persistedTerminalRecord(session);
   if (!record) return;
-  const sessions = persistedTerminalSessions().filter(item => item.sessionId !== record.sessionId);
+  const sessions = persistedTerminalSessions().filter((item) => item.sessionId !== record.sessionId);
   sessions.push(record);
   writePersistedTerminalSessions(sessions);
 }
@@ -198,7 +215,7 @@ export function persistTerminalSession(session: Partial<TerminalSession> | null 
 export function forgetPersistedTerminalSession(sessionId: string | null | undefined): void {
   if (!sessionId) return;
   const sessions = persistedTerminalSessions();
-  const kept = sessions.filter(session => session.sessionId !== sessionId);
+  const kept = sessions.filter((session) => session.sessionId !== sessionId);
   if (kept.length !== sessions.length) writePersistedTerminalSessions(kept);
 }
 

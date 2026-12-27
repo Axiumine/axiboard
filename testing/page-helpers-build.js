@@ -13,16 +13,16 @@ const worldIcons = JSON.parse(process.argv[3]);
 
 // ui/icons.ts as the page's ICONS and PICONS globals, read when used.
 const SHIM = [
-  "const world = (name) => new Proxy({}, {",
-  "  get: (_t, key) => (globalThis[name] ? globalThis[name][key] : undefined),",
-  "  has: (_t, key) => !!globalThis[name] && key in globalThis[name],",
-  "  ownKeys: () => (globalThis[name] ? Reflect.ownKeys(globalThis[name]) : []),",
-  "  getOwnPropertyDescriptor: (_t, key) => (globalThis[name] && key in globalThis[name] ? { configurable: true, enumerable: true, value: globalThis[name][key] } : undefined),",
-  "});",
+  'const world = (name) => new Proxy({}, {',
+  '  get: (_t, key) => (globalThis[name] ? globalThis[name][key] : undefined),',
+  '  has: (_t, key) => !!globalThis[name] && key in globalThis[name],',
+  '  ownKeys: () => (globalThis[name] ? Reflect.ownKeys(globalThis[name]) : []),',
+  '  getOwnPropertyDescriptor: (_t, key) => (globalThis[name] && key in globalThis[name] ? { configurable: true, enumerable: true, value: globalThis[name][key] } : undefined),',
+  '});',
   "export const ICONS = world('ICONS');",
   "export const PICONS = world('PICONS');",
-  "export function useActionIconSource() {}",
-  "",
+  'export function useActionIconSource() {}',
+  '',
 ].join('\n');
 
 /** @type {import('esbuild').Plugin} */
@@ -44,11 +44,21 @@ const hasMessage = (e) => typeof e === 'object' && e !== null && 'message' in e;
     const result = await build({
       absWorkingDir: process.cwd(),
       stdin: { contents, resolveDir: process.cwd(), loader: 'ts', sourcefile: `page-helper-${name}.ts` },
-      bundle: true, format: 'iife', platform: 'browser', target: 'chrome140', jsx: 'automatic',
-      tsconfig: 'tsconfig.renderer.json', define: { 'process.env.NODE_ENV': '"production"' },
-      write: false, logLevel: 'silent', plugins: worldIcons.includes(name) ? [worldIconsPlugin] : [],
+      bundle: true,
+      format: 'iife',
+      platform: 'browser',
+      target: 'chrome140',
+      jsx: 'automatic',
+      tsconfig: 'tsconfig.renderer.json',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      write: false,
+      logLevel: 'silent',
+      plugins: worldIcons.includes(name) ? [worldIconsPlugin] : [],
     });
     out[name] = result.outputFiles[0].text;
   }
   process.stdout.write(JSON.stringify(out));
-})().catch((/** @type {unknown} */ err) => { process.stderr.write(String((hasMessage(err) && err.message) || err)); process.exit(1); });
+})().catch((/** @type {unknown} */ err) => {
+  process.stderr.write(String((hasMessage(err) && err.message) || err));
+  process.exit(1);
+});

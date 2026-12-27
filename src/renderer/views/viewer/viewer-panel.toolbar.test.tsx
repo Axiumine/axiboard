@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const alerts = vi.hoisted(() => [] as string[]);
 
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: string) => {
+    alerts.push(message);
+  },
+}));
 
 import { must, nth } from '../../../../testing/test-dom';
 import { VIEWER_FONT_STEP_EVENT, setViewerFontStep } from './viewer-panel';
@@ -56,9 +60,7 @@ describe('the toolbar a panel is made with', () => {
 
   test('puts the toolbar first in its container, then the editor slot and the preview', () => {
     const panel = makePanel();
-    expect([...panel.container.children].map((child) => child.className)).toEqual([
-      'viewer-toolbar', 'viewer-panel-editor', 'viewer-find-anchor', 'markdown-preview',
-    ]);
+    expect([...panel.container.children].map((child) => child.className)).toEqual(['viewer-toolbar', 'viewer-panel-editor', 'viewer-find-anchor', 'markdown-preview']);
   });
 
   test('opens in the preview when the file kind says so, until a choice is stored', () => {
@@ -112,13 +114,17 @@ describe('the buttons', () => {
     panel.open('Code', '/app.js', 'let a;');
     editorOf(panel).type('let b;');
     must(panel.toolbar.saveBtn).click();
-    await vi.waitFor(() => { expect(onSave).toHaveBeenCalledWith('/app.js', 'let b;'); });
+    await vi.waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith('/app.js', 'let b;');
+    });
     must(panel.toolbar.revealBtn).click();
     expect(callsOf(world.api.revealFile)).toEqual([['/app.js']]);
     must(panel.toolbar.openExternalBtn).click();
     must(panel.toolbar.copyPathBtn).click();
     must(panel.toolbar.copyContentBtn).click();
-    await vi.waitFor(() => { expect(world.api.openFileExternally).toHaveBeenCalledWith('/app.js', null); });
+    await vi.waitFor(() => {
+      expect(world.api.openFileExternally).toHaveBeenCalledWith('/app.js', null);
+    });
     expect(callsOf(vi.mocked(navigator.clipboard.writeText))).toEqual([['/app.js'], ['let b;']]);
   });
 
@@ -139,10 +145,7 @@ describe('the buttons', () => {
     world.api.shareFile.mockRejectedValueOnce(new Error(''));
     for (let i = 0; i < 4; i++) await panel._openExternally();
     for (let i = 0; i < 4; i++) await panel._share();
-    expect(alerts).toEqual([
-      'No application', 'Could not open the file in its default application.', 'Blocked', 'Could not open the file in its default application.',
-      'Cannot share', 'Could not share the file.', 'Menu failed', 'Could not share the file.',
-    ]);
+    expect(alerts).toEqual(['No application', 'Could not open the file in its default application.', 'Blocked', 'Could not open the file in its default application.', 'Cannot share', 'Could not share the file.', 'Menu failed', 'Could not share the file.']);
     await panel._share();
     expect(world.api.shareFile).toHaveBeenCalledTimes(5);
     must(panel.toolbar.shareBtn).click();
@@ -159,11 +162,15 @@ describe('the buttons', () => {
     editorOf(panel).type('y');
     world.api.confirmUnsavedChanges.mockResolvedValueOnce('cancel');
     must(panel.toolbar.closeBtn).click();
-    await vi.waitFor(() => { expect(world.api.confirmUnsavedChanges).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(world.api.confirmUnsavedChanges).toHaveBeenCalledTimes(1);
+    });
     expect(onClose).not.toHaveBeenCalled();
     world.api.confirmUnsavedChanges.mockResolvedValueOnce('discard');
     must(panel.toolbar.closeBtn).click();
-    await vi.waitFor(() => { expect(onClose).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
@@ -229,7 +236,7 @@ describe('the text size', () => {
     must(panel.toolbar.previewBtn).click();
     panel.previewEl.scrollTop = 20;
     panel.previewEl.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
-    for (const block of panel.previewEl.children) (unchecked<HTMLElement>(block)).getBoundingClientRect = () => new DOMRect(0, 0, 300, 10);
+    for (const block of panel.previewEl.children) unchecked<HTMLElement>(block).getBoundingClientRect = () => new DOMRect(0, 0, 300, 10);
     expect(panel._holdPreviewPlace()).toBeNull();
     panel.previewEl.className = 'viewer-media-preview';
     expect(panel._holdPreviewPlace()).toBeNull();
@@ -281,7 +288,9 @@ describe('the keys inside the panel', () => {
     editorOf(panel).type('b');
     const toolbarButton = must(panel.toolbar.saveBtn);
     expect(press(toolbarButton, { key: 's', ctrlKey: true }).defaultPrevented).toBe(true);
-    await vi.waitFor(() => { expect(onSave).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
     const find = vi.fn(() => true);
     Object.assign(window, { cmOpenSearch: find });
     expect(press(toolbarButton, { key: 'f', ctrlKey: true }).defaultPrevented).toBe(true);
@@ -321,7 +330,9 @@ describe('the keys inside the panel', () => {
     panel.open('Code', '/app.js', 'a');
     editorOf(panel).type('b');
     panel.container.dispatchEvent(new Event('cm-save'));
-    await vi.waitFor(() => { expect(onSave).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
     world.api.getFileChangeBase.mockClear();
     panel._savedMarkBase = null;
     panel._changeBaseAt = Date.now();

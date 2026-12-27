@@ -4,9 +4,7 @@
 // them (testing/page-names/README.md): gridCards and gridFocusedSessionId as accessors over the module's variables,
 // the functions, and the names the module calls through `gridCalls` as accessors over it, so a stub a test assigns
 // reaches those calls.
-import {
-  gridCalls, gridPageVariables, handleSessionNavKey, initGridObservers, isLineJumpKey, isSessionNavKey, isTextEditingTarget,
-} from '../../../../src/renderer/views/grid/grid-view';
+import { gridCalls, gridPageVariables, handleSessionNavKey, initGridObservers, isLineJumpKey, isSessionNavKey, isTextEditingTarget } from '../../../../src/renderer/views/grid/grid-view';
 import { defineOwnFunctions, pageWindow, publishAccessor, publishValues } from '../../publish';
 import type { Target } from '../../publish';
 

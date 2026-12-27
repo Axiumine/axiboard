@@ -40,9 +40,12 @@ function Sections({ project, overview, period, round }: Readonly<{ project: PPro
   // The search keeps the period it was asked in until the user picks another: a start that moved with the clock would ask again at each draw.
   const since = useMemo(() => sinceOf(period), [period]);
   const { settings, tools, commands, usage, weeks, sessions, reviews, largest } = overview;
-  const search = (next: ActionFilter): void => { setFilter(next); reveal('ac-search'); };
+  const search = (next: ActionFilter): void => {
+    setFilter(next);
+    reveal('ac-search');
+  };
   const openSession = (sessionId: string): void => {
-    setOpen(before => (before.includes(sessionId) ? before : [...before, sessionId]));
+    setOpen((before) => (before.includes(sessionId) ? before : [...before, sessionId]));
     reveal(`ac-session-${sessionId}`);
   };
   const pick = (signal: ActivitySignal): void => search(filterOfSignal(signal));
@@ -51,9 +54,9 @@ function Sections({ project, overview, period, round }: Readonly<{ project: PPro
       {settings.review ? <SignalsSection signals={allSignals(overview)} onPick={pick} /> : null}
       {settings.review ? <ReviewsSection reviews={reviews} /> : null}
       {settings.cost && usage.length > 0 ? <CostSection usage={usage} weeks={weeks} /> : null}
-      <ToolsSection tools={tools} showOutput={largest !== undefined} commands={commands} onTool={tool => search({ ...NO_FILTER, tool })} onCommand={text => search({ ...NO_FILTER, text })} />
+      <ToolsSection tools={tools} showOutput={largest !== undefined} commands={commands} onTool={(tool) => search({ ...NO_FILTER, tool })} onCommand={(text) => search({ ...NO_FILTER, text })} />
       {largest === undefined || largest.length === 0 ? null : <LargestOutputs actions={largest} sessions={sessions} onOpenSession={openSession} />}
-      <SessionsSection projectId={project.id} sessions={sessions} showCost={settings.cost} open={open} round={round} onToggle={id => setOpen(before => (before.includes(id) ? before.filter(one => one !== id) : [...before, id]))} />
+      <SessionsSection projectId={project.id} sessions={sessions} showCost={settings.cost} open={open} round={round} onToggle={(id) => setOpen((before) => (before.includes(id) ? before.filter((one) => one !== id) : [...before, id]))} />
       <SearchSection projectId={project.id} tools={tools} sessions={sessions} filter={filter} onFilter={setFilter} since={since} onOpenSession={openSession} round={round} />
     </>
   );
@@ -76,20 +79,33 @@ export function ActivityTab({ project, body, onLeave }: Readonly<{ project: PPro
   useEffect(() => {
     if (!hidden) return undefined;
     // After this draw: the page draws the Overview at once, which React does not do inside another draw.
-    const timer = setTimeout(() => { if (isShown()) onLeave(); }, 0);
+    const timer = setTimeout(() => {
+      if (isShown()) onLeave();
+    }, 0);
     return () => clearTimeout(timer);
   }, [hidden, isShown, onLeave]);
 
-  const failed = error === null ? null : <div className="ac-error" role="alert">{error} <button type="button" className="ac-link" onClick={retry}>Try again</button></div>;
-  if (overview === null) return <div className="ac-root" ref={root}>{failed ?? <div className="ac-note">Loading the activity...</div>}</div>;
+  const failed =
+    error === null ? null : (
+      <div className="ac-error" role="alert">
+        {error}{' '}
+        <button type="button" className="ac-link" onClick={retry}>
+          Try again
+        </button>
+      </div>
+    );
+  if (overview === null)
+    return (
+      <div className="ac-root" ref={root}>
+        {failed ?? <div className="ac-note">Loading the activity...</div>}
+      </div>
+    );
   const empty = overview.totals.actions === 0 && overview.sessions.length === 0;
   return (
     <div className="ac-root" ref={root}>
       {failed}
       <ActivityBar project={project} overview={overview} period={period} onPeriod={setPeriod} refreshing={refreshing} />
-      {empty
-        ? <div className="ac-note">{emptyText(period, overview.progress !== null)}</div>
-        : <Sections project={project} overview={overview} period={period} round={round} />}
+      {empty ? <div className="ac-note">{emptyText(period, overview.progress !== null)}</div> : <Sections project={project} overview={overview} period={period} round={round} />}
     </div>
   );
 }

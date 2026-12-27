@@ -17,11 +17,7 @@ import { colors, spacing } from '@/theme';
  * the same file in the step before or after. `cells` is the file's entry in each
  * step, or null where the step left it alone.
  */
-export function StepDiffPager({ projectId, folder, path, steps, labels, cells, step, onStep }: {
-  projectId: string; folder: string; path: string;
-  steps: CompareStep[]; labels: string[]; cells: (FileChange | null)[];
-  step: number; onStep: (step: number) => void;
-}) {
+export function StepDiffPager({ projectId, folder, path, steps, labels, cells, step, onStep }: { projectId: string; folder: string; path: string; steps: CompareStep[]; labels: string[]; cells: (FileChange | null)[]; step: number; onStep: (step: number) => void }) {
   const [width, setWidth] = useState(0);
   const list = useRef<FlatList<CompareStep>>(null);
   // The page the list shows now: a swipe sets it, and a change of `step` from outside scrolls to it.
@@ -46,8 +42,12 @@ export function StepDiffPager({ projectId, folder, path, steps, labels, cells, s
     <View style={styles.pager}>
       <View style={styles.header}>
         <View style={styles.title}>
-          <Text style={styles.file} numberOfLines={1} ellipsizeMode="middle">{path}</Text>
-          <Text style={styles.stepName} numberOfLines={1}>{stepTitle(labels, current)} · {current + 1}/{steps.length}</Text>
+          <Text style={styles.file} numberOfLines={1} ellipsizeMode="middle">
+            {path}
+          </Text>
+          <Text style={styles.stepName} numberOfLines={1}>
+            {stepTitle(labels, current)} · {current + 1}/{steps.length}
+          </Text>
         </View>
         <StepButton icon="chevron-back" label="Previous step" disabled={current <= 0} onPress={() => onStep(current - 1)} />
         <StepButton icon="chevron-forward" label="Next step" disabled={current >= last} onPress={() => onStep(current + 1)} />
@@ -80,14 +80,7 @@ export function StepDiffPager({ projectId, folder, path, steps, labels, cells, s
 
 function StepButton({ icon, label, disabled, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; disabled: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={6}
-      style={({ pressed }) => [styles.stepButton, disabled && styles.disabled, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={6} style={({ pressed }) => [styles.stepButton, disabled && styles.disabled, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={20} color={colors.text} />
     </Pressable>
   );
@@ -118,7 +111,11 @@ function Page({ projectId, folder, path, step, changed }: { projectId: string; f
     <ScrollView>
       <ScrollView horizontal contentContainerStyle={styles.content}>
         <View>
-          {lines.map((line, i) => <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>{line.text || ' '}</Text>)}
+          {lines.map((line, i) => (
+            <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
+              {line.text || ' '}
+            </Text>
+          ))}
         </View>
       </ScrollView>
     </ScrollView>

@@ -11,10 +11,7 @@ const path = require('path');
 // its text was measured for the phone's density on a DeX monitor and cut to
 // slivers (in the window and, sharing the holder, in the main window too).
 
-const source = fs.readFileSync(
-  path.join(__dirname, '../android/src/main/java/expo/modules/axiboardwindow/WindowActivity.kt'),
-  'utf8',
-);
+const source = fs.readFileSync(path.join(__dirname, '../android/src/main/java/expo/modules/axiboardwindow/WindowActivity.kt'), 'utf8');
 
 /** The body of `fun name(...)`, up to the next `override fun`. */
 function body(name) {

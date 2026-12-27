@@ -15,11 +15,20 @@ function load({ recordFails = false, meta = {} } = {}) {
   const recorded = [];
   const errors = [];
   const context = {
-    projects: { recordSessionLaunch: (...args) => { if (recordFails) throw new Error('database is locked'); recorded.push(args); return true; } },
+    projects: {
+      recordSessionLaunch: (...args) => {
+        if (recordFails) throw new Error('database is locked');
+        recorded.push(args);
+        return true;
+      },
+    },
     log: { error: (...args) => errors.push(args) },
-    getMeta: id => meta[id] || null,
+    getMeta: (id) => meta[id] || null,
   };
-  Object.assign(context, createLaunchHelpers(() => context));
+  Object.assign(
+    context,
+    createLaunchHelpers(() => context),
+  );
   return { context, recorded, errors };
 }
 
@@ -31,7 +40,7 @@ test('a call from the window loses its launch, from a copy', () => {
   const clean = context.withoutWindowLaunch({ sender: {} }, options);
   assert.equal(Object.hasOwn(clean, 'launch'), false);
   assert.equal(clean.model, 'opus', 'the other options stay');
-  assert.deepEqual(options.launch, LAUNCH, 'the caller\'s object is left as it was');
+  assert.deepEqual(options.launch, LAUNCH, "the caller's object is left as it was");
   assert.notEqual(clean, options);
 });
 
@@ -53,7 +62,11 @@ test('where the user started a session from is kept as who started it, and a win
   start('child', { origin: 'phone', launch: LAUNCH });
   start('unknown', { origin: 'watch' });
   start('terminal', { origin: 'phone' }, { isPlainTerminal: true });
-  assert.deepEqual(recorded, [['phone', { launchedBy: 'user:phone' }], ['voice', { launchedBy: 'user:voice' }], ['child', LAUNCH]]);
+  assert.deepEqual(recorded, [
+    ['phone', { launchedBy: 'user:phone' }],
+    ['voice', { launchedBy: 'user:voice' }],
+    ['child', LAUNCH],
+  ]);
   assert.equal(context.launchedSessionError({ origin: 'phone' }), null, 'it starts as any session of the user');
 });
 
@@ -110,19 +123,26 @@ test('an error while recording is logged and does not stop the session', () => {
 
 test('what a new session continues is told once it has started, with the options it was started with', (t) => {
   const started = [];
-  continuations.keepWith((id, options) => { started.push([id, options.continueFrom]); });
+  continuations.keepWith((id, options) => {
+    started.push([id, options.continueFrom]);
+  });
   t.after(() => continuations.keepWith(() => {}));
   const { context } = load();
   context.recordLaunchLink('new', { startFresh: true, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } });
   context.recordLaunchLink('none', { startFresh: true, isPlainTerminal: false, sessionOptions: undefined });
   context.recordLaunchLink('resumed', { startFresh: false, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } });
   context.recordLaunchLink('terminal', { startFresh: true, isPlainTerminal: true, sessionOptions: { continueFrom: 'old' } });
-  assert.deepEqual(started, [['new', 'old'], ['none', undefined]]);
+  assert.deepEqual(started, [
+    ['new', 'old'],
+    ['none', undefined],
+  ]);
 });
 
 test('a link that could not be kept is logged, and the session goes on', (t) => {
   const logged = t.mock.method(console, 'error', () => {});
-  continuations.keepWith(() => { throw new Error('database is locked'); });
+  continuations.keepWith(() => {
+    throw new Error('database is locked');
+  });
   t.after(() => continuations.keepWith(() => {}));
   const { context } = load();
   assert.doesNotThrow(() => context.recordLaunchLink('new', { startFresh: true, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } }));
@@ -131,12 +151,12 @@ test('a link that could not be kept is logged, and the session goes on', (t) => 
 
 // A fork is filed under the id it is started with, in its source's project and track.
 
-test('a fork of a project session gets its source\'s project and track, from a copy', () => {
+test("a fork of a project session gets its source's project and track, from a copy", () => {
   const { context } = load({ meta: { src: { projectId: 'p1', trackId: 't1' }, loose: { projectId: null } } });
   const options = { forkFrom: 'src', model: 'opus' };
   const forked = context.withForkProject(options, false);
   assert.deepEqual(JSON.parse(JSON.stringify(forked)), { forkFrom: 'src', model: 'opus', projectId: 'p1', trackId: 't1' });
-  assert.deepEqual(options, { forkFrom: 'src', model: 'opus' }, 'the caller\'s object is left as it was');
+  assert.deepEqual(options, { forkFrom: 'src', model: 'opus' }, "the caller's object is left as it was");
   assert.equal(context.withForkProject({ forkFrom: 'src', projectId: 'mine', trackId: null }, false).projectId, 'mine', 'a project given wins');
   const noTrack = load({ meta: { src: { projectId: 'p1' } } }).context.withForkProject({ forkFrom: 'src' }, false);
   assert.equal(noTrack.trackId, null);
@@ -150,8 +170,8 @@ test('a fork of a project session gets its source\'s project and track, from a c
 
 // The handler has to use them: the window's launch is dropped before anything
 // reads the options, and the link is recorded once the session is running.
-test('open-terminal drops the window\'s launch first and records the link after the session starts', () => {
-  const read = name => fs.readFileSync(srcPaths.file(`src/main/app/${name}.ts`), 'utf8');
+test("open-terminal drops the window's launch first and records the link after the session starts", () => {
+  const read = (name) => fs.readFileSync(srcPaths.file(`src/main/app/${name}.ts`), 'utf8');
   const open = main.slice(main.indexOf('async function openSession('));
   const strip = open.indexOf('const windowOptions = deps.withoutWindowLaunch(request.event, asked);');
   assert.ok(strip > 0);
@@ -162,8 +182,8 @@ test('open-terminal drops the window\'s launch first and records the link after 
   const session = read('open-terminal-session');
   // What the window asked for goes with the link; a launch asked with no options leaves those keys out.
   assert.ok(session.includes('linkLaunch(launch, sessionId, session, asked);'));
-  assert.ok(session.includes('deps.recordLaunchLink(sessionId, {\n    startFresh, isPlainTerminal, engine: launchEngineOf(session.pty),'));
-  assert.ok(session.includes('...(sessionOptions !== undefined && { sessionOptions }),\n    ...(asked !== undefined && { asked }),'));
+  assert.match(session, /deps\.recordLaunchLink\(sessionId, \{\s*startFresh,\s*isPlainTerminal,\s*engine: launchEngineOf\(session\.pty\),/);
+  assert.match(session, /\.\.\.\(sessionOptions !== undefined && \{ sessionOptions }\),\s*\.\.\.\(asked !== undefined && \{ asked }\),/);
   for (const name of ['open-terminal', 'open-terminal-session']) assert.equal(read(name).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
   const options = read('open-terminal-options');
@@ -176,7 +196,9 @@ test('a start told of before anyone keeps the links is no failure, and one with 
   const own = createContinuations();
   assert.doesNotThrow(() => own.started('early', { continueFrom: 'old' }));
   const kept = [];
-  own.keepWith((id, options) => { kept.push([id, options]); });
+  own.keepWith((id, options) => {
+    kept.push([id, options]);
+  });
   own.started('new', null);
   assert.deepEqual(kept, [['new', {}]]);
 });

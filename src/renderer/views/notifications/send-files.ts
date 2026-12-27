@@ -22,7 +22,7 @@ const filesIn = ({ dataTransfer }: DragEvent): DataTransfer | null => (dataTrans
 const placeless = ({ name, size }: File): PickedFile => ({ path: name, name, size, problem: `${name} is not a file of this computer` });
 
 async function describeDropped(dropped: readonly File[]): Promise<PickedFile[]> {
-  const places = dropped.map(file => window.api.getPathForFile(file));
+  const places = dropped.map((file) => window.api.getPathForFile(file));
   const found = await window.api.describeFilesToSend(places.filter(Boolean));
   return [...found, ...dropped.filter((_, index) => !places[index]).map(placeless)];
 }
@@ -33,15 +33,21 @@ function useDrop(inside: RefObject<HTMLElement | null>, onDrop: (files: File[]) 
   useEffect(() => {
     // The dialog is in its page by now.
     const page = present(inside.current, 'dialog').ownerDocument;
-    const heard = (handle: (event: DragEvent, dragged: DataTransfer) => void) => (event: DragEvent): void => {
-      const dragged = filesIn(event);
-      if (!dragged) return;
-      event.preventDefault();
-      event.stopPropagation();
-      handle(event, dragged);
-    };
-    const over = heard(() => { setDragging(true); });
-    const leave = heard((event) => { if (!event.relatedTarget) setDragging(false); });
+    const heard =
+      (handle: (event: DragEvent, dragged: DataTransfer) => void) =>
+      (event: DragEvent): void => {
+        const dragged = filesIn(event);
+        if (!dragged) return;
+        event.preventDefault();
+        event.stopPropagation();
+        handle(event, dragged);
+      };
+    const over = heard(() => {
+      setDragging(true);
+    });
+    const leave = heard((event) => {
+      if (!event.relatedTarget) setDragging(false);
+    });
     const drop = heard((_event, dragged) => {
       setDragging(false);
       onDrop([...dragged.files]);
@@ -62,13 +68,23 @@ export function useSendFiles(inside: RefObject<HTMLElement | null>): SendFiles {
   const [files, setFiles] = useState<readonly PickedFile[]>([]);
   // One already there is not added again.
   const add = useCallback((more: readonly PickedFile[]) => {
-    setFiles(there => [...there, ...more.filter(file => !there.some(one => one.path === file.path))]);
+    setFiles((there) => [...there, ...more.filter((file) => !there.some((one) => one.path === file.path))]);
   }, []);
-  const drop = useCallback((dropped: File[]) => { void describeDropped(dropped).then(add); }, [add]);
+  const drop = useCallback(
+    (dropped: File[]) => {
+      void describeDropped(dropped).then(add);
+    },
+    [add],
+  );
   const dragging = useDrop(inside, drop);
   return {
-    files, dragging,
-    choose: () => { void window.api.chooseFilesToSend().then(add); },
-    remove: (path) => { setFiles(there => there.filter(file => file.path !== path)); },
+    files,
+    dragging,
+    choose: () => {
+      void window.api.chooseFilesToSend().then(add);
+    },
+    remove: (path) => {
+      setFiles((there) => there.filter((file) => file.path !== path));
+    },
   };
 }

@@ -115,7 +115,10 @@ describe('the quick actions', () => {
     await screen.does('Add a todo', 'onSubmitEditing');
     expect(screen.has('Commit…')).toBe(false);
     await screen.does('Add a todo', 'onSubmitEditing');
-    expect(does()).toEqual([{ op: 'add-todo', text: 'Write the guide' }, { op: 'add-todo', text: 'Write the guide' }]);
+    expect(does()).toEqual([
+      { op: 'add-todo', text: 'Write the guide' },
+      { op: 'add-todo', text: 'Write the guide' },
+    ]);
     expect(screen.has('Commit…')).toBe(true);
   });
 });
@@ -130,7 +133,14 @@ it('adds a todo with the field alone, which stays for the next one', async () =>
 });
 
 describe('the files added to the project', () => {
-  const FILES = { files: [{ path: 'added-files/plan.pdf', at: 0 }, { path: 'added-files/logo.png', at: 0 }, { path: 'added-files/old.txt', at: 0 }], total: 9 };
+  const FILES = {
+    files: [
+      { path: 'added-files/plan.pdf', at: 0 },
+      { path: 'added-files/logo.png', at: 0 },
+      { path: 'added-files/old.txt', at: 0 },
+    ],
+    total: 9,
+  };
 
   it('lists the latest and how many more there are, and has the picker add others', async () => {
     computer.offers('upload-project-file-chunk');
@@ -146,12 +156,16 @@ describe('the files added to the project', () => {
   it('says how many are on their way, and takes no others meanwhile', async () => {
     computer.offers('upload-project-file-chunk');
     await draw('added');
-    await act(async () => { useAdding.setState({ byProject: { p: 2, other: 5 } }); });
+    await act(async () => {
+      useAdding.setState({ byProject: { p: 2, other: 5 } });
+    });
     expect(screen.has('Adding 2 files…')).toBe(true);
     expect(screen.find('Add files').props.accessibilityState).toMatchObject({ disabled: true, busy: true });
     await screen.tap('Add files');
     expect(pickAndAdd).not.toHaveBeenCalled();
-    await act(async () => { useAdding.setState({ byProject: {} }); });
+    await act(async () => {
+      useAdding.setState({ byProject: {} });
+    });
     await screen.tap('Add files');
     expect(pickAndAdd).toHaveBeenCalledTimes(1);
   });
@@ -159,11 +173,17 @@ describe('the files added to the project', () => {
   it('takes the files dropped on it, each under a name of that folder', async () => {
     computer.offers('upload-project-file-chunk');
     await draw('added');
-    mockDrop([{ uri: 'blob:1', name: 'plan.pdf' }, { uri: 'blob:2', name: '../b.png' }]);
+    mockDrop([
+      { uri: 'blob:1', name: 'plan.pdf' },
+      { uri: 'blob:2', name: '../b.png' },
+    ]);
     const [project, files] = jest.mocked(addFiles).mock.calls[0] ?? [];
     expect(project?.id).toBe('p');
     // No name goes out of the folder.
-    expect(files).toEqual([{ uri: 'blob:1', name: 'plan.pdf' }, { uri: 'blob:2', name: '.._b.png' }]);
+    expect(files).toEqual([
+      { uri: 'blob:1', name: 'plan.pdf' },
+      { uri: 'blob:2', name: '.._b.png' },
+    ]);
   });
 
   it('adds none to a computer that takes none', async () => {
@@ -179,7 +199,20 @@ describe('the latest commits', () => {
   const graph = (...parts: unknown[]) => ({ graph: ready({ parts }) }) as WidgetInput['sources'];
 
   it('has the names of each, and opens it in the History of its repository', async () => {
-    await draw('graph', { sources: graph(part('/work/shop', 'shop', commit('aaaaaaaa1', 'Add the cart', [{ kind: 'head', name: 'main' }, { kind: 'tag', name: 'v1' }, { kind: 'remote', name: 'origin/main' }]), commit('bbbbbbbb2', ''))) });
+    await draw('graph', {
+      sources: graph(
+        part(
+          '/work/shop',
+          'shop',
+          commit('aaaaaaaa1', 'Add the cart', [
+            { kind: 'head', name: 'main' },
+            { kind: 'tag', name: 'v1' },
+            { kind: 'remote', name: 'origin/main' },
+          ]),
+          commit('bbbbbbbb2', ''),
+        ),
+      ),
+    });
     // The branch of the remote says nothing more than the one here; a commit with no subject has its hash.
     expect(screen.texts()).toEqual(expect.arrayContaining(['main', 'Add the cart', '1h', 'bbbbbbb']));
     expect(screen.texts()).not.toContain('origin/main');
@@ -273,12 +306,16 @@ describe('the tracks', () => {
   it('adds a track on a computer that takes one from here', async () => {
     await draw('tracks', { project, room: 600 });
     expect(screen.has('New track…')).toBe(false);
-    await act(async () => { computer.offers('create-track'); });
+    await act(async () => {
+      computer.offers('create-track');
+    });
     computer.answers({ 'create-track': () => ({ id: 't3' }) });
     await screen.tap('New track…');
     expect(screen.has('New track')).toBe(true);
     const [field] = screen.all(({ type }) => type === 'TextInput');
-    await act(async () => { field?.props.onChangeText(' Checkout '); });
+    await act(async () => {
+      field?.props.onChangeText(' Checkout ');
+    });
     await screen.tap('Create');
     await screen.pass(0);
     expect(computer.callsOf('create-track')).toEqual([['p', { name: 'Checkout' }]]);

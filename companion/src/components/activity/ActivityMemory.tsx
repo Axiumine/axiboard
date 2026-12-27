@@ -33,27 +33,52 @@ export function ActivityMemoryUpdates({ project }: { project: Project }) {
     setBusy(null);
   };
   const update = () => run('update', async () => openSession(await startMemoryUpdate(project.id)));
-  const restore = () => run('restore', async () => {
-    // Read again, as the file may have changed since the button was drawn, then ask.
-    const now = await memoryState(project.id);
-    const copy = now.copy;
-    if (!copy) { setSaid(SAME_AS_COPIES); return; }
-    const put = () => run('restore', async () => {
-      const { saved } = await restoreMemory(project.id, copy.name, now.hash);
-      setSaid(saved === null ? 'memory.md was restored.' : `memory.md was restored. What it held is in .axiboard-backup/${saved}.`);
+  const restore = () =>
+    run('restore', async () => {
+      // Read again, as the file may have changed since the button was drawn, then ask.
+      const now = await memoryState(project.id);
+      const copy = now.copy;
+      if (!copy) {
+        setSaid(SAME_AS_COPIES);
+        return;
+      }
+      const put = () =>
+        run('restore', async () => {
+          const { saved } = await restoreMemory(project.id, copy.name, now.hash);
+          setSaid(saved === null ? 'memory.md was restored.' : `memory.md was restored. What it held is in .axiboard-backup/${saved}.`);
+        });
+      Alert.alert('Restore memory.md?', restoreMemoryText(now.lines, copy.lines, whenOf(copy.at)), [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restore',
+          style: 'destructive',
+          onPress: () => {
+            void put();
+          },
+        },
+      ]);
     });
-    Alert.alert('Restore memory.md?', restoreMemoryText(now.lines, copy.lines, whenOf(copy.at)), [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Restore', style: 'destructive', onPress: () => { void put(); } },
-    ]);
-  });
 
   return (
     <Section title="Project memory updates">
       <Note>A session proposes changes to memory.md, on your plan&apos;s quota. A copy is kept first.</Note>
       <View style={activityStyles.actions}>
-        <ActivityButton label="Update memory.md" busy={busy === 'update'} onPress={() => { void update(); }} />
-        {(state.data?.copies ?? 0) > 0 ? <ActivityButton label="Restore memory.md" busy={busy === 'restore'} onPress={() => { void restore(); }} /> : null}
+        <ActivityButton
+          label="Update memory.md"
+          busy={busy === 'update'}
+          onPress={() => {
+            void update();
+          }}
+        />
+        {(state.data?.copies ?? 0) > 0 ? (
+          <ActivityButton
+            label="Restore memory.md"
+            busy={busy === 'restore'}
+            onPress={() => {
+              void restore();
+            }}
+          />
+        ) : null}
       </View>
       {said ? <Note>{said}</Note> : null}
     </Section>

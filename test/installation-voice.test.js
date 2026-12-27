@@ -49,7 +49,7 @@ function computerWith({ engines = [engine('qwen', 'ready'), engine('parakeet')],
 
 async function check(id, changes) {
   const deps = computerWith(changes);
-  const answer = await [...voiceParts(deps), ...screenParts(deps)].find(part => part.id === id).check();
+  const answer = await [...voiceParts(deps), ...screenParts(deps)].find((part) => part.id === id).check();
   for (const secret of SECRETS) assert.ok(!JSON.stringify(answer).includes(secret), `${id} tells ${secret}: ${JSON.stringify(answer)}`);
   return answer;
 }
@@ -113,10 +113,24 @@ test('the permission of the microphone, read and never asked for', async () => {
   await says('microphone', { computer: WINDOWS, microphoneAccess: () => 'denied' }, 'fix', /Windows does not let/);
   await says('microphone', { computer: WINDOWS }, 'ok', /Windows lets/);
   await says('microphone', { microphoneAccess: () => 'unknown' }, 'unknown', /./);
-  await says('microphone', { computer: LINUX, microphoneAccess: () => { throw new Error('Electron has it on macOS and Windows only'); } }, 'ok', /Linux/);
+  await says(
+    'microphone',
+    {
+      computer: LINUX,
+      microphoneAccess: () => {
+        throw new Error('Electron has it on macOS and Windows only');
+      },
+    },
+    'ok',
+    /Linux/,
+  );
 });
 
-const refusing = code => ({ abilitiesOf: async () => { throw new ModelProblem(code, 'at 192.168.1.9'); } });
+const refusing = (code) => ({
+  abilitiesOf: async () => {
+    throw new ModelProblem(code, 'at 192.168.1.9');
+  },
+});
 
 test('Ollama without its model, or away: a problem only for who chose a model', async () => {
   const chosen = { choices: { isModelChosen: true } };
@@ -124,19 +138,42 @@ test('Ollama without its model, or away: a problem only for who chose a model', 
   assert.deepEqual([missing.command, missing.version], ['ollama pull qwen3.5:4b-q4_K_M', '0.31.2']);
   assert.equal((await says('ollama', { ollama: refusing('missing') }, 'optional', /still work/)).command, 'ollama pull qwen3.5:4b-q4_K_M');
   const own = { choices: { isModelChosen: true, model: 'acme/ottavia:7b' }, ollama: refusing('missing') };
-  assert.equal((await says('ollama', own, 'fix', /not on this computer/)).command, undefined, 'a model of the user\'s own is not named');
+  assert.equal((await says('ollama', own, 'fix', /not on this computer/)).command, undefined, "a model of the user's own is not named");
   await says('ollama', { ...chosen, ollama: { running: async () => null } }, 'fix', /does not answer/);
-  await says('ollama', { ...chosen, ollama: { running: async () => { throw new ModelProblem('elsewhere', 'at 192.168.1.9'); } } }, 'fix', /not on this computer, so nothing was sent/);
+  await says(
+    'ollama',
+    {
+      ...chosen,
+      ollama: {
+        running: async () => {
+          throw new ModelProblem('elsewhere', 'at 192.168.1.9');
+        },
+      },
+    },
+    'fix',
+    /not on this computer, so nothing was sent/,
+  );
   await says('ollama', { ...chosen, ollama: refusing('cloud') }, 'fix', /runs on a server/);
   await says('ollama', { ...chosen, ollama: refusing('on-disk') }, 'fix', /on the disk\. Choose another one/);
   await says('ollama', { ...chosen, ollama: { abilitiesOf: async () => ({ callsTools: false, sees: true, reasons: true }) } }, 'fix', /cannot use tools/);
   await says('ollama', { ...chosen, ollama: refusing('too-slow') }, 'unknown', /took too long/);
-  await assert.rejects(check('ollama', { ollama: { running: async () => { throw new Error('a fault of ours'); } } }), /a fault of ours/);
+  await assert.rejects(
+    check('ollama', {
+      ollama: {
+        running: async () => {
+          throw new Error('a fault of ours');
+        },
+      },
+    }),
+    /a fault of ours/,
+  );
 });
 
 test('Ollama whose version cannot be read, and with no model chosen it is not asked', async () => {
   assert.equal((await check('ollama', { ollama: { running: async () => ({ version: '', models: [] }) } })).version, undefined);
-  const running = async () => { throw new Error('it was asked'); };
+  const running = async () => {
+    throw new Error('it was asked');
+  };
   await says('ollama', { choices: { model: '', isModelChosen: true }, ollama: { running } }, 'optional', /No model is chosen/);
 });
 
@@ -147,12 +184,24 @@ test('Axiboard Screen: there, whole, and with a permission only macOS and the pr
   await says('screen', { screen: { isWhole: async () => false } }, 'fix', /signature/);
   await says('screen', { screen: { isForThisMac: () => false } }, 'unavailable', /macOS 14/);
   for (const computer of [WINDOWS, LINUX]) await says('screen', { computer }, 'unavailable', /Only a Mac/);
-  await says('screen', { screen: { turnedOn: () => NEITHER, isWhole: () => { throw new Error('it was looked at'); } } }, 'optional', /^Turned off: sessions do not look at the screen, and Axiboard does not use the mouse and the keyboard\.$/);
+  await says(
+    'screen',
+    {
+      screen: {
+        turnedOn: () => NEITHER,
+        isWhole: () => {
+          throw new Error('it was looked at');
+        },
+      },
+    },
+    'optional',
+    /^Turned off: sessions do not look at the screen, and Axiboard does not use the mouse and the keyboard\.$/,
+  );
 });
 
 test('Axiboard Screen: one switch is enough for it to count, and only what is on is named', async () => {
   const textOf = async (turnedOn, more = {}) => (await check('screen', { screen: { turnedOn: () => turnedOn, ...more } })).text;
-  const unknown = permissions => `It is there, and whole. Whether macOS lets it ${permissions} can only be told while it runs.`;
+  const unknown = (permissions) => `It is there, and whole. Whether macOS lets it ${permissions} can only be told while it runs.`;
   assert.equal(await textOf(LOOKS), unknown('record the screen'));
   for (const turnedOn of [ACTS, BOTH]) {
     assert.equal((await check('screen', { screen: { turnedOn: () => turnedOn } })).state, 'unknown');
@@ -162,7 +211,11 @@ test('Axiboard Screen: one switch is enough for it to count, and only what is on
   assert.match(await textOf(LOOKS, missing), /, so sessions cannot look at the screen\. /);
   assert.match(await textOf(ACTS, missing), /, so Axiboard cannot use the mouse and the keyboard\. /);
   assert.match(await textOf(BOTH, missing), /, so sessions cannot look at the screen and Axiboard cannot use the mouse and the keyboard\. /);
-  for (const [changes, state] of [[missing, 'fix'], [{ isWhole: async () => false }, 'fix'], [{ isForThisMac: () => false }, 'unavailable']]) {
+  for (const [changes, state] of [
+    [missing, 'fix'],
+    [{ isWhole: async () => false }, 'fix'],
+    [{ isForThisMac: () => false }, 'unavailable'],
+  ]) {
     assert.equal((await check('screen', { screen: { turnedOn: () => ACTS, ...changes } })).state, state);
   }
 });
@@ -171,7 +224,7 @@ test('it is looked for where the app starts it from', { skip: process.platform =
   const execPath = '/Applications/Axiboard-Test.app/Contents/MacOS/Axiboard-Test';
   const app = screenAppBeside(execPath);
   assert.equal(app, '/Applications/Axiboard-Test.app/Contents/Helpers/Axiboard-Test Screen.app');
-  assert.ok(foundProgram({ execPath, release: '25.0.0', exists: file => file.startsWith(app + path.sep) }));
+  assert.ok(foundProgram({ execPath, release: '25.0.0', exists: (file) => file.startsWith(app + path.sep) }));
 });
 
 test('a model that another app has is offered before a download', async () => {

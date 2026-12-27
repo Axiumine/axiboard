@@ -208,22 +208,42 @@ test('a change of id is remembered, once per old id, the last twenty', () => {
 });
 
 test('a storage that is full does not stop a change of id', () => {
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('full');
+  });
   expect(() => sw.rememberSessionRekey('a', 'b')).not.toThrow();
 });
 
 test('the id a session has now follows the changes heard of, up to eight hops', () => {
   expect(sw.currentSessionId('x')).toBe('x');
-  localStorage.setItem(sw.SESSION_REKEYS_KEY, JSON.stringify([['a', 'b'], ['b', 'c']]));
+  localStorage.setItem(
+    sw.SESSION_REKEYS_KEY,
+    JSON.stringify([
+      ['a', 'b'],
+      ['b', 'c'],
+    ]),
+  );
   expect(sw.currentSessionId('a')).toBe('c');
-  localStorage.setItem(sw.SESSION_REKEYS_KEY, JSON.stringify([['a', 'b'], ['b', 'a']]));
+  localStorage.setItem(
+    sw.SESSION_REKEYS_KEY,
+    JSON.stringify([
+      ['a', 'b'],
+      ['b', 'a'],
+    ]),
+  );
   expect(sw.currentSessionId('a')).toBe('a');
 });
 
 test('the window layouts left from before are dropped once per page, and only the stale ones', () => {
   const drop = vi.fn();
-  stubs.tileStore.mockReturnValue({ all: () => [{ id: 'l1', scope: 'window:s1' }, { id: 'l2', scope: 'project:p' }], drop });
-  sw.dropStaleWindowLayouts(scope => scope === 'window:s1');
+  stubs.tileStore.mockReturnValue({
+    all: () => [
+      { id: 'l1', scope: 'window:s1' },
+      { id: 'l2', scope: 'project:p' },
+    ],
+    drop,
+  });
+  sw.dropStaleWindowLayouts((scope) => scope === 'window:s1');
   expect(drop).toHaveBeenCalledTimes(1);
   expect(drop).toHaveBeenCalledWith('l1');
   expect(sessionStorage.getItem(sw.SESSION_WINDOW_LAYOUTS_CHECKED)).toBe('1');
@@ -239,12 +259,7 @@ test('a session is opened as the lists know it, then as main describes a live on
   stubs.persisted = [saved];
   expect(await sw.sessionToOpen('p')).toBe(saved);
 
-  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue([
-    { sessionId: 'a', projectPath: '/p', projectId: 'pid', trackId: 't', runtime: 'codex' },
-    { sessionId: 'plain', type: 'terminal', projectPath: '/q' },
-    { sessionId: 'bare' },
-    { sessionId: 'gone', exited: true },
-  ]) });
+  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue([{ sessionId: 'a', projectPath: '/p', projectId: 'pid', trackId: 't', runtime: 'codex' }, { sessionId: 'plain', type: 'terminal', projectPath: '/q' }, { sessionId: 'bare' }, { sessionId: 'gone', exited: true }]) });
   const agent = await sw.sessionToOpen('a');
   expect(agent).toMatchObject({ sessionId: 'a', summary: 'New session', projectPath: '/p', projectId: 'pid', trackId: 't', runtime: 'codex', name: null, starred: 0 });
   expect(sessionMap().get('a')).toBe(agent);
@@ -261,4 +276,110 @@ test('main that cannot say which sessions run, or says nothing, leaves nothing t
   expect(warn).toHaveBeenCalledWith('[session window] Could not ask main which sessions run:', expect.any(Error));
   Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue(null) });
   expect(await sw.sessionToOpen('a')).toBeNull();
+});
+
+function settleSpy(id: string | null) {
+  const settle = vi.fn();
+  sw.sessionWindowRelays.push({ id, timer: 0, settle });
+  return settle;
+}
+
+test('a session moved here is opened, quietly, and settles the start that asked for it', async () => {
+  const session = { sessionId: 'm' };
+  sessionMap().set('m', session);
+  const other = settleSpy('other');
+  const mine = settleSpy('m');
+  stubs.openSession.mockImplementation(() => {
+    expect(sw.replayExpected.has('m')).toBe(true);
+    expect(sw.sessionWindowQuiet.has('m')).toBe(true);
+    keepOpen('m', entry('m'));
+    return Promise.resolve();
+  });
+  await sw.adoptMovedSession('m');
+  expect(stubs.openSession).toHaveBeenCalledWith(session);
+  expect(mine).toHaveBeenCalledWith('m');
+  expect(other).not.toHaveBeenCalled();
+  expect(sw.replayExpected.has('m')).toBe(false);
+  expect(sw.sessionWindowQuiet.has('m')).toBe(false);
+});
+
+test('a moved session finds the start that waits for it by its new id, or the first that waits for any', async () => {
+  localStorage.setItem(sw.SESSION_REKEYS_KEY, JSON.stringify([['old', 'new']]));
+  sessionMap().set('new', { sessionId: 'new' });
+  stubs.openSession.mockImplementation(() => {
+    keepOpen('new', entry('new'));
+    return Promise.resolve();
+  });
+  const byNew = settleSpy('new');
+  await sw.adoptMovedSession('old');
+  expect(byNew).toHaveBeenCalledWith('new');
+  sw.sessionWindowRelays.length = 0;
+  const any = settleSpy(null);
+  await sw.adoptMovedSession('old');
+  expect(any).toHaveBeenCalledWith('new');
+});
+
+test("a launch is matched by its token, not by order; one no longer waited for takes nobody's", async () => {
+  sessionMap().set('m', { sessionId: 'm' });
+  stubs.openSession.mockImplementation(() => {
+    keepOpen('m', entry('m'));
+    return Promise.resolve();
+  });
+  const [first, second] = ['launch-a', 'launch-b'].map((token) => {
+    const settle = vi.fn();
+    sw.sessionWindowRelays.push({ id: null, token, timer: 0, settle });
+    return settle;
+  });
+  for (const token of ['launch-b', 'launch-gone']) await sw.adoptMovedSession('m', token);
+  expect(second).toHaveBeenCalledWith('m');
+  expect(first).not.toHaveBeenCalled();
+});
+
+test('a moved session that cannot be opened settles its start with none, or nothing waits', async () => {
+  Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue([]) });
+  const settle = settleSpy('m');
+  await sw.adoptMovedSession('m');
+  expect(settle).toHaveBeenCalledWith(null);
+  expect(stubs.openSession).not.toHaveBeenCalled();
+  sw.sessionWindowRelays.length = 0;
+  await sw.adoptMovedSession('m');
+});
+
+test('a moved session that did not end up open settles with none', async () => {
+  sessionMap().set('m', { sessionId: 'm' });
+  stubs.openSession.mockImplementation(() => {
+    keepOpen('m', entry('m', { closed: true }));
+    return Promise.resolve();
+  });
+  const settle = settleSpy('m');
+  await sw.adoptMovedSession('m');
+  expect(settle).toHaveBeenCalledWith(null);
+});
+
+test('a moved session nobody waits for goes beside the session in focus', async () => {
+  sessionMap().set('m', { sessionId: 'm' });
+  stubs.openSession.mockImplementation(() => {
+    keepOpen('m', entry('m'));
+    return Promise.resolve();
+  });
+  await sw.adoptMovedSession('m');
+  expect(stubs.placeTileSplit).not.toHaveBeenCalled();
+  app.activeSessionId = 'focus';
+  await sw.adoptMovedSession('m');
+  expect(stubs.placeTileSplit).toHaveBeenCalledWith('focus', 'm');
+  stubs.placeTileSplit.mockClear();
+  stubs.openSession.mockImplementation(() => {
+    openSessions.delete('m');
+    return Promise.resolve();
+  });
+  await sw.adoptMovedSession('m');
+  expect(stubs.placeTileSplit).not.toHaveBeenCalled();
+});
+
+test('a moved session that fails to open leaves no mark behind', async () => {
+  sessionMap().set('m', { sessionId: 'm' });
+  stubs.openSession.mockRejectedValue(new Error('boom'));
+  await expect(sw.adoptMovedSession('m')).rejects.toThrow('boom');
+  expect(sw.replayExpected.has('m')).toBe(false);
+  expect(sw.sessionWindowQuiet.has('m')).toBe(false);
 });

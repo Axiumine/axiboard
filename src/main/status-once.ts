@@ -14,7 +14,10 @@ interface StatusFlags {
 async function statusOnce<S extends StatusFlags>(watches: ReadonlyMap<string, S>, folderPath: string, read: (folderPath: string, state: S) => Promise<void>): Promise<void> {
   const state = watches.get(folderPath);
   if (!state) return;
-  if (state.statusRunning) { state.statusAsked += 1; return; }
+  if (state.statusRunning) {
+    state.statusAsked += 1;
+    return;
+  }
   state.statusRunning = true;
   try {
     let asked: number;
@@ -22,7 +25,9 @@ async function statusOnce<S extends StatusFlags>(watches: ReadonlyMap<string, S>
       asked = state.statusAsked;
       await read(folderPath, state);
     } while (state.statusAsked !== asked && watches.get(folderPath) === state);
-  } finally { state.statusRunning = false; }
+  } finally {
+    state.statusRunning = false;
+  }
 }
 
 export { statusOnce };

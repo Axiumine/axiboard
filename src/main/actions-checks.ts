@@ -17,8 +17,14 @@ function numeric(v: unknown): number {
   return typeof v === 'string' && /^\d{1,16}$/.test(v) ? Number(v) : NaN;
 }
 
-export const validId = (v: unknown): number | null => { const n = numeric(v); return Number.isSafeInteger(n) && n > 0 ? n : null; };
-export const validInt = (v: unknown, min: number, max: number): number | null => { const n = numeric(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
+export const validId = (v: unknown): number | null => {
+  const n = numeric(v);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+};
+export const validInt = (v: unknown, min: number, max: number): number | null => {
+  const n = numeric(v);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
 const isWorkflowFile = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v);
 export const isWorkflowPath = (v: unknown): v is string => typeof v === 'string' && /^\.github\/workflows\/[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v);
 export const isSha = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);

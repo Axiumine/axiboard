@@ -30,7 +30,9 @@ export function installProjectHelpers(target: Record<string, unknown> = pageWind
     configurable: true,
     enumerable: true,
     get: () => projectPopoverState().get(),
-    set: (value: OpenPopover | null) => { projectPopoverState().set(value); },
+    set: (value: OpenPopover | null) => {
+      projectPopoverState().set(value);
+    },
   });
   for (const [name, fn] of Object.entries(byName(projectHelpers()))) target[name] = (...args: unknown[]) => callable(fn)(...args);
 }

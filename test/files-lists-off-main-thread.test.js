@@ -26,9 +26,7 @@ async function withoutBlockingCalls(job) {
     };
   }
   const hung = [];
-  fs.promises.stat = (file, ...rest) => (String(file).includes('dead')
-    ? new Promise((resolve, reject) => hung.push(reject))
-    : real.stat.call(fs.promises, file, ...rest));
+  fs.promises.stat = (file, ...rest) => (String(file).includes('dead') ? new Promise((resolve, reject) => hung.push(reject)) : real.stat.call(fs.promises, file, ...rest));
   try {
     return await job();
   } finally {
@@ -42,13 +40,28 @@ test('the opened and pinned files are described without stopping the app, a dead
   const alive = path.join(dir, 'alive.md');
   const dead = path.join(dir, 'dead.md');
   fs.writeFileSync(alive, 'text');
-  const state = { opened: [{ filePath: dead, openedAt: '2026-01-01T00:00:00.000Z' }, { filePath: alive, openedAt: '2026-01-01T00:00:00.000Z' }], pinned: [dead] };
+  const state = {
+    opened: [
+      { filePath: dead, openedAt: '2026-01-01T00:00:00.000Z' },
+      { filePath: alive, openedAt: '2026-01-01T00:00:00.000Z' },
+    ],
+    pinned: [dead],
+  };
 
   const described = await withoutBlockingCalls(() => openedFiles.describeOpenedFiles(() => state));
 
-  assert.deepEqual(described.opened.map((file) => [file.filename, file.exists]), [['dead.md', false], ['alive.md', true]]);
+  assert.deepEqual(
+    described.opened.map((file) => [file.filename, file.exists]),
+    [
+      ['dead.md', false],
+      ['alive.md', true],
+    ],
+  );
   assert.equal(described.opened[0].modified, null);
-  assert.deepEqual(described.pinned.map((file) => file.exists), [false]);
+  assert.deepEqual(
+    described.pinned.map((file) => file.exists),
+    [false],
+  );
 });
 
 test('the drafts are listed without stopping the app', { timeout: 30000 }, async () => {
@@ -60,5 +73,8 @@ test('the drafts are listed without stopping the app', { timeout: 30000 }, async
   // A store of a new run, which finds the draft on disk.
   const listed = await withoutBlockingCalls(() => createDraftStore({ dir: store }).list());
 
-  assert.deepEqual(listed.map((draft) => [draft.filePath, draft.exists]), [[file, true]]);
+  assert.deepEqual(
+    listed.map((draft) => [draft.filePath, draft.exists]),
+    [[file, true]],
+  );
 });

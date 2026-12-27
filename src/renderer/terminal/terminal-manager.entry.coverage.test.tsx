@@ -47,9 +47,16 @@ function install(results: Record<string, unknown> = {}) {
   localStorage.clear();
   gpuCalls = [];
   const budget: GpuBudget = {
-    register: (id) => { gpuCalls.push(`register ${id}`); },
-    unregister: (id) => { gpuCalls.push(`unregister ${id}`); },
-    touch() {}, rekey() {}, hold() {}, active: () => [],
+    register: (id) => {
+      gpuCalls.push(`register ${id}`);
+    },
+    unregister: (id) => {
+      gpuCalls.push(`unregister ${id}`);
+    },
+    touch() {},
+    rekey() {},
+    hold() {},
+    active: () => [],
   };
   setPageGpu(budget);
 }
@@ -72,6 +79,26 @@ afterEach(() => {
   removeTerminalWorld();
   vi.restoreAllMocks();
 });
+
+/** A line of the terminal's buffer that reads `text`, and the cell it fills. */
+function fakeLine(text: string, length: number) {
+  const cell = () => ({
+    chars: '',
+    getWidth: () => 1,
+    getChars() {
+      return this.chars;
+    },
+  });
+  const line = {
+    isWrapped: false,
+    length,
+    getCell: (x: number, c = cell()) => {
+      c.chars = text[x] ?? '';
+      return c;
+    },
+  };
+  return { cell, line };
+}
 
 describe('the terminal that is made', () => {
   test('lives in a container of the terminals area, in the open sessions, and is told to the other parts', () => {
@@ -99,10 +126,10 @@ describe('the terminal that is made', () => {
 
   test('loads the fit, links, search, graphemes, zoom and clean-up add-ons, and the key handler and find bar are in place', () => {
     const { entry, terminal } = make();
-    expect(terminal.addons.map(addon => addon.name)).toContain('FitAddon');
+    expect(terminal.addons.map((addon) => addon.name)).toContain('FitAddon');
     expect(terminal.addons.length).toBeGreaterThanOrEqual(6);
-    expect(entry.fitAddon).toBe(terminal.addons.find(addon => addon.name === 'FitAddon'));
-    expect(entry.searchAddon).toBe(terminal.addons.find(addon => addon.name === 'SearchAddon'));
+    expect(entry.fitAddon).toBe(terminal.addons.find((addon) => addon.name === 'FitAddon'));
+    expect(entry.searchAddon).toBe(terminal.addons.find((addon) => addon.name === 'SearchAddon'));
     expect(terminal.keyHandler).not.toBeNull();
     expect(entry.element.querySelector('.terminal-find-host')).not.toBeNull();
     expect(terminal.linkProviders).toHaveLength(2);
@@ -173,7 +200,10 @@ describe('wired to the PTY', () => {
     terminal.type('\x1b[O');
     entry.session = { ...entry.session, sessionId: 'real-id' };
     terminal.type('x');
-    expect(apiCalls('sendInput')).toEqual([['s1', 'ls\r'], ['real-id', 'x']]);
+    expect(apiCalls('sendInput')).toEqual([
+      ['s1', 'ls\r'],
+      ['real-id', 'x'],
+    ]);
   });
 
   test('tells the main process the new size, except for a shadow terminal that draws nothing', () => {
@@ -214,16 +244,19 @@ describe('wired to the PTY', () => {
 });
 
 describe('the find bar', () => {
-  test('opens from the entry, searches with the app\'s match colours, and closes giving the focus back', () => {
+  test("opens from the entry, searches with the app's match colours, and closes giving the focus back", () => {
     const { entry } = make();
     act(() => entry.openSearchBar());
     const input = need(entry.element.querySelector<HTMLInputElement>('.terminal-find-host input'), 'find field');
     fireEvent.change(input, { target: { value: 'needle' } });
-    const search = need(log.find(item => item[0] === 'findNext'), 'search');
+    const search = need(
+      log.find((item) => item[0] === 'findNext'),
+      'search',
+    );
     expect(search[1]).toBe('needle');
     expect(search[2]).toMatchObject({ decorations: { matchBackground: '#515C6A', activeMatchBackground: '#EAA549' } });
     act(() => entry.closeSearchBar());
-    expect(log.some(item => item[0] === 'focus')).toBe(true);
+    expect(log.some((item) => item[0] === 'focus')).toBe(true);
   });
 
   test('the match colours follow the app theme when the terminal does', () => {
@@ -231,12 +264,19 @@ describe('the find bar', () => {
     const { entry } = make();
     act(() => entry.openSearchBar());
     fireEvent.change(need(entry.element.querySelector<HTMLInputElement>('.terminal-find-host input'), 'find field'), { target: { value: 'x' } });
-    expect(need(log.find(item => item[0] === 'findNext'), 'search')[2]).toMatchObject({ decorations: { matchBackground: 'themed(#515C6A,backgroundColor)' } });
+    expect(
+      need(
+        log.find((item) => item[0] === 'findNext'),
+        'search',
+      )[2],
+    ).toMatchObject({ decorations: { matchBackground: 'themed(#515C6A,backgroundColor)' } });
   });
 
   test('Ctrl+F in the terminal opens it', () => {
     const { entry, terminal } = make();
-    act(() => { terminal.key({ key: 'f', ctrlKey: true }); });
+    act(() => {
+      terminal.key({ key: 'f', ctrlKey: true });
+    });
     expect(need(entry.element.querySelector<HTMLElement>('.find-widget'), 'bar').style.display).toBe('flex');
   });
 });
@@ -286,14 +326,17 @@ describe('links in the output', () => {
   });
 
   test('a file in several places asks which one, in a menu that works from the keyboard', async () => {
-    const choices = [{ label: 'api', filePath: '/work/api/a.ts', line: 1 }, { label: 'web', filePath: '/work/web/a.ts' }];
+    const choices = [
+      { label: 'api', filePath: '/work/api/a.ts', line: 1 },
+      { label: 'web', filePath: '/work/web/a.ts' },
+    ];
     install({ resolveTerminalFiles: () => [{ choices }] });
     const { terminal } = make();
     await handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
     const menu = need(document.querySelector<HTMLElement>('.ctx-menu.terminal-file-choices'), 'choice menu');
     const rows = [...menu.querySelectorAll<HTMLElement>('.ctx-item')];
-    expect(rows.map(row => row.title)).toEqual(['/work/api/a.ts:1', '/work/web/a.ts']);
-    expect(rows.every(row => row.tabIndex === 0 && row.getAttribute('role') === 'button')).toBe(true);
+    expect(rows.map((row) => row.title)).toEqual(['/work/api/a.ts:1', '/work/web/a.ts']);
+    expect(rows.every((row) => row.tabIndex === 0 && row.getAttribute('role') === 'button')).toBe(true);
     expect(document.activeElement).toBe(rows[0]);
     expect(menu.style.left).toBe('20px');
     fireEvent.keyDown(need(rows[1], 'second row'), { key: ' ' });
@@ -306,11 +349,14 @@ describe('links in the output', () => {
     const { terminal } = make();
     await handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
     const rows = [...document.querySelectorAll<HTMLElement>('.terminal-file-choices .ctx-item')];
-    expect(rows.map(row => row.querySelector('.ctx-label')?.textContent)).toEqual(['', '']);
+    expect(rows.map((row) => row.querySelector('.ctx-label')?.textContent)).toEqual(['', '']);
   });
 
   test('the menu opens where the click was, and other keys on a row do nothing', async () => {
-    const choices = [{ label: 'api', filePath: '/work/api/a.ts' }, { label: 'web', filePath: '/work/web/a.ts' }];
+    const choices = [
+      { label: 'api', filePath: '/work/api/a.ts' },
+      { label: 'web', filePath: '/work/web/a.ts' },
+    ];
     install({ resolveTerminalFiles: () => [{ choices }] });
     const { terminal } = make();
     await handlerOf(terminal).activate({ clientX: 33, clientY: 44 }, 'a.ts');
@@ -334,13 +380,14 @@ describe('links in the output', () => {
   test('the show_ui link of the output opens its dialog and hides the hint', () => {
     const { terminal } = make();
     const text = 'Shown: axiboard-ui://aB3dE6gH9j';
-    const cell = () => ({ chars: '', getWidth: () => 1, getChars() { return this.chars; } });
-    const line = { isWrapped: false, length: 60, getCell: (x: number, c = cell()) => { c.chars = text[x] ?? ''; return c; } };
+    const { cell, line } = fakeLine(text, 60);
     terminal.buffer.active = { viewportY: 0, baseY: 0, length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: cell };
     terminal.cols = 60;
     const genUi = need(terminal.linkProviders.at(1), 'show_ui provider');
     let links: FakeLink[] | undefined;
-    genUi.provideLinks(1, found => { links = found; });
+    genUi.provideLinks(1, (found) => {
+      links = found;
+    });
     need(links?.at(0), 'link').activate({}, 'x');
     expect(askedOf('openGenUiDialog')).toEqual([[{ id: 'aB3dE6gH9j', sessionId: 's1' }]]);
   });
@@ -351,15 +398,16 @@ describe('the file references of the output', () => {
     install({ resolveTerminalFiles: () => [{ filePath: '/work/src/app.ts', line: 3 }] });
     const { entry, terminal } = make();
     const text = 'see src/app.ts:3 now';
-    const cell = () => ({ chars: '', getWidth: () => 1, getChars() { return this.chars; } });
-    const line = { isWrapped: false, length: 40, getCell: (x: number, c = cell()) => { c.chars = text[x] ?? ''; return c; } };
+    const { cell, line } = fakeLine(text, 40);
     terminal.buffer.active = { viewportY: 0, baseY: 0, length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: cell };
     terminal.cols = 40;
     entry.session = { ...entry.session, sessionId: 'moved' };
     const files = need(terminal.linkProviders.at(0), 'file provider');
     let links: FakeLink[] = [];
-    await files.provideLinks(1, found => { links = found ?? []; });
-    expect(links.map(link => link.text)).toEqual(['src/app.ts:3']);
+    await files.provideLinks(1, (found) => {
+      links = found ?? [];
+    });
+    expect(links.map((link) => link.text)).toEqual(['src/app.ts:3']);
     await need(links.at(0), 'link').activate({ clientX: 1, clientY: 1 });
     expect(askedOf('openFileInPanel')).toEqual([['moved', '/work/src/app.ts', { filePath: '/work/src/app.ts', line: 3 }]]);
   });
@@ -378,8 +426,8 @@ describe('taking it away', () => {
     terminal.dispose();
     expect(terminal.disposed).toBe(1);
     expect(entry.element.querySelector('.terminal-find-host')).toBeNull();
-    expect(log.filter(item => item[0] === 'linkProvider.dispose')).toHaveLength(2);
-    expect(log.filter(item => item[0] === 'osc.dispose')).toHaveLength(1);
+    expect(log.filter((item) => item[0] === 'linkProvider.dispose')).toHaveLength(2);
+    expect(log.filter((item) => item[0] === 'osc.dispose')).toHaveLength(1);
     entry.element.dispatchEvent(new MouseEvent('mouseleave'));
   });
 });

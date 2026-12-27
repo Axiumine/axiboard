@@ -11,12 +11,16 @@ const paths = require('../testing/paths');
 const { readActionText } = require(paths.file('src/main/activity/read-action'));
 
 let dir;
-beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-read-')); });
-afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-read-'));
+});
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const transcript = (lines, { endsWithNewline = true } = {}) => {
   const file = path.join(dir, 't.jsonl');
-  fs.writeFileSync(file, lines.map(line => (typeof line === 'string' ? line : JSON.stringify(line))).join('\n') + (endsWithNewline ? '\n' : ''));
+  fs.writeFileSync(file, lines.map((line) => (typeof line === 'string' ? line : JSON.stringify(line))).join('\n') + (endsWithNewline ? '\n' : ''));
   return file;
 };
 const use = (id, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input }] } });
@@ -99,13 +103,25 @@ test('Codex: the item that completed holds both, and a call and its answer hold 
 test('OpenCode: what the database holds of the part', () => {
   const messages = [
     { data: { content: [{ type: 'text' }, { type: 'tool', id: 'p1', state: { input: { command: 'ls' }, content: 'a b' } }] } },
-    { data: { content: [{ type: 'tool', id: 'p2', state: { input: { command: 'false' }, error: { message: 'it failed' } } }, { type: 'tool', id: 'p3', state: { input: { command: 'sleep' } } }] } },
+    {
+      data: {
+        content: [
+          { type: 'tool', id: 'p2', state: { input: { command: 'false' }, error: { message: 'it failed' } } },
+          { type: 'tool', id: 'p3', state: { input: { command: 'sleep' } } },
+        ],
+      },
+    },
     { data: { content: 'not a list' } },
     { data: { content: [{ type: 'tool', id: 'p4', state: { content: 'no input' } }] } },
   ];
   const asked = [];
-  const source = { readMessagesSince: (sessionId, cursor) => { asked.push([sessionId, cursor]); return { messages }; } };
-  const of = callId => readActionText(source, { path: 'opencode:o1', cli: 'opencode', callId });
+  const source = {
+    readMessagesSince: (sessionId, cursor) => {
+      asked.push([sessionId, cursor]);
+      return { messages };
+    },
+  };
+  const of = (callId) => readActionText(source, { path: 'opencode:o1', cli: 'opencode', callId });
   assert.deepEqual(of('p1'), { input: '{"command":"ls"}', output: 'a b' });
   assert.deepEqual(of('p2'), { input: '{"command":"false"}', output: 'it failed' });
   assert.deepEqual(of('p3'), { input: '{"command":"sleep"}', output: null });

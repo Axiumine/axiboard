@@ -29,20 +29,16 @@ async function repo(t) {
 }
 
 test('a record whose first line is no commit is skipped, and a status line with no name or no status is read as it can be', () => {
-  const entries = parseLog([
-    `${RS}\nM\tskipped.txt`,
-    `${RS}not-a-hash\x00\x00Ada\x00a@b\x001\x00x\nM\tskipped.txt`,
-    `${RS}${head('No name')}\nM`,
-    `${RS}${head('No status')}\n\tfile.txt`,
-    `${RS}${head('Copy', 'of it')}\nC75\told.txt\tnew.txt`,
-    `${RS}${head('Only blank lines')}\n\n  \n`,
-  ].join(''));
-  assert.deepEqual(entries.map((e) => [e.subject, e.status, e.path, e.oldPath]), [
-    ['No name', 'M', null, null],
-    ['No status', 'M', 'file.txt', null],
-    ['Copy\x00of it', 'C', 'new.txt', 'old.txt'],
-    ['Only blank lines', 'M', null, null],
-  ]);
+  const entries = parseLog([`${RS}\nM\tskipped.txt`, `${RS}not-a-hash\x00\x00Ada\x00a@b\x001\x00x\nM\tskipped.txt`, `${RS}${head('No name')}\nM`, `${RS}${head('No status')}\n\tfile.txt`, `${RS}${head('Copy', 'of it')}\nC75\told.txt\tnew.txt`, `${RS}${head('Only blank lines')}\n\n  \n`].join(''));
+  assert.deepEqual(
+    entries.map((e) => [e.subject, e.status, e.path, e.oldPath]),
+    [
+      ['No name', 'M', null, null],
+      ['No status', 'M', 'file.txt', null],
+      ['Copy\x00of it', 'C', 'new.txt', 'old.txt'],
+      ['Only blank lines', 'M', null, null],
+    ],
+  );
   assert.equal(entries[0].shortHash, 'aaaaaaa');
   assert.deepEqual(entries[0].parents, []);
 });
@@ -52,7 +48,10 @@ test('the timeline of the repository itself is the history of the whole folder',
   const timeline = await getFileTimeline(dir, '');
   assert.equal(timeline.repoPath, '');
   assert.equal(timeline.isDirectory, true);
-  assert.deepEqual(timeline.entries.map((e) => [e.subject, e.path]), [['Docs', '']]);
+  assert.deepEqual(
+    timeline.entries.map((e) => [e.subject, e.path]),
+    [['Docs', '']],
+  );
 });
 
 test('a log that fails for a reason other than having no commits is not hidden, and a status that fails only drops the uncommitted mark', async (t) => {
@@ -61,7 +60,10 @@ test('a log that fails for a reason other than having no commits is not hidden, 
   fs.writeFileSync(path.join(dir, '.git', 'index'), 'not an index');
   const timeline = await getFileTimeline(dir, 'docs/a.md');
   assert.equal(timeline.uncommitted, false);
-  assert.deepEqual(timeline.entries.map((e) => e.subject), ['Docs']);
+  assert.deepEqual(
+    timeline.entries.map((e) => e.subject),
+    ['Docs'],
+  );
   const commit = await git('rev-parse', 'HEAD');
   fs.rmSync(path.join(dir, '.git', 'objects', commit.slice(0, 2), commit.slice(2)), { force: true });
   await assert.rejects(getFileTimeline(dir, 'docs/a.md'));

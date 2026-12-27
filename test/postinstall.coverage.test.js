@@ -50,7 +50,8 @@ function load({ failing = [], signFails = () => false } = {}) {
     cp.execFileSync = saved.execFileSync;
     console.log = saved.log;
     console.error = saved.error;
-    if (saved.cache) require.cache[SCRIPT] = saved.cache; else delete require.cache[SCRIPT];
+    if (saved.cache) require.cache[SCRIPT] = saved.cache;
+    else delete require.cache[SCRIPT];
   };
   return { mod, events, restore };
 }
@@ -75,14 +76,7 @@ test('when the install of the native dependencies fails only better-sqlite3 is r
   } finally {
     restore();
   }
-  assert.deepEqual(events, [
-    'node install.js',
-    `run ${APP_DEPS}`,
-    'error electron-builder install-app-deps failed: npx electron-builder install-app-deps failed',
-    'log Attempting fallback: rebuilding better-sqlite3 for Electron...',
-    `run ${REBUILD}`,
-    'log Fallback rebuild succeeded.',
-  ]);
+  assert.deepEqual(events, ['node install.js', `run ${APP_DEPS}`, 'error electron-builder install-app-deps failed: npx electron-builder install-app-deps failed', 'log Attempting fallback: rebuilding better-sqlite3 for Electron...', `run ${REBUILD}`, 'log Fallback rebuild succeeded.']);
 });
 
 test('when the fallback fails too, the install says so and goes on', () => {
@@ -114,70 +108,88 @@ test('every .node file of node_modules is signed, and the failure of one stops n
   });
 });
 
-test('the spawn helpers of node-pty are made executable, and a folder without them is left alone', {
-  skip: process.platform === 'win32',
-}, () => {
-  withTempDir((root) => {
-    const helper = path.join(root, 'node_modules', 'node-pty', 'prebuilds', 'linux-x64', 'spawn-helper');
-    fs.mkdirSync(path.dirname(helper), { recursive: true });
-    fs.writeFileSync(helper, '');
-    fs.chmodSync(helper, 0o600);
-    const { mod, restore } = load();
-    try {
-      mod.prepareNativeModules(root);
-    } finally {
-      restore();
-    }
-    assert.equal(fs.statSync(helper).mode & 0o777, 0o755);
-  });
-  withTempDir((root) => {
-    const { mod, events, restore } = load();
-    try {
-      assert.doesNotThrow(() => mod.prepareNativeModules(root));
-    } finally {
-      restore();
-    }
-    assert.deepEqual(events, []);
-    assert.deepEqual(fs.readdirSync(root), []);
-  });
-});
+test(
+  'the spawn helpers of node-pty are made executable, and a folder without them is left alone',
+  {
+    skip: process.platform === 'win32',
+  },
+  () => {
+    withTempDir((root) => {
+      const helper = path.join(root, 'node_modules', 'node-pty', 'prebuilds', 'linux-x64', 'spawn-helper');
+      fs.mkdirSync(path.dirname(helper), { recursive: true });
+      fs.writeFileSync(helper, '');
+      fs.chmodSync(helper, 0o600);
+      const { mod, restore } = load();
+      try {
+        mod.prepareNativeModules(root);
+      } finally {
+        restore();
+      }
+      assert.equal(fs.statSync(helper).mode & 0o777, 0o755);
+    });
+    withTempDir((root) => {
+      const { mod, events, restore } = load();
+      try {
+        assert.doesNotThrow(() => mod.prepareNativeModules(root));
+      } finally {
+        restore();
+      }
+      assert.deepEqual(events, []);
+      assert.deepEqual(fs.readdirSync(root), []);
+    });
+  },
+);
 
-test('a spawn helper that cannot be made executable (a link to nothing) does not fail the install', {
-  skip: process.platform === 'win32',
-}, () => {
-  withTempDir((root) => {
-    const helper = path.join(root, 'node_modules', 'node-pty', 'prebuilds', 'linux-x64', 'spawn-helper');
-    fs.mkdirSync(path.dirname(helper), { recursive: true });
-    fs.symlinkSync(path.join(root, 'gone'), helper);
-    const { mod, events, restore } = load();
-    try {
-      assert.doesNotThrow(() => mod.prepareNativeModules(root));
-    } finally {
-      restore();
-    }
-    assert.deepEqual(events, []);
-    assert.equal(fs.existsSync(helper), false);
-    assert.equal(fs.lstatSync(helper).isSymbolicLink(), true);
-  });
-});
+test(
+  'a spawn helper that cannot be made executable (a link to nothing) does not fail the install',
+  {
+    skip: process.platform === 'win32',
+  },
+  () => {
+    withTempDir((root) => {
+      const helper = path.join(root, 'node_modules', 'node-pty', 'prebuilds', 'linux-x64', 'spawn-helper');
+      fs.mkdirSync(path.dirname(helper), { recursive: true });
+      fs.symlinkSync(path.join(root, 'gone'), helper);
+      const { mod, events, restore } = load();
+      try {
+        assert.doesNotThrow(() => mod.prepareNativeModules(root));
+      } finally {
+        restore();
+      }
+      assert.deepEqual(events, []);
+      assert.equal(fs.existsSync(helper), false);
+      assert.equal(fs.lstatSync(helper).isSymbolicLink(), true);
+    });
+  },
+);
 
-test('run as a command it installs, then signs the modules, through the stubs of a preload', {
-  skip: process.platform === 'win32',
-}, () => {
-  withTempDir((dir) => {
-    const preload = path.join(dir, 'stubs.cjs');
-    fs.writeFileSync(preload, `
+test(
+  'run as a command it installs, then signs the modules, through the stubs of a preload',
+  {
+    skip: process.platform === 'win32',
+  },
+  () => {
+    withTempDir((dir) => {
+      const preload = path.join(dir, 'stubs.cjs');
+      fs.writeFileSync(
+        preload,
+        `
 const cp = require('node:child_process');
 const fs = require('node:fs');
 cp.execSync = (command) => { process.stdout.write('exec ' + command + '\\n'); };
 cp.execFileSync = (program, args) => { process.stdout.write('file ' + require('node:path').basename(program) + ' ' + args[0].split('/').pop() + '\\n'); };
 fs.chmodSync = () => undefined;
-`);
-    const result = spawnSync(process.execPath, ['--require', preload, SCRIPT], { encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
-    const lines = result.stdout.trim().split('\n');
-    assert.equal(lines[0].startsWith('file node install.js'), true);
-    assert.equal(lines[1], `exec ${APP_DEPS}`);
-    assert.ok(lines.slice(2).every((line) => line.startsWith('file codesign ')), lines.slice(2).join('\n'));
-  });
-});
+`,
+      );
+      const result = spawnSync(process.execPath, ['--require', preload, SCRIPT], { encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      const lines = result.stdout.trim().split('\n');
+      assert.equal(lines[0].startsWith('file node install.js'), true);
+      assert.equal(lines[1], `exec ${APP_DEPS}`);
+      assert.ok(
+        lines.slice(2).every((line) => line.startsWith('file codesign ')),
+        lines.slice(2).join('\n'),
+      );
+    });
+  },
+);

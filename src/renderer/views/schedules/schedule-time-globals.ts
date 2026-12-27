@@ -31,8 +31,7 @@ interface ScheduleTimeApi {
   describeNextRun: (dueMs: number, nowMs: number) => string;
 }
 
-const isScheduleTime = (value: unknown): value is ScheduleTimeApi =>
-  isRecord(value) && isList(value.WEEKDAYS) && typeof value.describeNextRun === 'function';
+const isScheduleTime = (value: unknown): value is ScheduleTimeApi => isRecord(value) && isList(value.WEEKDAYS) && typeof value.describeNextRun === 'function';
 
 /** The module's API object (module.exports, the default export of the CommonJS module). */
 function scheduleTime(): ScheduleTimeApi {

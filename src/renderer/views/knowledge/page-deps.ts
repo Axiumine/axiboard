@@ -76,7 +76,9 @@ export const pageDeps: KnPageDeps = {
   filesUi: (project: Row<FilesProject>) => filesUi(project),
   filesState: (project: Row<FilesProject>, root) => filesState(project, root),
   openFileInProjectEditor: (project: Row<FilesProject>, rel, options) => openFileInProjectEditor(project, rel, options),
-  openFilesSearch: (project: Row<FilesProject>, options) => { filesEnv.openFilesSearch(project, options); },
+  openFilesSearch: (project: Row<FilesProject>, options) => {
+    filesEnv.openFilesSearch(project, options);
+  },
   // The form dialog under the name the pages call it (git-graph/dialogs gitGraphOpenDialog).
   gitGraphOpenDialog: (options) => openFormDialog(options),
   flashSaved: (el) => flashSaved(el),

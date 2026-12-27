@@ -129,8 +129,10 @@ const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'termin
 /** A folder's tasks as the task manager reads them, and the end of one that does not stop. */
 function taskSources(projects: SessionControlWiringDeps['projects']): Pick<ManageSources, 'tasksIn' | 'killTask'> {
   return {
-    tasksIn: folder => loadProjectTasks(folder, { parentPath: projects.worktreeParentFor(folder) }),
-    killTask: (pid) => { signalTree({ pid, kill: () => process.kill(pid, 'SIGKILL') }, 'SIGKILL', { platform: process.platform, spawn }); },
+    tasksIn: (folder) => loadProjectTasks(folder, { parentPath: projects.worktreeParentFor(folder) }),
+    killTask: (pid) => {
+      signalTree({ pid, kill: () => process.kill(pid, 'SIGKILL') }, 'SIGKILL', { platform: process.platform, spawn });
+    },
   };
 }
 
@@ -145,6 +147,49 @@ async function carryClaudeAnswers({ claudeConfigFiles, copyIncludesDecision, log
     if (error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${error}`);
     else if (keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${keys.join(', ')}`);
   }
+}
+
+/** What the window shows of the log of changes, with the user's undo. */
+function changeViewOf(db: DbModule, log: () => ChangeLog, undo: UserUndo): ReturnType<typeof createChangeView> {
+  return createChangeView({
+    log,
+    names: {
+      session: (id) => {
+        const cached = db.getCachedSessionInfo(id);
+        return db.getMeta(id)?.name || cached?.aiTitle || cached?.summary || id;
+      },
+      project: (id) => db.listProjects().find((project) => project.id === id)?.name,
+      track: (projectId, id) => db.listTracks(projectId).find((track) => track.id === id)?.name,
+    },
+    undo,
+  });
+}
+
+interface OpencodeParts {
+  control: ReturnType<typeof withQueueTools>;
+  folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
+  handleRpc: unknown;
+}
+
+/** What OpenCode's tools are made from (opencode-tools.ts). */
+function opencodeOptions({ activeSessions, db, emit, getHarness, log }: SessionControlWiringDeps, { control, folderSettings, handleRpc }: OpencodeParts): OpencodeToolsOptions {
+  return {
+    dataDir: db.DATA_DIR,
+    home: os.homedir(),
+    harness: () => getHarness('opencode'),
+    handleRpc,
+    checkCaller: (id) => control.checkCaller(id),
+    settingsFor: (folder) => folderSettings.settingsFor(folder),
+    sessions: activeSessions,
+    emit,
+    texts: {
+      has: (id) => !!db.getMeta(id)?.opencodeText,
+      set: (id, written) => {
+        db.setOpencodeText(id, written);
+      },
+    },
+    log,
+  };
 }
 
 export class SessionControlWiring {
@@ -180,16 +225,27 @@ export class SessionControlWiring {
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
     this.host = this.controlDeps();
-    this.control = withScreenTools(withQueueTools(make.createSessionControl(this.host), () => this.queueSessions), () => this.screenTools);
-    this.changeView = this.makeChangeView();
+    this.control = withScreenTools(
+      withQueueTools(make.createSessionControl(this.host), () => this.queueSessions),
+      () => this.screenTools,
+    );
+    this.changeView = changeViewOf(
+      db,
+      () => this.changes(),
+      (sessionId, id) => this.userUndo(sessionId, id),
+    );
     registerSessionChanges(deps.ipcMain, this.changeView);
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
-    addSink((channel, args) => { this.wakeOn(channel, args); });
-    addSink((channel, args) => { this.followIds(channel, args); });
+    addSink((channel, args) => {
+      this.wakeOn(channel, args);
+    });
+    addSink((channel, args) => {
+      this.followIds(channel, args);
+    });
     this.tokens = make.createControlTokens({ db });
     const server = make.createMcpHttpServer({ control: this.control, tokens: this.tokens, log, appVersion });
-    this.opencode = make.createOpencodeTools(this.opencodeOptions(make.createRpcHandler({ control: this.control, log, appVersion })));
+    this.opencode = make.createOpencodeTools(opencodeOptions(deps, { control: this.control, folderSettings: this.folderSettings, handleRpc: make.createRpcHandler({ control: this.control, log, appVersion }) }));
     addSink((channel, args) => {
       if (channel === 'session-detected') this.opencode.rekey(...args);
     });
@@ -206,12 +262,14 @@ export class SessionControlWiring {
         const state = this.liveStateOf(id);
         return state ? { folder: state.projectPath, projectId: db.getMeta(id)?.projectId ?? state.projectId } : null;
       },
-      getMeta: id => db.getMeta(id),
+      getMeta: (id) => db.getMeta(id),
       setSessionLaunch: (id, link) => db.setSessionLaunch(id, link),
-      squadMembers: squadId => db.squadMembers(squadId),
-      post: message => this.squads.post(message),
-      wake: (id, line) => { this.delivery.enqueue(id, line); },
-      hasTools: id => this.sessionHasTools(id),
+      squadMembers: (squadId) => db.squadMembers(squadId),
+      post: (message) => this.squads.post(message),
+      wake: (id, line) => {
+        this.delivery.enqueue(id, line);
+      },
+      hasTools: (id) => this.sessionHasTools(id),
     };
   }
 
@@ -219,11 +277,16 @@ export class SessionControlWiring {
   get fixerHost(): FixerHost {
     const { db, isCliEnabled, launcher, notify, sessionsReady, sessionStates, activeSessions } = this.deps;
     return {
-      ready: sessionsReady, isCliEnabled, launcher, notify,
-      running: () => sessionStates(activeSessions).filter(state => !state.exited && state.type === 'cli')
-        .map(state => ({ sessionId: state.sessionId, folder: state.projectPath })),
+      ready: sessionsReady,
+      isCliEnabled,
+      launcher,
+      notify,
+      running: () =>
+        sessionStates(activeSessions)
+          .filter((state) => !state.exited && state.type === 'cli')
+          .map((state) => ({ sessionId: state.sessionId, folder: state.projectPath })),
       settingsFor: this.folderSettings.settingsFor,
-      runtimeOf: id => db.getCachedSessionInfo(id)?.runtime ?? null,
+      runtimeOf: (id) => db.getCachedSessionInfo(id)?.runtime ?? null,
       createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
       carryAnswers: (from, to) => carryClaudeAnswers(this.deps, from, to),
     };
@@ -243,9 +306,9 @@ export class SessionControlWiring {
   private makeDelivery(): ReturnType<typeof createSquadDelivery> & WithSendNow {
     const { activeSessions, make } = this.deps;
     const options: SquadDeliveryOptions = {
-      stateOf: id => this.deliveryState(id),
+      stateOf: (id) => this.deliveryState(id),
       write: createTypeIntoSession(() => ({ activeSessions })).typeIntoSession,
-      confirmIdle: async id => (await this.opencode.state(id)) === 'idle',
+      confirmIdle: async (id) => (await this.opencode.state(id)) === 'idle',
       sendPrompt: (id, line, messageId) => this.opencode.prompt(id, line, messageId),
       findPrompt: (id, messageId) => this.opencode.findPrompt(id, messageId),
       newMessageId,
@@ -260,30 +323,35 @@ export class SessionControlWiring {
       db,
       projects: {
         listProjects: () => db.listProjects(),
-        listProjectFolders: id => db.listProjectFolders(id),
-        listTracks: id => db.listTracks(id),
+        listProjectFolders: (id) => db.listProjectFolders(id),
+        listTracks: (id) => db.listTracks(id),
         listSchedules: () => projects.listSchedules(),
-        createSchedule: spec => projects.createSchedule(spec),
+        createSchedule: (spec) => projects.createSchedule(spec),
         resolveScheduleContext: projects.resolveScheduleContext,
         isInside: projects.isInside,
         listProjectSessions: (id, archived) => this.projectSessionRows(id, archived),
-        hasSessions: folder => this.folderHasSessions(folder),
+        hasSessions: (folder) => this.folderHasSessions(folder),
       },
       liveStates: () => statesOf(activeSessions),
-      liveState: id => this.liveStateOf(id),
+      liveState: (id) => this.liveStateOf(id),
       readTail: (id, count) => this.readLastMessages(id, count),
       // The Stop button's own (ipc/sessions.ts).
-      stopSession: id => Promise.resolve(narrowed(this.deps.ask('stop-session', id), isStopAnswer, 'the answer of a stop')),
+      stopSession: (id) => Promise.resolve(narrowed(this.deps.ask('stop-session', id), isStopAnswer, 'the answer of a stop')),
       // What OpenCode's service says a session does, for the waits, and the stop there of
       // one whose terminal has closed (opencode-tools.ts).
-      agentState: id => this.opencode.state(id),
+      agentState: (id) => this.opencode.state(id),
       stopEnded: (id, folder) => this.opencode.stopEnded(id, folder),
-      settingsFor: this.folderSettings.settingsFor, isCliEnabled, log, notify,
+      settingsFor: this.folderSettings.settingsFor,
+      isCliEnabled,
+      log,
+      notify,
       usage: this.launchQuota(),
       newId: () => randomUUID(),
       squads: this.squads,
-      wake: (id, line) => { this.delivery.enqueue(id, line); },
-      hasTools: id => this.sessionHasTools(id),
+      wake: (id, line) => {
+        this.delivery.enqueue(id, line);
+      },
+      hasTools: (id) => this.sessionHasTools(id),
       createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
       carryClaudeAnswers: (from, to) => carryClaudeAnswers(this.deps, from, to),
       // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
@@ -294,10 +362,7 @@ export class SessionControlWiring {
 
   private launchQuota(): ReturnType<typeof createLaunchQuota> {
     const { claudeAccounts, projects } = this.deps;
-    return createLaunchQuota({
-      claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts,
-      claudeAccountOf: id => projects.claudeAccountOf(id), now: () => Date.now(),
-    });
+    return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
   }
 
   /** What the tools that look at Axiboard itself read of it (manage/). */
@@ -305,12 +370,17 @@ export class SessionControlWiring {
     const { activity, alerts, ask, db, devices, mainWindow, notices, places, projects, taskManager } = this.deps;
     let find: ReturnType<typeof createSessionTextIndex> | null = null;
     return {
-      ask, alerts, activity, devices,
+      ask,
+      alerts,
+      activity,
+      devices,
       unread: () => notices().ready,
       place: () => places.inFront(mainWindow()),
       now: () => Date.now(),
       changes: () => this.changes(),
-      offerUndo: (undo) => { this.userUndo = undo; },
+      offerUndo: (undo) => {
+        this.userUndo = undo;
+      },
       restoreStar: (id, place) => {
         restoreStarPlace(db.database, id, place);
         this.deps.emit('projects-changed');
@@ -319,8 +389,10 @@ export class SessionControlWiring {
       runningTasks: () => taskManager.listProcesses(),
       ...taskSources(projects),
       confirmations: () => this.confirmations,
-      markAgentPrompt: (id, prompt) => { createAgentPrompts(db.database).mark(id, prompt); },
-      schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
+      markAgentPrompt: (id, prompt) => {
+        createAgentPrompts(db.database).mark(id, prompt);
+      },
+      schedules: () => projects.listSchedules().map((schedule) => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
       notifications: () => narrowed(ask('get-notifications', 'unread'), isNotificationPage, 'a page of notifications').items,
       findText(query) {
         find ??= createSessionTextIndex(db.database);
@@ -337,47 +409,16 @@ export class SessionControlWiring {
 
   /** The log of what sessions changed, made with its table when it is first asked for. */
   private changes(): ChangeLog {
-    this.changeLog ??= new ChangeLog(this.deps.db.database, Date.now, () => { this.deps.emit('session-changes-changed', this.changes().sessions()); });
-    return this.changeLog;
-  }
-
-  /** What the window shows of that log, with the user's undo. */
-  private makeChangeView(): ReturnType<typeof createChangeView> {
-    const { db } = this.deps;
-    return createChangeView({
-      log: () => this.changes(),
-      names: {
-        session: (id) => {
-          const cached = db.getCachedSessionInfo(id);
-          return db.getMeta(id)?.name || cached?.aiTitle || cached?.summary || id;
-        },
-        project: id => db.listProjects().find(project => project.id === id)?.name,
-        track: (projectId, id) => db.listTracks(projectId).find(track => track.id === id)?.name,
-      },
-      undo: (sessionId, id) => this.userUndo(sessionId, id),
+    this.changeLog ??= new ChangeLog(this.deps.db.database, Date.now, () => {
+      this.deps.emit('session-changes-changed', this.changes().sessions());
     });
+    return this.changeLog;
   }
 
   /** A session that changes its id keeps its changes in that log; a detected id is the same conversation under its real one. */
   private followIds(channel: string, [from, to]: unknown[]): void {
     if (channel !== 'session-detected' && channel !== 'session-forked') return;
     if (typeof from === 'string' && typeof to === 'string' && to && from !== to) this.changes().rekey(from, to, channel === 'session-detected');
-  }
-
-  private opencodeOptions(handleRpc: unknown): OpencodeToolsOptions {
-    const { activeSessions, db, emit, getHarness, log } = this.deps;
-    return {
-      dataDir: db.DATA_DIR,
-      home: os.homedir(),
-      harness: () => getHarness('opencode'),
-      handleRpc,
-      checkCaller: id => this.control.checkCaller(id),
-      settingsFor: folder => this.folderSettings.settingsFor(folder),
-      sessions: activeSessions,
-      emit,
-      texts: { has: id => !!db.getMeta(id)?.opencodeText, set: (id, written) => { db.setOpencodeText(id, written); } },
-      log,
-    };
   }
 
   /** A worktree for a session, made as the Worktrees tab makes one; the folder it comes from gives it its settings. */
@@ -389,15 +430,14 @@ export class SessionControlWiring {
 
   /** The sessions the Sessions tab shows in a project, its tracks' too. */
   private projectSessionRows(projectId: string, archived = false): ReturnType<ControlDeps['projects']['listProjectSessions']> {
-    const node = this.deps.projects.buildProjectTree(archived).projects.find(project => project.id === projectId);
-    const rows = node ? [...node.sessions, ...node.tracks.flatMap(track => track.sessions)] : [];
-    return rows.map(row => narrowed(row, isRow, 'a session row'));
+    const node = this.deps.projects.buildProjectTree(archived).projects.find((project) => project.id === projectId);
+    const rows = node ? [...node.sessions, ...node.tracks.flatMap((track) => track.sessions)] : [];
+    return rows.map((row) => narrowed(row, isRow, 'a session row'));
   }
 
   /** Are there sessions, archived ones too, in a folder written exactly like this? Plain terminals are not sessions. */
   private folderHasSessions(folder: string): boolean {
-    return this.deps.buildProjectsFromCache(true)
-      .some(entry => entry.projectPath === folder && entry.sessions.some(session => session.type !== 'terminal'));
+    return this.deps.buildProjectsFromCache(true).some((entry) => entry.projectPath === folder && entry.sessions.some((session) => session.type !== 'terminal'));
   }
 
   /** A session's last messages, none before it has a transcript. A read error is thrown: its text may show a path, so the core only logs it. */
@@ -407,7 +447,7 @@ export class SessionControlWiring {
 
   /** A live session as session-states.ts shows it, by its current id, or null. */
   private liveStateOf(id: string) {
-    return this.deps.sessionStates(this.deps.activeSessions).find(session => session.sessionId === id) ?? null;
+    return this.deps.sessionStates(this.deps.activeSessions).find((session) => session.sessionId === id) ?? null;
   }
 
   /** The same, when it is an agent's and runs. */
@@ -431,7 +471,10 @@ export class SessionControlWiring {
     const isAtWork = state.busy || state.subagents;
     return {
       // Not ready either while its CLI waits for a post-create command (worktree-setup.ts).
-      live: true, busy: awaitsPostCreate(id, isAtWork) || isAtWork, attention: state.attention, exited: false,
+      live: true,
+      busy: awaitsPostCreate(id, isAtWork) || isAtWork,
+      attention: state.attention,
+      exited: false,
       channel: state.runtime === 'opencode' ? 'api' : 'terminal',
     };
   }

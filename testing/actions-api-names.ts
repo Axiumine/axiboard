@@ -4,8 +4,21 @@
 // mocks, every one of these names always there.
 import type { Mock } from 'vitest';
 
-type Named = 'getActionsRun' | 'getActionsJob' | 'getActionsStepLog' | 'saveActionsLog' | 'saveActionsArtifact' | 'editActions' | 'openFileWindow'
-  | 'getActionsWorkflows' | 'getActionsRuns' | 'getActionsDispatchForm' | 'getActionsWorkflowFile' | 'getActionsRefs'
-  | 'getActionsCaches' | 'getActionsRunners' | 'getActionsDeployments';
+type Named =
+  | 'getActionsRun'
+  | 'getActionsJob'
+  | 'getActionsStepLog'
+  | 'saveActionsLog'
+  | 'saveActionsArtifact'
+  | 'editActions'
+  | 'openFileWindow'
+  | 'getActionsWorkflows'
+  | 'getActionsRuns'
+  | 'getActionsDispatchForm'
+  | 'getActionsWorkflowFile'
+  | 'getActionsRefs'
+  | 'getActionsCaches'
+  | 'getActionsRunners'
+  | 'getActionsDeployments';
 
 export type ActionsApi = Record<string, Mock> & Record<Named, Mock>;

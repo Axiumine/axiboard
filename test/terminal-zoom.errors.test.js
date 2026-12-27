@@ -11,17 +11,28 @@ const MODULE = require.resolve(srcPaths.file('public/terminal-zoom'));
 function load({ installFit = true } = {}) {
   const frames = [];
   global.localStorage = { getItem: () => null, setItem: () => {} };
-  global.requestAnimationFrame = callback => frames.push(callback);
+  global.requestAnimationFrame = (callback) => frames.push(callback);
   const observers = [];
   global.IntersectionObserver = class {
-    constructor(callback) { this.callback = callback; observers.push(this); }
+    constructor(callback) {
+      this.callback = callback;
+      observers.push(this);
+    }
     observe() {}
     disconnect() {}
   };
   delete require.cache[MODULE];
   const zoom = require(MODULE);
-  if (installFit) zoom.setTerminalFit({ isAtBottom: () => true, safeFit: entry => { entry.fits += 1; } });
-  const flush = () => { while (frames.length) frames.splice(0).forEach(callback => callback()); };
+  if (installFit)
+    zoom.setTerminalFit({
+      isAtBottom: () => true,
+      safeFit: (entry) => {
+        entry.fits += 1;
+      },
+    });
+  const flush = () => {
+    while (frames.length) frames.splice(0).forEach((callback) => callback());
+  };
   return { zoom, flush, observers };
 }
 
@@ -53,7 +64,9 @@ test('without a fit from the terminal manager the zoom changes nothing and says 
 
 test('a scroll xterm refuses after the new size is set leaves the size as it is', () => {
   const page = load();
-  const entry = entryWith(() => { throw new Error('xterm is gone'); });
+  const entry = entryWith(() => {
+    throw new Error('xterm is gone');
+  });
   open(page, entry);
   page.zoom.setTerminalFontSize(14);
   page.flush();
@@ -65,9 +78,26 @@ test('a wheel listener for a page of its own gives the steps of the zoom wheel a
   const { zoom } = load();
   const steps = [];
   let heard = 0;
-  const listener = zoom.createZoomWheelListener({ onStep: step => steps.push(step), onWheel: () => { heard += 1; } });
-  const wheel = fields => {
-    const event = { deltaY: -120, deltaMode: 0, timeStamp: 1000, ctrlKey: true, metaKey: false, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {}, ...fields };
+  const listener = zoom.createZoomWheelListener({
+    onStep: (step) => steps.push(step),
+    onWheel: () => {
+      heard += 1;
+    },
+  });
+  const wheel = (fields) => {
+    const event = {
+      deltaY: -120,
+      deltaMode: 0,
+      timeStamp: 1000,
+      ctrlKey: true,
+      metaKey: false,
+      prevented: false,
+      preventDefault() {
+        this.prevented = true;
+      },
+      stopPropagation() {},
+      ...fields,
+    };
     listener(event);
     return event;
   };

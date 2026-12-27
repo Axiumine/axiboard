@@ -29,19 +29,24 @@ export interface ResultActions {
 
 /** The results being painted. */
 interface ResultsContext {
-  list: HTMLElement; s: SearchState; root: string; actions: ResultActions;
+  list: HTMLElement;
+  s: SearchState;
+  root: string;
+  actions: ResultActions;
   /** A result's file name and its folder, as the view reads them (their modules lead back to the tab). */
   nameOf: (path: string) => { name: string; dir: string };
 }
 
 /** What the results element shows: its rows, the next page's button and the match picked. */
-interface ResultsPaint extends SearchResultsView { selectedKey: string | null }
+interface ResultsPaint extends SearchResultsView {
+  selectedKey: string | null;
+}
 const results = new WeakMap<Element, ResultsPaint>();
 
 /** The paint of a results element, kept for the picks that follow, and its rows in a React root of its own (the match picked is marked). */
 function drawResults(list: HTMLElement, paint: ResultsPaint): void {
   results.set(list, paint);
-  const rows = paint.rows.map(row => (row.kind === 'match' ? { ...row, selected: row.dataKey === paint.selectedKey } : row));
+  const rows = paint.rows.map((row) => (row.kind === 'match' ? { ...row, selected: row.dataKey === paint.selectedKey } : row));
   mountIsland(list, <SearchResults rows={rows} more={paint.more} />, { sync: true });
 }
 
@@ -60,7 +65,10 @@ export function pickResult(row: HTMLElement | null | undefined): void {
 
 function moveDown(e: KeyboardEvent, row: HTMLElement): void {
   const next = row.nextElementSibling;
-  if (next?.matches('[tabindex="0"]') && isFocusable(next)) { e.preventDefault(); next.focus(); }
+  if (next?.matches('[tabindex="0"]') && isFocusable(next)) {
+    e.preventDefault();
+    next.focus();
+  }
 }
 
 /** Up from the first row returns to the query. */
@@ -79,7 +87,11 @@ function moveKey(e: KeyboardEvent, row: HTMLElement): boolean {
   return true;
 }
 
-interface RowKeys { open: () => void; dismiss: () => void; toggle?: () => void }
+interface RowKeys {
+  open: () => void;
+  dismiss: () => void;
+  toggle?: () => void;
+}
 
 const dismisses = (e: KeyboardEvent): boolean => e.key === 'Delete' || (e.key === 'Backspace' && (e.metaKey || e.ctrlKey));
 
@@ -101,13 +113,22 @@ const actOf = (e: { target: EventTarget }): string | undefined => present(elemen
 
 function showFileMenu({ s, root, actions }: ResultsContext, file: SearchFile, e: ReactMouseEvent<HTMLElement>): void {
   e.preventDefault();
-  showContextMenu([
-    ...(s.showReplace ? [{ label: 'Replace All in File', icon: SICONS.replaceAll(14), onClick: () => actions.replace([{ path: file.path, matches: file.matches }]) }] : []),
-    { label: 'Dismiss', icon: PICONS.x(13), onClick: () => { actions.dismissFile(file); } },
-    { sep: true },
-    { label: 'Copy Path', onClick: () => window.api.writeClipboard(projectEntryPath(root, file.path)) },
-    { label: 'Copy Relative Path', onClick: () => window.api.writeClipboard(file.path) },
-  ], { x: e.clientX, y: e.clientY });
+  showContextMenu(
+    [
+      ...(s.showReplace ? [{ label: 'Replace All in File', icon: SICONS.replaceAll(14), onClick: () => actions.replace([{ path: file.path, matches: file.matches }]) }] : []),
+      {
+        label: 'Dismiss',
+        icon: PICONS.x(13),
+        onClick: () => {
+          actions.dismissFile(file);
+        },
+      },
+      { sep: true },
+      { label: 'Copy Path', onClick: () => window.api.writeClipboard(projectEntryPath(root, file.path)) },
+      { label: 'Copy Relative Path', onClick: () => window.api.writeClipboard(file.path) },
+    ],
+    { x: e.clientX, y: e.clientY },
+  );
 }
 
 function fileRow(context: ResultsContext, file: SearchFile): SearchRow {
@@ -116,13 +137,22 @@ function fileRow(context: ResultsContext, file: SearchFile): SearchRow {
   const { name, dir } = context.nameOf(file.path);
   const dataKey = `f:${file.path}`;
   const toggle = (): void => {
-    if (s.collapsed.has(file.path)) s.collapsed.delete(file.path); else s.collapsed.add(file.path);
+    if (s.collapsed.has(file.path)) s.collapsed.delete(file.path);
+    else s.collapsed.add(file.path);
     actions.repaint();
     list.querySelector<HTMLElement>(`[data-key="${CSS.escape(dataKey)}"]`)?.focus();
   };
-  const dismiss = (): void => { actions.dismissFile(file); };
+  const dismiss = (): void => {
+    actions.dismissFile(file);
+  };
   return {
-    kind: 'file', dataKey, title: file.path, collapsed, name, dir, count: file.matches.length,
+    kind: 'file',
+    dataKey,
+    title: file.path,
+    collapsed,
+    name,
+    dir,
+    count: file.matches.length,
     chevron: collapsed ? PICONS.chevronRight(12) : PICONS.chevronDown(12),
     icon: fileIconHtml(name),
     replaceIcon: s.showReplace ? SICONS.replaceAll(14) : null,
@@ -133,16 +163,27 @@ function fileRow(context: ResultsContext, file: SearchFile): SearchRow {
       else if (act === 'replace-file') void actions.replace([{ path: file.path, matches: file.matches }]);
       else toggle();
     },
-    onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => { searchResultKey(e.nativeEvent, e.currentTarget, { open: toggle, dismiss, toggle }); },
-    onContextMenu: (e: ReactMouseEvent<HTMLElement>) => { showFileMenu(context, file, e); },
+    onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => {
+      searchResultKey(e.nativeEvent, e.currentTarget, { open: toggle, dismiss, toggle });
+    },
+    onContextMenu: (e: ReactMouseEvent<HTMLElement>) => {
+      showFileMenu(context, file, e);
+    },
   };
 }
 
 function matchRow({ s, actions }: ResultsContext, file: SearchFile, match: SearchMatch): SearchRow {
-  const open = (item: HTMLElement): void => { void actions.open(file, match, item); };
-  const dismiss = (): void => { actions.dismissMatch(file, match); };
+  const open = (item: HTMLElement): void => {
+    void actions.open(file, match, item);
+  };
+  const dismiss = (): void => {
+    actions.dismissMatch(file, match);
+  };
   return {
-    kind: 'match', dataKey: `m:${file.path}:${match.line}:${match.column}`, title: `${file.path}:${match.line}:${match.column + 1}`, selected: false,
+    kind: 'match',
+    dataKey: `m:${file.path}:${match.line}:${match.column}`,
+    title: `${file.path}:${match.line}:${match.column + 1}`,
+    selected: false,
     line: searchMatchLine(s, match),
     replaceIcon: s.showReplace ? SICONS.replaceOne(14) : null,
     dismissIcon: PICONS.x(12),
@@ -152,7 +193,14 @@ function matchRow({ s, actions }: ResultsContext, file: SearchFile, match: Searc
       else if (act === 'replace') void actions.replace([{ path: file.path, matches: [match] }]);
       else open(e.currentTarget);
     },
-    onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => { searchResultKey(e.nativeEvent, e.currentTarget, { open: () => { open(e.currentTarget); }, dismiss }); },
+    onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => {
+      searchResultKey(e.nativeEvent, e.currentTarget, {
+        open: () => {
+          open(e.currentTarget);
+        },
+        dismiss,
+      });
+    },
   };
 }
 
@@ -167,7 +215,7 @@ function resultRows(context: ResultsContext): { rows: SearchRow[]; drawn: number
     if (s.collapsed.has(file.path)) continue;
     const matches = file.matches.slice(0, s.shown - drawn);
     drawn += matches.length;
-    rows.push(...matches.map(match => matchRow(context, file, match)));
+    rows.push(...matches.map((match) => matchRow(context, file, match)));
   }
   return { rows, drawn };
 }
@@ -177,7 +225,10 @@ function moreButton({ s, actions }: ResultsContext, drawn: number): SearchResult
   if (drawn >= total || drawn < s.shown) return null;
   return {
     label: `Show ${Math.min(FILES_SEARCH_PAGE, total - drawn)} more results`,
-    onClick: () => { s.shown += FILES_SEARCH_PAGE; actions.repaint(); },
+    onClick: () => {
+      s.shown += FILES_SEARCH_PAGE;
+      actions.repaint();
+    },
   };
 }
 

@@ -54,9 +54,7 @@ async function runTask(action: Extract<Action, { op: 'task' }>): Promise<void> {
     return;
   }
   const options = { timeoutMs: TASK_TIMEOUT_MS };
-  const answer = action.do === 'stop' || action.do === 'restart'
-    ? await request<TaskAnswer>(`${action.do}-task`, [folder, name, action.startedAt], options)
-    : await request<TaskAnswer>('start-task', [folder, name], options);
+  const answer = action.do === 'stop' || action.do === 'restart' ? await request<TaskAnswer>(`${action.do}-task`, [folder, name, action.startedAt], options) : await request<TaskAnswer>('start-task', [folder, name], options);
   if (answer?.code === 'other-run') throw new Gone('This run has already ended.');
   if (!answer || (answer.error && !answer.running)) throw new Error(answer?.error || (action.do === 'stop' ? 'The task did not stop.' : 'The task did not start.'));
 }
@@ -86,14 +84,14 @@ const CHANGES = {
   'restart-session': restart,
   'set-plan-item': tick,
   'add-todo': ({ text }, run) => changePlan(run, { op: 'add_todo', text }),
-  'task': runTask,
+  task: runTask,
   'answer-confirmation': async ({ id, yes }, { page, sources }) => {
     const { ok } = await request('answer-confirmation', [id, yes]);
     if (!ok) throw new Gone('This question is no longer open.');
     await readSourcesAgain(page.project.id, sources);
   },
-  'queue': changeQueue,
-  'factory': async ({ do: what, jobId }, { page, sources }) => {
+  queue: changeQueue,
+  factory: async ({ do: what, jobId }, { page, sources }) => {
     if (what !== 'approve-spec') await factoryAction(page.project.id, { op: 'pause', on: what === 'pause' });
     else if (jobId) await factoryAction(page.project.id, { op: 'job', jobId, action: { op: 'approve-spec' } });
     else throw new Error('This job is no longer there.');
@@ -125,10 +123,15 @@ function questionOf(action: Action, { confirm, label }: ActionOrigin): { title: 
 
 function isWanted(question: { title: string; message: string; yes: string }): Promise<boolean> {
   return new Promise((resolve) => {
-    Alert.alert(question.title, question.message, [
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-      { text: question.yes, onPress: () => resolve(true) },
-    ], { cancelable: true, onDismiss: () => resolve(false) });
+    Alert.alert(
+      question.title,
+      question.message,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: question.yes, onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    );
   });
 }
 

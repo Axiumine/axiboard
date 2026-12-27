@@ -67,7 +67,11 @@ const ALWAYS_LISTENING = FIELDS.find(({ key }) => key === 'voiceAlwaysListening'
 type Note = SaveNote;
 type Change = (field: SettingsField, raw: FieldInput, options?: { id?: string; shown?: boolean }) => Promise<CommitResult>;
 type ControlProps = {
-  field: SettingsField; info: GlobalSettingsInfo; pending: Record<string, FieldInput>; notes: Record<string, Note>; change: Change;
+  field: SettingsField;
+  info: GlobalSettingsInfo;
+  pending: Record<string, FieldInput>;
+  notes: Record<string, Note>;
+  change: Change;
   /** What a text field can also be given by a tap. */
   names?: readonly WorkName[];
 };
@@ -88,13 +92,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const clis = useCliChoices(tab === 'agents' ? info : undefined);
 
   if (!info) {
-    return (
-      <View style={styles.center}>
-        {query.isError
-          ? <Text style={styles.message}>{(query.error as Error)?.message || 'The computer did not answer.'}</Text>
-          : online ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.message}>Not connected to the computer.</Text>}
-      </View>
-    );
+    return <View style={styles.center}>{query.isError ? <Text style={styles.message}>{(query.error as Error)?.message || 'The computer did not answer.'}</Text> : online ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.message}>Not connected to the computer.</Text>}</View>;
   }
 
   // A theme just chosen decides at once which of its settings show (the accent colour).
@@ -125,9 +123,13 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
           {fields.map((field) => (
             <Fragment key={controlKey(field, { ...info.values, ...saves.pending })}>
               {/* The CLIs have a row each (HarnessControls). */}
-              {field.kind === 'harnesses'
-                ? <Control field={field} {...controls} />
-                : <SettingRow id={field.key}><Control field={field} {...controls} names={workNames(field, info, clis)} /></SettingRow>}
+              {field.kind === 'harnesses' ? (
+                <Control field={field} {...controls} />
+              ) : (
+                <SettingRow id={field.key}>
+                  <Control field={field} {...controls} names={workNames(field, info, clis)} />
+                </SettingRow>
+              )}
               {field.key === TEMPLATES_AFTER ? <Templates dir={info.options.templatesDir} /> : null}
             </Fragment>
           ))}
@@ -137,7 +139,11 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       {tab === 'application' ? <AppUpdateSection /> : null}
       {tab === 'application' ? <DatabaseSection /> : null}
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}
-      {tab === 'voice' ? <Section title={VOICE_TRY.title}><VoiceTry /></Section> : null}
+      {tab === 'voice' ? (
+        <Section title={VOICE_TRY.title}>
+          <VoiceTry />
+        </Section>
+      ) : null}
     </SettingsScroll>
   );
 }
@@ -199,15 +205,17 @@ function useSaves() {
       return result;
     };
     const run = (queues.current[key] || Promise.resolve()).then(job);
-    queues.current[key] = run.catch(() => {}).then(() => {
-      // The last change of this setting is done: show the values as read again.
-      if (counts.current[key] !== count || !mounted.current) return;
-      setPending((p) => {
-        const next = { ...p };
-        delete next[key];
-        return next;
+    queues.current[key] = run
+      .catch(() => {})
+      .then(() => {
+        // The last change of this setting is done: show the values as read again.
+        if (counts.current[key] !== count || !mounted.current) return;
+        setPending((p) => {
+          const next = { ...p };
+          delete next[key];
+          return next;
+        });
       });
-    });
     return run.catch((err) => ({ saved: false, error: String(err?.message || err) }));
   };
 
@@ -219,11 +227,16 @@ function Control(props: ControlProps) {
   if (props.field.key === 'voiceEngine') return <EngineControl {...props} />;
   if (props.field.key === 'voiceModel') return <ModelControl {...props} />;
   switch (props.field.kind) {
-    case 'bool': return <BoolControl {...props} />;
-    case 'choice': return <ChoiceControl {...props} />;
-    case 'color': return <AccentControl {...props} />;
-    case 'harnesses': return <HarnessControls {...props} />;
-    default: return <TextControl {...props} />;
+    case 'bool':
+      return <BoolControl {...props} />;
+    case 'choice':
+      return <ChoiceControl {...props} />;
+    case 'color':
+      return <AccentControl {...props} />;
+    case 'harnesses':
+      return <HarnessControls {...props} />;
+    default:
+      return <TextControl {...props} />;
   }
 }
 
@@ -276,7 +289,9 @@ function ChoiceControl(props: ControlProps) {
   const { field, info, notes, change } = props;
   const items = choicesFor(field, info);
   const selected = field.key in props.pending ? String(props.pending[field.key]) : choiceKey(savedValue(field, info));
-  const pick = (key: string) => { if (key !== selected) change(field, key, { shown: true }); };
+  const pick = (key: string) => {
+    if (key !== selected) change(field, key, { shown: true });
+  };
   // The desktop says beside Terminal Engine which one runs the sessions now.
   const help = field.key === 'terminalEngine' ? `${field.help} ${terminalEngineNow(info.options.terminalEngine)}` : field.help;
   return (
@@ -284,9 +299,13 @@ function ChoiceControl(props: ControlProps) {
       <Label>{field.label}</Label>
       <Hint>{help}</Hint>
       <View style={styles.control}>
-        {field.key === 'appTheme' ? <ThemePicker title={field.label} choices={items} selected={selected} onSelect={pick} />
-          : items.length <= CHIPS_AT_MOST ? <Chips items={items} selected={selected} onSelect={pick} />
-          : <SelectRow title={field.label} choices={items.map(({ key, label }) => ({ key, label }))} selected={selected} onSelect={pick} />}
+        {field.key === 'appTheme' ? (
+          <ThemePicker title={field.label} choices={items} selected={selected} onSelect={pick} />
+        ) : items.length <= CHIPS_AT_MOST ? (
+          <Chips items={items} selected={selected} onSelect={pick} />
+        ) : (
+          <SelectRow title={field.label} choices={items.map(({ key, label }) => ({ key, label }))} selected={selected} onSelect={pick} />
+        )}
       </View>
       <FieldNote note={notes[field.key]} />
     </>
@@ -308,7 +327,9 @@ function AccentControl(props: ControlProps) {
           return (
             <Pressable
               key={preset.color}
-              onPress={() => { if (!on) change(field, preset.color, { shown: true }); }}
+              onPress={() => {
+                if (!on) change(field, preset.color, { shown: true });
+              }}
               hitSlop={4}
               style={[styles.swatch, { backgroundColor: preset.color }, on && styles.swatchOn]}
               accessibilityRole="radio"
@@ -342,13 +363,7 @@ function HarnessControls(props: ControlProps) {
         const locked = last === h.id;
         return (
           <SettingRow key={h.id} id={id}>
-            <SwitchRow
-              label={h.label}
-              help={locked ? KEPT_ON : harnessHelp(h.id)}
-              value={!off.includes(h.id)}
-              disabled={locked}
-              onChange={(on) => change(field, harnessesOff(harnesses, off, h.id, on), { id, shown: true })}
-            />
+            <SwitchRow label={h.label} help={locked ? KEPT_ON : harnessHelp(h.id)} value={!off.includes(h.id)} disabled={locked} onChange={(on) => change(field, harnessesOff(harnesses, off, h.id, on), { id, shown: true })} />
             <FieldNote note={notes[id]} />
           </SettingRow>
         );
@@ -382,7 +397,10 @@ function TextControl(props: ControlProps) {
   const end = (value: string) => {
     if (!editing.current) return;
     editing.current = false;
-    if (!typed.current) { setText(latest.current); return; }
+    if (!typed.current) {
+      setText(latest.current);
+      return;
+    }
     typed.current = false;
     // Then the value read back after the save (or in force), even when it is
     // the one shown before: the computer may have saved another than typed.
@@ -399,8 +417,14 @@ function TextControl(props: ControlProps) {
       <View style={styles.control}>
         <Field
           value={text}
-          onChangeText={(t) => { typed.current = true; setText(t); }}
-          onFocus={() => { editing.current = true; typed.current = false; }}
+          onChangeText={(t) => {
+            typed.current = true;
+            setText(t);
+          }}
+          onFocus={() => {
+            editing.current = true;
+            typed.current = false;
+          }}
           onSubmitEditing={(e) => end(e.nativeEvent.text)}
           onEndEditing={(e) => end(e.nativeEvent.text)}
           placeholder={PLACEHOLDERS[field.key]}
@@ -412,7 +436,18 @@ function TextControl(props: ControlProps) {
           mono={field.kind === 'path' || field.multiline}
           accessibilityLabel={field.label}
         />
-        {names.length ? <View style={styles.names}><Names title={field.label} names={names} selected={shown} onSelect={(name) => { if (name !== shown) void change(field, name); }} /></View> : null}
+        {names.length ? (
+          <View style={styles.names}>
+            <Names
+              title={field.label}
+              names={names}
+              selected={shown}
+              onSelect={(name) => {
+                if (name !== shown) void change(field, name);
+              }}
+            />
+          </View>
+        ) : null}
       </View>
       <FieldNote note={notes[field.key]} />
     </>
@@ -431,7 +466,9 @@ function Templates({ dir }: { dir: string | null }) {
     <SettingRow id="templates">
       <Label>{TEMPLATES.label}</Label>
       <Hint>{TEMPLATES.help}</Hint>
-      <Text style={styles.path} selectable>{dir || TEMPLATES.none}</Text>
+      <Text style={styles.path} selectable>
+        {dir || TEMPLATES.none}
+      </Text>
     </SettingRow>
   );
 }

@@ -38,7 +38,17 @@ const CHANNELS = Object.keys(VALID);
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map((channel) => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
   return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 
@@ -98,14 +108,20 @@ test('env files only for a repository of the project', async () => {
       if (repoPath === '/elsewhere') throw new Error('Not a repository of this project');
       return { mainPath: repoPath };
     },
-    listEnvFiles: (dir) => { asked.push(['list', dir]); return ['.env', '.env.example']; },
+    listEnvFiles: (dir) => {
+      asked.push(['list', dir]);
+      return ['.env', '.env.example'];
+    },
     defaultEnvSelection: () => ['.env'],
   });
   // The same call a phone makes, with the fakes in place of the real service.
   allow('test-env-files', [(v) => typeof v === 'string', (v) => typeof v === 'string'], { run });
   const { api } = setup();
   assert.deepEqual(await api.call('test-env-files', ['p1', '/code/app']), { result: { ok: true, files: ['.env', '.env.example'], defaults: ['.env'] } });
-  assert.deepEqual(asked, [['require', 'p1', '/code/app'], ['list', '/code/app']]);
+  assert.deepEqual(asked, [
+    ['require', 'p1', '/code/app'],
+    ['list', '/code/app'],
+  ]);
 
   asked.length = 0;
   assert.deepEqual(await api.call('test-env-files', ['p1', '/elsewhere']), { error: 'Not a repository of this project' });
@@ -121,7 +137,7 @@ test('list-env-files from a phone needs a project and an absolute folder', async
 test('a phone may choose every order the desktop knows', async () => {
   // The list is not exported: it is read from the source.
   const source = require('fs').readFileSync(srcPaths.file('worktree-options.js'), 'utf8');
-  const orders = [...source.match(/const SORT_ORDERS = new Set\(\[([^\]]*)]\)/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const orders = [...source.match(/const SORT_ORDERS = new Set\(\[([^\]]*)]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.ok(orders.includes('modifiedDesc'));
   const { api, calls } = setup();
   for (const sortOrder of orders) {

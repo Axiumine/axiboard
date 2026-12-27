@@ -3,9 +3,7 @@
 // The install prompt (src/common/installers/prompt.ts): what an agent is asked,
 // how its answer is read after a run in the background, and the settings.
 import { expect, test } from 'vitest';
-import {
-  DEFAULT_SETTINGS, DEFAULT_TEMPLATE, ENGINES, MAX_TEMPLATE, PLACEHOLDERS, SCOPES, backgroundPrompt, changeSettings, cliName, engineFor, installPrompt, readResult, settingsFrom,
-} from '../../../common/installers/prompt';
+import { DEFAULT_SETTINGS, DEFAULT_TEMPLATE, ENGINES, MAX_TEMPLATE, PLACEHOLDERS, SCOPES, backgroundPrompt, changeSettings, cliName, engineFor, installPrompt, readResult, settingsFrom } from '../../../common/installers/prompt';
 
 const TOOL = { url: 'https://github.com/obra/superpowers', description: 'Skills for {{cli}}, $& more.', category: 'Development workflow' };
 
@@ -20,11 +18,7 @@ test('the prompt has the tool, its link, the CLI and where to install it', () =>
 
 test('each place to install to has its own words', () => {
   const said = SCOPES.map(({ value }) => /3\. (.*)/.exec(installPrompt(TOOL, { ...DEFAULT_SETTINGS, scope: value }, 'claude'))?.[1]);
-  expect(said).toEqual([
-    'Install it where its docs recommend.',
-    'Install it for me, so that every project on this computer can use it.',
-    'Install it only in this project, not for the others on this computer.',
-  ]);
+  expect(said).toEqual(['Install it where its docs recommend.', 'Install it for me, so that every project on this computer can use it.', 'Install it only in this project, not for the others on this computer.']);
 });
 
 test("the user's own prompt is used in place of the default one", () => {
@@ -33,7 +27,7 @@ test("the user's own prompt is used in place of the default one", () => {
 });
 
 test('the default prompt uses every placeholder the editor explains, but the category', () => {
-  expect(PLACEHOLDERS.map(({ name }) => name).filter(name => !DEFAULT_TEMPLATE.includes(name))).toEqual(['{{category}}']);
+  expect(PLACEHOLDERS.map(({ name }) => name).filter((name) => !DEFAULT_TEMPLATE.includes(name))).toEqual(['{{category}}']);
 });
 
 test('in the background the agent is told that nobody answers, and how to say how it went', () => {
@@ -86,7 +80,7 @@ test('a wrong change is refused with the reason', () => {
   for (const wrong of [null, 'confirm', [1]]) expect(errorOf(wrong)).not.toBe('');
 });
 
-test('the CLI of a run in the background: the one chosen, else the session\'s', () => {
+test("the CLI of a run in the background: the one chosen, else the session's", () => {
   expect(engineFor({ ...DEFAULT_SETTINGS, engine: 'opencode' }, 'codex')).toBe('opencode');
   expect(engineFor(DEFAULT_SETTINGS, 'codex')).toBe('codex');
   expect(engineFor(DEFAULT_SETTINGS, 'other')).toBe('claude');

@@ -12,8 +12,7 @@ const MB = 1024 ** 2;
 test('without parts it tells who you are and how the projects are', async () => {
   const app = createManageApp();
   assert.deepEqual(Object.keys(await app.use('read_axiboard')), ['me', 'overview']);
-  assert.equal(await app.refused('read_axiboard', { parts: ['secrets'] }),
-    '"parts" must be a list of 1 to 9 of me, screen, overview, waiting, notifications, resources, quota, clis, schedules.');
+  assert.equal(await app.refused('read_axiboard', { parts: ['secrets'] }), '"parts" must be a list of 1 to 9 of me, screen, overview, waiting, notifications, resources, quota, clis, schedules.');
 });
 
 test('me: who started the session, what it may read, and how many it may still start', async () => {
@@ -23,8 +22,7 @@ test('me: who started the session, what it may read, and how many it may still s
   addSession(world, 'spoken', { launchedBy: 'user:voice' });
   const app = createManageApp(world);
   const lead = await app.part('me');
-  assert.deepEqual([lead.sessionId, lead.projectName, lead.track, lead.startedBy, lead.reads, lead.mayStart, lead.whyNot],
-    ['lead', 'App', 'Parser', 'the user', 'squad', 5, undefined]);
+  assert.deepEqual([lead.sessionId, lead.projectName, lead.track, lead.startedBy, lead.reads, lead.mayStart, lead.whyNot], ['lead', 'App', 'Parser', 'the user', 'squad', 5, undefined]);
   const child = await app.part('me', 'child');
   assert.deepEqual([child.startedBy, child.launchedBy, child.mayStart], ['a session', 'lead', 6]);
   assert.equal((await app.part('me', 'timed')).startedBy, 'a schedule');
@@ -34,7 +32,7 @@ test('me: who started the session, what it may read, and how many it may still s
   world.settings.agentSessionsMaxDepth = 1;
   const deep = await app.part('me', 'child');
   assert.deepEqual([deep.mayStart, deep.whyNot], [0, 'Sessions started this deep cannot start more (limit 1).']);
-  assert.equal((await app.part('me', 'remote')).whyNot, undefined, 'the user\'s own, wherever it was started from');
+  assert.equal((await app.part('me', 'remote')).whyNot, undefined, "the user's own, wherever it was started from");
 });
 
 test('screen: what the user has in front, named only as far as the session may know it', async () => {
@@ -60,8 +58,17 @@ test('overview: each open project with what is not zero', async () => {
   addSession(world, 'loose', { project: null, folder: '/Users/demo/loose' });
   addSession(world, 'shell', { live: { type: 'terminal' } });
   world.unread = ['neighbour', 'gone'];
-  world.tasks = [{ projectPath: '/Users/demo/app-api', label: 'dev' }, { projectPath: '/Users/demo/elsewhere', label: 'x' }];
-  world.plans.shop = { phases: [{ id: 'a', title: 'A', done: false }, { id: 'b', title: 'B', done: false, archivedAt: 'x' }], todos: [{ id: 't', text: 'x', done: false }] };
+  world.tasks = [
+    { projectPath: '/Users/demo/app-api', label: 'dev' },
+    { projectPath: '/Users/demo/elsewhere', label: 'x' },
+  ];
+  world.plans.shop = {
+    phases: [
+      { id: 'a', title: 'A', done: false },
+      { id: 'b', title: 'B', done: false, archivedAt: 'x' },
+    ],
+    todos: [{ id: 't', text: 'x', done: false }],
+  };
   const app = createManageApp(world);
   assert.deepEqual(await app.part('overview'), [
     { project: 'App', projectId: 'app', openSessions: 3, working: 1, unread: 1, runningTasks: 1 },
@@ -76,7 +83,10 @@ test('overview: each open project with what is not zero', async () => {
 test('waiting: the sessions that wait for the user and what kind of thing each asks; of others only how many', async () => {
   const world = createWorld();
   for (const id of ['neighbour', 'stranger', 'child']) world.live.get(id).attention = true;
-  world.alerts = [{ sessionId: 'neighbour', kind: 'attention', body: 'Needs permission to use Bash', at: Date.UTC(2026, 0, 5, 9) }, { sessionId: 'child', kind: 'finished', body: 'Finished', at: 1 }];
+  world.alerts = [
+    { sessionId: 'neighbour', kind: 'attention', body: 'Needs permission to use Bash', at: Date.UTC(2026, 0, 5, 9) },
+    { sessionId: 'child', kind: 'finished', body: 'Finished', at: 1 },
+  ];
   const app = createManageApp(world);
   assert.deepEqual(await app.part('waiting'), {
     sessions: [
@@ -93,18 +103,21 @@ test('waiting: the sessions that wait for the user and what kind of thing each a
 test('notifications: the unread ones it may read, newest first, cut, and never what a device sent', async () => {
   const world = createWorld();
   const one = (id, sessionId, kind, extra = {}) => ({ id, sessionId, kind, title: `N${id}`, body: '', session: sessionId, project: 'App', lastAt: Date.UTC(2026, 0, 5), ...extra });
-  world.notifications = [
-    one(1, 'child', 'agent', { body: 'x'.repeat(600) }), one(2, 'neighbour', 'message', { body: 'secret plan' }), one(3, 'neighbour', 'finished', { body: 'Finished' }),
-    one(4, 'stranger', 'attention'), one(5, '', 'sent', { body: 'from my phone' }),
-  ];
+  world.notifications = [one(1, 'child', 'agent', { body: 'x'.repeat(600) }), one(2, 'neighbour', 'message', { body: 'secret plan' }), one(3, 'neighbour', 'finished', { body: 'Finished' }), one(4, 'stranger', 'attention'), one(5, '', 'sent', { body: 'from my phone' })];
   const app = createManageApp(world);
   const squad = await app.part('notifications');
-  assert.deepEqual([squad.items.map(item => item.title), squad.notShown], [['N1', 'N3'], 2]);
+  assert.deepEqual([squad.items.map((item) => item.title), squad.notShown], [['N1', 'N3'], 2]);
   assert.deepEqual(squad.items[0], { title: 'N1', body: `${'x'.repeat(500)}…`, kind: 'agent', sessionId: 'child', session: 'child', project: 'App', at: '2026-01-05T00:00:00.000Z' });
   world.settings.agentSessionsRead = 'project';
-  assert.deepEqual((await app.part('notifications')).items.map(item => item.title), ['N1', 'N2', 'N3']);
+  assert.deepEqual(
+    (await app.part('notifications')).items.map((item) => item.title),
+    ['N1', 'N2', 'N3'],
+  );
   world.settings.agentSessionsRead = 'all';
-  assert.deepEqual((await app.part('notifications')).items.map(item => item.title), ['N1', 'N2', 'N3', 'N4']);
+  assert.deepEqual(
+    (await app.part('notifications')).items.map((item) => item.title),
+    ['N1', 'N2', 'N3', 'N4'],
+  );
   world.notifications = Array.from({ length: 30 }, (_, i) => one(i, 'child', 'agent'));
   const many = await app.part('notifications');
   assert.deepEqual([many.items.length, many.notShown], [20, 10]);
@@ -114,13 +127,17 @@ test('resources: the heaviest sessions and tasks, and never a command line', asy
   const world = createWorld();
   const owner = (extra, rssBytes, cpu = 1.26) => ({ rssBytes, cpu, processCount: 2, processes: [{ command: 'claude "a secret prompt"' }], ...extra });
   world.handlers['get-process-usage'] = {
-    totalMemBytes: 32 * GB, usedMemBytes: 20 * GB, axiboard: { rssBytes: 3 * GB }, app: { rssBytes: 500 * MB, cpu: 2 },
+    totalMemBytes: 32 * GB,
+    usedMemBytes: 20 * GB,
+    axiboard: { rssBytes: 3 * GB },
+    app: { rssBytes: 500 * MB, cpu: 2 },
     owners: [owner({ kind: 'session', id: 'child' }, 900 * MB), owner({ kind: 'session', id: 'stranger' }, 800 * MB, null), owner({ kind: 'task', label: 'dev', projectPath: '/Users/demo/app' }, 10 * MB)],
   };
   const app = createManageApp(world);
   const resources = await app.part('resources');
   assert.deepEqual(resources, {
-    computer: { memoryGB: 32, usedGB: 20 }, axiboardMB: 3072,
+    computer: { memoryGB: 32, usedGB: 20 },
+    axiboardMB: 3072,
     heaviest: [
       { sessionId: 'child', title: 'Title of child', project: 'App', memoryMB: 900, cpuPercent: 1.3 },
       { sessionId: 'stranger', project: 'Shop', memoryMB: 800 },
@@ -129,14 +146,24 @@ test('resources: the heaviest sessions and tasks, and never a command line', asy
   });
   assert.equal(JSON.stringify(resources).includes('secret'), false);
   world.handlers['get-process-usage'].owners = [owner({ kind: 'task', label: 'elsewhere', projectPath: '/Users/demo/elsewhere' }, MB, null), owner({ kind: 'task', label: 'nowhere' }, MB, null), owner({ kind: 'session', id: 'unknown' }, MB, null)];
-  assert.deepEqual((await app.part('resources')).heaviest, [{ task: 'elsewhere', memoryMB: 1 }, { task: 'nowhere', memoryMB: 1 }, { sessionId: 'unknown', memoryMB: 1 }]);
+  assert.deepEqual((await app.part('resources')).heaviest, [
+    { task: 'elsewhere', memoryMB: 1 },
+    { task: 'nowhere', memoryMB: 1 },
+    { sessionId: 'unknown', memoryMB: 1 },
+  ]);
 });
 
 test("quota: what is used of the session's own Claude account and of Codex, or why it is not known", async () => {
   const world = createWorld();
   world.handlers = {
-    'get-claude-accounts': id => ({ accounts: [{ id: 'default', label: '~/.claude' }, { id: 'work', label: '~/.claude-work' }], current: id === 'lead' ? 'work' : 'default' }),
-    'get-usage': account => ({ limits: [{ label: `Session of ${account}`, percent: 40, reset: '7am (CET)', severity: 'normal' }] }),
+    'get-claude-accounts': (id) => ({
+      accounts: [
+        { id: 'default', label: '~/.claude' },
+        { id: 'work', label: '~/.claude-work' },
+      ],
+      current: id === 'lead' ? 'work' : 'default',
+    }),
+    'get-usage': (account) => ({ limits: [{ label: `Session of ${account}`, percent: 40, reset: '7am (CET)', severity: 'normal' }] }),
     'get-codex-usage': () => ({ _rateLimited: true, retryAfterSeconds: 90 }),
   };
   const app = createManageApp(world);
@@ -151,7 +178,10 @@ test("quota: what is used of the session's own Claude account and of Codex, or w
   assert.deepEqual((await app.part('quota')).claude, { problem: 'Not signed in' });
   world.handlers['get-usage'] = { limits: [{ label: 'Weekly', percent: 0, reset: null }] };
   assert.deepEqual((await app.part('quota')).claude, { limits: [{ what: 'Weekly', usedPercent: 0 }] });
-  for (const [answer, problem] of [[{ _error: true }, 'It could not be read.'], [{ _rateLimited: true }, 'It was asked too often. Try again in 60 seconds.']]) {
+  for (const [answer, problem] of [
+    [{ _error: true }, 'It could not be read.'],
+    [{ _rateLimited: true }, 'It was asked too often. Try again in 60 seconds.'],
+  ]) {
     world.handlers['get-usage'] = answer;
     assert.deepEqual((await app.part('quota')).claude, { problem });
   }
@@ -162,8 +192,15 @@ test("quota: what is used of the session's own Claude account and of Codex, or w
 test('clis: which are on, with the models and the efforts start_session takes', async () => {
   const world = createWorld();
   world.handlers = {
-    'get-harnesses': [{ id: 'claude', label: 'Claude Code', enabled: true }, { id: 'codex', label: 'Codex', enabled: true }, { id: 'opencode', label: 'OpenCode', enabled: false }],
-    'get-codex-models': [{ slug: 'gpt-a', efforts: ['low', 'high'], visible: true }, { slug: 'hidden', efforts: [], visible: false }],
+    'get-harnesses': [
+      { id: 'claude', label: 'Claude Code', enabled: true },
+      { id: 'codex', label: 'Codex', enabled: true },
+      { id: 'opencode', label: 'OpenCode', enabled: false },
+    ],
+    'get-codex-models': [
+      { slug: 'gpt-a', efforts: ['low', 'high'], visible: true },
+      { slug: 'hidden', efforts: [], visible: false },
+    ],
   };
   const [claude, codex, opencode] = await createManageApp(world).part('clis');
   assert.deepEqual([claude.cli, claude.on, claude.models], ['claude', true, ['fable', 'opus', 'sonnet']]);
@@ -178,7 +215,8 @@ test('schedules: those of the project and of its folders, without their options'
   world.schedules = [
     schedule('daily', { trackId: 't1', prompt: 'p'.repeat(400), cli: 'codex', lastRunAt: '2026-01-04T11:00:00.000Z' }),
     schedule('file', { projectId: null, cwd: '/Users/demo/app-api/src', enabled: false, paused: 'off', sessionConfig: { claude: { preLaunchCmd: 'export TOKEN=secret' } }, sourceFile: '/Users/demo/app-api/.claude/commands/schedule-x.md' }),
-    schedule('shops', { projectId: 'shop' }), schedule('elsewhere', { projectId: null, cwd: '/Users/demo/elsewhere' }),
+    schedule('shops', { projectId: 'shop' }),
+    schedule('elsewhere', { projectId: null, cwd: '/Users/demo/elsewhere' }),
   ];
   const app = createManageApp(world);
   const own = await app.part('schedules');
@@ -208,7 +246,9 @@ test('schedules: a one-shot says when it runs, has its next run until it has run
 
 test('a part that cannot be read says so, and the others are there', async () => {
   const world = createWorld();
-  world.handlers['get-harnesses'] = () => { throw new Error('/Users/demo/secret'); };
+  world.handlers['get-harnesses'] = () => {
+    throw new Error('/Users/demo/secret');
+  };
   const app = createManageApp(world);
   const answer = await app.use('read_axiboard', { parts: ['clis', 'me'] });
   assert.deepEqual(answer.clis, { problem: 'Axiboard could not read this now.' });

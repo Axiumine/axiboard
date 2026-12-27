@@ -21,11 +21,7 @@ export function FolderSettings({ path }: { path: string }) {
   const global = useGlobalSettings();
   const failed = folder.error || global.error;
   if (!folder.data || !global.data) {
-    return (
-      <View style={formStyles.center}>
-        {failed ? <Text style={formStyles.empty}>{(failed as Error).message}</Text> : <ActivityIndicator color={colors.accent} />}
-      </View>
-    );
+    return <View style={formStyles.center}>{failed ? <Text style={formStyles.empty}>{(failed as Error).message}</Text> : <ActivityIndicator color={colors.accent} />}</View>;
   }
   const info = global.data;
   const sections = fieldsFor('agents')
@@ -36,7 +32,9 @@ export function FolderSettings({ path }: { path: string }) {
       <Hint mono>{path}</Hint>
       {sections.map(({ section, fields }) => (
         <Section key={section} title={section}>
-          {fields.map((field) => <FolderField key={field.key} path={path} field={field} own={folder.data[field.key]} info={info} />)}
+          {fields.map((field) => (
+            <FolderField key={field.key} path={path} field={field} own={folder.data[field.key]} info={info} />
+          ))}
         </Section>
       ))}
     </ScrollView>
@@ -56,11 +54,14 @@ function FolderField({ path, field, own, info }: { path: string; field: Settings
     setBusy(true);
     setError(null);
     saveFolderSetting(path, field.key, next)
-      .catch((err: unknown) => { setError(err instanceof Error ? err.message : String(err)); setResets((n) => n + 1); })
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err));
+        setResets((n) => n + 1);
+      })
       .finally(() => setBusy(false));
   };
   // A choice of no value ("Default (none)") is what "Use global default" stores.
-  const useGlobal = (on: boolean) => save(on ? null : inherited ?? choicesFor(field, info).find((c) => c.value !== null)?.value ?? field.default);
+  const useGlobal = (on: boolean) => save(on ? null : (inherited ?? choicesFor(field, info).find((c) => c.value !== null)?.value ?? field.default));
 
   return (
     <View style={styles.field}>
@@ -71,16 +72,21 @@ function FolderField({ path, field, own, info }: { path: string; field: Settings
           <Label>{field.label}</Label>
           <Hint>{field.help}</Hint>
           {field.kind === 'choice' ? (
-            inherits
-              ? <Text style={styles.inherited}>{choicesFor(field, info).find((c) => c.key === choiceKey(value))?.label || 'Default'}</Text>
-              : <SelectRow title={field.label} choices={choicesFor(field, info).filter((c) => c.value !== null)} selected={choiceKey(value)} onSelect={save} />
+            inherits ? (
+              <Text style={styles.inherited}>{choicesFor(field, info).find((c) => c.key === choiceKey(value))?.label || 'Default'}</Text>
+            ) : (
+              <SelectRow title={field.label} choices={choicesFor(field, info).filter((c) => c.value !== null)} selected={choiceKey(value)} onSelect={save} />
+            )
           ) : (
             <Field
               key={`${String(value ?? '')}:${resets}`}
               defaultValue={String(value ?? '')}
               editable={!inherits && !busy}
               maxLength={field.maxLength}
-              onEndEditing={(e) => { const text = e.nativeEvent.text.trim(); if (!inherits && text !== String(value ?? '')) save(text); }}
+              onEndEditing={(e) => {
+                const text = e.nativeEvent.text.trim();
+                if (!inherits && text !== String(value ?? '')) save(text);
+              }}
               returnKeyType="done"
               mono
               accessibilityLabel={field.label}

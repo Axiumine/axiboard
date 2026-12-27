@@ -26,8 +26,16 @@ type HarnessesListener = Parameters<WindowApi['onHarnessesChanged']>[0];
 type AccountsListener = Parameters<WindowApi['onClaudeAccountsChanged']>[0];
 let handlers: { status?: StatusListener; updater?: UpdaterListener; harnesses?: HarnessesListener; accounts?: AccountsListener } = {};
 const unsubscribe = (): void => {};
-const watchHarnesses = () => vi.fn((handler: HarnessesListener) => { handlers.harnesses = handler; return unsubscribe; });
-const watchAccounts = () => vi.fn((handler: AccountsListener) => { handlers.accounts = handler; return unsubscribe; });
+const watchHarnesses = () =>
+  vi.fn((handler: HarnessesListener) => {
+    handlers.harnesses = handler;
+    return unsubscribe;
+  });
+const watchAccounts = () =>
+  vi.fn((handler: AccountsListener) => {
+    handlers.accounts = handler;
+    return unsubscribe;
+  });
 
 const api = {
   getProcessUsage: vi.fn(),
@@ -36,8 +44,14 @@ const api = {
   getClaudeAccounts: vi.fn(),
   getSidebarCounts: vi.fn(),
   updaterInstall: vi.fn(),
-  onStatusUpdate: vi.fn((handler: StatusListener) => { handlers.status = handler; return unsubscribe; }),
-  onUpdaterEvent: vi.fn((handler: UpdaterListener) => { handlers.updater = handler; return unsubscribe; }),
+  onStatusUpdate: vi.fn((handler: StatusListener) => {
+    handlers.status = handler;
+    return unsubscribe;
+  }),
+  onUpdaterEvent: vi.fn((handler: UpdaterListener) => {
+    handlers.updater = handler;
+    return unsubscribe;
+  }),
   onHarnessesChanged: watchHarnesses(),
   onClaudeAccountsChanged: watchAccounts(),
 };
@@ -52,7 +66,10 @@ async function load() {
   return { sb, view, accounts, state };
 }
 
-const accountList = [{ id: '/a1', label: 'one', dir: '/a1', signedIn: true }, { id: '/a2', label: 'two', dir: '/a2', signedIn: true }];
+const accountList = [
+  { id: '/a1', label: 'one', dir: '/a1', signedIn: true },
+  { id: '/a2', label: 'two', dir: '/a2', signedIn: true },
+];
 const oneAccount = { current: '/a1', pending: false, accounts: accountList.slice(0, 1) };
 const listeners: [string, EventListenerOrEventListenerObject][] = [];
 const flush = () => vi.advanceTimersByTimeAsync(0);
@@ -67,7 +84,10 @@ beforeEach(() => {
   api.getClaudeAccounts.mockReset().mockResolvedValue(oneAccount);
   api.getSidebarCounts.mockReset().mockResolvedValue({ plans: 0, openedFiles: [] });
   const add = document.addEventListener.bind(document);
-  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => { listeners.push([type, listener]); add(type, listener); });
+  vi.spyOn(document, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject) => {
+    listeners.push([type, listener]);
+    add(type, listener);
+  });
   doubles.loadProjects.mockReset();
   doubles.initFilePanel.mockReset();
   doubles.processViewerMain.mockReset();

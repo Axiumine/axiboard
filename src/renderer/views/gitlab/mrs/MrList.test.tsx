@@ -8,7 +8,9 @@ import type { MrsData } from './model';
 import { MrList } from './MrList';
 import { unchecked } from '../../../../../testing/stand-in';
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const source = { project: { id: 'p1' }, repoPath: PATH, host: 'gitlab.com', fullPath: FULL };
@@ -22,7 +24,7 @@ function draw(extra: Partial<MrsData> = {}) {
   };
   const view = renderLive(rig.ctl, () => <MrList ctl={rig.ctl} data={rig.data} source={source} />);
   const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
-  return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(item => item.getAttribute('data-mr') ?? '') };
+  return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map((item) => item.getAttribute('data-mr') ?? '') };
 }
 
 describe('the toolbar', () => {
@@ -43,13 +45,15 @@ describe('the toolbar', () => {
     const { pick, refresh } = draw();
     fireEvent.click(pick('#mr-refresh'));
     expect(refresh).toHaveBeenCalled();
-    expect((unchecked<HTMLButtonElement>(pick('#mr-refresh'))).disabled).toBe(false);
-    expect((unchecked<HTMLButtonElement>(draw({ loading: true }).pick('#mr-refresh'))).disabled).toBe(true);
+    expect(unchecked<HTMLButtonElement>(pick('#mr-refresh')).disabled).toBe(false);
+    expect(unchecked<HTMLButtonElement>(draw({ loading: true }).pick('#mr-refresh')).disabled).toBe(true);
   });
 
   test('the line over the list shows a notice, and Dismiss clears it', () => {
     const { container, data, ctl } = draw();
-    act(() => { ctl.notice({ kind: 'error', text: 'Nope' }); });
+    act(() => {
+      ctl.notice({ kind: 'error', text: 'Nope' });
+    });
     expect(container.querySelector('.wt-notice--error')?.textContent).toContain('Nope');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(data.notice).toBeNull();

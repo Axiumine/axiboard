@@ -15,14 +15,27 @@ import type { CommandCatalog } from '../../../../shared/src/command-catalog-mode
 
 const list: InstallersState = {
   installers: [{ id: 'd1', origin: 'default', url: 'https://github.com/obra/superpowers', description: 'Skills.', category: 'Workflow' }],
-  runs: {}, settings: { ...DEFAULT_SETTINGS, confirm: false }, changedDefaults: 0, clis: ['codex'],
+  runs: {},
+  settings: { ...DEFAULT_SETTINGS, confirm: false },
+  changedDefaults: 0,
+  clis: ['codex'],
 };
 const send = vi.fn();
 function setup(entry: object | null) {
   const palette = partly<Palette>({ sessionId: 's1', catalog: partly<CommandCatalog>({ cli: 'codex', target: 'agent' }), tab: 'installers', query: '', selected: 0, confirm: null, pinned: true });
-  const controller = new InstallersController(partly<CommandPaletteController>({
-    palette, send, host: partly<PaletteHost>({}), target: () => ({ sessionId: 's1', session: {}, entry }), state: () => 'idle', close: vi.fn(), render: vi.fn(), redraw: vi.fn(), focusTerminal: vi.fn(),
-  }));
+  const controller = new InstallersController(
+    partly<CommandPaletteController>({
+      palette,
+      send,
+      host: partly<PaletteHost>({}),
+      target: () => ({ sessionId: 's1', session: {}, entry }),
+      state: () => 'idle',
+      close: vi.fn(),
+      render: vi.fn(),
+      redraw: vi.fn(),
+      focusTerminal: vi.fn(),
+    }),
+  );
   return { controller, palette };
 }
 async function act(entry: object | null, action: string) {
@@ -36,7 +49,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('api', { getInstallers: () => Promise.resolve(list), onInstallersChanged: () => () => {} });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 test('with a menu on screen Insert asks first: what is typed would answer it', async () => {
   const { controller, palette } = await act({ terminal: terminal(MENU, true) }, 'insert');

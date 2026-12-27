@@ -61,20 +61,35 @@ const GIT_ENV: Record<string, string> = { GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL
 /** Run one git subprocess to completion, argv-array only, no shell. */
 function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promise<string> {
   return new Promise<string>((resolve, reject) => {
-    cp.execFile('git', args, {
-      cwd,
-      maxBuffer: MAX_BUFFER,
-      signal,
-      env: { ...process.env, ...GIT_ENV },
-    }, (err, stdout, stderr) => {
-      if (err) {
-        const message = String(stderr || err.message || '').trim() || `git ${args[0]} failed`;
-        reject(Object.assign(new Error(message), { stderr: String(stderr || '') }));
-        return;
-      }
-      resolve(String(stdout));
-    });
+    cp.execFile(
+      'git',
+      args,
+      {
+        cwd,
+        maxBuffer: MAX_BUFFER,
+        signal,
+        env: { ...process.env, ...GIT_ENV },
+      },
+      (err, stdout, stderr) => {
+        if (err) {
+          const message = String(stderr || err.message || '').trim() || `git ${args[0]} failed`;
+          reject(Object.assign(new Error(message), { stderr: String(stderr || '') }));
+          return;
+        }
+        resolve(String(stdout));
+      },
+    );
   });
+}
+
+/** The last lines of what git wrote to stderr: why it failed. */
+function lastLines(stderr: string): string {
+  return stderr
+    .trim()
+    .split(/\r\n|\r|\n/)
+    .filter(Boolean)
+    .slice(-10)
+    .join('\n');
 }
 
 /**
@@ -85,7 +100,12 @@ function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promi
 function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions = {}): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     let settled = false;
-    const settle = (fn: () => void): void => { if (!settled) { settled = true; fn(); } };
+    const settle = (fn: () => void): void => {
+      if (!settled) {
+        settled = true;
+        fn();
+      }
+    };
     let child: ChildProcessWithoutNullStreams;
     try {
       child = cp.spawn('git', args, { cwd, signal, env: { ...process.env, ...GIT_ENV } });
@@ -96,7 +116,9 @@ function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions =
     let stdoutBuf = '';
     let stderrTail = '';
     let lineBuf = '';
-    child.stdout?.on('data', (chunk: Buffer | string) => { stdoutBuf += chunk; });
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      stdoutBuf += chunk;
+    });
     child.stderr?.on('data', (chunk: Buffer | string) => {
       const text = chunk.toString('utf8');
       stderrTail = (stderrTail + text).slice(-16000);
@@ -110,11 +132,15 @@ function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions =
       }
     });
     child.on('error', (err) => settle(() => reject(err)));
-    child.on('close', (code) => settle(() => {
-      if (code === 0) { resolve(stdoutBuf); return; }
-      const tail = stderrTail.trim().split(/\r\n|\r|\n/).filter(Boolean).slice(-10).join('\n');
-      reject(new Error(tail || `git ${args[0]} failed with code ${code}`));
-    }));
+    child.on('close', (code) =>
+      settle(() => {
+        if (code === 0) {
+          resolve(stdoutBuf);
+          return;
+        }
+        reject(new Error(lastLines(stderrTail) || `git ${args[0]} failed with code ${code}`));
+      }),
+    );
   });
 }
 
@@ -130,11 +156,7 @@ const STAGED_DIFF_ARGS = ['diff', '--cached', '--no-color', '--no-ext-diff', '--
  */
 export async function readStagedChanges(dir: string, ctx?: ActionContext | null): Promise<StagedChangesRecords> {
   const read = (args: string[]): Promise<string> => execGit([...STAGED_DIFF_ARGS, ...args], gitCtx(dir, ctx));
-  const [nameStatus, numstat, diff] = await Promise.all([
-    read(['--name-status', '-z']),
-    read(['--numstat', '-z']),
-    read(['--unified=0']).catch(() => ''),
-  ]);
+  const [nameStatus, numstat, diff] = await Promise.all([read(['--name-status', '-z']), read(['--numstat', '-z']), read(['--unified=0']).catch(() => '')]);
   return { nameStatus, numstat, diff };
 }
 
@@ -158,7 +180,9 @@ function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {
     let child: ChildProcessWithoutNullStreams;
     try {
       child = cp.spawn('git', ['commit', '-F', '-'], {
-        cwd, signal, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' },
+        cwd,
+        signal,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' },
       });
     } catch (err) {
       reject(err);
@@ -177,16 +201,26 @@ function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {
       child.stderr?.destroy();
       fn();
     };
-    const finish = (code: number | null): void => settle(() => {
-      if (code === 0) { resolve(); return; }
-      // Hooks write to stderr; "nothing to commit" and the like go to stdout.
-      reject(new Error(stderr.trim() || stdout.trim() || `git commit failed with code ${code}`));
+    const finish = (code: number | null): void =>
+      settle(() => {
+        if (code === 0) {
+          resolve();
+          return;
+        }
+        // Hooks write to stderr; "nothing to commit" and the like go to stdout.
+        reject(new Error(stderr.trim() || stdout.trim() || `git commit failed with code ${code}`));
+      });
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      stdout = (stdout + chunk).slice(-COMMIT_OUTPUT_TAIL);
     });
-    child.stdout?.on('data', (chunk: Buffer | string) => { stdout = (stdout + chunk).slice(-COMMIT_OUTPUT_TAIL); });
-    child.stderr?.on('data', (chunk: Buffer | string) => { stderr = (stderr + chunk).slice(-COMMIT_OUTPUT_TAIL); });
+    child.stderr?.on('data', (chunk: Buffer | string) => {
+      stderr = (stderr + chunk).slice(-COMMIT_OUTPUT_TAIL);
+    });
     child.on('error', (err) => settle(() => reject(err)));
     child.on('close', finish);
-    child.on('exit', (code) => { drain = setTimeout(() => finish(code), COMMIT_DRAIN_MS); });
+    child.on('exit', (code) => {
+      drain = setTimeout(() => finish(code), COMMIT_DRAIN_MS);
+    });
     child.stdin.on('error', () => {});
     child.stdin.end(message);
   });

@@ -38,25 +38,33 @@ test('a URL known when drawing gives the picture', () => {
   expect(img.width).toBe(18);
 });
 
-test('a URL that arrives later is read from the tab\'s cache by every avatar of that email, and no other', () => {
+test("a URL that arrives later is read from the tab's cache by every avatar of that email, and no other", () => {
   const cache = new Map<string, string | null>();
   const source = { avatarCache: cache };
   const mine = render(<GitGraphAvatar email="A@x.org" source={source} />);
   const other = render(<GitGraphAvatar email="b@x.org" source={source} />);
   expect(mine.container.querySelector('img')).toBeNull();
   cache.set('a@x.org', 'https://img.example/a.png');
-  act(() => { gitGraphAvatarArrived('a@x.org'); });
+  act(() => {
+    gitGraphAvatarArrived('a@x.org');
+  });
   expect(mine.container.querySelector('img')?.getAttribute('src')).toBe('https://img.example/a.png');
   expect(other.container.querySelector('img')).toBeNull();
   // A cache that knows the email has no picture for it keeps the placeholder.
   cache.set('b@x.org', null);
-  act(() => { gitGraphAvatarArrived('b@x.org'); });
+  act(() => {
+    gitGraphAvatarArrived('b@x.org');
+  });
   expect(other.container.querySelector('.gg-avatar-placeholder')).not.toBeNull();
 });
 
 test('an arrival nobody listens for is let go, and so is one with no email', () => {
-  expect(() => { gitGraphAvatarArrived('nobody@x.org'); }).not.toThrow();
-  expect(() => { callLoosely(gitGraphAvatarArrived, undefined); }).not.toThrow();
+  expect(() => {
+    gitGraphAvatarArrived('nobody@x.org');
+  }).not.toThrow();
+  expect(() => {
+    callLoosely(gitGraphAvatarArrived, undefined);
+  }).not.toThrow();
 });
 
 test('an avatar that leaves the page stops listening', () => {
@@ -64,7 +72,9 @@ test('an avatar that leaves the page stops listening', () => {
   const view = render(<GitGraphAvatar email="gone@x.org" source={{ avatarCache: cache }} />);
   view.unmount();
   cache.set('gone@x.org', 'u');
-  expect(() => { gitGraphAvatarArrived('gone@x.org'); }).not.toThrow();
+  expect(() => {
+    gitGraphAvatarArrived('gone@x.org');
+  }).not.toThrow();
 });
 
 test('a source with no cache, or none at all, is the placeholder', () => {

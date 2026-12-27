@@ -25,7 +25,9 @@ function setup({ box = fakeSecrets(), stored = null } = {}) {
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
     child.env = options.env;
-    child.kill = () => { setImmediate(() => child.emit('exit', null, 'SIGTERM')); };
+    child.kill = () => {
+      setImmediate(() => child.emit('exit', null, 'SIGTERM'));
+    };
     children.push(child);
     return child;
   };
@@ -34,7 +36,9 @@ function setup({ box = fakeSecrets(), stored = null } = {}) {
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
     secrets: box.secrets,
     spawn,
-    fetch: async () => { throw new Error('no network in this test'); },
+    fetch: async () => {
+      throw new Error('no network in this test');
+    },
     log: { info() {}, warn: (line) => warns.push(line), error() {} },
     port: () => 47100,
     configDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ax-tunnels-secrets-')),
@@ -49,9 +53,14 @@ function setup({ box = fakeSecrets(), stored = null } = {}) {
 function slowBox() {
   const box = fakeSecrets();
   let release = () => {};
-  const held = new Promise((resolve) => { release = resolve; });
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
   const open = box.box.open;
-  box.box.open = async (stored) => { await held; return open(stored); };
+  box.box.open = async (stored) => {
+    await held;
+    return open(stored);
+  };
   return { ...box, release, held };
 }
 
@@ -93,7 +102,10 @@ test('access turned off while the token is being opened starts nothing, and turn
 
 test('a token refused after access was turned off says nothing: the tunnel is off, not failed', async () => {
   const slow = slowBox();
-  slow.box.open = async (stored) => { await slow.held; throw new Error(`refused ${stored}`); };
+  slow.box.open = async (stored) => {
+    await slow.held;
+    throw new Error(`refused ${stored}`);
+  };
   const { tunnels, children } = setup({ box: slow, stored: { ngrok: { domain: null, token: 'enc(authtoken)' } } });
   tunnels.start();
   await settle();
@@ -140,7 +152,9 @@ test('a token that is sealed again changes nothing if it was replaced meanwhile,
   const stored = { ngrok: { domain: null, token: 'old(first)' } };
   const slowSeal = fakeSecrets({ reseal: true });
   let finish = () => {};
-  const sealed = new Promise((resolve) => { finish = resolve; });
+  const sealed = new Promise((resolve) => {
+    finish = resolve;
+  });
   const seal = slowSeal.box.seal;
   let sealing = 0;
   slowSeal.box.seal = async (plain) => {
@@ -159,9 +173,14 @@ test('a token that is sealed again changes nothing if it was replaced meanwhile,
 
   const off = fakeSecrets({ reseal: true });
   let go = () => {};
-  const gate = new Promise((resolve) => { go = resolve; });
+  const gate = new Promise((resolve) => {
+    go = resolve;
+  });
   const offSeal = off.box.seal;
-  off.box.seal = async (plain) => { await gate; return offSeal(plain); };
+  off.box.seal = async (plain) => {
+    await gate;
+    return offSeal(plain);
+  };
   const stopped = setup({ box: off, stored });
   stopped.tunnels.start();
   await settle();
@@ -184,6 +203,6 @@ test('a token is sealed by the box when a tunnel is set up, and a box that canno
   const { tunnels, config } = setup();
   await tunnels.setupNgrok({ authtoken: 'secret-authtoken' });
   assert.equal(config().ngrok.token, 'enc(secret-authtoken)');
-  const broken = setup({ box: fakeSecrets({ failSeal: new Error('The keychain did not keep this app\'s key (locked).') }) });
+  const broken = setup({ box: fakeSecrets({ failSeal: new Error("The keychain did not keep this app's key (locked).") }) });
   await assert.rejects(broken.tunnels.setupNgrok({ authtoken: 'x' }), /did not keep this app's key/);
 });

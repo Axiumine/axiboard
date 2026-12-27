@@ -74,7 +74,7 @@ function rootIcon(kind: FilesRoot['kind']): string {
 
 /** The folders' tabs: the project folder, then each attached folder, the current one active. */
 function filesRootTabs(project: Project, current: string): RootTab[] {
-  return env.filesRoots(project).map(r => ({ path: r.path, label: r.label, icon: rootIcon(r.kind), active: r.path === current }));
+  return env.filesRoots(project).map((r) => ({ path: r.path, label: r.label, icon: rootIcon(r.kind), active: r.path === current }));
 }
 
 /** The folders' tabs as markup, for the callers that ask for it; the tab is drawn live by FilesTabView. */
@@ -90,7 +90,12 @@ export function filesSideView(project: Project): string {
   return FILES_SIDE_VIEWS.find((known) => known === view) || 'explorer';
 }
 
-interface HeadActionSpec { act: string; label: string; icon: string; fold?: boolean }
+interface HeadActionSpec {
+  act: string;
+  label: string;
+  icon: string;
+  fold?: boolean;
+}
 
 /**
  * The buttons of the side panel's header for a view. `fold` ones go into the
@@ -151,7 +156,7 @@ export function selectedFolderOf(state: FilesState): string {
   const rel = state.selected;
   if (!rel) return '';
   const entries = state.cache.get(env.parentRelative(rel))?.entries || [];
-  const entry = entries.find(e => e.relativePath === rel);
+  const entry = entries.find((e) => e.relativePath === rel);
   return entry?.type === 'directory' ? rel : env.parentRelative(rel);
 }
 
@@ -176,7 +181,7 @@ export function explorerHeadHandlers(project: Project, root: string, body: Paren
     },
     // Every folder, level by level, without node_modules or .git, up to a limit (file-selection.js).
     'expand-all': async () => {
-      const folders = await FileSelection.collectFolders(rel => listProjectDir(project, state, rel));
+      const folders = await FileSelection.collectFolders((rel) => listProjectDir(project, state, rel));
       state.expanded = new Set(folders);
       await redraw();
     },
@@ -187,7 +192,11 @@ export function explorerHeadHandlers(project: Project, root: string, body: Paren
 
 /** A tab being drawn; `handlers` are what its header's buttons do. */
 interface FilesTab {
-  project: Project; body: HTMLElement; root: string; view: string; state: FilesState;
+  project: Project;
+  body: HTMLElement;
+  root: string;
+  view: string;
+  state: FilesState;
   handlers: Partial<Record<string, (event?: Event) => unknown>>;
 }
 
@@ -197,16 +206,11 @@ interface FilesTab {
  */
 function moreItems({ project, body, root, view, state, handlers }: FilesTab, head: HTMLElement): MenuItemSpec[] {
   const folded: MenuItemSpec[] = filesHeadActions(view)
-    .filter(a => a.fold && (view === 'search' || a.act !== 'collapse') && head.querySelector<HTMLElement>(`[data-act="${a.act}"]`)?.offsetParent === null)
-    .map(a => menuItem({ label: a.label, icon: a.icon }, { onClick: handlers[a.act] }));
+    .filter((a) => a.fold && (view === 'search' || a.act !== 'collapse') && head.querySelector<HTMLElement>(`[data-act="${a.act}"]`)?.offsetParent === null)
+    .map((a) => menuItem({ label: a.label, icon: a.icon }, { onClick: handlers[a.act] }));
   if (view === 'search') return folded;
-  const tree: MenuItemSpec[] = [
-    menuItem({ label: 'Expand All', icon: FICONS.expand(14) }, { onClick: handlers['expand-all'] }),
-    menuItem({ label: 'Collapse All', icon: FICONS.collapse(14) }, { onClick: handlers.collapse }),
-  ];
-  return [folded, tree, explorerSelectionItems(project, root, body, state)]
-    .filter(part => part.length)
-    .flatMap((part, index) => (index ? [{ sep: true }, ...part] : part));
+  const tree: MenuItemSpec[] = [menuItem({ label: 'Expand All', icon: FICONS.expand(14) }, { onClick: handlers['expand-all'] }), menuItem({ label: 'Collapse All', icon: FICONS.collapse(14) }, { onClick: handlers.collapse })];
+  return [folded, tree, explorerSelectionItems(project, root, body, state)].filter((part) => part.length).flatMap((part, index) => (index ? [{ sep: true }, ...part] : part));
 }
 
 function headAct(tab: FilesTab, act: string, event: ReactMouseEvent<HTMLElement>): void {
@@ -225,23 +229,31 @@ let filesTabDraws = 0;
 function mountTab(tab: FilesTab): void {
   const { project, body, root, view } = tab;
   filesTabDraws += 1;
-  mountIsland(body, (
+  mountIsland(
+    body,
     <FilesTabView
       key={filesTabDraws}
       roots={filesRootTabs(project, root)}
-      onRoot={path => {
+      onRoot={(path) => {
         if (path === currentFilesRoot(project)) return;
         filesUi(project).root = path;
         void renderFilesTab(project, body);
       }}
-      view={view} root={root} isProject={root === project.root}
+      view={view}
+      root={root}
+      isProject={root === project.root}
       head={{
         ...filesHeadProps(project, root, view),
-        onView: name => { if (!setFilesSideView(project, body, name) && name === 'search') env.focusFilesSearch(body); },
-        onAct: (act, event) => { headAct(tab, act, event); },
+        onView: (name) => {
+          if (!setFilesSideView(project, body, name) && name === 'search') env.focusFilesSearch(body);
+        },
+        onAct: (act, event) => {
+          headAct(tab, act, event);
+        },
       }}
-    />
-  ), { sync: true });
+    />,
+    { sync: true },
+  );
 }
 
 function headHandlers({ project, body, root, view, state }: FilesTab): FilesTab['handlers'] {
@@ -276,8 +288,12 @@ async function drawExplorer({ project, body, root, state }: FilesTab): Promise<v
   const list = present(body.querySelector<HTMLElement>('#ws-files-list'), 'file list');
   // The empty part of the tree acts on the folder itself; files dropped from outside move in.
   env.bindFileList(list, {
-    menu: at => { showMenu(explorerMenuItems(project, root, null), at); },
-    key: event => { onExplorerKey(event, { project, root, entry: null }, null); },
+    menu: (at) => {
+      showMenu(explorerMenuItems(project, root, null), at);
+    },
+    key: (event) => {
+      onExplorerKey(event, { project, root, entry: null }, null);
+    },
     paste: (folder, source) => explorerPaste(project, root, folder, source),
   });
   renderTimeline(project, state);
@@ -290,7 +306,9 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
   const view = filesSideView(project);
   const state = filesState(project, root);
   // The roots of the last draw (tree, Timeline, Search) go with it.
-  body.querySelectorAll('#ws-files-list, #ws-timeline, #ws-search').forEach(element => { unmountIsland(element, { sync: true }); });
+  body.querySelectorAll('#ws-files-list, #ws-timeline, #ws-search').forEach((element) => {
+    unmountIsland(element, { sync: true });
+  });
   const tab: FilesTab = { project, body, root, view, state, handlers: {} };
   mountTab(tab);
   bindFilesDivider(project, present(body.querySelector<HTMLElement>('.ws-files'), 'files tab'));

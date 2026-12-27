@@ -12,45 +12,71 @@ const { createSidebarBridge } = require(srcPaths.file('public/sidebar-bridge'));
 /** A window and its document, enough for the bridge: events, lookups and a body. */
 function fakeWindow(name) {
   const win = new EventTarget();
-  const proto = { get activeElement() { return `${name} focus`; } };
+  const proto = {
+    get activeElement() {
+      return `${name} focus`;
+    },
+  };
   const doc = Object.setPrototypeOf(new EventTarget(), Object.setPrototypeOf(proto, EventTarget.prototype));
   const body = {
     children: [],
-    appendChild(node) { this.children.push(node); return node; },
-    append(...nodes) { this.children.push(...nodes); },
+    appendChild(node) {
+      this.children.push(node);
+      return node;
+    },
+    append(...nodes) {
+      this.children.push(...nodes);
+    },
   };
   const found = new Map();
   Object.assign(doc, {
     body,
     found,
-    getElementById: id => found.get(id) || null,
-    querySelector: selector => found.get(selector) || null,
-    querySelectorAll: selector => (found.has(selector) ? [found.get(selector)] : []),
-    contains: node => body.children.includes(node),
+    getElementById: (id) => found.get(id) || null,
+    querySelector: (selector) => found.get(selector) || null,
+    querySelectorAll: (selector) => (found.has(selector) ? [found.get(selector)] : []),
+    contains: (node) => body.children.includes(node),
   });
   const asked = [];
-  Object.assign(win, { name, document: doc, closed: false, asked, confirm: message => { asked.push(message); return true; }, alert: message => { asked.push(message); } });
+  Object.assign(win, {
+    name,
+    document: doc,
+    closed: false,
+    asked,
+    confirm: (message) => {
+      asked.push(message);
+      return true;
+    },
+    alert: (message) => {
+      asked.push(message);
+    },
+  });
   return win;
 }
 
-const element = className => ({ className, classList: { contains: name => className.split(' ').includes(name) } });
+const element = (className) => ({ className, classList: { contains: (name) => className.split(' ').includes(name) } });
 const fire = (target, type) => target.dispatchEvent(new Event(type));
 
 function setup() {
   const main = fakeWindow('main');
   const revealed = [];
-  main.api = { revealMainFromSidebar: focus => revealed.push(focus) };
+  main.api = { revealMainFromSidebar: (focus) => revealed.push(focus) };
   const bridge = createSidebarBridge(main);
   const other = fakeWindow('other');
   return { main, other, bridge, revealed };
 }
 
-test('the page\'s document and window are left as they are', () => {
+test("the page's document and window are left as they are", () => {
   const { main, other, bridge } = setup();
   const before = {
-    add: main.addEventListener, docAdd: main.document.addEventListener, byId: main.document.getElementById,
-    one: main.document.querySelector, all: main.document.querySelectorAll, append: main.document.body.appendChild,
-    confirm: main.confirm, alert: main.alert,
+    add: main.addEventListener,
+    docAdd: main.document.addEventListener,
+    byId: main.document.getElementById,
+    one: main.document.querySelector,
+    all: main.document.querySelectorAll,
+    append: main.document.body.appendChild,
+    confirm: main.confirm,
+    alert: main.alert,
   };
   bridge.attach(other);
   const heard = [];
@@ -66,11 +92,19 @@ test('the page\'s document and window are left as they are', () => {
   assert.deepEqual(main.document.body.children, [menu]);
   assert.deepEqual(main.asked, ['here?']);
   assert.deepEqual(other.asked, []);
-  assert.deepEqual({
-    add: main.addEventListener, docAdd: main.document.addEventListener, byId: main.document.getElementById,
-    one: main.document.querySelector, all: main.document.querySelectorAll, append: main.document.body.appendChild,
-    confirm: main.confirm, alert: main.alert,
-  }, before);
+  assert.deepEqual(
+    {
+      add: main.addEventListener,
+      docAdd: main.document.addEventListener,
+      byId: main.document.getElementById,
+      one: main.document.querySelector,
+      all: main.document.querySelectorAll,
+      append: main.document.body.appendChild,
+      confirm: main.confirm,
+      alert: main.alert,
+    },
+    before,
+  );
 });
 
 test('the window in use: the last press, key or context menu, in either window', () => {
@@ -100,7 +134,7 @@ test('the window in use: the last press, key or context menu, in either window',
   assert.equal(bridge.activeWindow(), null, 'the other window is no longer heard');
 });
 
-test('justUsed is a press in the sidebar\'s window within the last moments', () => {
+test("justUsed is a press in the sidebar's window within the last moments", () => {
   const { other, bridge } = setup();
   const realNow = Date.now;
   let now = 1000;
@@ -113,7 +147,9 @@ test('justUsed is a press in the sidebar\'s window within the last moments', () 
     now += 1;
     assert.equal(bridge.justUsed(), false);
     assert.equal(bridge.justUsed(5000), true);
-  } finally { Date.now = realNow; }
+  } finally {
+    Date.now = realNow;
+  }
 });
 
 test('attach and detach are heard; bringTo moves a node to the window of what it points at', () => {

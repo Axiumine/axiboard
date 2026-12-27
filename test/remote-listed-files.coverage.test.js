@@ -33,7 +33,12 @@ test('a listed file that cannot be reached is told by the reason: not allowed, n
     [null, { ok: false, error: 'null' }],
   ];
   for (const [failure, expected] of failures) {
-    const listed = createListedFiles({ listed: () => [file], probe: async () => { throw failure; } });
+    const listed = createListedFiles({
+      listed: () => [file],
+      probe: async () => {
+        throw failure;
+      },
+    });
     assert.deepEqual(await listed.read(file), expected);
     assert.deepEqual(await listed.save(file, 'x'), expected);
   }

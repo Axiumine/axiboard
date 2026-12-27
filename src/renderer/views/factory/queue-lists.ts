@@ -24,11 +24,14 @@ async function read(projectId: string, source: FactorySource): Promise<Loaded> {
 export function useWorkLists(projectId: string): { lists: Lists; load: (source: FactorySource, again?: boolean) => void } {
   const [lists, setLists] = useState<Lists>({});
   const asked = useRef(new Set<FactorySource>());
-  const load = useCallback((source: FactorySource, again = false): void => {
-    if (asked.current.has(source) && !again) return;
-    asked.current.add(source);
-    setLists(previous => ({ ...previous, [source]: { status: 'loading' } }));
-    void read(projectId, source).then(loaded => setLists(previous => ({ ...previous, [source]: loaded })));
-  }, [projectId]);
+  const load = useCallback(
+    (source: FactorySource, again = false): void => {
+      if (asked.current.has(source) && !again) return;
+      asked.current.add(source);
+      setLists((previous) => ({ ...previous, [source]: { status: 'loading' } }));
+      void read(projectId, source).then((loaded) => setLists((previous) => ({ ...previous, [source]: loaded })));
+    },
+    [projectId],
+  );
   return { lists, load };
 }

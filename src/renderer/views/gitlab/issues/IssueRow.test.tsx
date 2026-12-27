@@ -9,7 +9,9 @@ import type { Issue } from './model';
 import { first } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(tearDownWorld);
 
 const source = { project: PROJECT, repoPath: PATH, target: TARGET };
@@ -36,13 +38,13 @@ describe('what the row says', () => {
     expect(pick('.pr-title').textContent).toBe('Issue 4');
     expect(pick('.iss-item').getAttribute('data-issue')).toBe('4');
     expect(pick('.iss-confidential').textContent).toBe('Confidential');
-    expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['bug', 'type::feature']);
+    expect([...container.querySelectorAll('.pr-label')].map((item) => item.textContent)).toEqual(['bug', 'type::feature']);
   });
 
   test('a row shows three labels at most, with a +N chip that names the rest in its title', () => {
-    const many = ['a', 'b', 'c', 'd', 'e'].map(name => label(name));
+    const many = ['a', 'b', 'c', 'd', 'e'].map((name) => label(name));
     const { pick, container } = draw(issue(4, { labels: many }));
-    expect([...container.querySelectorAll('.pr-label')].map(item => item.textContent)).toEqual(['a', 'b', 'c', '+2']);
+    expect([...container.querySelectorAll('.pr-label')].map((item) => item.textContent)).toEqual(['a', 'b', 'c', '+2']);
     expect(pick('.iss-more-labels').title).toBe('d, e');
     const three = draw(issue(5, { labels: many.slice(0, 3) }));
     expect(three.container.querySelector('.iss-more-labels')).toBeNull();

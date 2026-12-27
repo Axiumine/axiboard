@@ -51,7 +51,14 @@ test('an ssh key with a passphrase signs only when the agent holds it', async ()
   const keygen = (args) => (args[0] === '-y' ? FAIL : { code: 0, stdout: '256 SHA256:abc123 me@host (ED25519)\n', stderr: '' });
   const held = setup({ config, programs: { 'ssh-keygen': keygen, 'ssh-add': { code: 0, stdout: '256 SHA256:abc123 me@host (ED25519)\n', stderr: '' } } });
   assert.equal(await held.canSign(FOLDER), true);
-  assert.deepEqual(held.calls.exec.map(([file, args]) => [file, args[0]]), [['ssh-keygen', '-y'], ['ssh-keygen', '-l'], ['ssh-add', '-l']]);
+  assert.deepEqual(
+    held.calls.exec.map(([file, args]) => [file, args[0]]),
+    [
+      ['ssh-keygen', '-y'],
+      ['ssh-keygen', '-l'],
+      ['ssh-add', '-l'],
+    ],
+  );
   const other = setup({ config, programs: { 'ssh-keygen': keygen, 'ssh-add': { code: 0, stdout: '256 SHA256:other me (ED25519)\n', stderr: '' } } });
   assert.equal(await other.canSign(FOLDER), false);
   const noAgent = setup({ config, programs: { 'ssh-keygen': keygen, 'ssh-add': { code: 2, stdout: '', stderr: 'Could not open a connection to your authentication agent.' } } });
@@ -106,7 +113,10 @@ test('the signing probe starts the real programs when it is given none', async (
 /** What a computer has of Codex: the program found (or not), what `--version` prints, the login and the system. */
 function codexOf({ find = () => '/opt/homebrew/bin/codex', answer = { code: 0, stdout: 'codex-cli 0.177.4\n', stderr: '' }, auth = 'chatgpt', platform = 'darwin' } = {}) {
   const calls = [];
-  const exec = async (file, args) => { calls.push([file, args]); return answer; };
+  const exec = async (file, args) => {
+    calls.push([file, args]);
+    return answer;
+  };
   return { status: codexStatus({ find, exec, authMode: () => auth, platform }), calls };
 }
 
@@ -145,7 +155,7 @@ test('without an exec the program is really run (a name that is not there is not
   assert.equal(missing.available, false);
 });
 
-test('a program that ends before it reads its input gives its exit code, and the broken pipe is nobody else\'s error', async () => {
+test("a program that ends before it reads its input gives its exit code, and the broken pipe is nobody else's error", async () => {
   const result = await execProgram(process.execPath, ['-e', 'process.stdin.destroy(); process.exit(3)'], { input: 'x'.repeat(4_000_000) });
   assert.equal(result.code, 3);
   await new Promise((resolve) => setTimeout(resolve, 50));

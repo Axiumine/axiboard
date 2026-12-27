@@ -24,14 +24,9 @@ interface Drawing {
 function cardsClass({ grouped, carousels, prefs }: Drawing): string {
   const mode = prefs.layout.mode;
   // Layouts that scroll across lay their groups side by side, as Down carousels do.
-  const across = carousels ? prefs.group.axis === 'down' : (mode === 'grid-across' || mode === 'columns');
+  const across = carousels ? prefs.group.axis === 'down' : mode === 'grid-across' || mode === 'columns';
   const fit = prefs.group.fit ? 'ov-fit' : 'ov-scroll';
-  return [
-    'ov-cards', `ov-layout-${mode}`,
-    grouped ? 'ov-grouped' : '',
-    carousels ? `ov-carousels ov-axis-${prefs.group.axis} ${fit}` : '',
-    across ? 'ov-flow-across' : 'ov-flow-down',
-  ].filter(Boolean).join(' ');
+  return ['ov-cards', `ov-layout-${mode}`, grouped ? 'ov-grouped' : '', carousels ? `ov-carousels ov-axis-${prefs.group.axis} ${fit}` : '', across ? 'ov-flow-across' : 'ov-flow-down'].filter(Boolean).join(' ');
 }
 
 /** The child at `i` of the children as they are now; none past the last. */
@@ -46,14 +41,13 @@ function arrange(parent: Element, els: HTMLElement[]): void {
   });
 }
 
-const drawCard = (card: DrawnCard, prefs: OverviewPrefs): HTMLElement =>
-  (card.live ? own.ensureOverviewCard(card, prefs) : outer.drawOverviewClosedCard(card, prefs));
+const drawCard = (card: DrawnCard, prefs: OverviewPrefs): HTMLElement => (card.live ? own.ensureOverviewCard(card, prefs) : outer.drawOverviewClosedCard(card, prefs));
 
 /** The group's element with its cards in it, which are added to `used`. */
 function drawGroup({ group, cards, collapsed }: ShownGroup, { grouped, prefs }: Drawing, used: Set<HTMLElement>): HTMLElement {
   const groupEl = own.ensureOverviewGroup(group, { grouped, collapsed });
   const list = part(groupEl, '.ov-group-cards');
-  const els = cards.map(card => drawCard(card, prefs));
+  const els = cards.map((card) => drawCard(card, prefs));
   // A resumed session's live card takes its closed card's place.
   arrange(list, els);
   for (const cardEl of els) used.add(cardEl);
@@ -111,7 +105,10 @@ export function drawOverviewCards(shown: ShownGroup[], drawing: Drawing): void {
   const used = new Set<HTMLElement>();
   // Groups in order. The ones gone off the page go first, as cards do: the
   // groups after them are not moved.
-  arrange(cardsEl, shown.map(item => drawGroup(item, drawing, used)));
+  arrange(
+    cardsEl,
+    shown.map((item) => drawGroup(item, drawing, used)),
+  );
   forgetGoneGroups();
   if (shown.length === 0) {
     const empty = document.createElement('div');
@@ -144,8 +141,7 @@ export function placeOverviewNode(parent: Element, node: Element, ref: Element |
 }
 
 /** The card around an element; a test's stand-in may be no element. */
-const closestCard = (element: Partial<Pick<Element, 'closest'>> | null): HTMLElement | null =>
-  element?.closest?.<HTMLElement>('.ov-card') ?? null;
+const closestCard = (element: Partial<Pick<Element, 'closest'>> | null): HTMLElement | null => element?.closest?.<HTMLElement>('.ov-card') ?? null;
 
 /** The card the keys move from: the one holding the keyboard focus (a closed card can), else the session in focus's. */
 export function overviewCurrentCard(): HTMLElement | undefined {
@@ -161,5 +157,5 @@ export function paintOverviewGroupHeader(header: HTMLElement, name: string, coun
 
 export function toggleOverviewGroup(key: string): void {
   const collapsed = own.ensureOverviewPrefs().group.collapsed;
-  own.setOverviewPrefs({ group: { collapsed: collapsed.includes(key) ? collapsed.filter(k => k !== key) : [...collapsed, key] } });
+  own.setOverviewPrefs({ group: { collapsed: collapsed.includes(key) ? collapsed.filter((k) => k !== key) : [...collapsed, key] } });
 }

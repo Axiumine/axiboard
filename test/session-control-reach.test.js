@@ -10,7 +10,7 @@ async function settled(promise) {
   const pending = Symbol('pending');
   return (await Promise.race([promise, soon().then(() => pending)])) !== pending;
 }
- const NOT_READABLE = `${NOT_IN_SQUAD} The user decides what sessions can read in Settings › Agents.`;
+const NOT_READABLE = `${NOT_IN_SQUAD} The user decides what sessions can read in Settings › Agents.`;
 
 test('scope: read_session and wait_for_sessions need a session of the squad, or the caller itself', async () => {
   const app = createSquad();
@@ -19,7 +19,13 @@ test('scope: read_session and wait_for_sessions need a session of the squad, or 
   const read = (caller, sessionId) => app.call(caller, 'read_session', { sessionId });
   for (const id of ['lead', 'child', 'grandchild', 'sibling']) assert.deepEqual(await read('child', id), { ok: true, value: [] });
   assert.deepEqual(await read('loose', 'loose'), { ok: true, value: [] });
-  for (const [caller, id] of [['lead', 'stranger'], ['lead', 'loose'], ['lead', 'nothing'], ['loose', 'loose-2'], ['loose', 'lead']]) {
+  for (const [caller, id] of [
+    ['lead', 'stranger'],
+    ['lead', 'loose'],
+    ['lead', 'nothing'],
+    ['loose', 'loose-2'],
+    ['loose', 'lead'],
+  ]) {
     assert.deepEqual(await read(caller, id), { ok: false, error: NOT_READABLE }, `${caller} ${id}`);
     assert.deepEqual(await app.call(caller, 'wait_for_sessions', { sessionIds: [caller, id] }), { ok: false, error: NOT_IN_SQUAD });
   }
@@ -29,23 +35,37 @@ test('scope: read_session and wait_for_sessions need a session of the squad, or 
 test('read_session passes on the last messages, or why they cannot be read', async () => {
   const app = createSquad();
   const asked = [];
-  app.tail = async (id, n) => { asked.push([id, n]); return { messages: [{ role: 'assistant', text: 'Done.' }] }; };
-  assert.deepEqual(await app.call('lead', 'read_session', { sessionId: 'child' }),
-    { ok: true, value: [{ role: 'assistant', text: 'Done.' }] });
+  app.tail = async (id, n) => {
+    asked.push([id, n]);
+    return { messages: [{ role: 'assistant', text: 'Done.' }] };
+  };
+  assert.deepEqual(await app.call('lead', 'read_session', { sessionId: 'child' }), { ok: true, value: [{ role: 'assistant', text: 'Done.' }] });
   app.move('child', 'child-2');
   await app.call('lead', 'read_session', { sessionId: 'child', last: 50 });
-  assert.deepEqual(asked, [['child', 5], ['child-2', 50]]);
+  assert.deepEqual(asked, [
+    ['child', 5],
+    ['child-2', 50],
+  ]);
   app.tail = async () => ({ error: 'The transcript cannot be read' });
-  assert.deepEqual(await app.call('lead', 'read_session', { sessionId: 'sibling' }),
-    { ok: false, error: 'The transcript cannot be read' });
+  assert.deepEqual(await app.call('lead', 'read_session', { sessionId: 'sibling' }), { ok: false, error: 'The transcript cannot be read' });
 });
 
 test('scope: stop_session reaches only what descends from the caller', async () => {
   const stop = async (caller, sessionId, app = createSquad()) => [await app.call(caller, 'stop_session', { sessionId }), app.stops];
-  for (const [caller, id] of [['lead', 'child'], ['lead', 'grandchild'], ['child', 'grandchild']]) {
+  for (const [caller, id] of [
+    ['lead', 'child'],
+    ['lead', 'grandchild'],
+    ['child', 'grandchild'],
+  ]) {
     assert.deepEqual(await stop(caller, id), [{ ok: true, value: { stopped: true } }, [id]], `${caller} ${id}`);
   }
-  for (const [caller, id] of [['child', 'sibling'], ['child', 'lead'], ['grandchild', 'child'], ['sibling', 'grandchild'], ['lead', 'lead']]) {
+  for (const [caller, id] of [
+    ['child', 'sibling'],
+    ['child', 'lead'],
+    ['grandchild', 'child'],
+    ['sibling', 'grandchild'],
+    ['lead', 'lead'],
+  ]) {
     assert.deepEqual(await stop(caller, id), [{ ok: false, error: NOT_YOURS }, []], `${caller} ${id}`);
   }
   for (const id of ['stranger', 'nothing']) assert.deepEqual(await stop('lead', id), [{ ok: false, error: NOT_IN_SQUAD }, []]);
@@ -57,8 +77,7 @@ test('stop_session finds a session by its old id, and only that one is stopped',
   assert.deepEqual(await app.call('lead', 'stop_session', { sessionId: 'child' }), { ok: true, value: { stopped: true } });
   assert.deepEqual(app.stops, ['child-2']);
   assert.ok(app.live.has('grandchild'));
-  assert.deepEqual((await app.call('lead', 'stop_session', { sessionId: 'grandchild' })).value, { stopped: true },
-    'one of a session that is closed is still the caller\'s');
+  assert.deepEqual((await app.call('lead', 'stop_session', { sessionId: 'grandchild' })).value, { stopped: true }, "one of a session that is closed is still the caller's");
 });
 
 test('stop_session on a session that has ended stops nothing, but only for one the caller may stop', async () => {
@@ -81,18 +100,54 @@ test('stop_session says when it cannot be sure', async () => {
     return [result, app.errors.length];
   };
   assert.deepEqual(await stopWith(async () => ({ ok: false, error: 'not running' })), [unsure, 0]);
-  assert.deepEqual(await stopWith(async () => { throw new Error('no answer'); }), [unsure, 1]);
-  assert.deepEqual(await stopWith(() => { throw new Error('not even a promise'); }), [unsure, 1]);
-  assert.deepEqual(await stopWith(async (app) => { app.move('child', 'child-2'); return { ok: false }; }), [unsure, 0],
-    'it runs on under its new id');
-  assert.deepEqual(await stopWith(async (app) => { app.move('child', 'child-2'); app.open('child'); app.exit('child-2'); return { ok: false }; }),
-    [{ ok: true, value: { stopped: true } }, 0], 'it is over, and its old id is another session\'s');
-  assert.deepEqual(await stopWith(async (app) => { app.exit('child'); return { ok: false }; }), [{ ok: true, value: { stopped: true } }, 0]);
+  assert.deepEqual(
+    await stopWith(async () => {
+      throw new Error('no answer');
+    }),
+    [unsure, 1],
+  );
+  assert.deepEqual(
+    await stopWith(() => {
+      throw new Error('not even a promise');
+    }),
+    [unsure, 1],
+  );
+  assert.deepEqual(
+    await stopWith(async (app) => {
+      app.move('child', 'child-2');
+      return { ok: false };
+    }),
+    [unsure, 0],
+    'it runs on under its new id',
+  );
+  assert.deepEqual(
+    await stopWith(async (app) => {
+      app.move('child', 'child-2');
+      app.open('child');
+      app.exit('child-2');
+      return { ok: false };
+    }),
+    [{ ok: true, value: { stopped: true } }, 0],
+    "it is over, and its old id is another session's",
+  );
+  assert.deepEqual(
+    await stopWith(async (app) => {
+      app.exit('child');
+      return { ok: false };
+    }),
+    [{ ok: true, value: { stopped: true } }, 0],
+  );
   // OpenCode's agent runs in its service: its terminal closes anyway, and that says nothing about the agent.
-  assert.deepEqual(await stopWith(async (app) => { app.exit('child'); return { ok: false, unconfirmed: true, automations: 1 }; }), [unsure, 0]);
+  assert.deepEqual(
+    await stopWith(async (app) => {
+      app.exit('child');
+      return { ok: false, unconfirmed: true, automations: 1 };
+    }),
+    [unsure, 0],
+  );
 });
 
-test("stop_session on an OpenCode session whose terminal has closed asks its service, and says stopped only when it confirms", async () => {
+test('stop_session on an OpenCode session whose terminal has closed asks its service, and says stopped only when it confirms', async () => {
   const unsure = { ok: false, error: 'Axiboard could not confirm that this session stopped.' };
   const closedOpencode = () => {
     const app = createSquad();
@@ -104,7 +159,12 @@ test("stop_session on an OpenCode session whose terminal has closed asks its ser
     [() => Promise.resolve({ stopped: true, automations: 1 }), { ok: true, value: { stopped: true, automations: 1 } }],
     [() => Promise.resolve({ stopped: false, automations: 'not checked' }), unsure],
     [() => Promise.reject(new Error('no answer')), unsure],
-    [() => { throw new Error('not even a promise'); }, unsure],
+    [
+      () => {
+        throw new Error('not even a promise');
+      },
+      unsure,
+    ],
     [() => null, { ok: true, value: { stopped: true } }], // no service of 2.4.1 or newer: as before
     [() => Promise.resolve(null), { ok: true, value: { stopped: true } }],
   ];
@@ -118,7 +178,10 @@ test("stop_session on an OpenCode session whose terminal has closed asks its ser
   const app = createSquad();
   app.live.get('child').runtime = 'opencode';
   app.cached.set('child', { sessionId: 'child', runtime: 'opencode', projectPath: '/Users/demo/app' });
-  app.stop = async () => { app.exit('child'); return { ok: false, error: 'not running' }; };
+  app.stop = async () => {
+    app.exit('child');
+    return { ok: false, error: 'not running' };
+  };
   app.stopEnded = () => Promise.resolve({ stopped: false, automations: 'not checked' });
   assert.deepEqual(await app.call('lead', 'stop_session', { sessionId: 'child' }), unsure);
   assert.deepEqual(app.endedStops, [['child', '/Users/demo/app']]);
@@ -143,22 +206,20 @@ test('stop_session passes on the automations it is told about', async () => {
 
 // --- wait_for_sessions ---
 
-test("wait_for_sessions: an OpenCode session is done once its service agrees too; an error of the service is never idle", async () => {
+test('wait_for_sessions: an OpenCode session is done once its service agrees too; an error of the service is never idle', async () => {
   const app = createSquad();
   app.live.get('child').runtime = 'opencode';
   const answers = [];
-  app.agentState = id => (id === 'child' ? answers.shift() ?? Promise.resolve('unknown') : null);
+  app.agentState = (id) => (id === 'child' ? (answers.shift() ?? Promise.resolve('unknown')) : null);
   answers.push(Promise.resolve('working'));
   const wait = app.call('lead', 'wait_for_sessions', { sessionIds: ['child'] });
   assert.equal(await settled(wait), false, 'its subagent works');
   app.fireTimers();
   assert.deepEqual(await wait, { ok: true, value: { done: [], pending: ['child'], timedOut: true } });
   answers.push(Promise.resolve('waiting')); // a question of its subagent
-  assert.deepEqual((await app.call('lead', 'wait_for_sessions', { sessionIds: ['child'] })).value,
-    { done: [{ sessionId: 'child', state: 'waiting' }], pending: [], timedOut: false });
+  assert.deepEqual((await app.call('lead', 'wait_for_sessions', { sessionIds: ['child'] })).value, { done: [{ sessionId: 'child', state: 'waiting' }], pending: [], timedOut: false });
   // Other CLIs are done as before, at once.
-  assert.deepEqual((await app.call('lead', 'wait_for_sessions', { sessionIds: ['child', 'sibling'] })).value,
-    { done: [{ sessionId: 'sibling', state: 'idle' }], pending: ['child'], timedOut: false });
+  assert.deepEqual((await app.call('lead', 'wait_for_sessions', { sessionIds: ['child', 'sibling'] })).value, { done: [{ sessionId: 'sibling', state: 'idle' }], pending: ['child'], timedOut: false });
   assert.equal(app.timers.size, 0);
 });
 
@@ -212,8 +273,7 @@ test('wait_for_sessions: ids that change before and during the wait', async () =
   app.busy('branch', true);
   app.busy('branch', false);
   assert.deepEqual((await wait).value, { done: [{ sessionId: 'branch', state: 'idle' }], pending: [], timedOut: false });
-  assert.deepEqual((await app.call('lead', 'wait_for_sessions', { sessionIds: [sessionId] })).value.done,
-    [{ sessionId: 'branch', state: 'idle' }], 'caller and session by their first ids');
+  assert.deepEqual((await app.call('lead', 'wait_for_sessions', { sessionIds: [sessionId] })).value.done, [{ sessionId: 'branch', state: 'idle' }], 'caller and session by their first ids');
 });
 
 test('wait_for_sessions: an old id that is live again is the session that has it now', async () => {
@@ -247,17 +307,26 @@ test('a wait stops when its signal is aborted', async () => {
 
 test('list_projects shows what is not archived, and where sessions start', async () => {
   const { value } = await createApp().call('lead', 'list_projects', {});
-  assert.deepEqual(value.map(p => p.id), ['p1', 'p2', 'p3']);
+  assert.deepEqual(
+    value.map((p) => p.id),
+    ['p1', 'p2', 'p3'],
+  );
   assert.deepEqual(value[1], {
-    id: 'p2', name: 'other', root: '/Users/demo/other', defaultFolder: '/Users/demo/other-code',
+    id: 'p2',
+    name: 'other',
+    root: '/Users/demo/other',
+    defaultFolder: '/Users/demo/other-code',
     folders: [
-      { path: '/Users/demo/other-code', mode: 'in-place' }, { path: '/Users/demo/other-wt', mode: 'worktree' },
-      { path: '/Users/demo/shared', mode: 'in-place' }, { path: '/Users/demo/common', mode: 'in-place' },
+      { path: '/Users/demo/other-code', mode: 'in-place' },
+      { path: '/Users/demo/other-wt', mode: 'worktree' },
+      { path: '/Users/demo/shared', mode: 'in-place' },
+      { path: '/Users/demo/common', mode: 'in-place' },
     ],
     tracks: [{ id: 't3', name: 'Web', folder: '/Users/demo/other-wt' }],
   });
   assert.deepEqual(value[0].tracks, [
-    { id: 't1', name: 'Web', folder: '/Users/demo/app' }, { id: 't2', name: 'Api', folder: '/Users/demo/app-api' },
+    { id: 't1', name: 'Web', folder: '/Users/demo/app' },
+    { id: 't2', name: 'Api', folder: '/Users/demo/app-api' },
   ]);
 });
 
@@ -281,7 +350,7 @@ test('list_sessions: the squad, with its ended sessions', async () => {
     { sessionId: 'blank', name: 'blank', title: null, cli: null, projectId: null, projectName: null, folder: null, launchedBy: 'lead', state: 'closed', ...none },
     { sessionId: 'early', name: 'early', title: 'Early', cli: 'claude', projectId: 'p1', projectName: 'App', folder: '/Users/demo/app', launchedBy: 'lead', state: 'closed', ...none },
   ];
-  const seenBy = id => expected.map(row => (row.sessionId === id ? { ...row, you: true } : row));
+  const seenBy = (id) => expected.map((row) => (row.sessionId === id ? { ...row, you: true } : row));
   for (const id of ['lead', 'child']) assert.deepEqual(await app.call(id, 'list_sessions', { scope: 'squad' }), { ok: true, value: seenBy(id) }, 'the same for every member, each marked');
 });
 
@@ -289,14 +358,29 @@ test('list_sessions: a session without a squad sees only itself', async () => {
   const app = createApp();
   app.open('other');
   const { value } = await app.call('lead', 'list_sessions');
-  assert.deepEqual(value.map(s => [s.sessionId, s.name, s.state]), [['lead', null, 'idle']]);
+  assert.deepEqual(
+    value.map((s) => [s.sessionId, s.name, s.state]),
+    [['lead', null, 'idle']],
+  );
 });
 
-test('list_sessions: the project\'s rows, the running ones first and then the most recent', async () => {
+test("list_sessions: the project's rows, the running ones first and then the most recent", async () => {
   const app = createApp();
   const row = (sessionId, modified, extra = {}) => ({
-    sessionId, modified, runtime: 'claude', projectPath: '/Users/demo/app', projectId: null, trackId: null, archived: 0,
-    name: null, aiTitle: null, summary: 'From the summary', firstPrompt: 'From the prompt', launchedBy: null, squadName: null, ...extra,
+    sessionId,
+    modified,
+    runtime: 'claude',
+    projectPath: '/Users/demo/app',
+    projectId: null,
+    trackId: null,
+    archived: 0,
+    name: null,
+    aiTitle: null,
+    summary: 'From the summary',
+    firstPrompt: 'From the prompt',
+    launchedBy: null,
+    squadName: null,
+    ...extra,
   });
   app.open('runs', { attention: true });
   app.open('leaving', { exited: true });
@@ -310,23 +394,44 @@ test('list_sessions: the project\'s rows, the running ones first and then the mo
     row('shell', '2026-01-07T00:00:00.000Z', { type: 'terminal' }),
   ];
   app.projectSessions.p2 = [row('elsewhere', '2026-01-08T00:00:00.000Z')];
-  const before = app.projectSessions.p1.map(r => r.sessionId);
+  const before = app.projectSessions.p1.map((r) => r.sessionId);
   const { value } = await app.call('lead', 'list_sessions', { scope: 'project' });
-  assert.deepEqual(value.map(s => [s.sessionId, s.title, s.state]), [
-    ['lead', 'Title', 'idle'], ['runs', 'Named', 'waiting'], ['leaving', 'From the summary', 'exited'],
-    ['new', 'From the prompt', 'closed'], ['old', 'From the summary', 'closed'],
-  ]);
+  assert.deepEqual(
+    value.map((s) => [s.sessionId, s.title, s.state]),
+    [
+      ['lead', 'Title', 'idle'],
+      ['runs', 'Named', 'waiting'],
+      ['leaving', 'From the summary', 'exited'],
+      ['new', 'From the prompt', 'closed'],
+      ['old', 'From the summary', 'closed'],
+    ],
+  );
   assert.deepEqual(value[1], {
-    sessionId: 'runs', name: 'dev', title: 'Named', cli: 'codex', projectId: 'p1', projectName: 'App',
-    folder: '/Users/demo/app', launchedBy: 'lead', state: 'waiting', modified: '2026-01-02T00:00:00.000Z',
+    sessionId: 'runs',
+    name: 'dev',
+    title: 'Named',
+    cli: 'codex',
+    projectId: 'p1',
+    projectName: 'App',
+    folder: '/Users/demo/app',
+    launchedBy: 'lead',
+    state: 'waiting',
+    modified: '2026-01-02T00:00:00.000Z',
   });
-  assert.deepEqual(app.projectSessions.p1.map(r => r.sessionId), before, 'the rows given are not reordered');
+  assert.deepEqual(
+    app.projectSessions.p1.map((r) => r.sessionId),
+    before,
+    'the rows given are not reordered',
+  );
 });
 
 test('list_sessions: at most 50 of the project, and none without a project', async () => {
   const app = createApp();
   app.projectSessions.p1 = Array.from({ length: 60 }, (_, n) => ({
-    sessionId: `s${n}`, modified: new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString(), runtime: 'claude', projectPath: '/Users/demo/app',
+    sessionId: `s${n}`,
+    modified: new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString(),
+    runtime: 'claude',
+    projectPath: '/Users/demo/app',
   }));
   app.open('s0');
   const { value } = await app.call('lead', 'list_sessions', { scope: 'project' });

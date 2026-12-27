@@ -17,7 +17,9 @@ const FILE = { name: 'model.gguf', bytes: 5_000 };
 
 function setUp(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'other-apps-'));
-  t.after(() => { fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   return { root, ...otherAppIn(root) };
 }
 
@@ -58,14 +60,22 @@ test('one that is there twice is offered once', (t) => {
   const { app, putModel } = setUp(t);
   putModel(V3.folders[1]);
   const at = putModel(V3.folders[0]);
-  assert.deepEqual(foundEngines([app]).map(({ id, shared }) => [id, shared.at]), [[V3.id, at]]);
+  assert.deepEqual(
+    foundEngines([app]).map(({ id, shared }) => [id, shared.at]),
+    [[V3.id, at]],
+  );
 });
 
 test('a folder that goes while it is measured counts for nothing, and does not stop the list', (t) => {
   const { app, putModel } = setUp(t);
   putModel(V3.folders[0]);
-  t.mock.method(fs, 'readdirSync', () => { throw new Error('ENOENT'); });
-  assert.deepEqual(foundEngines([app]).map(({ shared }) => shared.bytes), [0]);
+  t.mock.method(fs, 'readdirSync', () => {
+    throw new Error('ENOENT');
+  });
+  assert.deepEqual(
+    foundEngines([app]).map(({ shared }) => shared.bytes),
+    [0],
+  );
 });
 
 test('each one has an id of its own, a licence, whom to credit, and what to know before its first use', () => {

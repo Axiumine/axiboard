@@ -5,8 +5,13 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { gitGraphAsk, gitGraphDropOldAsk } from './asked';
 import { gitGraphState, gitGraphTabState } from './state';
 
-beforeEach(() => { vi.useFakeTimers({ now: 0 }); gitGraphTabState.clear(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers({ now: 0 });
+  gitGraphTabState.clear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 test('the last thing asked for is the only one wanted', () => {
   const state = gitGraphState('p1');

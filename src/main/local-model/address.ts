@@ -11,7 +11,10 @@ const PORT = 11434;
 /** Said to a server to listen everywhere; a client reaches it here. */
 const EVERYWHERE = new Set(['0.0.0.0', '[::]']);
 
-export interface Endpoint { host: string; port: number }
+export interface Endpoint {
+  host: string;
+  port: number;
+}
 export type Lookup = (hostname: string) => Promise<LookupAddress[]>;
 
 const loopback = new net.BlockList();

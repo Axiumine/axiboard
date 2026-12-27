@@ -36,10 +36,4 @@ function earlierLabel(count: number): string {
   return `Load ${count} earlier message${count === 1 ? '' : 's'}`;
 }
 
-export {
-  EARLIER_STEP_PX,
-  EARLIER_CANCEL_PX,
-  earlierChoices,
-  earlierChoiceAt,
-  earlierLabel,
-};
+export { EARLIER_STEP_PX, EARLIER_CANCEL_PX, earlierChoices, earlierChoiceAt, earlierLabel };

@@ -17,10 +17,7 @@ import { TextPrompt } from '@/components/TextPrompt';
 import { replaceDraft } from '@/dictation/dictation';
 import { baseName } from '@/files/computer-path';
 import { downloadProjectFile, downloadProjectFiles, downloadSupported, type DownloadItem, type TransferOutcome } from '@/files/download';
-import {
-  appendMention, byteSize, chatMention, filesRoots, foldersToList, joinPath, parentRelative, pasteTarget, remapExpanded, treeRows,
-  type FileEntry,
-} from '@/files/model';
+import { appendMention, byteSize, chatMention, filesRoots, foldersToList, joinPath, parentRelative, pasteTarget, remapExpanded, treeRows, type FileEntry } from '@/files/model';
 import { afterTrash, downloadItems, trashPicked } from '@/files/selection';
 import { downloadQuestion, transferDoneText, transferFailures, uploadClashQuestion } from '@/files/transfer-text';
 import { pickUploads, uploadFiles, type UploadConflict, type UploadItem, type UploadSource } from '@/files/upload';
@@ -37,7 +34,6 @@ import { chrome, colors, spacing } from '@/theme';
 import { attachmentName } from '@/sessions/attachments';
 import { FileDrop } from '@/shell/FileDrop';
 import { DEVICE } from '@/shell/words';
-
 
 /** What Cut or Copy picked, for Paste: in this tab or another project's. */
 const useFilesClipboard = create<{ clip: { mode: 'copy' | 'cut'; root: string; rel: string; name: string } | null }>(() => ({ clip: null }));
@@ -128,13 +124,17 @@ export function FilesTab({ project }: { project: Project }) {
   const setPicked = (next: ReadonlySet<string>) => setSelection({ root, picked: next });
   const togglePick = (rel: string) => {
     const next = new Set(picked);
-    if (next.has(rel)) next.delete(rel); else next.add(rel);
+    if (next.has(rel)) next.delete(rel);
+    else next.add(rel);
     setPicked(next);
   };
 
-  const patchFiles = useCallback((partial: { root?: string; expanded?: Record<string, string[]>; selected?: Record<string, string | null> }) => {
-    patchUi({ files: { ...ui, ...partial } });
-  }, [patchUi, ui]);
+  const patchFiles = useCallback(
+    (partial: { root?: string; expanded?: Record<string, string[]>; selected?: Record<string, string | null> }) => {
+      patchUi({ files: { ...ui, ...partial } });
+    },
+    [patchUi, ui],
+  );
 
   const folders = foldersToList(expanded);
   const listings = useQueries({
@@ -145,7 +145,9 @@ export function FilesTab({ project }: { project: Project }) {
     })),
   });
   const byFolder: Record<string, FileEntry[] | undefined> = {};
-  folders.forEach((rel, i) => { byFolder[rel] = listings[i]?.data?.entries; });
+  folders.forEach((rel, i) => {
+    byFolder[rel] = listings[i]?.data?.entries;
+  });
   const rows = treeRows(byFolder, expanded);
   const rootListing = listings[0];
   const visibleRels = rows.map((row) => row.entry.relativePath);
@@ -160,73 +162,86 @@ export function FilesTab({ project }: { project: Project }) {
     queryClient.invalidateQueries({ queryKey: ['file'] });
   };
   const run = async (what: string, fn: () => Promise<unknown>) => {
-    try { await fn(); } catch (err: any) { Alert.alert(`Could not ${what}`, err.message); }
+    try {
+      await fn();
+    } catch (err: any) {
+      Alert.alert(`Could not ${what}`, err.message);
+    }
     afterChange();
   };
 
   const open = (entry: FileEntry) => {
-    if (entry.type === 'directory') { toggle(entry.relativePath); return; }
-    if (wide) { setSelectedLine(null); select(entry.relativePath); }
-    else router.push({ pathname: '/file', params: { root, path: entry.relativePath } });
+    if (entry.type === 'directory') {
+      toggle(entry.relativePath);
+      return;
+    }
+    if (wide) {
+      setSelectedLine(null);
+      select(entry.relativePath);
+    } else router.push({ pathname: '/file', params: { root, path: entry.relativePath } });
   };
 
   /** A search result: the file open at the line of the match. */
   const openAtLine = (path: string, line: number) => {
-    if (wide) { setSelectedLine(line); select(path); }
-    else router.push({ pathname: '/file', params: { root, path, line: String(line) } });
+    if (wide) {
+      setSelectedLine(line);
+      select(path);
+    } else router.push({ pathname: '/file', params: { root, path, line: String(line) } });
   };
 
   // --- Actions ---
 
-  const newEntry = (folderRel: string, kind: 'file' | 'folder') => setPrompt({
-    title: kind === 'file' ? 'New file (a/b.md makes folders too)' : 'New folder',
-    confirm: 'Create',
-    initial: '',
-    run: (name) => {
-      if (!name) return;
-      run(`create the ${kind}`, async () => {
-        const result = await act<{ relativePath: string }>('create-project-entry', [root, folderRel, name, kind]);
-        const parts = result.relativePath.split('/');
-        const open = new Set(expandedList);
-        for (let i = 1; i < parts.length; i++) open.add(parts.slice(0, i).join('/'));
-        if (kind === 'folder') open.add(result.relativePath);
-        setExpanded([...open]);
-        if (kind === 'file') {
-          if (wide) select(result.relativePath);
-          else router.push({ pathname: '/file', params: { root, path: result.relativePath } });
-        }
-      });
-    },
-  });
+  const newEntry = (folderRel: string, kind: 'file' | 'folder') =>
+    setPrompt({
+      title: kind === 'file' ? 'New file (a/b.md makes folders too)' : 'New folder',
+      confirm: 'Create',
+      initial: '',
+      run: (name) => {
+        if (!name) return;
+        run(`create the ${kind}`, async () => {
+          const result = await act<{ relativePath: string }>('create-project-entry', [root, folderRel, name, kind]);
+          const parts = result.relativePath.split('/');
+          const open = new Set(expandedList);
+          for (let i = 1; i < parts.length; i++) open.add(parts.slice(0, i).join('/'));
+          if (kind === 'folder') open.add(result.relativePath);
+          setExpanded([...open]);
+          if (kind === 'file') {
+            if (wide) select(result.relativePath);
+            else router.push({ pathname: '/file', params: { root, path: result.relativePath } });
+          }
+        });
+      },
+    });
 
-  const rename = (entry: FileEntry) => setPrompt({
-    title: `Rename ${entry.name}`,
-    confirm: 'Rename',
-    initial: entry.name,
-    run: (name) => {
-      if (!name || name === entry.name) return;
-      run('rename it', async () => {
-        const result = await act<{ newRelativePath: string }>('manage-project-entry', [root, entry.relativePath, 'rename', name]);
-        setExpanded(remapExpanded(expandedList, entry.relativePath, result.newRelativePath));
-        if (selected === entry.relativePath) select(result.newRelativePath);
-      });
-    },
-  });
+  const rename = (entry: FileEntry) =>
+    setPrompt({
+      title: `Rename ${entry.name}`,
+      confirm: 'Rename',
+      initial: entry.name,
+      run: (name) => {
+        if (!name || name === entry.name) return;
+        run('rename it', async () => {
+          const result = await act<{ newRelativePath: string }>('manage-project-entry', [root, entry.relativePath, 'rename', name]);
+          setExpanded(remapExpanded(expandedList, entry.relativePath, result.newRelativePath));
+          if (selected === entry.relativePath) select(result.newRelativePath);
+        });
+      },
+    });
 
-  const trash = (entry: FileEntry) => Alert.alert(
-    `Delete “${entry.name}”?`,
-    `${entry.type === 'directory' ? 'The folder and everything in it go' : 'The file goes'} to the Trash on the computer.`,
-    [
+  const trash = (entry: FileEntry) =>
+    Alert.alert(`Delete “${entry.name}”?`, `${entry.type === 'directory' ? 'The folder and everything in it go' : 'The file goes'} to the Trash on the computer.`, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Delete', style: 'destructive', onPress: () => run('delete it', async () => {
-          await act('manage-project-entry', [root, entry.relativePath, 'trash']);
-          setExpanded(remapExpanded(expandedList, entry.relativePath, null));
-          if (selected === entry.relativePath) select(null);
-        }),
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          run('delete it', async () => {
+            await act('manage-project-entry', [root, entry.relativePath, 'trash']);
+            setExpanded(remapExpanded(expandedList, entry.relativePath, null));
+            if (selected === entry.relativePath) select(null);
+          }),
       },
-    ],
-  );
+    ]);
 
   /** The entries the tree has listed, by relative path. */
   const knownEntries = () => {
@@ -241,31 +256,41 @@ export function FilesTab({ project }: { project: Project }) {
     const rels = topLevelPicks(picked);
     if (!rels.length) return;
     const question = trashQuestion(rels.map((rel) => ({ rel, isDir: known.get(rel)?.type === 'directory' })));
-    setTimeout(() => Alert.alert(question.title, question.detail, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: question.confirm, style: 'destructive', onPress: () => run('delete them', async () => {
-          const outcome = await trashPicked({ root, picked: rels, canTrashMany: can.trashMany, call: act });
-          const next = afterTrash(expandedList, selected, outcome.removed);
-          patchFiles({ expanded: { ...(ui?.expanded ?? {}), [root]: next.expanded }, selected: { ...(ui?.selected ?? {}), [root]: next.selected } });
-          if (outcome.failed.length) {
-            // What could not go stays ticked.
-            setPicked(new Set(outcome.failed.map((item) => item.rel)));
-            Alert.alert('Some items were not moved', failuresText(outcome.failed));
-          } else {
-            setSelection(null);
-          }
-        }),
-      },
-    ]), AFTER_SHEET_MS);
+    setTimeout(
+      () =>
+        Alert.alert(question.title, question.detail, [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: question.confirm,
+            style: 'destructive',
+            onPress: () =>
+              run('delete them', async () => {
+                const outcome = await trashPicked({ root, picked: rels, canTrashMany: can.trashMany, call: act });
+                const next = afterTrash(expandedList, selected, outcome.removed);
+                patchFiles({ expanded: { ...(ui?.expanded ?? {}), [root]: next.expanded }, selected: { ...(ui?.selected ?? {}), [root]: next.selected } });
+                if (outcome.failed.length) {
+                  // What could not go stays ticked.
+                  setPicked(new Set(outcome.failed.map((item) => item.rel)));
+                  Alert.alert('Some items were not moved', failuresText(outcome.failed));
+                } else {
+                  setSelection(null);
+                }
+              }),
+          },
+        ]),
+      AFTER_SHEET_MS,
+    );
   };
 
   // Started once the menu has slid away: iOS cannot show the share sheet over a sheet still closing.
-  const download = (entry: FileEntry) => setTimeout(() => {
-    downloadProjectFile(root, entry.relativePath, entry.name)
-      .then((outcome) => { if (outcome === 'saved' && Platform.OS === 'android') ToastAndroid.show(`Saved ${entry.name}`, ToastAndroid.SHORT); })
-      .catch((err: any) => Alert.alert(`Could not download “${entry.name}”`, err?.message || String(err)));
-  }, AFTER_SHEET_MS);
+  const download = (entry: FileEntry) =>
+    setTimeout(() => {
+      downloadProjectFile(root, entry.relativePath, entry.name)
+        .then((outcome) => {
+          if (outcome === 'saved' && Platform.OS === 'android') ToastAndroid.show(`Saved ${entry.name}`, ToastAndroid.SHORT);
+        })
+        .catch((err: any) => Alert.alert(`Could not download “${entry.name}”`, err?.message || String(err)));
+    }, AFTER_SHEET_MS);
 
   /** A folder of this root as the computer lists it now; an error it sends back throws. */
   const listFolder = async (rel: string): Promise<FileEntry[]> => {
@@ -279,7 +304,9 @@ export function FilesTab({ project }: { project: Project }) {
 
   const startDownloads = (items: DownloadItem[]) => {
     downloadProjectFiles(root, items)
-      .then((outcome) => { if (outcome) reportTransfer('download', outcome, items.length); })
+      .then((outcome) => {
+        if (outcome) reportTransfer('download', outcome, items.length);
+      })
       .catch((err: any) => Alert.alert('Could not download them', err?.message || String(err)));
   };
 
@@ -334,16 +361,17 @@ export function FilesTab({ project }: { project: Project }) {
    * `folderRel`. Names already in the folder ask first: replace them (the old
    * ones to the Trash on the computer) or keep both.
    */
-  const upload = (folderRel: string, source: UploadSource) => setTimeout(async () => {
-    let items: UploadItem[];
-    try {
-      items = await pickUploads(source);
-    } catch (err: any) {
-      Alert.alert('Could not open the picker', err?.message || String(err));
-      return;
-    }
-    await uploadItems(folderRel, items);
-  }, AFTER_SHEET_MS);
+  const upload = (folderRel: string, source: UploadSource) =>
+    setTimeout(async () => {
+      let items: UploadItem[];
+      try {
+        items = await pickUploads(source);
+      } catch (err: any) {
+        Alert.alert('Could not open the picker', err?.message || String(err));
+        return;
+      }
+      await uploadItems(folderRel, items);
+    }, AFTER_SHEET_MS);
 
   const uploadItems = async (folderRel: string, items: UploadItem[]) => {
     if (!items.length) return;
@@ -379,9 +407,10 @@ export function FilesTab({ project }: { project: Project }) {
   };
 
   /** Running CLI sessions of the project, the most recent first. */
-  const runningChats = () => projectSessions(project)
-    .filter((s) => s.type !== 'terminal' && live[s.sessionId] && !live[s.sessionId].exited)
-    .sort((a, b) => Date.parse(b.modified || '') - Date.parse(a.modified || ''));
+  const runningChats = () =>
+    projectSessions(project)
+      .filter((s) => s.type !== 'terminal' && live[s.sessionId] && !live[s.sessionId].exited)
+      .sort((a, b) => Date.parse(b.modified || '') - Date.parse(a.modified || ''));
 
   const addToChat = (session: Session, entry: FileEntry) => {
     const mention = chatMention(session.runtime, session.projectPath, joinPath(root, entry.relativePath));
@@ -394,10 +423,11 @@ export function FilesTab({ project }: { project: Project }) {
     router.push({ pathname: '/new', params: { target: `p:${project.id}`, prompt: chatMention('claude', cwd, joinPath(root, entry.relativePath)) } });
   };
 
-  const openTerminal = (folderRel: string) => run('open a terminal', async () => {
-    const result = await act<{ sessionId?: string }>('launch-session', [{ mode: 'new', projectPath: joinPath(root, folderRel), projectId: project.id, runtime: 'terminal' }]);
-    if (result.sessionId) openInTab(result.sessionId, 'terminal');
-  });
+  const openTerminal = (folderRel: string) =>
+    run('open a terminal', async () => {
+      const result = await act<{ sessionId?: string }>('launch-session', [{ mode: 'new', projectPath: joinPath(root, folderRel), projectId: project.id, runtime: 'terminal' }]);
+      if (result.sessionId) openInTab(result.sessionId, 'terminal');
+    });
 
   /** The selection part of the folder's "•••" menu. */
   const selectionOptions = (): SheetOption[] => {
@@ -409,15 +439,13 @@ export function FilesTab({ project }: { project: Project }) {
       const then = canDelete && canDownload ? 'download or delete them' : canDelete ? 'delete them' : 'download them';
       return [{ label: 'Enable Selection', hint: `tick files and folders, then ${then} together`, onPress: () => setSelection({ root, picked: new Set() }) }];
     }
-    const options: SheetOption[] = [
-      { label: 'Select All', hint: `${visibleRels.length} shown`, onPress: () => setPicked(selectAll(visibleRels)) },
-    ];
+    const options: SheetOption[] = [{ label: 'Select All', hint: `${visibleRels.length} shown`, onPress: () => setPicked(selectAll(visibleRels)) }];
     if (picked.size) options.push({ label: 'Deselect All', onPress: () => setPicked(new Set()) });
     options.push({ label: 'Invert Selection', onPress: () => setPicked(invertSelection(visibleRels, picked)) });
     if (picked.size && canDownload) {
-      options.push(can.download
-        ? { label: `Download ${picked.size} Selected…`, hint: `into a folder you pick on this ${DEVICE}`, onPress: downloadSelection }
-        : { label: `Download ${picked.size} Selected…`, hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Downloading files to this ${DEVICE}`) });
+      options.push(
+        can.download ? { label: `Download ${picked.size} Selected…`, hint: `into a folder you pick on this ${DEVICE}`, onPress: downloadSelection } : { label: `Download ${picked.size} Selected…`, hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Downloading files to this ${DEVICE}`) },
+      );
     }
     if (picked.size && canDelete) options.push({ label: `Delete ${picked.size} Selected…`, destructive: true, onPress: trashSelection });
     options.push({ label: 'Cancel Selection', onPress: () => setSelection(null) });
@@ -425,16 +453,17 @@ export function FilesTab({ project }: { project: Project }) {
   };
 
   /** Expand All: every folder, level by level, without node_modules or .git, up to a limit (file-selection.js). */
-  const expandAll = () => run('expand the folders', async () => {
-    const folders = await collectFolders(async (rel) => {
-      const listing = await queryClient.fetchQuery({
-        queryKey: ['directory', root, rel],
-        queryFn: () => request('list-project-directory', [root, rel]),
+  const expandAll = () =>
+    run('expand the folders', async () => {
+      const folders = await collectFolders(async (rel) => {
+        const listing = await queryClient.fetchQuery({
+          queryKey: ['directory', root, rel],
+          queryFn: () => request('list-project-directory', [root, rel]),
+        });
+        return listing?.entries ?? [];
       });
-      return listing?.entries ?? [];
+      setExpanded(folders);
     });
-    setExpanded(folders);
-  });
   const treeOptions: SheetOption[] = [
     { label: 'Expand All', hint: 'not node_modules or .git', onPress: expandAll },
     { label: 'Collapse All', onPress: () => setExpanded([]) },
@@ -448,10 +477,7 @@ export function FilesTab({ project }: { project: Project }) {
   };
 
   /** For an action an older computer lacks: what to do about it. */
-  const needsNewerComputer = (what: string) => () => setTimeout(() => Alert.alert(
-    'Update Axiboard on the computer',
-    `${what} needs a newer Axiboard on the computer. Update it there, then try again.`,
-  ), AFTER_SHEET_MS);
+  const needsNewerComputer = (what: string) => () => setTimeout(() => Alert.alert('Update Axiboard on the computer', `${what} needs a newer Axiboard on the computer. Update it there, then try again.`), AFTER_SHEET_MS);
 
   const entryMenuOptions = (target: FileEntry | 'root'): SheetOption[] => {
     const entry = target === 'root' ? null : target;
@@ -464,12 +490,14 @@ export function FilesTab({ project }: { project: Project }) {
     }
     // Into this folder, from the phone; offered on a phone as Download is.
     if (isDir && downloadSupported()) {
-      options.push(...(can.upload ? [
-        { label: 'Upload Files…', hint: `from this ${DEVICE}, several at once`, onPress: () => upload(rel, 'files') },
-        { label: 'Upload Photos…', hint: 'from the photo library, several at once', onPress: () => upload(rel, 'photos') },
-      ] : [
-        { label: 'Upload Files…', hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Uploading files from this ${DEVICE}`) },
-      ]));
+      options.push(
+        ...(can.upload
+          ? [
+              { label: 'Upload Files…', hint: `from this ${DEVICE}, several at once`, onPress: () => upload(rel, 'files') },
+              { label: 'Upload Photos…', hint: 'from the photo library, several at once', onPress: () => upload(rel, 'photos') },
+            ]
+          : [{ label: 'Upload Files…', hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Uploading files from this ${DEVICE}`) }]),
+      );
     }
     if (entry && !isDir) options.push({ label: 'Open', onPress: () => open(entry) });
     options.push({ label: 'Open in Terminal', hint: 'a terminal session in this folder on the computer', onPress: () => openTerminal(folderRel) });
@@ -490,24 +518,29 @@ export function FilesTab({ project }: { project: Project }) {
         options.push({ label: 'Open Timeline', onPress: () => router.push({ pathname: '/timeline', params: { root, path: rel, name: entry.name, dir: isDir ? '1' : '' } }) });
       }
       if (can.paste) {
-        options.push(
-          { label: 'Cut', onPress: () => useFilesClipboard.setState({ clip: { mode: 'cut', root, rel, name: entry.name } }) },
-          { label: 'Copy', onPress: () => useFilesClipboard.setState({ clip: { mode: 'copy', root, rel, name: entry.name } }) },
-        );
+        options.push({ label: 'Cut', onPress: () => useFilesClipboard.setState({ clip: { mode: 'cut', root, rel, name: entry.name } }) }, { label: 'Copy', onPress: () => useFilesClipboard.setState({ clip: { mode: 'copy', root, rel, name: entry.name } }) });
       }
     }
     if (can.paste && clip) options.push({ label: `Paste “${clip.name}”`, hint: clip.mode === 'cut' ? 'move it here' : 'a copy here', onPress: () => paste(entry) });
-    options.push({ label: 'Copy Path', onPress: () => { Clipboard.setStringAsync(joinPath(root, rel)).catch(() => {}); } });
+    options.push({
+      label: 'Copy Path',
+      onPress: () => {
+        Clipboard.setStringAsync(joinPath(root, rel)).catch(() => {});
+      },
+    });
     if (entry) {
-      options.push({ label: 'Copy Relative Path', onPress: () => { Clipboard.setStringAsync(rel).catch(() => {}); } });
+      options.push({
+        label: 'Copy Relative Path',
+        onPress: () => {
+          Clipboard.setStringAsync(rel).catch(() => {});
+        },
+      });
       if (can.manage) options.push({ label: 'Rename…', onPress: () => rename(entry) });
       if (can.duplicate) options.push({ label: 'Duplicate', onPress: () => run('duplicate it', () => act('duplicate-project-entry', [root, rel])) });
       // Always offered on a phone, so it is not missed: a computer whose Axiboard
       // cannot send files yet says how to get there.
       if (downloadSupported() && entry.type === 'file') {
-        options.push(can.download
-          ? { label: 'Download', hint: byteSize(entry.size), onPress: () => download(entry) }
-          : { label: 'Download', hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Downloading a file to this ${DEVICE}`) });
+        options.push(can.download ? { label: 'Download', hint: byteSize(entry.size), onPress: () => download(entry) } : { label: 'Download', hint: 'update Axiboard on the computer first', onPress: needsNewerComputer(`Downloading a file to this ${DEVICE}`) });
       }
       if (can.manage) options.push({ label: 'Delete', destructive: true, onPress: () => trash(entry) });
     }
@@ -521,16 +554,18 @@ export function FilesTab({ project }: { project: Project }) {
       {roots.map((r) => {
         const active = r.path === root;
         return (
-          <Pressable
-            key={r.path}
-            onPress={() => patchFiles({ root: r.path })}
-            style={[styles.rootTab, active && styles.rootTabActive]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-          >
+          <Pressable key={r.path} onPress={() => patchFiles({ root: r.path })} style={[styles.rootTab, active && styles.rootTabActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
             <Ionicons name={r.kind === 'project' ? 'document-text-outline' : r.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={14} color={active ? colors.accent : colors.textFaint} />
             <Text style={[styles.rootLabel, active && styles.rootLabelActive]} numberOfLines={1}>
-              {r.branch ? <>{r.name}{' · '}<Text style={styles.rootBranch}>{r.branch}</Text></> : r.label}
+              {r.branch ? (
+                <>
+                  {r.name}
+                  {' · '}
+                  <Text style={styles.rootBranch}>{r.branch}</Text>
+                </>
+              ) : (
+                r.label
+              )}
             </Text>
           </Pressable>
         );
@@ -545,7 +580,16 @@ export function FilesTab({ project }: { project: Project }) {
       </Text>
       {can.create ? <ToolButton icon="document-outline" label="New file" onPress={() => newEntry('', 'file')} /> : null}
       {can.create ? <ToolButton icon="folder-outline" label="New folder" onPress={() => newEntry('', 'folder')} /> : null}
-      {can.search ? <ToolButton icon="search-outline" label="Search in this folder" onPress={() => { setSearchOpened(true); setSearching(true); }} /> : null}
+      {can.search ? (
+        <ToolButton
+          icon="search-outline"
+          label="Search in this folder"
+          onPress={() => {
+            setSearchOpened(true);
+            setSearching(true);
+          }}
+        />
+      ) : null}
       {can.paste && clip ? <ToolButton icon="clipboard-outline" label={`Paste ${clip.name}`} onPress={() => paste(null)} /> : null}
       <ToolButton icon="remove-circle-outline" label="Collapse folders" onPress={() => setExpanded([])} />
       <ToolButton icon="ellipsis-horizontal" label="Folder actions" onPress={() => setMenu('root')} />
@@ -568,40 +612,26 @@ export function FilesTab({ project }: { project: Project }) {
           <Pressable
             onPress={() => open(entry)}
             onLongPress={() => setMenu(entry)}
-            style={({ pressed }) => [
-              styles.row,
-              { paddingLeft: spacing.md + (selecting ? CHECK_COLUMN : 0) + depth * 18 },
-              wide && selected === entry.relativePath && styles.rowSelected,
-              selecting && picked.has(entry.relativePath) && styles.rowPicked,
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.row, { paddingLeft: spacing.md + (selecting ? CHECK_COLUMN : 0) + depth * 18 }, wide && selected === entry.relativePath && styles.rowSelected, selecting && picked.has(entry.relativePath) && styles.rowPicked, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={`${entry.name}${isDir ? (isOpen ? ', open folder' : ', folder') : ''}`}
           >
             {selecting ? (
-              <Pressable
-                onPress={() => togglePick(entry.relativePath)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
-                style={styles.check}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: picked.has(entry.relativePath) }}
-                accessibilityLabel={`Select ${entry.name}`}
-              >
-                <Ionicons
-                  name={picked.has(entry.relativePath) ? 'checkbox' : 'square-outline'}
-                  size={20}
-                  color={picked.has(entry.relativePath) ? colors.accent : colors.textFaint}
-                />
+              <Pressable onPress={() => togglePick(entry.relativePath)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }} style={styles.check} accessibilityRole="checkbox" accessibilityState={{ checked: picked.has(entry.relativePath) }} accessibilityLabel={`Select ${entry.name}`}>
+                <Ionicons name={picked.has(entry.relativePath) ? 'checkbox' : 'square-outline'} size={20} color={picked.has(entry.relativePath) ? colors.accent : colors.textFaint} />
               </Pressable>
             ) : null}
             <View style={styles.chevron}>{isDir ? <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={13} color={colors.textFaint} /> : null}</View>
-            <View style={dim && styles.dimIcon}><FileIcon name={entry.name} dir={isDir} open={isOpen} size={18} /></View>
-            <Text style={[styles.name, isDir && styles.folderName, dim && { color: colors.textFaint }]} numberOfLines={1}>{entry.name}</Text>
+            <View style={dim && styles.dimIcon}>
+              <FileIcon name={entry.name} dir={isDir} open={isOpen} size={18} />
+            </View>
+            <Text style={[styles.name, isDir && styles.folderName, dim && { color: colors.textFaint }]} numberOfLines={1}>
+              {entry.name}
+            </Text>
           </Pressable>
         );
       }}
-      ListEmptyComponent={rootListing?.isLoading ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.accent} />
-        : <Text style={styles.empty}>{rootListing?.data?.error || (root === project.root ? 'The project folder is empty.' : 'This folder is empty.')}</Text>}
+      ListEmptyComponent={rootListing?.isLoading ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.accent} /> : <Text style={styles.empty}>{rootListing?.data?.error || (root === project.root ? 'The project folder is empty.' : 'This folder is empty.')}</Text>}
       ListFooterComponent={root === project.root && !wide ? <Text style={styles.hint}>Each attached folder has its own tab above. Long-press a file or folder for more.</Text> : undefined}
     />
   );
@@ -610,27 +640,31 @@ export function FilesTab({ project }: { project: Project }) {
     <View style={styles.screen}>
       {rootTabs}
       <PaneLayout
-        list={(
+        list={
           <>
             <View style={[styles.fill, searchOn && styles.hidden]}>
               {toolbar}
               {list}
               {/* On a computer: files dropped on the list go into the folder it shows. */}
-              {can.upload && !searchOn ? <FileDrop label={`Upload to ${root === project.root ? 'the project folder' : baseName(root)}`} onFiles={(files) => { uploadItems('', files.map(({ uri, name }) => ({ uri, name: attachmentName(name) }))); }} /> : null}
+              {can.upload && !searchOn ? (
+                <FileDrop
+                  label={`Upload to ${root === project.root ? 'the project folder' : baseName(root)}`}
+                  onFiles={(files) => {
+                    uploadItems(
+                      '',
+                      files.map(({ uri, name }) => ({ uri, name: attachmentName(name) })),
+                    );
+                  }}
+                />
+              ) : null}
             </View>
             {searchOpened && can.search ? (
               <View style={[styles.fill, !searchOn && styles.hidden]}>
-                <SearchPanel
-                  root={root}
-                  folderName={root === project.root ? 'the project folder' : baseName(root)}
-                  canReplace={can.replace}
-                  onOpen={openAtLine}
-                  onClose={() => setSearching(false)}
-                />
+                <SearchPanel root={root} folderName={root === project.root ? 'the project folder' : baseName(root)} canReplace={can.replace} onOpen={openAtLine} onClose={() => setSearching(false)} />
               </View>
             ) : null}
           </>
-        )}
+        }
         detail={selected ? <FileView key={`${root}:${selected}:${selectedLine ?? ''}`} source={{ kind: 'project', root, path: selected }} line={selectedLine ?? undefined} inline /> : null}
         placeholder="Pick a file to read or edit it here."
         minWidth={TWO_PANE}
@@ -638,26 +672,9 @@ export function FilesTab({ project }: { project: Project }) {
         listWidth={(width) => (searchOn ? Math.min(Math.round(width * 0.5), 440) : width >= 840 ? 290 : 250)}
       />
 
-      <Sheet
-        visible={!!menu}
-        title={menu === 'root' ? (selecting ? `${picked.size} selected` : root === project.root ? 'Project folder' : root) : menu?.relativePath}
-        options={menu ? menuOptions(menu) : []}
-        onClose={() => setMenu(null)}
-      />
-      <Sheet
-        visible={!!chats}
-        title="Add to which chat?"
-        options={(chats?.sessions || []).map((s) => ({ label: sessionTitle(s), hint: cliLabel(s), onPress: () => chats && addToChat(s, chats.entry) }))}
-        onClose={() => setChats(null)}
-      />
-      <TextPrompt
-        visible={!!prompt}
-        title={prompt?.title || ''}
-        initialValue={prompt?.initial || ''}
-        confirm={prompt?.confirm}
-        onClose={() => setPrompt(null)}
-        onSubmit={(value) => prompt?.run(value)}
-      />
+      <Sheet visible={!!menu} title={menu === 'root' ? (selecting ? `${picked.size} selected` : root === project.root ? 'Project folder' : root) : menu?.relativePath} options={menu ? menuOptions(menu) : []} onClose={() => setMenu(null)} />
+      <Sheet visible={!!chats} title="Add to which chat?" options={(chats?.sessions || []).map((s) => ({ label: sessionTitle(s), hint: cliLabel(s), onPress: () => chats && addToChat(s, chats.entry) }))} onClose={() => setChats(null)} />
+      <TextPrompt visible={!!prompt} title={prompt?.title || ''} initialValue={prompt?.initial || ''} confirm={prompt?.confirm} onClose={() => setPrompt(null)} onSubmit={(value) => prompt?.run(value)} />
     </View>
   );
 }

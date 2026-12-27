@@ -15,8 +15,7 @@ const PLAY = 'https://androidpublisher.googleapis.com';
 const EDITS = `${PLAY}/androidpublisher/v3/applications/com.example.app/edits`;
 const UPLOAD = `${PLAY}/upload/androidpublisher/v3/applications/com.example.app/edits/e1/bundles?uploadType=media`;
 const TRACK = `GET ${EDITS}/e1/tracks/internal`;
-const ACCOUNT_URL =
-  'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/release%40example.test:generateAccessToken';
+const ACCOUNT_URL = 'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/release%40example.test:generateAccessToken';
 const PROVIDER = 'projects/1/locations/global/workloadIdentityPools/github/providers/app';
 const AUDIENCE = `//iam.googleapis.com/${PROVIDER}`;
 const IDENTITY_URL = `https://github.example.test/token?v=2&audience=${encodeURIComponent(AUDIENCE)}`;
@@ -60,22 +59,14 @@ function standIn(replies = {}) {
     const text = typeof body === 'string' ? body : JSON.stringify(body);
     return Promise.resolve({ ok: status < 400, status, text: () => Promise.resolve(text) });
   };
-  const run = (env = ENV) =>
-    play.main(['--package', 'com.example.app', '--file', file, '--version', '1.0.0'], env, fetchFn);
+  const run = (env = ENV) => play.main(['--package', 'com.example.app', '--file', file, '--version', '1.0.0'], env, fetchFn);
   const storeVersion = () => play.storeVersion(ENV, 'com.example.app', fetchFn);
   return { run, storeVersion, seen, calls: () => seen.map(({ call }) => call) };
 }
 it('logs in without a key, uploads the bundle and makes it the release of the internal track', async () => {
   const { run, seen, calls } = standIn();
   await expect(run()).resolves.toBe(515145);
-  expect(calls()).toEqual([
-    ...LOGIN,
-    `POST ${EDITS}`,
-    TRACK,
-    `POST ${UPLOAD}`,
-    `PUT ${EDITS}/e1/tracks/internal`,
-    `POST ${EDITS}/e1:commit`,
-  ]);
+  expect(calls()).toEqual([...LOGIN, `POST ${EDITS}`, TRACK, `POST ${UPLOAD}`, `PUT ${EDITS}/e1/tracks/internal`, `POST ${EDITS}/e1:commit`]);
   const authorization = seen.map(({ request }) => request.headers.authorization);
   expect(authorization.slice(0, 3)).toEqual(['Bearer request-token', undefined, 'Bearer federated']);
   expect(new Set(authorization.slice(3))).toEqual(new Set(['Bearer access']));
@@ -139,9 +130,7 @@ it.each(Object.keys(ENV))('makes no request without %s', async (name) => {
 it.each(['--package', '--file', '--version'])('needs %s', async (missing) => {
   const args = Object.entries({ '--package': 'p', '--file': file, '--version': '1.0.0' });
   const argv = args.filter(([flag]) => flag !== missing).flat();
-  await expect(play.main(argv, ENV, () => Promise.reject(new Error('called')))).rejects.toThrow(
-    `${missing} is required`,
-  );
+  await expect(play.main(argv, ENV, () => Promise.reject(new Error('called')))).rejects.toThrow(`${missing} is required`);
 });
 it('refuses a version that is not one', async () => {
   const argv = ['--package', 'p', '--file', file, '--version', '1.0'];
@@ -169,12 +158,9 @@ describe('storeVersion', () => {
   ])('with %s', async (_case, releases, version) => {
     await expect(read(releases).storeVersion()).resolves.toBe(version);
   });
-  it.each([{ name: 'first try', status: 'completed' }, { status: 'completed' }])(
-    'does not guess the version of %j',
-    async (unnamed) => {
-      await expect(read([unnamed]).storeVersion()).rejects.toThrow('has no version in its name');
-    },
-  );
+  it.each([{ name: 'first try', status: 'completed' }, { status: 'completed' }])('does not guess the version of %j', async (unnamed) => {
+    await expect(read([unnamed]).storeVersion()).rejects.toThrow('has no version in its name');
+  });
   it('closes the edit and says why when the track cannot be read', async () => {
     const { storeVersion, calls } = standIn({
       [TRACK]: { status: 403, body: { error: { message: 'no permission' } } },

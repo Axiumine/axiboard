@@ -11,12 +11,16 @@ type LaterContext<S> = GroupContext<S> & { isSetAside?(session: S): boolean; sea
 
 /** groupCards, with the ones set aside in a group of their own. */
 function groupWithLater<S extends ViewSession, C extends SessionCard<S>>(cards: readonly C[], by: GroupBy, ctx: LaterContext<S>): SessionGroup<C>[] {
-  const aside = ctx.searchIds ? [] : cards.filter(card => ctx.isSetAside?.(card.session));
+  const aside = ctx.searchIds ? [] : cards.filter((card) => ctx.isSetAside?.(card.session));
   if (!aside.length) return groupCards<S, C>(cards, by, ctx);
-  const groups = groupCards<S, C>(cards.filter(card => !aside.includes(card)), by, ctx);
+  const groups = groupCards<S, C>(
+    cards.filter((card) => !aside.includes(card)),
+    by,
+    ctx,
+  );
   return [
     // With no grouping the others have no heading: now there are two groups to tell apart.
-    ...groups.map(group => (group.kind === 'none' ? { ...group, label: 'Now' } : group)),
+    ...groups.map((group) => (group.kind === 'none' ? { ...group, label: 'Now' } : group)),
     { key: LATER_KEY, label: 'Later', kind: 'other', last: true, cards: aside },
   ];
 }

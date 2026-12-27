@@ -25,10 +25,7 @@ const summary = words('3 to 5 short bullets a person can skim: what happened in 
 const INTAKE_SCHEMA: AnswerSchema<IntakeOutput> = object({
   decision: choice(['ACCEPT', 'NEEDS-INFO', 'REJECT'], 'Whether the work is built, needs an answer first, or is turned down.'),
   risk: choice(['low', 'medium', 'high'], 'How risky the change is. Rate it on every decision, with your best guess when not accepting.'),
-  surfaces: list(
-    { type: 'string', enum: ['ui', 'security'] },
-    'ui: a person sees the change on a screen. security: it touches auth, permissions, untrusted input, secrets or payments. Empty when neither.',
-  ),
+  surfaces: list({ type: 'string', enum: ['ui', 'security'] }, 'ui: a person sees the change on a screen. security: it touches auth, permissions, untrusted input, secrets or payments. Empty when neither.'),
   rescoped: flag('True when the scope differs from what the item asked for.'),
   summary,
   scope: text('ACCEPT: what will be built and what is left out, specific about behaviour. Empty otherwise.'),
@@ -106,10 +103,7 @@ const APPROVE_SCHEMA: AnswerSchema<ApproveOutput> = object({
     'One entry per acceptance criterion of the spec.',
   ),
   forHuman: text('ESCALATE: the one decision or check the person must give and the files to look at or, where the prompt says that nobody is asked, what the builder must put right. Empty otherwise.'),
-  kind: choice(
-    ['product', 'rule', 'quality', 'none'],
-    'ESCALATE: a product decision, a rule of the factory, or the quality of the change. none on APPROVE.',
-  ),
+  kind: choice(['product', 'rule', 'quality', 'none'], 'ESCALATE: a product decision, a rule of the factory, or the quality of the change. none on APPROVE.'),
 });
 
 const OPINION_SCHEMA: AnswerSchema<OpinionOutput> = object({

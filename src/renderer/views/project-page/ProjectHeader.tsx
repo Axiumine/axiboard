@@ -45,14 +45,7 @@ export function TabGroup({ tab, onWindow, children }: { tab: string; onWindow?: 
   return (
     <span className="ws-tab-group">
       {children}
-      <button
-        type="button"
-        className="ws-tab-window"
-        data-window-tab={tab}
-        title={`Open ${label} in a window of its own`}
-        aria-label={`Open ${label} in a window of its own`}
-        onClick={onWindow}
-      >
+      <button type="button" className="ws-tab-window" data-window-tab={tab} title={`Open ${label} in a window of its own`} aria-label={`Open ${label} in a window of its own`} onClick={onWindow}>
         <Icon svg={ICONS.popOut(12)} />
       </button>
     </span>
@@ -66,8 +59,10 @@ function SessionTab({ project, tabName, tabSession }: Readonly<Pick<ProjectHeade
       type="button"
       className={`ws-tab ws-tab--session${tabName === 'session' ? ' active' : ''}`}
       data-tab="session"
-      title={tabSession ? `The project's sessions, with ${call.sessionTitle(tabSession)} in focus` : 'The project\'s open sessions'}
-      onClick={() => { afterOverview(() => own.showProjectTab(project, 'session')); }}
+      title={tabSession ? `The project's sessions, with ${call.sessionTitle(tabSession)} in focus` : "The project's open sessions"}
+      onClick={() => {
+        afterOverview(() => own.showProjectTab(project, 'session'));
+      }}
     >
       Sessions{htmlElements(call.stateDot(call.sessionTabState(project), 'ws-tab-dot'))}
     </button>
@@ -92,6 +87,37 @@ function VcsTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProj
       {git ? tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and for a repository on GitHub its pull requests, issues and Actions, for one on GitLab its merge requests, issues and pipelines', 'Git') : null}
       {hg ? tab('hg', 'ws-tab', 'The Mercurial repositories: working changes and the commit graph with its actions (bookmark, merge, rebase, shelve and more)', 'Mercurial') : null}
     </>
+  );
+}
+
+/** The mark, the name with its status and the actions, and the folder chips. */
+function TitleRow({ project, running, state }: Readonly<Pick<ProjectHeaderProps, 'project' | 'running' | 'state'>>): ReactElement {
+  return (
+    <div className="ws-title-row">
+      {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
+      <div className="ws-title-text">
+        <div className="ws-title-line">
+          <span className="ws-title" title={project.name}>
+            {project.name}
+          </span>
+          {htmlElements(call.projectStatusChip(project))}
+          <span className="ws-title-status">
+            <HeaderStatusDot project={project} state={state} />
+          </span>
+          <span className="ws-flex"></span>
+          <HeaderActions project={project} running={running} />
+        </div>
+        <div className="ws-chips">
+          <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>
+            <Icon svg={PICONS.plus(10)} />
+            <span>folder</span>
+          </button>
+          {(project.folders || []).map((f) => (
+            <FolderChip key={f.path} project={project} folder={f} />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -121,18 +147,12 @@ function HeaderActions({ project, running }: Readonly<Pick<ProjectHeaderProps, '
         <span>Note</span>
         <span className="ws-note-dot" role="img" aria-label="The note has text" hidden={!project.hasNote}></span>
       </button>
-      <button
-        type="button"
-        className="ws-btn project-task-btn"
-        id="ws-tasks"
-        data-project-id={project.id}
-        data-project-path={project.root}
-        data-project-paths={call.taskPseudoProject(project).projectPaths.join('\n')}
-        onClick={(e) => call.showTaskPopover(call.taskPseudoProject(project), e.currentTarget)}
-      >
+      <button type="button" className="ws-btn project-task-btn" id="ws-tasks" data-project-id={project.id} data-project-path={project.root} data-project-paths={call.taskPseudoProject(project).projectPaths.join('\n')} onClick={(e) => call.showTaskPopover(call.taskPseudoProject(project), e.currentTarget)}>
         <Icon svg={PICONS.play(12)} />
         <span>Tasks</span>
-        <span className="project-task-count ws-badge" style={running ? undefined : { display: 'none' }}>{running || ''}</span>
+        <span className="project-task-count ws-badge" style={running ? undefined : { display: 'none' }}>
+          {running || ''}
+        </span>
       </button>
       {htmlElements(call.scheduleButtonHtml(project, 'ws-schedules'), { onClick: (e: MouseEvent<HTMLElement>) => call.showProjectScheduleMenu(project, e.currentTarget) })}
       <button type="button" className="ws-btn ws-btn--primary" id="ws-new" onClick={(e) => call.showNewSessionMenu(project, null, e.currentTarget)}>
@@ -140,13 +160,7 @@ function HeaderActions({ project, running }: Readonly<Pick<ProjectHeaderProps, '
         <span>New session</span>
         <Icon svg={PICONS.chevronDown(11)} />
       </button>
-      <button
-        type="button"
-        className="ws-btn ws-btn--icon"
-        id="ws-more"
-        title="More"
-        onClick={(e) => call.showContextMenu(call.projectMenuItems(project, { fromPage: true }), { anchor: e.currentTarget })}
-      >
+      <button type="button" className="ws-btn ws-btn--icon" id="ws-more" title="More" onClick={(e) => call.showContextMenu(call.projectMenuItems(project, { fromPage: true }), { anchor: e.currentTarget })}>
         <Icon svg={PICONS.dots(14)} />
       </button>
     </div>
@@ -157,36 +171,42 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
   /** A tab button and the one that opens it in a window. */
   const tab = (name: string, className: string, title: string | undefined, children: ReactNode): ReactElement => (
     <TabGroup tab={name} onWindow={() => own.openProjectTabWindow(project, name)}>
-      <button type="button" className={className + (tabName === name ? ' active' : '')} data-tab={name} title={title} onClick={() => { afterOverview(() => own.showProjectTab(project, name), { projectId: project.id, tab: name }); }}>{children}</button>
+      <button
+        type="button"
+        className={className + (tabName === name ? ' active' : '')}
+        data-tab={name}
+        title={title}
+        onClick={() => {
+          afterOverview(() => own.showProjectTab(project, name), { projectId: project.id, tab: name });
+        }}
+      >
+        {children}
+      </button>
     </TabGroup>
   );
 
   return (
     <div className="ws-header">
-      <div className="ws-title-row">
-        {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
-        <div className="ws-title-text">
-          <div className="ws-title-line">
-            <span className="ws-title" title={project.name}>{project.name}</span>
-            {htmlElements(call.projectStatusChip(project))}
-            <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
-            <span className="ws-flex"></span>
-            <HeaderActions project={project} running={running} />
-          </div>
-          <div className="ws-chips">
-            <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>
-              <Icon svg={PICONS.plus(10)} />
-              <span>folder</span>
-            </button>
-            {(project.folders || []).map(f => <FolderChip key={f.path} project={project} folder={f} />)}
-          </div>
-        </div>
-      </div>
+      <TitleRow project={project} running={running} state={state} />
       <ScrollingTabs className="ws-tabs" activeSelector=".ws-tab.active" scrollLeft={tabsScroll} revealKey={draw}>
         {tab('overview', 'ws-tab', undefined, 'Overview')}
         {showSessionTab ? <SessionTab project={project} tabName={tabName} tabSession={tabSession} /> : null}
-        {tab('plan', 'ws-tab', 'The phases of the plan, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
-        {tab('todos', 'ws-tab', 'The todos, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
+        {tab(
+          'plan',
+          'ws-tab',
+          'The phases of the plan, with the sessions that worked on them',
+          <>
+            Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span>
+          </>,
+        )}
+        {tab(
+          'todos',
+          'ws-tab',
+          'The todos, with the sessions that worked on them',
+          <>
+            Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span>
+          </>,
+        )}
         <TailTabs tab={tab} project={project} />
       </ScrollingTabs>
     </div>

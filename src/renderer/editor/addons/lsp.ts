@@ -16,10 +16,7 @@
 // words, editor/core.mjs mergedCompletions), signature help; and, through
 // lsp-hook.mjs, Go to Definition, Rename Symbol and the server's formatting.
 import DOMPurify from 'dompurify';
-import {
-  LSPClient, LSPPlugin, Workspace, hoverTooltips, signatureHelp, serverCompletion, serverDiagnostics,
-  type Transport, type WorkspaceFile,
-} from '@codemirror/lsp-client';
+import { LSPClient, LSPPlugin, Workspace, hoverTooltips, signatureHelp, serverCompletion, serverDiagnostics, type Transport, type WorkspaceFile } from '@codemirror/lsp-client';
 import { EditorView, showDialog } from '@codemirror/view';
 import { Text, type ChangeSet } from '@codemirror/state';
 import { indentUnit } from '@codemirror/language';
@@ -33,23 +30,47 @@ import { isRecord } from '../../../common/unknown-values';
 type LspSession = Extract<LspOpenAnswer, { sessionId: string }>;
 
 /** What lsp-state says of a session: { state, message }. */
-interface LspState { state: string; message?: string }
+interface LspState {
+  state: string;
+  message?: string;
+}
 
-interface LspPosition { line: number; character: number }
-interface LspRange { start: LspPosition; end: LspPosition }
-interface LspTextEdit { range: LspRange; newText: string }
+interface LspPosition {
+  line: number;
+  character: number;
+}
+interface LspRange {
+  start: LspPosition;
+  end: LspPosition;
+}
+interface LspTextEdit {
+  range: LspRange;
+  newText: string;
+}
 /** Location | LocationLink, as a server writes them. */
-interface LspLocation { uri?: string; range?: LspRange; targetUri?: string; targetRange?: LspRange; targetSelectionRange?: LspRange }
+interface LspLocation {
+  uri?: string;
+  range?: LspRange;
+  targetUri?: string;
+  targetRange?: LspRange;
+  targetSelectionRange?: LspRange;
+}
 type LspLocationResponse = LspLocation | LspLocation[] | null | undefined;
 interface LspWorkspaceEdit {
   changes?: Record<string, LspTextEdit[]>;
   documentChanges?: ({ textDocument?: { uri: string }; edits?: LspTextEdit[] } | null | undefined)[];
 }
 /** A place in a file (0-based line and character). */
-interface LspPlace { file: string; line: number; character: number }
+interface LspPlace {
+  file: string;
+  line: number;
+  character: number;
+}
 
 /** A file an editor of the window shows. */
-interface AppFile extends WorkspaceFile { view: EditorView }
+interface AppFile extends WorkspaceFile {
+  view: EditorView;
+}
 
 // ── Files and URIs ──────────────────────────────────────────────────
 
@@ -61,7 +82,7 @@ interface AppFile extends WorkspaceFile { view: EditorView }
 function fileUri(filePath: string): string {
   let p = String(filePath).replace(/\\/g, '/');
   if (/^[A-Za-z]:\//.test(p)) p = `/${p}`;
-  return `file://${encodeURI(p).replace(/[?#~]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+  return `file://${encodeURI(p).replace(/[?#~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
 /** A file: URI as a path (C:\… on Windows). */
@@ -71,7 +92,13 @@ function uriPath(uri: string): string {
   return p;
 }
 
-const sameFile = (a: string, b: string): boolean => { try { return uriPath(a) === uriPath(b); } catch { return a === b; } };
+const sameFile = (a: string, b: string): boolean => {
+  try {
+    return uriPath(a) === uriPath(b);
+  } catch {
+    return a === b;
+  }
+};
 
 // ── Transport: one IPC listener for every session ──────────────────
 
@@ -87,9 +114,9 @@ function ipcTransport(sessionId: string): Transport {
   const set = new Set<(message: string) => void>();
   handlers.set(sessionId, set);
   return {
-    send: message => window.api.lspSend(sessionId, message),
-    subscribe: handler => set.add(handler),
-    unsubscribe: handler => set.delete(handler),
+    send: (message) => window.api.lspSend(sessionId, message),
+    subscribe: (handler) => set.add(handler),
+    unsubscribe: (handler) => set.delete(handler),
   };
 }
 
@@ -113,7 +140,7 @@ class AppWorkspace extends Workspace {
   }
 
   override getFile(uri: string): AppFile | null {
-    return this.files.find(f => f.uri === uri) || this.files.find(f => sameFile(f.uri, uri)) || null;
+    return this.files.find((f) => f.uri === uri) || this.files.find((f) => sameFile(f.uri, uri)) || null;
   }
 
   syncFiles() {
@@ -142,7 +169,7 @@ class AppWorkspace extends Workspace {
   closeFile(uri: string, view: EditorView) {
     const file = this.getFile(uri);
     if (!file || (view && file.view !== view)) return;
-    this.files = this.files.filter(f => f !== file);
+    this.files = this.files.filter((f) => f !== file);
     this.client.didClose(file.uri);
   }
 
@@ -260,7 +287,9 @@ async function placesAt(client: LSPClient, view: EditorView, relation: LspRelati
 /** A WorkspaceEdit's text edits by URI, from `changes` and `documentChanges`. */
 function editsByUri(edit: LspWorkspaceEdit | null | undefined): Map<string, LspTextEdit[]> {
   const out = new Map<string, LspTextEdit[]>();
-  const add = (uri: string | undefined, edits: LspTextEdit[] | undefined) => { if (uri && edits && edits.length) out.set(uri, [...(out.get(uri) || []), ...edits]); };
+  const add = (uri: string | undefined, edits: LspTextEdit[] | undefined) => {
+    if (uri && edits && edits.length) out.set(uri, [...(out.get(uri) || []), ...edits]);
+  };
   for (const [uri, edits] of Object.entries(((edit && edit.changes) || {}) as Record<string, LspTextEdit[]>)) add(uri, edits);
   for (const change of (edit && edit.documentChanges) || []) if (change && change.textDocument) add(change.textDocument.uri, change.edits);
   return out;
@@ -288,7 +317,7 @@ async function renameAt(view: EditorView, plugin: LSPPlugin, newName: string): P
       const found = LSPPlugin.get(target);
       const targetPlugin = () => present(found, 'server plugin');
       target.dispatch({
-        changes: edits.map(e => ({ from: targetPlugin().fromPosition(e.range.start, doc), to: targetPlugin().fromPosition(e.range.end, doc), insert: e.newText })),
+        changes: edits.map((e) => ({ from: targetPlugin().fromPosition(e.range.start, doc), to: targetPlugin().fromPosition(e.range.end, doc), insert: e.newText })),
         userEvent: 'rename',
       });
     } else {
@@ -341,14 +370,12 @@ const lspTheme = EditorView.theme({
 function connect(view: EditorView, session: LspSession, { file, readOnly = false, onState = null }: { file: string; readOnly?: boolean; onState?: ((state: LspState) => void) | null }) {
   const entry = clientFor(session);
   entry.views.add(view);
-  if (onState) { entry.listeners.add(onState); onState(entry.state); }
+  if (onState) {
+    entry.listeners.add(onState);
+    onState(entry.state);
+  }
   const uri = fileUri(file);
-  const extension = [
-    entry.client.plugin(uri, session.languageId),
-    hoverTooltips(),
-    readOnly ? [] : [serverCompletion(), signatureHelp()],
-    lspTheme,
-  ];
+  const extension = [entry.client.plugin(uri, session.languageId), hoverTooltips(), readOnly ? [] : [serverCompletion(), signatureHelp()], lspTheme];
   return {
     extension,
     release() {
@@ -372,15 +399,19 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
       const params: Record<string, unknown> = { textDocument: { uri: plugin.uri }, options };
       if (range) params.range = { start: plugin.toPosition(range.from, doc), end: plugin.toPosition(range.to, doc) };
       let edits: LspTextEdit[] | null;
-      try { edits = await plugin.client.request<unknown, LspTextEdit[] | null>(range ? 'textDocument/rangeFormatting' : 'textDocument/formatting', params); } catch (err) {
+      try {
+        edits = await plugin.client.request<unknown, LspTextEdit[] | null>(range ? 'textDocument/rangeFormatting' : 'textDocument/formatting', params);
+      } catch (err) {
         plugin.reportError('Format failed', err);
         return true;
       }
       if (!edits || !edits.length || target.state.doc !== doc) return true;
-      target.dispatch({ changes: edits.map(e => ({ from: plugin.fromPosition(e.range.start, doc), to: plugin.fromPosition(e.range.end, doc), insert: e.newText })), userEvent: 'format' });
+      target.dispatch({ changes: edits.map((e) => ({ from: plugin.fromPosition(e.range.start, doc), to: plugin.fromPosition(e.range.end, doc), insert: e.newText })), userEvent: 'format' });
       return true;
     },
-    setOpener(opener: (path: string) => Promise<EditorView | null>) { present(workspaces.get(entry.client), 'workspace').opener = opener; },
+    setOpener(opener: (path: string) => Promise<EditorView | null>) {
+      present(workspaces.get(entry.client), 'workspace').opener = opener;
+    },
   };
 }
 

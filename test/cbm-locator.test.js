@@ -103,10 +103,13 @@ test("finds CBM in OpenCode's configuration: both forms, JSON with comments, ano
   w.write(global, { mcp: { servers: { 'codebase-memory-mcp': server } } });
   assert.equal(registered(), true, '2.x');
   fs.rmSync(global);
-  w.write(w.at('home', '.config', 'opencode', 'opencode.jsonc'), `{
+  w.write(
+    w.at('home', '.config', 'opencode', 'opencode.jsonc'),
+    `{
     // The user's notes
     "mcp": { "servers": { "codebase-memory-mcp": { "type": "local", "command": ["/opt/tools/codebase-memory-mcp"], }, }, },
-  }`);
+  }`,
+  );
   assert.equal(registered(), true, 'JSON with comments and trailing commas');
   fs.rmSync(w.at('home', '.config', 'opencode', 'opencode.jsonc'));
 
@@ -127,12 +130,7 @@ test("finds CBM in OpenCode's configuration: both forms, JSON with comments, ano
 
   // The project's configuration, only with a folder: in it, in its .opencode, or in a folder above it.
   const folder = w.at('work', 'app', 'sub');
-  for (const file of [
-    w.at('work', 'app', 'sub', 'opencode.json'),
-    w.at('work', 'app', 'sub', '.opencode', 'opencode.jsonc'),
-    w.at('work', 'app', 'opencode.jsonc'),
-    w.at('work', '.opencode', 'opencode.json'),
-  ]) {
+  for (const file of [w.at('work', 'app', 'sub', 'opencode.json'), w.at('work', 'app', 'sub', '.opencode', 'opencode.jsonc'), w.at('work', 'app', 'opencode.jsonc'), w.at('work', '.opencode', 'opencode.json')]) {
     w.write(file, { mcp: { servers: { 'codebase-memory-mcp': server } } });
     assert.equal(registered({ folder }), true, file);
     assert.equal(registered(), false, `${file}: not without the folder`);
@@ -159,7 +157,7 @@ test("finds CBM in OpenCode's configuration: both forms, JSON with comments, ano
   assert.equal(registered({ env: { OPENCODE_CONFIG_DIR: 'relative' } }), true, 'a relative OPENCODE_CONFIG_DIR');
 });
 
-test("finds nothing without CBM: no file, a file that cannot be read or is not JSON, another server; and it writes nothing", (t) => {
+test('finds nothing without CBM: no file, a file that cannot be read or is not JSON, another server; and it writes nothing', (t) => {
   const w = opencodeWorld(t);
   /** Its answer, and nothing under the root was made or changed meanwhile. */
   const registered = (extra = {}) => {
@@ -183,13 +181,15 @@ test("finds nothing without CBM: no file, a file that cannot be read or is not J
   w.write(project, { mcp: { servers: { other: { type: 'local', command: ['/opt/codebase-memory-mcp-wrapper', 'codebase-memory-mcp-like'] } } } });
   assert.equal(registered(), false, 'a command that only looks like it');
   w.write(project, { mcp: { servers: { 'codebase-memory-mcp': { type: 'local', command: ['/opt/cbm'] } } } });
-  const unreadable = () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); };
+  const unreadable = () => {
+    throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+  };
   assert.equal(registered({ readFile: unreadable }), false, 'files that cannot be read');
   // Only files of OpenCode's configuration are read.
-  for (const name of new Set(w.read.map(file => path.basename(file)))) assert.ok(['opencode.json', 'opencode.jsonc', 'config.json'].includes(name), name);
+  for (const name of new Set(w.read.map((file) => path.basename(file)))) assert.ok(['opencode.json', 'opencode.jsonc', 'config.json'].includes(name), name);
 });
 
-test('locateCbm: override, settings, the agents\' binary, then the install folder and PATH', (t) => {
+test("locateCbm: override, settings, the agents' binary, then the install folder and PATH", (t) => {
   const home = tmp(t, 'cbm-home-');
   const versions = new Map();
   const exec = (bin) => {
@@ -229,18 +229,20 @@ test('locateCbm skips what does not run, and reports an old one only when nothin
   assert.equal(cbm.locateCbm({ ...base, home: tmp(t, 'cbm-empty-'), pathEnv: '', registered: () => null }), null);
 });
 
-test('a relative command in the agents\' config is not trusted as a path', (t) => {
+test("a relative command in the agents' config is not trusted as a path", (t) => {
   const home = tmp(t, 'cbm-home-');
   const seen = [];
-  const exists = (p) => { seen.push(p); return false; };
+  const exists = (p) => {
+    seen.push(p);
+    return false;
+  };
   assert.equal(cbm.locateCbm({ home, platform: 'linux', env: {}, pathEnv: '', exists, exec: () => '', override: null, registered: () => ({ command: 'codebase-memory-mcp' }) }), null);
   assert.ok(!seen.includes('codebase-memory-mcp'));
 });
 
-test('install folders follow CBM\'s installers', () => {
+test("install folders follow CBM's installers", () => {
   assert.equal(cbm.defaultInstallDir({ home: '/home/u', platform: 'linux', env: {} }), path.join('/home/u', '.local', 'bin'));
-  assert.equal(cbm.defaultInstallDir({ home: 'C:\\Users\\u', platform: 'win32', env: { LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local' } }),
-    path.join('C:\\Users\\u\\AppData\\Local', 'Programs', 'codebase-memory-mcp'));
+  assert.equal(cbm.defaultInstallDir({ home: 'C:\\Users\\u', platform: 'win32', env: { LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local' } }), path.join('C:\\Users\\u\\AppData\\Local', 'Programs', 'codebase-memory-mcp'));
 });
 
 test('release assets and checksums', () => {
@@ -261,7 +263,9 @@ function makeArchive(t, version) {
   const stage = path.join(dir, 'stage');
   fs.mkdirSync(stage);
   const bin = path.join(stage, 'codebase-memory-mcp');
-  fs.writeFileSync(bin, `#!/bin/sh
+  fs.writeFileSync(
+    bin,
+    `#!/bin/sh
 if [ "$1" = "--version" ]; then echo "codebase-memory-mcp ${version}"; exit 0; fi
 if [ "$1" = "install" ]; then
   for a in "$@"; do case "$a" in --dir=*) d="\${a#--dir=}";; esac; done
@@ -269,7 +273,8 @@ if [ "$1" = "install" ]; then
   cp "$0" "$d/codebase-memory-mcp"; exit 0
 fi
 exit 1
-`);
+`,
+  );
   fs.chmodSync(bin, 0o755);
   fs.writeFileSync(path.join(stage, 'LICENSE'), 'MIT');
   const archive = path.join(dir, 'codebase-memory-mcp-linux-amd64.tar.gz');
@@ -335,7 +340,14 @@ test('latestCbm reads the release tag and gives null when GitHub cannot be read'
   const ok = async () => ({ ok: true, json: async () => ({ tag_name: 'v0.12.4' }) });
   assert.equal(await cbm.latestCbm({ fetchImpl: ok }), '0.12.4');
   assert.equal(await cbm.latestCbm({ fetchImpl: async () => ({ ok: false }) }), null);
-  assert.equal(await cbm.latestCbm({ fetchImpl: async () => { throw new Error('offline'); } }), null);
+  assert.equal(
+    await cbm.latestCbm({
+      fetchImpl: async () => {
+        throw new Error('offline');
+      },
+    }),
+    null,
+  );
   assert.equal(await cbm.latestCbm({ fetchImpl: async () => ({ ok: true, json: async () => ({ tag_name: 'nightly' }) }) }), null);
 });
 

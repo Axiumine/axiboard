@@ -14,7 +14,10 @@ import { first } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); vi.clearAllMocks(); });
+beforeEach(() => {
+  world = setUpWorld();
+  vi.clearAllMocks();
+});
 afterEach(tearDownWorld);
 
 const section = (container: HTMLElement, name: string): HTMLElement => first(container, `[data-side="${name}"]`);

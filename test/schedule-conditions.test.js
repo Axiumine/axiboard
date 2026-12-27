@@ -61,8 +61,7 @@ test('a head is fresh when no saved one names it, on the sides read before only'
 test('a missing key is taken without news; an empty one read is something to compare with', () => {
   const read = { '/r': { failing: ['a'], pulls: 5, pipelines: 5 }, '': { command: 'h' } };
   assert.deepEqual(newsOf({}, read, false), []);
-  assert.deepEqual(newsOf({ '/r': { failing: [], pulls: 0, pipelines: 0 }, '': { command: 'old' } }, read, false),
-    ['failed checks', 'updated pull requests', "the command's output changed"]);
+  assert.deepEqual(newsOf({ '/r': { failing: [], pulls: 0, pipelines: 0 }, '': { command: 'old' } }, read, false), ['failed checks', 'updated pull requests', "the command's output changed"]);
   assert.deepEqual(newsOf({ '/r': { pipelines: 0 } }, read, true), ['new commits', 'failed checks']);
   assert.deepEqual(newsOf({ '/r': { failing: ['a'], pulls: 9, pipelines: 9 }, '': { command: 'h' } }, read, false), []);
   assert.deepEqual(newsOf({ '/r': { failing: [], pulls: 0 }, '': { command: 'h' } }, { '/r': {} }, false), []);
@@ -70,8 +69,7 @@ test('a missing key is taken without news; an empty one read is something to com
 
 test('what is read replaces what was saved, what is not stays, and a mark never goes down', () => {
   const saved = { '/r': { local: ['a'], remote: ['b'], pulls: 9, pipelines: 2 }, '/gone': { local: ['z'] } };
-  assert.deepEqual(mergeState(saved, { '/r': { local: ['c'], pulls: 4, pipelines: 7 }, '': { command: 'h' } }),
-    { '/r': { local: ['c'], remote: ['b'], pulls: 9, pipelines: 7 }, '/gone': { local: ['z'] }, '': { command: 'h' } });
+  assert.deepEqual(mergeState(saved, { '/r': { local: ['c'], pulls: 4, pipelines: 7 }, '': { command: 'h' } }), { '/r': { local: ['c'], remote: ['b'], pulls: 9, pipelines: 7 }, '/gone': { local: ['z'] }, '': { command: 'h' } });
   assert.deepEqual(mergeState(null, { '/r': { pulls: 1 } }), { '/r': { pulls: 1 } });
 });
 
@@ -105,7 +103,9 @@ test('a repeating task keeps the condition it is given, and shows it', () => {
     const plain = t.make({ condition: {} });
     assert.deepEqual([plain.condition, plain.lastCheck, plain.conditionsOff], [null, null, false]);
     assert.equal(t.saved(plain.id), undefined);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a change of the condition alone is saved and told, and starts over; the same one again touches nothing', () => {
@@ -129,7 +129,9 @@ test('a change of the condition alone is saved and told, and starts over; the sa
     assert.equal(projects.updateSchedule(task.id, { name: 'Renamed' }).schedule.condition.pulls, true);
     assert.equal(projects.updateSchedule(task.id, { condition: null }).schedule.condition, null);
     assert.equal(t.saved(task.id), undefined);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a one-shot has no condition, when it is made as one or becomes one', () => {
@@ -142,7 +144,9 @@ test('a one-shot has no condition, when it is made as one or becomes one', () =>
     assert.equal(once.condition, null);
     assert.equal(t.saved(task.id), undefined);
     assert.equal(projects.updateSchedule(task.id, { condition: { commits: true } }).schedule.condition, null);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('with conditions off a task that has one is paused and never due; the others are as before', () => {
@@ -158,11 +162,16 @@ test('with conditions off a task that has one is paused and never due; the other
     assert.deepEqual(projects.dueSchedules(at), [plain.id]);
     assert.deepEqual(projects.missedSchedules(new Date(at.getTime() + 60000)), [plain.id]);
     assert.deepEqual(t.db.listSchedules().map(projects.schedulePausedReason), ['conditions off', null]);
-    assert.deepEqual(projects.listSchedules().map((s) => s.conditionsOff), [true, false]);
+    assert.deepEqual(
+      projects.listSchedules().map((s) => s.conditionsOff),
+      [true, false],
+    );
 
     t.db.updateSchedule(conditional.id, { enabled: false });
     assert.equal(projects.schedulePausedReason(t.db.getSchedule(conditional.id)), 'off', 'what was off before says so');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a condition written in an old schedule file does not count', () => {
@@ -171,7 +180,9 @@ test('a condition written in an old schedule file does not count', () => {
     const filePath = path.join(t.root, 'schedule-x.md');
     assert.equal(projects.importLegacySchedules([{ filePath, projectPath: t.root, cron: '0 9 * * *', condition: { command: 'echo hi' } }]), 1);
     assert.equal(projects.listSchedules()[0].condition, null);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('the table is made once, over rows it already has', () => {
@@ -185,7 +196,11 @@ test('the table is made once, over rows it already has', () => {
 test('in the app database a row goes with its task or its project, and a run starts it over', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-schedule-checks-'));
   try {
-    const run = spawnSync(require('electron'), ['-e', `
+    const run = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const db = require(${JSON.stringify(srcPaths.file('db'))});
       const store = require(${JSON.stringify(srcPaths.file('schedules/check-store'))}).createCheckStore(db.database);
@@ -204,7 +219,12 @@ test('in the app database a row goes with its task or its project, and a run sta
       db.deleteProject('p');
       assert.equal(store.get('project'), null);
       db.closeDb();
-    `], { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir }, encoding: 'utf8' });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir }, encoding: 'utf8' },
+    );
     assert.equal(run.status, 0, run.stderr);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

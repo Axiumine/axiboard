@@ -27,15 +27,24 @@ const menuItems = (o: Opened, call = 0): Record<string, unknown>[] => unchecked<
 
 function rich(): Opened {
   return openDetail({
-    conversation: conversationEntry({
-      hasNextPage: true, endCursor: 'c1',
-      items: [
-        comment({ reactions: [{ content: 'THUMBS_UP', count: 1, mine: true }, { content: 'HEART', count: 2, mine: false }] }),
-        comment({ id: 'IC_2', minimized: 'SPAM', body: 'spam' }),
-        comment({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: '', submittedAt: '2026-01-10T02:00:00Z' }),
-      ],
-      threads: [thread({ resolved: true, resolvedBy: 'dev-one', can: { resolve: false, unresolve: true, reply: true } })],
-    }, { mergeStateStatus: 'BEHIND', headOid: 'b'.repeat(40), can: { update: true, assign: true, label: true, updateBranch: true, close: true } }),
+    conversation: conversationEntry(
+      {
+        hasNextPage: true,
+        endCursor: 'c1',
+        items: [
+          comment({
+            reactions: [
+              { content: 'THUMBS_UP', count: 1, mine: true },
+              { content: 'HEART', count: 2, mine: false },
+            ],
+          }),
+          comment({ id: 'IC_2', minimized: 'SPAM', body: 'spam' }),
+          comment({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: '', submittedAt: '2026-01-10T02:00:00Z' }),
+        ],
+        threads: [thread({ resolved: true, resolvedBy: 'dev-one', can: { resolve: false, unresolve: true, reply: true } })],
+      },
+      { mergeStateStatus: 'BEHIND', headOid: 'b'.repeat(40), can: { update: true, assign: true, label: true, updateBranch: true, close: true } },
+    ),
     api: { getPullRequestConversation: { ok: true, pr: { id: 'PR_7' }, timeline: { items: [], hasNextPage: false } } },
   });
 }
@@ -74,9 +83,11 @@ describe('the tabs', () => {
   test('a refresh paints the pull request the list has now; a pull request given again replaces it', () => {
     open = openDetail();
     expect(one('[data-tab="files"]').textContent).toContain('2');
-    (unchecked<{ items: unknown[] }>(open.data.open)).items = [listPr({ changedFiles: 5 })];
+    unchecked<{ items: unknown[] }>(open.data.open).items = [listPr({ changedFiles: 5 })];
     const { ctx } = open;
-    act(() => { prdRefresh(ctx); });
+    act(() => {
+      prdRefresh(ctx);
+    });
     expect(one('[data-tab="files"]').textContent).toContain('5');
     open.rerender(listPr({ changedFiles: 8 }));
     expect(one('[data-tab="files"]').textContent).toContain('8');
@@ -90,17 +101,19 @@ describe('a message', () => {
     await click('[data-act="msg-more"][data-msg="IC_1"]');
     expect(open.seams.showContextMenu).toHaveBeenCalledTimes(1);
     expect(callsOf(open.seams.showContextMenu)[0]?.[1]).toEqual({ anchor: button });
-    expect(menuItems(open).map(item => item.label)).toContain('Quote reply');
+    expect(menuItems(open).map((item) => item.label)).toContain('Quote reply');
   });
 
   test('the reaction menu lists the eight reactions, says which are yours, and a pick reacts', async () => {
     open = rich();
     await click('[data-act="react-add"][data-subject="IC_1"]');
     const items = menuItems(open);
-    expect(items.map(item => item.label)).toEqual(['Thumbs up', 'Thumbs down', 'Laugh', 'Hooray', 'Confused', 'Heart', 'Rocket', 'Eyes']);
-    expect(items.map(item => item.hint)).toEqual(['yours', '', '', '', '', '', '', '']);
+    expect(items.map((item) => item.label)).toEqual(['Thumbs up', 'Thumbs down', 'Laugh', 'Hooray', 'Confused', 'Heart', 'Rocket', 'Eyes']);
+    expect(items.map((item) => item.hint)).toEqual(['yours', '', '', '', '', '', '', '']);
     expect(items[0]?.icon).toBe('<span class="pr-menu-emoji">👍</span>');
-    await act(async () => { await (unchecked<() => Promise<void>>(items[5]?.onClick))(); });
+    await act(async () => {
+      await unchecked<() => Promise<void>>(items[5]?.onClick)();
+    });
     expect(editsOf(open)).toEqual([{ kind: 'react', subjectId: 'IC_1', content: 'HEART' }]);
   });
 
@@ -119,9 +132,13 @@ describe('a message', () => {
     expect(document.querySelector('.pr-msg-hidden')).toBeNull();
   });
 
-  test('the search\'s words are marked in the description and the comments', () => {
-    open = openDetail({ state: (state) => { state.search = 'good'; } });
-    expect(all('.pr-msg-body mark').map(mark => mark.textContent)).toContain('good');
+  test("the search's words are marked in the description and the comments", () => {
+    open = openDetail({
+      state: (state) => {
+        state.search = 'good';
+      },
+    });
+    expect(all('.pr-msg-body mark').map((mark) => mark.textContent)).toContain('good');
   });
 
   test('a link in the text opens in the browser; a click on the text itself does not', async () => {
@@ -186,7 +203,7 @@ describe('the status box, the timeline and the sidebar', () => {
 
   test('the composer sends a comment and clears itself', async () => {
     open = openDetail({ api: { getPullRequestConversation: { ok: true, pr: { id: 'PR_7' } } } });
-    const area = (instance(one('[data-editor="composer:7"] textarea'), HTMLTextAreaElement));
+    const area = instance(one('[data-editor="composer:7"] textarea'), HTMLTextAreaElement);
     fireEvent.change(area, { target: { value: 'A new comment' } });
     expect(open.data.drafts.get('composer:7')).toBe('A new comment');
     await click('[data-editor-act="comment"]');
@@ -200,7 +217,7 @@ describe('the status box, the timeline and the sidebar', () => {
     open.d.editors.add('edit:description');
     open.data.drafts.set('edit:description', 'Changed');
     open.rerender();
-    expect((instance(one('[data-editor="edit:description"] textarea'), HTMLTextAreaElement)).value).toBe('Changed');
+    expect(instance(one('[data-editor="edit:description"] textarea'), HTMLTextAreaElement).value).toBe('Changed');
     await click('[data-editor="edit:description"] [data-editor-act="save"]');
     expect(editsOf(open)).toEqual([{ kind: 'body', pullRequestId: 'PR_7', body: 'Changed' }]);
     expect(open.d.editors.has('edit:description')).toBe(false);

@@ -40,20 +40,43 @@ export interface BridgeClientOptions {
   openTimeoutMs?: number;
 }
 
+/** The connection to the bridge, which hands on to the app what the bridge says. */
+function connectionOf(opts: BridgeClientOptions, infoFile: string, openings: ReturnType<typeof createOpenings>) {
+  const startTimeoutMs = opts.startTimeoutMs ?? 8_000;
+  const reach = createReach({
+    infoFile,
+    address: controlAddress(opts.dataDir, opts.platform),
+    platform: opts.platform,
+    startTimeoutMs,
+    spawnBridge: () => {
+      opts.spawnBridge();
+    },
+  });
+  return createConnection({
+    version: opts.version,
+    log: opts.log,
+    reach,
+    openings,
+    onCall: (key, callId, name, args) => {
+      opts.onCall(key, callId, name, args);
+    },
+    onWelcome:
+      opts.onWelcome &&
+      ((servers) => {
+        opts.onWelcome?.(servers);
+      }),
+    onCli:
+      opts.onCli &&
+      ((key, connected) => {
+        opts.onCli?.(key, connected);
+      }),
+  });
+}
+
 export function createIdeBridgeClient(opts: BridgeClientOptions) {
   const files = bridgeFiles(opts.dataDir);
-  const startTimeoutMs = opts.startTimeoutMs ?? 8_000;
   const openings = createOpenings(opts.openTimeoutMs ?? 10_000);
-  const reach = createReach({
-    infoFile: files.info, address: controlAddress(opts.dataDir, opts.platform), platform: opts.platform, startTimeoutMs,
-    spawnBridge: () => { opts.spawnBridge(); },
-  });
-  const connection = createConnection({
-    version: opts.version, log: opts.log, reach, openings,
-    onCall: (key, callId, name, args) => { opts.onCall(key, callId, name, args); },
-    onWelcome: opts.onWelcome && ((servers) => { opts.onWelcome?.(servers); }),
-    onCli: opts.onCli && ((key, connected) => { opts.onCli?.(key, connected); }),
-  });
+  const connection = connectionOf(opts, files.info, openings);
   const { connect, send } = connection;
   let nextRid = 0;
 

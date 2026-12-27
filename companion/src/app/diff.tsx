@@ -19,9 +19,7 @@ import { diffLines, isFolderEntry } from '@/git/model';
 import { readEditFile, refreshGit, saveEditFile, stageFiles, stageLines, useCanEdit, useCanStage, type EditFile } from '@/git/stage-requests';
 import { vcsOf } from '@/git/vcs';
 import { canEdit, editNote } from '@axiboard/shared/git-change-actions';
-import {
-  diffRows, hunkPick, lineMenu, linesLabel, NO_PICKS, pickedLines, stageVerb, toggleHunk, toggleLine, wholeFileOnlyReason, type DiffRow, type Picked, type Side,
-} from '@/git/staging';
+import { diffRows, hunkPick, lineMenu, linesLabel, NO_PICKS, pickedLines, stageVerb, toggleHunk, toggleLine, wholeFileOnlyReason, type DiffRow, type Picked, type Side } from '@/git/staging';
 import { changedLineIndices, parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -36,8 +34,26 @@ import type { SideDiff } from '@axiboard/shared/remote/dto-git';
  * differs from its staged copy marked (GitFileEditor).
  */
 export default function DiffScreen() {
-  const { projectId, folder, path, oldPath, side: sideParam, from, to, code, status } = useLocalSearchParams<{
-    projectId: string; folder: string; path: string; oldPath?: string; side?: string; from?: string; to?: string; code?: string; status?: string;
+  const {
+    projectId,
+    folder,
+    path,
+    oldPath,
+    side: sideParam,
+    from,
+    to,
+    code,
+    status,
+  } = useLocalSearchParams<{
+    projectId: string;
+    folder: string;
+    path: string;
+    oldPath?: string;
+    side?: string;
+    from?: string;
+    to?: string;
+    code?: string;
+    status?: string;
   }>();
   const online = useConnection((s) => s.status.state === 'online');
   const queryClient = useQueryClient();
@@ -51,10 +67,11 @@ export default function DiffScreen() {
   const folderEntry = isFolderEntry(path);
   const result = useQuery({
     queryKey: ['diff', projectId, folder, path, from, to, side],
-    queryFn: () => from
-      // The Git Graph sends both versions; the diff is worked out here.
-      ? request<{ oldContent?: string; newContent?: string; error?: string }>('get-git-graph-file-diff-between', [projectId, folder, from, to || null, path])
-      : request<SideDiff>('get-project-git-diff', [projectId, folder, path, ...(side ? [side] : [])]),
+    queryFn: () =>
+      from
+        ? // The Git Graph sends both versions; the diff is worked out here.
+          request<{ oldContent?: string; newContent?: string; error?: string }>('get-git-graph-file-diff-between', [projectId, folder, from, to || null, path])
+        : request<SideDiff>('get-project-git-diff', [projectId, folder, path, ...(side ? [side] : [])]),
     enabled: online && !!projectId && !!folder && !!path && !folderEntry,
     refetchOnMount: 'always',
   });
@@ -104,7 +121,11 @@ export default function DiffScreen() {
           <ScrollView>
             <ScrollView horizontal contentContainerStyle={styles.content}>
               <View>
-                {lines.map((line, i) => <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>{line.text || ' '}</Text>)}
+                {lines.map((line, i) => (
+                  <Text key={i} style={[styles.line, LINE_STYLES[line.kind]]}>
+                    {line.text || ' '}
+                  </Text>
+                ))}
               </View>
             </ScrollView>
           </ScrollView>
@@ -115,9 +136,7 @@ export default function DiffScreen() {
 }
 
 /** The diff of one side, by hunk and line, with the buttons that stage it, and Edit with `onEdit`. */
-function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
-  projectId: string; folder: string; path: string; oldPath?: string; side: Side; data: SideDiff; onEdit?: () => void;
-}) {
+function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: { projectId: string; folder: string; path: string; oldPath?: string; side: Side; data: SideDiff; onEdit?: () => void }) {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const diff = data?.diff ?? '';
@@ -172,12 +191,19 @@ function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
   };
 
   const renderRow = (row: DiffRow) => {
-    if (row.kind === 'meta') return <Text key={row.key} style={[styles.line, styles.meta]}>{row.text || ' '}</Text>;
+    if (row.kind === 'meta')
+      return (
+        <Text key={row.key} style={[styles.line, styles.meta]}>
+          {row.text || ' '}
+        </Text>
+      );
     if (row.kind === 'hunk') {
       const state = hunkPick(parsed, row.hunk, picked);
       return (
         <View key={row.key} style={styles.hunk}>
-          <Text style={styles.hunkText} numberOfLines={1}>{row.text}</Text>
+          <Text style={styles.hunkText} numberOfLines={1}>
+            {row.text}
+          </Text>
           {canPick ? (
             <View style={styles.hunkButtons}>
               <SmallButton
@@ -186,14 +212,7 @@ function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
                 onPress={() => setPicked(toggleHunk(parsed, row.hunk, picked))}
                 accessibilityLabel={`${state === 'all' ? 'Unselect' : 'Select'} the lines of this hunk`}
               />
-              <SmallButton
-                label={`${verb} Hunk`}
-                icon={side === 'unstaged' ? 'add' : 'remove'}
-                primary
-                disabled={busy}
-                onPress={() => applyLines(changedLineIndices(parsed, row.hunk))}
-                accessibilityLabel={`${verb} this hunk`}
-              />
+              <SmallButton label={`${verb} Hunk`} icon={side === 'unstaged' ? 'add' : 'remove'} primary disabled={busy} onPress={() => applyLines(changedLineIndices(parsed, row.hunk))} accessibilityLabel={`${verb} this hunk`} />
             </View>
           ) : null}
         </View>
@@ -204,9 +223,7 @@ function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
     const style = row.lineKind === 'add' ? LINE_STYLES.add : row.lineKind === 'remove' ? LINE_STYLES.del : row.lineKind === 'eof' ? LINE_STYLES.meta : LINE_STYLES.context;
     const content = (
       <>
-        <View style={styles.gutter}>
-          {canPick && changed ? <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={on ? colors.accent : colors.textFaint} /> : null}
-        </View>
+        <View style={styles.gutter}>{canPick && changed ? <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={on ? colors.accent : colors.textFaint} /> : null}</View>
         <Text style={[styles.lineText, style]}>{row.text || ' '}</Text>
       </>
     );
@@ -223,14 +240,22 @@ function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
       >
         {content}
       </Pressable>
-    ) : <View key={row.key} style={[styles.lineRow, style]}>{content}</View>;
+    ) : (
+      <View key={row.key} style={[styles.lineRow, style]}>
+        {content}
+      </View>
+    );
   };
 
   if (!rows.length) {
     return (
       <>
         <Text style={styles.empty}>{side === 'staged' ? 'Nothing is staged in this file.' : 'Nothing left to stage in this file.'}</Text>
-        {onEdit ? <View style={[styles.bar, styles.barEnd, { paddingBottom: insets.bottom + spacing.md }]}><BarButton label="Edit" onPress={onEdit} /></View> : null}
+        {onEdit ? (
+          <View style={[styles.bar, styles.barEnd, { paddingBottom: insets.bottom + spacing.md }]}>
+            <BarButton label="Edit" onPress={onEdit} />
+          </View>
+        ) : null}
       </>
     );
   }
@@ -245,11 +270,15 @@ function StagingDiff({ projectId, folder, path, oldPath, side, data, onEdit }: {
       <Sheet
         visible={!!menu}
         title={menu?.text.trim().slice(0, 100)}
-        options={menu ? lineMenu(parsed, picked, menu.index, menu.hunk, side).map((entry) => ({
-          label: entry.label,
-          hint: 'hint' in entry ? entry.hint : undefined,
-          onPress: () => (entry.key === 'clear' ? setPicked(NO_PICKS) : applyLines(entry.lines)),
-        })) : []}
+        options={
+          menu
+            ? lineMenu(parsed, picked, menu.index, menu.hunk, side).map((entry) => ({
+                label: entry.label,
+                hint: 'hint' in entry ? entry.hint : undefined,
+                onPress: () => (entry.key === 'clear' ? setPicked(NO_PICKS) : applyLines(entry.lines)),
+              }))
+            : []
+        }
         onClose={() => setMenu(null)}
       />
       <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
@@ -279,9 +308,7 @@ const CLEAN: EditorState = { dirty: false, canUndo: false, canRedo: false, curso
  * Exit Edit Mode goes back to the diff and drops what is not saved. A file
  * changed on the computer since it was opened is overwritten only after asking.
  */
-function GitFileEditor({ projectId, folder, path, note, onExit }: {
-  projectId: string; folder: string; path: string; note: string; onExit: () => void;
-}) {
+function GitFileEditor({ projectId, folder, path, note, onExit }: { projectId: string; folder: string; path: string; note: string; onExit: () => void }) {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const editor = useRef<CodeEditorHandle>(null);
@@ -293,7 +320,10 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: {
   const [findOpen, setFindOpen] = useState(false);
   const [found, setFound] = useState<FindResult | null>(null);
   const name = path.split('/').pop() || path;
-  const closeFind = () => { setFindOpen(false); setFound(null); };
+  const closeFind = () => {
+    setFindOpen(false);
+    setFound(null);
+  };
 
   // Read once: reading again would put the computer's text over the edits.
   useEffect(() => {
@@ -304,8 +334,12 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: {
         version.current = read.version;
         setFile(read);
       })
-      .catch((err: any) => { if (!cancelled) setError(err?.message || String(err)); });
-    return () => { cancelled = true; };
+      .catch((err: any) => {
+        if (!cancelled) setError(err?.message || String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [projectId, folder, path]);
 
   const save = async (overwrite = false) => {
@@ -320,11 +354,16 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: {
         // The lists, with the edit to stage.
         await refreshGit(queryClient, projectId);
       } else if (outcome.changed) {
-        Alert.alert(
-          `“${name}” changed on the computer`,
-          'It changed after you started editing it, perhaps by an agent. Saving puts your text in its place, and what changed there is lost.',
-          [{ text: 'Cancel', style: 'cancel' }, { text: 'Overwrite', style: 'destructive', onPress: () => { save(true).catch(() => {}); } }],
-        );
+        Alert.alert(`“${name}” changed on the computer`, 'It changed after you started editing it, perhaps by an agent. Saving puts your text in its place, and what changed there is lost.', [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Overwrite',
+            style: 'destructive',
+            onPress: () => {
+              save(true).catch(() => {});
+            },
+          },
+        ]);
       } else {
         Alert.alert('Could not save', outcome.error);
       }
@@ -358,30 +397,32 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: {
           <CodeEditor ref={editor} text={file.content} base={file.base} filename={name} editable onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
           <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} />
         </>
-      ) : <View style={styles.body} />}
+      ) : (
+        <View style={styles.body} />
+      )}
       <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
         <View style={[styles.barButtons, styles.barEnd]}>
           {saving ? <ActivityIndicator size="small" color={colors.accent} /> : null}
           <BarButton label="Exit Edit Mode" disabled={saving} onPress={onExit} />
-          {file ? <BarButton label={saving ? 'Saving…' : 'Save'} primary disabled={!edit.dirty || saving} onPress={() => { save().catch(() => {}); }} /> : null}
+          {file ? (
+            <BarButton
+              label={saving ? 'Saving…' : 'Save'}
+              primary
+              disabled={!edit.dirty || saving}
+              onPress={() => {
+                save().catch(() => {});
+              }}
+            />
+          ) : null}
         </View>
       </View>
     </>
   );
 }
 
-function SmallButton({ label, icon, primary, disabled, onPress, accessibilityLabel }: {
-  label: string; icon: keyof typeof Ionicons.glyphMap; primary?: boolean; disabled?: boolean; onPress: () => void; accessibilityLabel: string;
-}) {
+function SmallButton({ label, icon, primary, disabled, onPress, accessibilityLabel }: { label: string; icon: keyof typeof Ionicons.glyphMap; primary?: boolean; disabled?: boolean; onPress: () => void; accessibilityLabel: string }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={4}
-      style={({ pressed }) => [styles.small, primary && styles.smallPrimary, disabled && styles.disabled, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-    >
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={4} style={({ pressed }) => [styles.small, primary && styles.smallPrimary, disabled && styles.disabled, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
       <Ionicons name={icon} size={14} color={primary ? colors.accent : colors.textDim} />
       <Text style={[styles.smallText, primary && styles.smallTextPrimary]}>{label}</Text>
     </Pressable>
@@ -390,12 +431,7 @@ function SmallButton({ label, icon, primary, disabled, onPress, accessibilityLab
 
 function BarButton({ label, primary, disabled, onPress }: { label: string; primary?: boolean; disabled?: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.barButton, primary && styles.barPrimary, disabled && styles.disabled, pressed && styles.pressed]}
-      accessibilityRole="button"
-    >
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.barButton, primary && styles.barPrimary, disabled && styles.disabled, pressed && styles.pressed]} accessibilityRole="button">
       <Text style={[styles.barText, primary && styles.barTextPrimary]}>{label}</Text>
     </Pressable>
   );

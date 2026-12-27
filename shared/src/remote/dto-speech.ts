@@ -23,4 +23,7 @@ export interface SpeechEngineDto {
 }
 
 /** `unavailable`: why the computer has no dictation. */
-export interface SpeechEnginesDto { unavailable: string | null; engines: SpeechEngineDto[] }
+export interface SpeechEnginesDto {
+  unavailable: string | null;
+  engines: SpeechEngineDto[];
+}

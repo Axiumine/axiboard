@@ -22,12 +22,26 @@ function makeBudget(page) {
   const stats = { made: 0, disposed: 0, calls: [] };
   const observers = new Map();
   const budget = createGpuBudget({
-    makeAddon: () => { stats.made++; return { onContextLoss() {}, dispose() { stats.disposed++; } }; },
-    observe: (element, cb) => { observers.set(element, cb); return () => observers.delete(element); },
+    makeAddon: () => {
+      stats.made++;
+      return {
+        onContextLoss() {},
+        dispose() {
+          stats.disposed++;
+        },
+      };
+    },
+    observe: (element, cb) => {
+      observers.set(element, cb);
+      return () => observers.delete(element);
+    },
   });
   const recorded = {};
   for (const name of ['register', 'unregister', 'touch', 'rekey', 'hold']) {
-    recorded[name] = (id, ...rest) => { stats.calls.push(`${name} ${page.short(id)}`); return budget[name](id, ...rest); };
+    recorded[name] = (id, ...rest) => {
+      stats.calls.push(`${name} ${page.short(id)}`);
+      return budget[name](id, ...rest);
+    };
   }
   recorded.active = () => budget.active();
   return { budget: recorded, stats, observers, live: () => stats.made - stats.disposed };
@@ -39,12 +53,18 @@ async function play() {
     sessions: N,
     state: () => 'running',
     // What the grid reads from the page besides the overview's stand-ins.
-    extra: { shortProjectPath: p => String(p || '').split('/').pop(), sortedOrder: [] },
+    extra: {
+      shortProjectPath: (p) =>
+        String(p || '')
+          .split('/')
+          .pop(),
+      sortedOrder: [],
+    },
   });
   const { w, doc, env, ids, short, terminals } = page;
-  const entries = ids.map(id => w.openSessions.get(id));
-  const elements = entries.map(e => e.element);
-  const textareas = elements.map(e => e.querySelector('textarea'));
+  const entries = ids.map((id) => w.openSessions.get(id));
+  const elements = entries.map((e) => e.element);
+  const textareas = elements.map((e) => e.querySelector('textarea'));
 
   const gpu = makeBudget(page);
   w.terminalGpu = gpu.budget;
@@ -60,7 +80,7 @@ async function play() {
     const i = textareas.indexOf(active);
     return active === doc.body ? 'body' : i >= 0 ? `textarea S${i + 1}` : `${active.tagName.toLowerCase()} other`;
   };
-  const fitsOf = lines => lines.filter(l => /^(fitAndScroll|safeFit) /.test(l));
+  const fitsOf = (lines) => lines.filter((l) => /^(fitAndScroll|safeFit) /.test(l));
   const record = async (name, move) => {
     textareas[0].focus();
     page.log.splice(0);
@@ -80,12 +100,12 @@ async function play() {
     steps.push({
       name,
       containers: [...doc.querySelectorAll('.terminal-container')],
-      textareas: elements.map(e => [...e.querySelectorAll('textarea')]),
+      textareas: elements.map((e) => [...e.querySelectorAll('textarea')]),
       where: terminals(),
       fits: fitsOf(moveLog),
-      focusLog: moveLog.filter(l => l.startsWith('focus ')),
+      focusLog: moveLog.filter((l) => l.startsWith('focus ')),
       idleFits: fitsOf(idleLog),
-      idleApi: idleApi.filter(c => /resize/i.test(c.method)).map(c => c.method),
+      idleApi: idleApi.filter((c) => /resize/i.test(c.method)).map((c) => c.method),
       gpu: { live: gpu.live(), active: gpu.budget.active().map(short), calls: gpuCalls },
       activeNow,
       activeSettled: describeActive(),
@@ -104,8 +124,14 @@ async function play() {
     // tiles are shown with the area on screen, so it is shown here, after the move, and not part of it.
     w.terminalArea.style.display = '';
   });
-  await record('grid wrap all', () => { w.gridViewActive = true; ids.forEach(id => w.wrapInGridCard(id)); });
-  await record('grid unwrap', () => { w.gridViewActive = false; w.unwrapGridCards(); });
+  await record('grid wrap all', () => {
+    w.gridViewActive = true;
+    ids.forEach((id) => w.wrapInGridCard(id));
+  });
+  await record('grid unwrap', () => {
+    w.gridViewActive = false;
+    w.unwrapGridCards();
+  });
   await record('tiles split S1 S2', () => {
     const tree = w.splitTile({ session: ids[0] }, ids[0], ids[1], { direction: 'auto' });
     w.tileStore().set('layout-test', tree, 'main');
@@ -117,11 +143,11 @@ async function play() {
 }
 
 let run;
-before(async () => { if (!skip) run = await play(); });
+before(async () => {
+  if (!skip) run = await play();
+});
 
-const STEPS = [
-  'overview open', 'dock S1', 'undock S1', 'overview close', 'grid wrap all', 'grid unwrap', 'tiles split S1 S2', 'tiles unmounted',
-];
+const STEPS = ['overview open', 'dock S1', 'undock S1', 'overview close', 'grid wrap all', 'grid unwrap', 'tiles split S1 S2', 'tiles unmounted'];
 const IN_TERMINALS = { S1: 'terminals []', S2: 'terminals []', S3: 'terminals []', S4: 'terminals []' };
 /** Where each terminal is after each step, with its classes (the stale tile-mode on S1 is what the code leaves today). */
 const WHERE = {
@@ -130,8 +156,10 @@ const WHERE = {
   'undock S1': { S1: 'card S1 [ov-mode tile-mode]', S2: 'card S2 [ov-mode]', S3: 'card S3 [ov-mode]', S4: 'card S4 [ov-mode]' },
   'overview close': { ...IN_TERMINALS, S1: 'terminals [tile-mode]' },
   'grid wrap all': {
-    S1: 'div.grid-card [grid-mode tile-mode visible]', S2: 'div.grid-card [grid-mode visible]',
-    S3: 'div.grid-card [grid-mode visible]', S4: 'div.grid-card [grid-mode visible]',
+    S1: 'div.grid-card [grid-mode tile-mode visible]',
+    S2: 'div.grid-card [grid-mode visible]',
+    S3: 'div.grid-card [grid-mode visible]',
+    S4: 'div.grid-card [grid-mode visible]',
   },
   'grid unwrap': { ...IN_TERMINALS, S1: 'terminals [tile-mode]' },
   'tiles split S1 S2': { S1: 'div.tile-pane-body [tile-mode]', S2: 'div.tile-pane-body [tile-mode]', S3: 'terminals []', S4: 'terminals []' },
@@ -156,7 +184,10 @@ const FOCUS = {
 };
 
 test('the moves play in the order the checks expect', { skip }, () => {
-  assert.deepEqual(run.steps.map(s => s.name), STEPS);
+  assert.deepEqual(
+    run.steps.map((s) => s.name),
+    STEPS,
+  );
 });
 
 test('no new terminal, same elements: 4 containers, the same objects, each with its own textarea', { skip }, () => {
@@ -194,7 +225,10 @@ test('no resize sends while idle: nothing after the frames, and the fits a move 
     assert.deepEqual(step.idleApi, [], `${step.name}: window.api resize calls while idle`);
   }
   // Only the overview cards and the dock refit; the grid, the tiles and the way out of the overview do not.
-  assert.deepEqual(run.steps.filter(s => s.fits.length).map(s => s.name), ['overview open', 'dock S1', 'undock S1']);
+  assert.deepEqual(
+    run.steps.filter((s) => s.fits.length).map((s) => s.name),
+    ['overview open', 'dock S1', 'undock S1'],
+  );
 });
 
 test('focus after a move: S1 focused before each move; where the keys are after it', { skip }, () => {

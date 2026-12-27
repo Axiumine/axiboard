@@ -29,12 +29,19 @@ export function RepoHeader({ repositories, repo, readOnly, fixed, onPick }: Read
               className={`git-repo-option ${item.path === repo.path ? 'active' : ''}`}
               data-index={index}
               title={item.path}
-              onClick={() => { onPick(item.path); }}
-            >{gitRepoName(item)}</button>
+              onClick={() => {
+                onPick(item.path);
+              }}
+            >
+              {gitRepoName(item)}
+            </button>
           ))}
         </div>
       ) : null}
-      <div className="git-tab-pathline"><span className="git-tab-path mono">{repo.path}</span>{readOnly ? <span className="git-readonly">Read only</span> : null}</div>
+      <div className="git-tab-pathline">
+        <span className="git-tab-path mono">{repo.path}</span>
+        {readOnly ? <span className="git-readonly">Read only</span> : null}
+      </div>
     </>
   );
 }
@@ -46,10 +53,13 @@ function changedLabel(changed: number): string {
 
 function SummaryTop({ repo }: Readonly<{ repo: GitRepo }>): React.ReactElement {
   const changed = repo.changes.length;
-  const branch = repo.detached ? (repo.head || 'Detached HEAD') : (repo.branch || 'Unknown branch');
+  const branch = repo.detached ? repo.head || 'Detached HEAD' : repo.branch || 'Unknown branch';
   return (
     <div className="git-summary-top">
-      <span className="git-branch">{htmlNodes(PICONS.branch(14))}<span>{branch}</span></span>
+      <span className="git-branch">
+        {htmlNodes(PICONS.branch(14))}
+        <span>{branch}</span>
+      </span>
       <span className={`git-clean-state ${changed ? 'changed' : 'clean'}`}>{changedLabel(changed)}</span>
     </div>
   );
@@ -81,9 +91,14 @@ function LatestCommit({ repo }: Readonly<{ repo: GitRepo }>): React.ReactElement
       {latest ? (
         <>
           <span className="git-latest-subject">{latest.subject}</span>
-          <span className="git-latest-meta"><span className="mono">{latest.shortHash}</span>{` · ${latest.author} · ${when}`}</span>
+          <span className="git-latest-meta">
+            <span className="mono">{latest.shortHash}</span>
+            {` · ${latest.author} · ${when}`}
+          </span>
         </>
-      ) : <span className="git-empty-inline">No commits yet</span>}
+      ) : (
+        <span className="git-empty-inline">No commits yet</span>
+      )}
     </div>
   );
 }

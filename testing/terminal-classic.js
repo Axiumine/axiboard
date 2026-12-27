@@ -18,12 +18,26 @@ const { buildWithShims } = require('./module-shims');
 
 /** What the terminal modules import that the page's other scripts gave by name: shimmed in these test bundles. */
 const SHIMMED = [
-  'app/shell/state', 'app/shell/core', 'app/shell/activity', 'app/shell/open-session',
-  'app/shell/running', 'app/nav/nav-back', 'terminal/platform', 'views/grid/grid-view', 'views/plans/controller',
-  'ui/utils', 'ui/context-menu', 'views/files/file-panel', 'views/session-window/session-window',
-  'views/task-runner/task-runner', 'views/tiles/tile-view', 'views/project-page/routing',
+  'app/shell/state',
+  'app/shell/core',
+  'app/shell/activity',
+  'app/shell/open-session',
+  'app/shell/running',
+  'app/nav/nav-back',
+  'terminal/platform',
+  'views/grid/grid-view',
+  'views/plans/controller',
+  'ui/utils',
+  'ui/context-menu',
+  'views/files/file-panel',
+  'views/session-window/session-window',
+  'views/task-runner/task-runner',
+  'views/tiles/tile-view',
+  'views/project-page/routing',
   // R23g: the project helpers and the palette's and improver's functions, by the page's globals of their names.
-  'views/projects/helpers-island', 'views/commands/CommandPalette', 'views/prompt-improver/PromptImproverMain',
+  'views/projects/helpers-island',
+  'views/commands/CommandPalette',
+  'views/prompt-improver/PromptImproverMain',
 ];
 
 const TERMINAL = path.resolve(__dirname, '../src/renderer/terminal');
@@ -35,35 +49,38 @@ let built = null;
 /** The IIFE that sets `__axTerminalModules` to the modules' exports (built once). */
 function modulesScript() {
   if (built) return built;
-  built = buildWithShims({
-    stdin: {
-      contents: [
-        "export * from './index';",
-        "export * from './terminal-manager';",
-        "export * from './terminal-zoom';",
-        "export * from './terminal-gpu';",
-        "export * from './terminal-themes';",
-        // R23g: the publishers of the modules' page globals (testing/page-names/terminal), each under its module's install name.
-        "export * as __axPageNamesZoom from '../../../testing/page-names/terminal/terminal-zoom';",
-        "export * as __axPageNamesThemes from '../../../testing/page-names/terminal/terminal-themes';",
-        "export * as __axPageNamesGpu from '../../../testing/page-names/terminal/terminal-gpu';",
-        "export * as __axPageNamesManager from '../../../testing/page-names/terminal/terminal-manager';",
-        "export * as __axPageNamesIndex from '../../../testing/page-names/terminal/index';",
-      ].join('\n'),
-      resolveDir: TERMINAL,
-      loader: 'ts',
-      sourcefile: 'terminal-classic.ts',
+  built = buildWithShims(
+    {
+      stdin: {
+        contents: [
+          "export * from './index';",
+          "export * from './terminal-manager';",
+          "export * from './terminal-zoom';",
+          "export * from './terminal-gpu';",
+          "export * from './terminal-themes';",
+          // R23g: the publishers of the modules' page globals (testing/page-names/terminal), each under its module's install name.
+          "export * as __axPageNamesZoom from '../../../testing/page-names/terminal/terminal-zoom';",
+          "export * as __axPageNamesThemes from '../../../testing/page-names/terminal/terminal-themes';",
+          "export * as __axPageNamesGpu from '../../../testing/page-names/terminal/terminal-gpu';",
+          "export * as __axPageNamesManager from '../../../testing/page-names/terminal/terminal-manager';",
+          "export * as __axPageNamesIndex from '../../../testing/page-names/terminal/index';",
+        ].join('\n'),
+        resolveDir: TERMINAL,
+        loader: 'ts',
+        sourcefile: 'terminal-classic.ts',
+      },
+      bundle: true,
+      format: 'iife',
+      globalName: GLOBAL,
+      platform: 'browser',
+      target: 'es2022',
+      // The find bar (terminal-find.tsx) is React.
+      jsx: 'automatic',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      logLevel: 'silent',
     },
-    bundle: true,
-    format: 'iife',
-    globalName: GLOBAL,
-    platform: 'browser',
-    target: 'es2022',
-    // The find bar (terminal-find.tsx) is React.
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    logLevel: 'silent',
-  }, SHIMMED);
+    SHIMMED,
+  );
   return built;
 }
 

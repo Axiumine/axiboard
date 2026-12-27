@@ -18,12 +18,18 @@ export function useQuotas(): QuotaGroup[] {
   const hasCodex = useCapability('get-codex-usage');
   const { accounts, current } = useClaudeAccounts();
   const claude = useQuery({
-    queryKey: ['usage', 'claude', current], queryFn: () => request('get-usage', current ? [current] : []),
-    enabled: online && hasClaude, refetchInterval: QUOTA_MS, meta: QUIET,
+    queryKey: ['usage', 'claude', current],
+    queryFn: () => request('get-usage', current ? [current] : []),
+    enabled: online && hasClaude,
+    refetchInterval: QUOTA_MS,
+    meta: QUIET,
   });
   const codex = useQuery({
-    queryKey: ['usage', 'codex'], queryFn: () => request('get-codex-usage'),
-    enabled: online && hasCodex, refetchInterval: QUOTA_MS, meta: QUIET,
+    queryKey: ['usage', 'codex'],
+    queryFn: () => request('get-codex-usage'),
+    enabled: online && hasCodex,
+    refetchInterval: QUOTA_MS,
+    meta: QUIET,
   });
   if (!online) return [];
   const account = accounts.find((one) => one.id === current)?.label ?? null;

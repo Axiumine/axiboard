@@ -32,7 +32,8 @@ export const CODE_LINE_STYLES: Record<DiffLine['kind'], object> = {
 
 /** The + or - before such a line's code, in the colour of its kind. */
 export const SIGN_STYLES: Record<DiffLine['kind'], object> = {
-  meta: {}, hunk: {},
+  meta: {},
+  hunk: {},
   add: { color: ADD_COLOR },
   del: { color: DEL_COLOR },
   context: { color: colors.textFaint },

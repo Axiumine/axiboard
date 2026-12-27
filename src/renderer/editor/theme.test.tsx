@@ -30,13 +30,16 @@ function open(extensions = theme.themeExtensions()): EditorView {
 }
 
 /** Every style rule the editors mounted in the page, from every test so far (a mounted sheet stays in the page). */
-const css = () => [...document.head.querySelectorAll('style')].map(style => style.textContent).join('\n');
+const css = () => [...document.head.querySelectorAll('style')].map((style) => style.textContent).join('\n');
 
 /** The rules that `run` adds to the page. */
 function addedBy(run: () => void): string {
   const known = new Set(css().split('}'));
   run();
-  return css().split('}').filter(rule => !known.has(rule)).join('}\n');
+  return css()
+    .split('}')
+    .filter((rule) => !known.has(rule))
+    .join('}\n');
 }
 
 beforeEach(async () => {
@@ -53,9 +56,11 @@ afterEach(() => {
 });
 
 describe('editor colours', () => {
-  test('the app\'s own look is Dracula with the app\'s frame and a thin pale scroll bar', () => {
+  test("the app's own look is Dracula with the app's frame and a thin pale scroll bar", () => {
     let view: EditorView | undefined;
-    const added = addedBy(() => { view = open(); });
+    const added = addedBy(() => {
+      view = open();
+    });
     expect(`${added}${css()}`).toContain('rgba(255,255,255,0.08) transparent');
     expect(view?.dom.classList.contains('cm-editor')).toBe(true);
   });
@@ -64,7 +69,9 @@ describe('editor colours', () => {
     useTheme('light-modern');
     const palette = AppThemes.editorPalette(AppThemes.getAppTheme('light-modern'));
     if (!palette) throw new Error('light-modern has a palette');
-    const sheet = addedBy(() => { open(); });
+    const sheet = addedBy(() => {
+      open();
+    });
     expect(sheet).toContain(`background-color: ${palette.background}`);
     expect(sheet).toContain(`color-mix(in srgb, ${palette.foreground} 18%, transparent)`);
     expect(sheet).toContain(palette.widget.border);
@@ -74,16 +81,20 @@ describe('editor colours', () => {
   test('the same palette is built once: a second editor adds no style sheet', () => {
     useTheme('dark-plus');
     open();
-    expect(addedBy(() => { open(); })).toBe('');
+    expect(
+      addedBy(() => {
+        open();
+      }),
+    ).toBe('');
   });
 
-  test('the default theme (no palette) keeps the app\'s own look', () => {
+  test("the default theme (no palette) keeps the app's own look", () => {
     useTheme(null);
     open();
     expect(css()).toContain('rgba(255,255,255,0.08) transparent');
   });
 
-  test('without a window (a worker) the colours are the app\'s own', () => {
+  test("without a window (a worker) the colours are the app's own", () => {
     vi.stubGlobal('window', undefined);
     const extensions = theme.themeExtensions();
     expect(extensions).toHaveLength(2);
@@ -101,7 +112,9 @@ describe('following the theme and the Code Font', () => {
     if (!other) throw new Error('light-modern has a palette');
     const before = view.dom.className;
     useTheme('light-modern');
-    const added = addedBy(() => { window.dispatchEvent(new Event(theme.THEME_EVENT)); });
+    const added = addedBy(() => {
+      window.dispatchEvent(new Event(theme.THEME_EVENT));
+    });
     expect(added).toContain(`background-color: ${other.background}`);
     expect(view.dom.className).not.toBe(before);
     expect(view.state.doc.toString()).toBe('let x = 1');

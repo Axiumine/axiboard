@@ -15,9 +15,7 @@ import * as TextSearchLib from '../../../../shared/src/text-search';
 import { NO_MATCHES } from '../../ui/find/find-engine';
 import type { FindEngine, FindQuery, FindStatus } from '../../ui/find/find-engine';
 import type { FoldSegment } from './chat-find-folds';
-import {
-  MATCH_LIMIT, collectMatches, firstInSight, inRow, insideOf, paintMatches, rectOf, stepFromView, unpaintMatches,
-} from './chat-find-matches';
+import { MATCH_LIMIT, collectMatches, firstInSight, inRow, insideOf, paintMatches, rectOf, stepFromView, unpaintMatches } from './chat-find-matches';
 import type { Bounds, HighlightPage, Match } from './chat-find-matches';
 
 export { foldSegments } from './chat-find-folds';
@@ -83,7 +81,10 @@ function stopTimer(state: State): void {
 function schedule(state: State, delay = REFRESH_DELAY): void {
   if (!state.regex) return;
   stopTimer(state);
-  state.timer = setTimeout(() => { state.timer = null; refresh(state); }, delay);
+  state.timer = setTimeout(() => {
+    state.timer = null;
+    refresh(state);
+  }, delay);
 }
 
 /** Watch the rows' element for new messages and blocks that open. */
@@ -110,7 +111,10 @@ function viewOf(state: State): Bounds {
 
 function setAnchor(state: State): void {
   const current = matchAt(state, state.active);
-  if (!current) { state.anchor = null; return; }
+  if (!current) {
+    state.anchor = null;
+    return;
+  }
   state.anchor = { row: current.row, index: inRow(state.matches, current.row).indexOf(state.active) };
 }
 
@@ -151,7 +155,9 @@ function showPending(state: State, pending: Pending): boolean {
   const target = state.host.column()?.querySelector(pending.target);
   if (!target) return false;
   state.pending = null;
-  const found = insideOf(state.matches, target).slice(0, pending.ordinal + 1).at(-1);
+  const found = insideOf(state.matches, target)
+    .slice(0, pending.ordinal + 1)
+    .at(-1);
   if (found === undefined) return false;
   state.active = found;
   setAnchor(state);
@@ -169,7 +175,10 @@ function refresh(state: State): void {
   state.active = -1;
   if (state.pending && showPending(state, state.pending)) return;
   if (previous?.row.isConnected) {
-    state.active = inRow(state.matches, previous.row).slice(0, previous.index + 1).at(-1) ?? -1;
+    state.active =
+      inRow(state.matches, previous.row)
+        .slice(0, previous.index + 1)
+        .at(-1) ?? -1;
   }
   setAnchor(state);
   paint(state);
@@ -210,9 +219,7 @@ function searchFor(state: State, query: FindQuery | null): FindStatus {
 function stepBy(state: State, direction: 1 | -1): FindStatus {
   const { matches, active } = state;
   if (!state.regex || !matches.length) return statusOf(state);
-  const next = active < 0
-    ? stepFromView(matches, direction, viewOf(state))
-    : (active + direction + matches.length) % matches.length;
+  const next = active < 0 ? stepFromView(matches, direction, viewOf(state)) : (active + direction + matches.length) % matches.length;
   reveal(state, next);
   return statusOf(state);
 }
@@ -235,8 +242,17 @@ function dispose(state: State): void {
 
 export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
   const state: State = {
-    host, page: window, regex: null, matches: [], active: -1, anchor: null, pending: null,
-    observed: null, observer: null, timer: null, listeners: new Set(),
+    host,
+    page: window,
+    regex: null,
+    matches: [],
+    active: -1,
+    anchor: null,
+    pending: null,
+    observed: null,
+    observer: null,
+    timer: null,
+    listeners: new Set(),
   };
   if (typeof MutationObserver !== 'undefined') state.observer = new MutationObserver(() => schedule(state));
   return {
@@ -245,10 +261,16 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
     seed: () => selectedText(host),
     onChange(listener) {
       state.listeners.add(listener);
-      return () => { state.listeners.delete(listener); };
+      return () => {
+        state.listeners.delete(listener);
+      };
     },
-    restoreFocus() { host.focus(); },
-    contentChanged() { schedule(state); },
+    restoreFocus() {
+      host.focus();
+    },
+    contentChanged() {
+      schedule(state);
+    },
     dispose: () => dispose(state),
   };
 }

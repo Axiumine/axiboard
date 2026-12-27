@@ -11,9 +11,9 @@ const GITHUB = { github: true, gitlab: false };
 const GITLAB = { github: false, gitlab: true };
 const BOTH = { github: true, gitlab: true };
 const NONE = { github: false, gitlab: false };
-const labels = (forges, open) => gitViewsFor(forges, open).map(view => GIT_VIEW_LABELS[view]);
+const labels = (forges, open) => gitViewsFor(forges, open).map((view) => GIT_VIEW_LABELS[view]);
 
-test('a repository has git\'s own views, and those of each service it has a remote on', () => {
+test("a repository has git's own views, and those of each service it has a remote on", () => {
   assert.deepEqual(labels(GITHUB), ['History', 'Worktrees', 'GH Pull Requests', 'GH Issues', 'GH Actions']);
   assert.deepEqual(labels(GITLAB), ['History', 'Worktrees', 'GLab Merge Requests', 'GLab Issues', 'GLab Pipelines']);
   assert.deepEqual(labels(BOTH), ['History', 'Worktrees', 'GH Pull Requests', 'GH Issues', 'GH Actions', 'GLab Merge Requests', 'GLab Issues', 'GLab Pipelines']);
@@ -27,7 +27,11 @@ test('while the services are not known, the open view keeps its own group', () =
 });
 
 test('a view stays when the other repository has it, and else goes to the one in its place', () => {
-  for (const [github, gitlab] of [['pulls', 'gitlab-mrs'], ['issues', 'gitlab-issues'], ['actions', 'gitlab-pipelines']]) {
+  for (const [github, gitlab] of [
+    ['pulls', 'gitlab-mrs'],
+    ['issues', 'gitlab-issues'],
+    ['actions', 'gitlab-pipelines'],
+  ]) {
     assert.equal(gitViewFor(github, GITLAB), gitlab);
     assert.equal(gitViewFor(gitlab, GITHUB), github);
     assert.equal(gitViewFor(github, BOTH), github);

@@ -25,17 +25,7 @@ export function SettingsSearchBar({ value, onChange }: { value: string; onChange
     <View style={styles.bar}>
       <View style={styles.field}>
         <Ionicons name="search" size={16} color={colors.textFaint} />
-        <TextInput
-          value={value}
-          onChangeText={onChange}
-          placeholder="Search settings"
-          placeholderTextColor={colors.textFaint}
-          style={styles.input}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          accessibilityLabel="Search settings"
-        />
+        <TextInput value={value} onChangeText={onChange} placeholder="Search settings" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
         {value ? (
           <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear the search">
             <Ionicons name="close-circle" size={18} color={colors.textDim} />
@@ -58,15 +48,17 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
   const hello = status.state === 'online' ? status.hello : null;
   const routes = desktop ? routesOffered(desktop.internet, desktop.route ?? 'lan') : [];
   const entries = settingsEntries(tabs, {
-    computer: desktop ? {
-      desktop,
-      computers: desktops.map((d) => d.name),
-      routes: routes.map((route) => ROUTES[route].label),
-      hello: hello ? { appVersion: hello.appVersion, deviceName: hello.device.name } : null,
-      offline: status.state === 'offline',
-      mobileVersion: APP_VERSION,
-      keepAlive: keepAliveAvailable,
-    } : undefined,
+    computer: desktop
+      ? {
+          desktop,
+          computers: desktops.map((d) => d.name),
+          routes: routes.map((route) => ROUTES[route].label),
+          hello: hello ? { appVersion: hello.appVersion, deviceName: hello.device.name } : null,
+          offline: status.state === 'offline',
+          mobileVersion: APP_VERSION,
+          keepAlive: keepAliveAvailable,
+        }
+      : undefined,
     global: global.data,
     binary: binary.data,
     config: config.data,
@@ -82,11 +74,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
 }
 
 /** What the search finds, in place of the tabs: a tap leads to the setting on its tab. */
-export function SettingsSearchResults({ tabs, query, onPick }: {
-  tabs: readonly { key: PhoneSettingsTab; label: string }[];
-  query: string;
-  onPick: (entry: SettingsEntry) => void;
-}) {
+export function SettingsSearchResults({ tabs, query, onPick }: { tabs: readonly { key: PhoneSettingsTab; label: string }[]; query: string; onPick: (entry: SettingsEntry) => void }) {
   const { entries, online, loading, failed } = useSettingsEntries(tabs);
   const found = searchSettings(entries, query);
   const count = found.titles.length + found.descriptions.length;
@@ -100,29 +88,29 @@ export function SettingsSearchResults({ tabs, query, onPick }: {
       <View style={styles.status}>
         {loading ? <ActivityIndicator size="small" color={colors.accent} /> : null}
         {/* Not "nothing matches" while there is still something to read. */}
-        <Text style={styles.statusText} accessibilityLiveRegion="polite">{loading && !count ? 'Reading the computer\'s settings…' : searchStatus(query, count)}</Text>
+        <Text style={styles.statusText} accessibilityLiveRegion="polite">
+          {loading && !count ? "Reading the computer's settings…" : searchStatus(query, count)}
+        </Text>
       </View>
       {/* Offline there is no tab but Computer. */}
       {online ? null : <Text style={styles.statusText}>Not connected: only the Computer tab is searched.</Text>}
       {failed ? <ErrorText>Some of the computer&apos;s settings could not be read.</ErrorText> : null}
-      {SEARCH_GROUPS.map(({ key, label }) => (found[key].length ? (
-        <View key={key} style={styles.group}>
-          <Text style={styles.heading} accessibilityRole="header">{label}</Text>
-          {found[key].map((entry) => (
-            <Pressable
-              key={`${entry.tab}:${entry.id}`}
-              onPress={() => onPick(entry)}
-              style={({ pressed }) => [styles.result, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityHint="Shows the setting on its tab"
-            >
-              <Text style={styles.where}>{entry.where}</Text>
-              <Marked text={entry.title} query={query} style={styles.title} />
-              {entry.description ? <Marked text={entry.description} query={query} style={styles.description} /> : null}
-            </Pressable>
-          ))}
-        </View>
-      ) : null))}
+      {SEARCH_GROUPS.map(({ key, label }) =>
+        found[key].length ? (
+          <View key={key} style={styles.group}>
+            <Text style={styles.heading} accessibilityRole="header">
+              {label}
+            </Text>
+            {found[key].map((entry) => (
+              <Pressable key={`${entry.tab}:${entry.id}`} onPress={() => onPick(entry)} style={({ pressed }) => [styles.result, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint="Shows the setting on its tab">
+                <Text style={styles.where}>{entry.where}</Text>
+                <Marked text={entry.title} query={query} style={styles.title} />
+                {entry.description ? <Marked text={entry.description} query={query} style={styles.description} /> : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null,
+      )}
     </ScrollView>
   );
 }
@@ -131,7 +119,15 @@ export function SettingsSearchResults({ tabs, query, onPick }: {
 function Marked({ text, query, style }: { text: string; query: string; style: object }) {
   return (
     <Text style={style}>
-      {searchParts(text, query).map((part, i) => (part.match ? <Text key={i} style={styles.match}>{part.text}</Text> : part.text))}
+      {searchParts(text, query).map((part, i) =>
+        part.match ? (
+          <Text key={i} style={styles.match}>
+            {part.text}
+          </Text>
+        ) : (
+          part.text
+        ),
+      )}
     </Text>
   );
 }

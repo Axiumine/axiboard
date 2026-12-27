@@ -154,7 +154,9 @@ export interface JobAnswer {
 }
 
 /** Why something failed: the text of what was thrown, when it has one. */
-export interface Failing { error: string | null | undefined }
+export interface Failing {
+  error: string | null | undefined;
+}
 
 export interface Job {
   projectId: string;

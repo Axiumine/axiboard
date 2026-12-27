@@ -30,7 +30,11 @@ export function mountIsland(container: Element, element: ReactNode, options: Mou
     root = createRoot(container);
     roots.set(container, root);
   }
-  const tree = <StrictMode><IslandBoundary>{element}</IslandBoundary></StrictMode>;
+  const tree = (
+    <StrictMode>
+      <IslandBoundary>{element}</IslandBoundary>
+    </StrictMode>
+  );
   const target = root;
   if (options.sync) flushSync(() => target.render(tree));
   else target.render(tree);

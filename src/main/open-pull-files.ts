@@ -13,8 +13,16 @@ import type { ForgeName } from '../../shared/src/remote/dto-overview';
 export const KEPT_MS = 5 * 60_000;
 
 /** `isCut`: there are more open ones than were read, or one of them changes more files than were read. */
-export interface OpenFiles { ok: true; pulls: ChangedFiles[]; isCut: boolean }
-interface Failure { ok?: false; error: string; code: string }
+export interface OpenFiles {
+  ok: true;
+  pulls: ChangedFiles[];
+  isCut: boolean;
+}
+interface Failure {
+  ok?: false;
+  error: string;
+  code: string;
+}
 
 /** As many as a page holds: a request with all of them costs GitHub one point. */
 const GITHUB_FIRST = 100;
@@ -49,16 +57,20 @@ async function onGitHub(dir: string, remote: string | null): Promise<Place> {
   const { target, failure } = await pr.targetFor(dir, remote);
   if (failure) return failure;
   return {
-    ok: true, key: pr.repoArg(target).toLowerCase(),
+    ok: true,
+    key: pr.repoArg(target).toLowerCase(),
     read: async () => {
       const ask = (first: number): ReturnType<typeof pr.graphql> => pr.graphql(target, GITHUB_QUERY, { owner: target.owner, repo: target.repo, first });
       let answer = await ask(GITHUB_FIRST);
       if (!answer.ok && pr.isGitHubTimeout(answer.error)) answer = await ask(GITHUB_FEWER);
       if (!answer.ok) return answer;
       const open = dig(answer.data, 'repository', 'open');
-      return filesIn(open, num(dig(open, 'totalCount')), node => ({
-        number: num(node.number), title: str(node.title), url: str(node.url),
-        files: nodes(node.files).map(file => str(file.path)), cut: dig(node, 'files', 'pageInfo', 'hasNextPage') === true,
+      return filesIn(open, num(dig(open, 'totalCount')), (node) => ({
+        number: num(node.number),
+        title: str(node.title),
+        url: str(node.url),
+        files: nodes(node.files).map((file) => str(file.path)),
+        cut: dig(node, 'files', 'pageInfo', 'hasNextPage') === true,
       }));
     },
   };
@@ -68,14 +80,19 @@ async function onGitLab(dir: string, remote: string | null): Promise<Place> {
   const { target, failure } = await gitlabTarget(dir, remote);
   if (failure) return failure;
   return {
-    ok: true, key: `${target.host}/${target.path}`.toLowerCase(),
+    ok: true,
+    key: `${target.host}/${target.path}`.toLowerCase(),
     read: async () => {
       const answer = await graphql<Node>(target.host, GITLAB_QUERY, { path: target.path });
       if ('error' in answer) return answer;
       const open = dig(answer.data, 'project', 'open');
       if (!open) return { error: 'GitLab does not know this project, or your account cannot see it.', code: 'not-found' };
-      return filesIn(open, num(dig(open, 'count')), node => ({
-        number: Number(node.iid) || 0, title: str(node.title), url: str(node.webUrl), files: rows(node.diffStats).map(stat => str(stat.path)), cut: false,
+      return filesIn(open, num(dig(open, 'count')), (node) => ({
+        number: Number(node.iid) || 0,
+        title: str(node.title),
+        url: str(node.webUrl),
+        files: rows(node.diffStats).map((stat) => str(stat.path)),
+        cut: false,
       }));
     },
   };

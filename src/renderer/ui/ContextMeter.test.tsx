@@ -15,7 +15,9 @@ const say = (id: string, context: ContextUsage | null) => act(() => setSessionCo
 const rekey = (from: string, to: string) => act(() => rekeySessionContext(from, to));
 const unknownWindow = (tokens: number): ContextUsage => ({ tokens, window: null });
 
-afterEach(() => { for (const id of IDS) setSessionContext(id, null); });
+afterEach(() => {
+  for (const id of IDS) setSessionContext(id, null);
+});
 
 describe('the context bar of a session', () => {
   test('is not there while the value is not known, and goes when the value goes', () => {
@@ -52,7 +54,19 @@ describe('the context bar of a session', () => {
 
   test('a new value draws only the bar of its session', () => {
     let drawn = 0;
-    render(<><ContextMeter sessionId="a" /><Profiler id="b" onRender={() => { drawn += 1; }}><ContextMeter sessionId="b" /></Profiler></>);
+    render(
+      <>
+        <ContextMeter sessionId="a" />
+        <Profiler
+          id="b"
+          onRender={() => {
+            drawn += 1;
+          }}
+        >
+          <ContextMeter sessionId="b" />
+        </Profiler>
+      </>,
+    );
     say('b', unknownWindow(1000));
     const before = drawn;
     say('a', unknownWindow(2000));
@@ -74,7 +88,10 @@ describe('the context bar of a session', () => {
     const row = render(<ContextMeter sessionId="a" />).container;
     const card = render(<ContextMeter sessionId={() => id} />).container;
     say('a', unknownWindow(1000));
-    act(() => { rekeySessionContext('a', 'b'); id = 'b'; });
+    act(() => {
+      rekeySessionContext('a', 'b');
+      id = 'b';
+    });
     expect([row.textContent, card.textContent]).toEqual(['', '1k ctx']);
     say('b', unknownWindow(2000));
     expect(card.textContent).toBe('2k ctx');

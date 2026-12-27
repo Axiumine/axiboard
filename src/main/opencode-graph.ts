@@ -36,7 +36,7 @@ const CONNECT_WAIT_MS = 10_000;
 const CONNECT_POLL_MS = 200;
 // How long after a folder's first naming its server is looked for again, before a PUT.
 export const FIRST_LOAD_MS = 1000;
-const NEED_VERSION = "the code graph needs OpenCode 2.4.1 or newer, with its route for MCP servers";
+const NEED_VERSION = 'the code graph needs OpenCode 2.4.1 or newer, with its route for MCP servers';
 
 type Json = Record<string, unknown>;
 
@@ -85,11 +85,10 @@ interface Wait {
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isServer = (server: unknown): server is GraphServer => isObject(server) && typeof server.name === 'string' && /^[A-Za-z0-9_-]+$/.test(server.name) && isObject(server.config);
 
-
 /** The state OpenCode gives a server of this name in GET /api/mcp's answer, or null. */
 function statusOf(answer: unknown, name: string): string | null {
   const { data } = fieldsOf(answer);
-  const listed = isList(data) ? data.map(fieldsOf).find(server => server.name === name) : undefined;
+  const listed = isList(data) ? data.map(fieldsOf).find((server) => server.name === name) : undefined;
   const { status } = fieldsOf(fieldsOf(listed).status);
   return typeof status === 'string' ? status : null;
 }
@@ -136,7 +135,13 @@ function isRegistered(graphs: Graphs, folder: string): boolean {
 
 function sleep(graphs: Graphs, ms: number): Promise<void> {
   return new Promise<void>((resolve) => {
-    const wait: Wait = { resolve, timer: graphs.timers.setTimeout(() => { graphs.sleeps.delete(wait); resolve(); }, ms) };
+    const wait: Wait = {
+      resolve,
+      timer: graphs.timers.setTimeout(() => {
+        graphs.sleeps.delete(wait);
+        resolve();
+      }, ms),
+    };
     graphs.sleeps.add(wait);
   });
 }
@@ -162,7 +167,9 @@ function tellOnce(graphs: Graphs, serviceId: string): void {
 
 /** One check at a time for a folder: a second call meanwhile gets the same answer. */
 function check(graphs: Graphs, entry: Entry, found: FoundService | null = null): Promise<Result> {
-  entry.running ??= make(graphs, entry, found).finally(() => { entry.running = null; });
+  entry.running ??= make(graphs, entry, found).finally(() => {
+    entry.running = null;
+  });
   return entry.running;
 }
 
@@ -206,7 +213,7 @@ async function addServer(graphs: Graphs, entry: Entry, serviceId: string, { name
 }
 
 async function make(graphs: Graphs, entry: Entry, given: FoundService | null): Promise<Result> {
-  const found = given ?? await graphs.service.discover();
+  const found = given ?? (await graphs.service.discover());
   if (!isHeld(graphs, entry) || !found.ok) return 'unavailable';
   const serviceId = found.id;
   if (!isRecentVersion(found.version)) {
@@ -242,7 +249,9 @@ async function isConnected(graphs: Graphs, entry: Entry, name: string): Promise<
 
 function watch(graphs: Graphs): void {
   if (graphs.watchTimer || graphs.isClosed || !graphs.folders.size) return;
-  graphs.watchTimer = graphs.timers.setTimeout(() => { void tick(graphs); }, WATCH_EVERY_MS);
+  graphs.watchTimer = graphs.timers.setTimeout(() => {
+    void tick(graphs);
+  }, WATCH_EVERY_MS);
 }
 
 /** A new service (a restart), or a check that is due: the folder is made sure of again. */

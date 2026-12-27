@@ -8,15 +8,17 @@ const { pathToFileURL } = require('node:url');
 const stored = new Map();
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = {
-  getItem: key => (stored.has(key) ? stored.get(key) : null),
-  setItem: (key, value) => { stored.set(key, String(value)); },
+  getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+  setItem: (key, value) => {
+    stored.set(key, String(value));
+  },
 };
 
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 
 test('file URIs as Node writes them, and back', async () => {
   const { fileUri, uriPath } = await editorModule('addons/lsp');
-  for (const p of ['/Users/me/My Project/src/a@b.ts', '/w/c++/x [1].h', '/w/100%/é#?.md', '/w/a|b^c,d;e=f&g+h$i.go', '/w/~x/{y}`z\'(1)!*.rs']) {
+  for (const p of ['/Users/me/My Project/src/a@b.ts', '/w/c++/x [1].h', '/w/100%/é#?.md', '/w/a|b^c,d;e=f&g+h$i.go', "/w/~x/{y}`z'(1)!*.rs"]) {
     assert.equal(fileUri(p), pathToFileURL(p).href, p);
   }
   const p = '/Users/me/My Project/src/a@b.ts';
@@ -33,7 +35,7 @@ test('a definition answer becomes places, whatever its shape', async () => {
   assert.deepEqual(locations(null), []);
 });
 
-test('a rename\'s edits by URI, from changes and documentChanges', async () => {
+test("a rename's edits by URI, from changes and documentChanges", async () => {
   const { editsByUri } = await editorModule('addons/lsp');
   const edit = { range: {}, newText: 'x' };
   const byUri = editsByUri({ changes: { 'file:///a': [edit] }, documentChanges: [{ textDocument: { uri: 'file:///b', version: 2 }, edits: [edit, edit] }] });
@@ -47,12 +49,15 @@ test('an editor of a file on disk has F12, F2 and Go Back; the menu offers Go to
   const { EditorState } = await import('@codemirror/state');
   const { keymap, EditorView } = await import('@codemirror/view');
   const state = EditorState.create({ extensions: editorExtensions({ filename: '/p/a.c', file: '/p/a.c' }).extensions });
-  const keys = state.facet(keymap).flat().map(b => b.key || b.mac);
+  const keys = state
+    .facet(keymap)
+    .flat()
+    .map((b) => b.key || b.mac);
   for (const key of ['F12', 'F2', 'Ctrl--', 'Ctrl-Shift--']) assert.ok(keys.includes(key), key);
-  const fakeView = s => ({ state: s, dispatch() {}, focus() {} });
-  assert.ok(menuItems(fakeView(state)).some(i => i && i.label === 'Go to Definition'));
+  const fakeView = (s) => ({ state: s, dispatch() {}, focus() {} });
+  assert.ok(menuItems(fakeView(state)).some((i) => i && i.label === 'Go to Definition'));
   const plain = EditorState.create({ extensions: editorExtensions({ filename: 'notes.md' }).extensions });
-  assert.ok(!menuItems(fakeView(plain)).some(i => i && i.label === 'Go to Definition'));
+  assert.ok(!menuItems(fakeView(plain)).some((i) => i && i.label === 'Go to Definition'));
   assert.ok(EditorView);
 });
 

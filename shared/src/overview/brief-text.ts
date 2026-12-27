@@ -16,9 +16,12 @@ const MOST_LETTERS = 600;
 
 /** A line for each heading, item and paragraph; none when there is nothing but the block. */
 function briefLines(brief: string): BriefSource['lines'] {
-  return blocksOf(brief.replace(MANAGED, '\n')).slice(0, MOST_LINES).map(({ kind, text }) => ({
-    text: cutTo(kind === 'item' ? `• ${text}` : text, MOST_LETTERS), ...(kind === 'heading' && { strong: true }),
-  }));
+  return blocksOf(brief.replace(MANAGED, '\n'))
+    .slice(0, MOST_LINES)
+    .map(({ kind, text }) => ({
+      text: cutTo(kind === 'item' ? `• ${text}` : text, MOST_LETTERS),
+      ...(kind === 'heading' && { strong: true }),
+    }));
 }
 
 export { briefLines };

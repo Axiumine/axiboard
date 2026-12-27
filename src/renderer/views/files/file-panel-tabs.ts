@@ -6,9 +6,7 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { present } from '../../../common/present';
 import type { EditorTab as ViewerTab, EditorTabs as ViewerTabs } from '../viewer/editor-tabs';
 import type { ViewerPanel } from '../viewer/viewer-panel';
-import {
-  getProjectPathForSession, loadProjectDirectory, renderProjectBrowser, selectBrowserFile, syncProjectPath, toggleProjectBrowser,
-} from './file-panel-browser';
+import { getProjectPathForSession, loadProjectDirectory, renderProjectBrowser, selectBrowserFile, syncProjectPath, toggleProjectBrowser } from './file-panel-browser';
 import { hidePanel, newSessionHost, showPanel, view } from './file-panel-skeleton';
 import { api, calls, currentPanel, fileTabsKey, readPanelFile, sessionIdForState } from './file-panel-store';
 import type { PanelFileData } from './file-panel-store';
@@ -39,23 +37,35 @@ export function fileEditors(sessionId: string, state: SessionState): EditorTabs 
   const Viewer = page.viewerPanel();
   const editors: EditorTabs = new Tabs(host, {
     storageKey: fileTabsKey(sessionId),
-    createPanel: (element, tab, shared) => new Viewer(element, {
-      ...shared,
-      history: shared.history,
-      copyPath: true, language: 'auto',
-      storageKey: 'markdownPreviewMode', previewByDefault: true,
-      onSave: (filePath, content, options) => api().saveFileForPanel(filePath, content, options),
-      onPopOut: () => { void state.editors?.openInWindow(tab); }, onClose: () => { void state.editors?.close(tab); },
-      // Go to Definition into another file: in a tab of its own.
-      openFile: (filePath, at) => calls().openFileInPanel(idNow(), filePath, at),
-    }),
+    createPanel: (element, tab, shared) =>
+      new Viewer(element, {
+        ...shared,
+        history: shared.history,
+        copyPath: true,
+        language: 'auto',
+        storageKey: 'markdownPreviewMode',
+        previewByDefault: true,
+        onSave: (filePath, content, options) => api().saveFileForPanel(filePath, content, options),
+        onPopOut: () => {
+          void state.editors?.openInWindow(tab);
+        },
+        onClose: () => {
+          void state.editors?.close(tab);
+        },
+        // Go to Definition into another file: in a tab of its own.
+        openFile: (filePath, at) => calls().openFileInPanel(idNow(), filePath, at),
+      }),
     onSelect: (tab) => selectFileTab(state, tab),
     projectName: (tab) => page.editorProjectName(tab.path),
     // A file of no project's folders is relative to the session's.
     rootFor: (tab) => page.editorProjectRoot(tab.path)?.root || getProjectPathForSession(idNow()) || null,
     treeReveal: (tab) => sessionTreeReveal(state, tab),
-    onActivate: (tab) => { tabActivated(state, idNow, tab); },
-    onRemove: (tab) => { tabRemoved(state, idNow, tab); },
+    onActivate: (tab) => {
+      tabActivated(state, idNow, tab);
+    },
+    onRemove: (tab) => {
+      tabRemoved(state, idNow, tab);
+    },
     // The last file closed: the explorer stays, if it is open.
     onEmpty: () => {
       if (state.currentTab?.type !== 'diff') closeEmptyPanel(idNow(), state);
@@ -88,7 +98,9 @@ function sessionTreeReveal(state: SessionState, tab: EditorTab): (() => unknown)
   const root = sessionId ? getProjectPathForSession(sessionId) : '';
   const rel = root ? calls().page.editorRelativePath(root, tab.path) : null;
   if (rel === null) return calls().page.projectTreeReveal(tab);
-  return () => { void revealInSessionBrowser(state, tab, rel); };
+  return () => {
+    void revealInSessionBrowser(state, tab, rel);
+  };
 }
 
 /** The session's file browser, open, with the file's folders open, its row selected and in sight. */
@@ -161,7 +173,9 @@ export async function selectFileTab(state: SessionState, tab: FileTab, options?:
   const editors = present(state.editors, 'tabs of the session');
   if (state.currentTab?.type !== 'diff') showingFile(state, tab.path);
   if (!tab.loaded) {
-    tab.loading ||= loadFileTab(editors, tab, options).finally(() => { tab.loading = null; });
+    tab.loading ||= loadFileTab(editors, tab, options).finally(() => {
+      tab.loading = null;
+    });
     await tab.loading;
   }
   // Another file was asked for while this one was read.

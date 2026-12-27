@@ -17,7 +17,9 @@ const onChange = jest.fn<(tab: string) => void>();
 let renderer: ReturnType<typeof createRoot>;
 async function show() {
   renderer = createRoot();
-  await act(async () => { renderer.render(<WindowTabs projectId="p" active="plan" onChange={onChange} />); });
+  await act(async () => {
+    renderer.render(<WindowTabs projectId="p" active="plan" onChange={onChange} />);
+  });
 }
 
 beforeEach(() => {

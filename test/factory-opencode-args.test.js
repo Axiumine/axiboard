@@ -11,9 +11,7 @@ const CLEAN = { links: [], secrets: [], tooBig: false };
 const RUN = { model: 'openrouter/z-ai/glm-5.3:free', sessionId: 'ses_abc', dbFile: '/scratch/opencode.db', dir: '/scratch' };
 
 test('the command: a private server, JSON events, the model and the session, no prompt (it goes to stdin)', () => {
-  assert.deepEqual(opencodeArgs(RUN), [
-    'run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '--agent', 'build', '-m', 'openrouter/z-ai/glm-5.3:free', '--session', 'ses_abc',
-  ]);
+  assert.deepEqual(opencodeArgs(RUN), ['run', '--standalone', '--format', 'json', '--archived', '--title', 'factory stage', '--agent', 'build', '-m', 'openrouter/z-ai/glm-5.3:free', '--session', 'ses_abc']);
 });
 
 test('a model is an OpenRouter id, with a variant at most; nothing that could be taken for a flag or another provider', () => {
@@ -58,7 +56,10 @@ test('secret files are denied for reading after the reading is allowed, so the d
 test('a link that leaves the folder is denied by its own path and by what is under it', () => {
   const rules = judgeRules([], { ...CLEAN, links: ['link.txt', 'sub/dir'] });
   for (const resource of ['link.txt', 'link.txt/*', 'sub/dir', 'sub/dir/*']) {
-    assert.ok(rules.some((rule) => rule.action === 'read' && rule.resource === resource && rule.effect === 'deny'), resource);
+    assert.ok(
+      rules.some((rule) => rule.action === 'read' && rule.resource === resource && rule.effect === 'deny'),
+      resource,
+    );
   }
 });
 
@@ -86,30 +87,54 @@ test('the rules of the agent: everything denied first, then each action with its
   assert.equal(permission.grep, 'allow');
   assert.deepEqual(permission.external_directory, { '/jobs/j1/**': 'allow' });
   const read = Object.entries(permission.read);
-  assert.deepEqual(read.slice(0, 2), [['*', 'allow'], ['link.txt', 'deny']]);
+  assert.deepEqual(read.slice(0, 2), [
+    ['*', 'allow'],
+    ['link.txt', 'deny'],
+  ]);
   assert.deepEqual(read.at(-1), ['*credentials.json', 'deny']);
   assert.equal(permission.shell, undefined);
   assert.equal(permission.edit, undefined);
 });
 
 test('a rule that is the whole of an action (any resource) is a plain word; a later rule of the same action decides', () => {
-  assert.deepEqual(agentPermission([
-    { action: '*', resource: '*', effect: 'deny' }, { action: 'read', resource: '*', effect: 'allow' },
-    { action: 'read', resource: 'a', effect: 'deny' }, { action: 'read', resource: '*', effect: 'deny' },
-  ]), { '*': 'deny', read: { a: 'deny', '*': 'deny' } });
+  assert.deepEqual(
+    agentPermission([
+      { action: '*', resource: '*', effect: 'deny' },
+      { action: 'read', resource: '*', effect: 'allow' },
+      { action: 'read', resource: 'a', effect: 'deny' },
+      { action: 'read', resource: '*', effect: 'deny' },
+    ]),
+    { '*': 'deny', read: { a: 'deny', '*': 'deny' } },
+  );
 });
 
-test('the environment: the app\'s own without any credential, plus the config, a database of the run, the project config off and the key', () => {
+test("the environment: the app's own without any credential, plus the config, a database of the run, the project config off and the key", () => {
   const base = {
-    PATH: '/bin', HOME: '/home/u', GH_TOKEN: 'a', GITHUB_PAT: 'b', ANTHROPIC_API_KEY: 'c', MY_SECRET: 'd', DB_PASSWORD: 'e',
-    AWS_CREDENTIAL_FILE: 'f', OPENCODE_CONFIG_CONTENT: '{"x":1}', OPENCODE_DB: '/user/db', OPENROUTER_API_KEY: 'old', LANG: 'en_US.UTF-8',
+    PATH: '/bin',
+    HOME: '/home/u',
+    GH_TOKEN: 'a',
+    GITHUB_PAT: 'b',
+    ANTHROPIC_API_KEY: 'c',
+    MY_SECRET: 'd',
+    DB_PASSWORD: 'e',
+    AWS_CREDENTIAL_FILE: 'f',
+    OPENCODE_CONFIG_CONTENT: '{"x":1}',
+    OPENCODE_DB: '/user/db',
+    OPENROUTER_API_KEY: 'old',
+    LANG: 'en_US.UTF-8',
   };
   const env = opencodeEnv(base, RUN, '{"permissions":[]}', 'sk-or-v1-KEY');
   assert.deepEqual(env, {
-    PATH: '/bin', HOME: '/home/u', LANG: 'en_US.UTF-8',
-    OPENCODE_CONFIG_CONTENT: '{"permissions":[]}', OPENCODE_DB: '/scratch/opencode.db', OPENCODE_DISABLE_PROJECT_CONFIG: '1',
-    XDG_CONFIG_HOME: '/scratch/config', XDG_DATA_HOME: '/scratch/data',
-    OPENCODE_DISABLE_AUTOUPDATE: '1', OPENROUTER_API_KEY: 'sk-or-v1-KEY',
+    PATH: '/bin',
+    HOME: '/home/u',
+    LANG: 'en_US.UTF-8',
+    OPENCODE_CONFIG_CONTENT: '{"permissions":[]}',
+    OPENCODE_DB: '/scratch/opencode.db',
+    OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+    XDG_CONFIG_HOME: '/scratch/config',
+    XDG_DATA_HOME: '/scratch/data',
+    OPENCODE_DISABLE_AUTOUPDATE: '1',
+    OPENROUTER_API_KEY: 'sk-or-v1-KEY',
   });
   assert.equal(base.GH_TOKEN, 'a');
 });
@@ -134,7 +159,15 @@ const effectOf = (rules, action, resource) => {
 
 test('a builder reads, searches, edits and runs in its worktree, reads the job folder, and has no other tool', () => {
   const rules = builderRules(['/data/factory/jobs/p1/j1'], NOTHING);
-  for (const [action, resource] of [['read', 'src/a.js'], ['glob', 'src/*'], ['grep', 'word'], ['edit', 'src/a.js'], ['shell', 'node --test'], ['shell', 'git commit -m "fix: x"'], ['external_directory', '/data/factory/jobs/p1/j1/spec.md']]) {
+  for (const [action, resource] of [
+    ['read', 'src/a.js'],
+    ['glob', 'src/*'],
+    ['grep', 'word'],
+    ['edit', 'src/a.js'],
+    ['shell', 'node --test'],
+    ['shell', 'git commit -m "fix: x"'],
+    ['external_directory', '/data/factory/jobs/p1/j1/spec.md'],
+  ]) {
     assert.equal(effectOf(rules, action, resource), 'allow', `${action} ${resource}`);
   }
   for (const action of ['webfetch', 'websearch', 'subagent', 'execute', 'question']) assert.equal(effectOf(rules, action, 'x'), 'deny', action);
@@ -144,9 +177,28 @@ test('a builder reads, searches, edits and runs in its worktree, reads the job f
 test('a builder may not push, call gh or change remotes or the git config, however the command is wrapped', () => {
   const rules = builderRules([], NOTHING);
   const denied = [
-    'git push', 'git push origin HEAD', 'git  push', 'git -C . push', 'git --git-dir=.git push', 'git -c a=b push', 'sh -c "git push"', "bash -c 'gh pr merge'",
-    'bash -c "gh pr merge"', 'env git push', 'command git push', '/usr/bin/git push', 'gh', 'gh pr create', '/opt/bin/gh pr create', 'env gh pr create',
-    'git send-pack x', 'git remote add o u', 'git config a b', 'ssh host', '/usr/bin/ssh host', 'sh -c "ssh host"',
+    'git push',
+    'git push origin HEAD',
+    'git  push',
+    'git -C . push',
+    'git --git-dir=.git push',
+    'git -c a=b push',
+    'sh -c "git push"',
+    "bash -c 'gh pr merge'",
+    'bash -c "gh pr merge"',
+    'env git push',
+    'command git push',
+    '/usr/bin/git push',
+    'gh',
+    'gh pr create',
+    '/opt/bin/gh pr create',
+    'env gh pr create',
+    'git send-pack x',
+    'git remote add o u',
+    'git config a b',
+    'ssh host',
+    '/usr/bin/ssh host',
+    'sh -c "ssh host"',
   ];
   for (const command of denied) assert.equal(effectOf(rules, 'shell', command), 'deny', command);
   for (const command of ['git status', 'git add -A', 'npm test', 'echo high five', 'ls']) assert.equal(effectOf(rules, 'shell', command), 'allow', command);

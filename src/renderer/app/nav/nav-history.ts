@@ -83,7 +83,11 @@ async function backOneScreen<E>(screens: Screens<E>, restore: (entry: E) => unkn
       screens.entries.pop();
       const target = screens.entries[screens.entries.length - 1];
       let done = false;
-      try { done = (await restore(target)) !== false; } catch { done = false; }
+      try {
+        done = (await restore(target)) !== false;
+      } catch {
+        done = false;
+      }
       if (done) return target;
     }
     return null;
@@ -96,9 +100,15 @@ export function createNavHistory<E extends NavEntry = NavEntry>({ depth = DEFAUL
   const screens: Screens<E> = { limit: normalizeDepth(depth), entries: [], going: false };
 
   return {
-    get depth() { return screens.limit; },
-    get size() { return screens.entries.length; },
-    get going() { return screens.going; },
+    get depth() {
+      return screens.limit;
+    },
+    get size() {
+      return screens.entries.length;
+    },
+    get going() {
+      return screens.going;
+    },
 
     setDepth(value) {
       screens.limit = normalizeDepth(value, screens.limit);
@@ -117,7 +127,11 @@ export function createNavHistory<E extends NavEntry = NavEntry>({ depth = DEFAUL
     canBack: () => canGoBack(screens),
     back: (restore) => backOneScreen(screens, restore),
 
-    clear() { screens.entries = []; },
-    snapshot() { return screens.entries.slice(); },
+    clear() {
+      screens.entries = [];
+    },
+    snapshot() {
+      return screens.entries.slice();
+    },
   };
 }

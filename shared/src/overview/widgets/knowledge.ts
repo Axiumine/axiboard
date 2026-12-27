@@ -28,14 +28,12 @@ function troubleIn(unread: readonly { name: string; message: string }[], source:
   };
 }
 
-const unreadIn = ({ folders }: GraphsSource): { name: string; message: string }[] =>
-  folders.flatMap(({ name, unread }) => (unread === undefined ? [] : { name, message: unread }));
+const unreadIn = ({ folders }: GraphsSource): { name: string; message: string }[] => folders.flatMap(({ name, unread }) => (unread === undefined ? [] : { name, message: unread }));
 
 // --- The graph of each folder ---
 
 /** How large it is, and when it was made: “8,214 nodes · 17,930 links · 5m ago”. */
-const graphText = ({ nodes, links, indexedAt }: FolderGraph, now: number): string =>
-  [countText(nodes, 'node'), countText(links, 'link'), pastText(indexedAt, now)].filter(Boolean).join(' · ');
+const graphText = ({ nodes, links, indexedAt }: FolderGraph, now: number): string => [countText(nodes, 'node'), countText(links, 'link'), pastText(indexedAt, now)].filter(Boolean).join(' · ');
 
 /** Index, or Refresh for a graph that is there; nothing while it is being indexed, so that it is not asked for twice. */
 function indexButton({ path, graph, job, unread }: GraphFolder): RowButton[] {
@@ -61,11 +59,14 @@ function graphsView(source: GraphsSource, now: number): WidgetView {
   const { folders } = source;
   if (!folders.length) return { state: 'empty', text: 'No folders' };
   const trouble = troubleIn(unreadIn(source), 'graphs');
-  return { state: 'ready', body: { kind: 'rows', rows: folders.map(folder => folderRow(folder, now)) }, total: folders.length, ...(trouble && { trouble }) };
+  return { state: 'ready', body: { kind: 'rows', rows: folders.map((folder) => folderRow(folder, now)) }, total: folders.length, ...(trouble && { trouble }) };
 }
 
 const kgraph: WidgetDef = {
-  ...CATALOG.kgraph, sources: ['graphs'], shape: 'rows', view: input => fromSources(input, ['graphs'], ({ graphs }) => graphsView(graphs, input.now)),
+  ...CATALOG.kgraph,
+  sources: ['graphs'],
+  shape: 'rows',
+  view: (input) => fromSources(input, ['graphs'], ({ graphs }) => graphsView(graphs, input.now)),
 };
 
 // --- What is not in the graphs ---
@@ -76,9 +77,7 @@ type Gaps = Pick<FolderGraph, 'leftOut' | 'inPart' | 'unreadable'>;
 const gapsIn = ({ leftOut, inPart, unreadable }: Gaps): number => leftOut + inPart + unreadable;
 
 /** The same in the words of the tab. */
-const gapsText = ({ leftOut, inPart, unreadable }: Gaps): string => [
-  leftOut ? `${numberText(leftOut)} left out` : '', inPart ? `${numberText(inPart)} read in part` : '', unreadable ? `${numberText(unreadable)} could not be read` : '',
-].filter(Boolean).join(' · ');
+const gapsText = ({ leftOut, inPart, unreadable }: Gaps): string => [leftOut ? `${numberText(leftOut)} left out` : '', inPart ? `${numberText(inPart)} read in part` : '', unreadable ? `${numberText(unreadable)} could not be read` : ''].filter(Boolean).join(' · ');
 
 function coverageView(source: GraphsSource): WidgetView {
   const trouble = troubleIn(unreadIn(source), 'graphs');
@@ -95,7 +94,10 @@ function coverageView(source: GraphsSource): WidgetView {
 }
 
 const coverage: WidgetDef = {
-  ...CATALOG.coverage, sources: ['graphs'], shape: 'rows', view: input => fromSources(input, ['graphs'], ({ graphs }) => coverageView(graphs)),
+  ...CATALOG.coverage,
+  sources: ['graphs'],
+  shape: 'rows',
+  view: (input) => fromSources(input, ['graphs'], ({ graphs }) => coverageView(graphs)),
 };
 
 // --- What the graphs say of the code ---
@@ -104,10 +106,14 @@ const MOST_CALLED = 10;
 
 /** The most called of all the folders; with several of them, each says which one it is of. */
 function calledRows(folders: readonly FolderCode[]): Row[] {
-  const all = folders.flatMap(({ path, name: folder, called }) => called.map(symbol => ({ ...symbol, path, folder })));
+  const all = folders.flatMap(({ path, name: folder, called }) => called.map((symbol) => ({ ...symbol, path, folder })));
   all.sort((a, b) => b.callers - a.callers);
   return all.slice(0, MOST_CALLED).map(({ name, callers, path, folder }) => ({
-    key: `${path}:${name}`, icon: 'graph', text: shortName(name), ...(folders.length > 1 && { detail: folder, lines: 1 }), meta: countText(callers, 'caller'),
+    key: `${path}:${name}`,
+    icon: 'graph',
+    text: shortName(name),
+    ...(folders.length > 1 && { detail: folder, lines: 1 }),
+    meta: countText(callers, 'caller'),
     open: { op: 'open-symbol', folder: path, name },
   }));
 }
@@ -121,7 +127,10 @@ function hotspotsView({ folders, unread }: ArchitectureSource): WidgetView {
 }
 
 const hotspots: WidgetDef = {
-  ...CATALOG.hotspots, sources: ['architecture'], shape: 'rows', view: input => fromSources(input, ['architecture'], ({ architecture }) => hotspotsView(architecture)),
+  ...CATALOG.hotspots,
+  sources: ['architecture'],
+  shape: 'rows',
+  view: (input) => fromSources(input, ['architecture'], ({ architecture }) => hotspotsView(architecture)),
 };
 
 function langsView({ folders, unread }: ArchitectureSource): WidgetView {
@@ -138,7 +147,10 @@ function langsView({ folders, unread }: ArchitectureSource): WidgetView {
 }
 
 const langs: WidgetDef = {
-  ...CATALOG.langs, sources: ['architecture'], shape: 'bars', view: input => fromSources(input, ['architecture'], ({ architecture }) => langsView(architecture)),
+  ...CATALOG.langs,
+  sources: ['architecture'],
+  shape: 'bars',
+  view: (input) => fromSources(input, ['architecture'], ({ architecture }) => langsView(architecture)),
 };
 
 export { coverage, hotspots, kgraph, langs };

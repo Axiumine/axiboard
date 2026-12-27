@@ -27,9 +27,17 @@ const body = {};
 function load() {
   state.knowledgeTabs.clear();
   return {
-    knState: state.knState, knFolder: state.knFolder, knFolders: state.knFolders, knRelPath: state.knRelPath,
-    knGateSignature: state.knGateSignature, knStatusSignature: state.knStatusSignature, knowledgeTabs: state.knowledgeTabs,
-    knGateHtml: (project, s, folder) => { const gate = knGate(project, s, folder, body); return gate ? markup(gate) : null; },
+    knState: state.knState,
+    knFolder: state.knFolder,
+    knFolders: state.knFolders,
+    knRelPath: state.knRelPath,
+    knGateSignature: state.knGateSignature,
+    knStatusSignature: state.knStatusSignature,
+    knowledgeTabs: state.knowledgeTabs,
+    knGateHtml: (project, s, folder) => {
+      const gate = knGate(project, s, folder, body);
+      return gate ? markup(gate) : null;
+    },
     knSubnavHtml: (project) => markup(React.createElement(KnSubnav, { project, body })),
     knTableHtml: (columns, rows, options = {}) => markup(React.createElement(KnTable, { columns, rows, ...options })),
     knFolderCardHtml: (project, s, f) => markup(React.createElement(KnFolderCard, { project, s, f, body })),
@@ -37,7 +45,7 @@ function load() {
   };
 }
 
-const project = (folders) => ({ id: 'p1', root: '/work/proj', folders: folders.map(p => ({ path: p, mode: 'in-place' })) });
+const project = (folders) => ({ id: 'p1', root: '/work/proj', folders: folders.map((p) => ({ path: p, mode: 'in-place' })) });
 const BIN = { found: { path: '/opt/cbm', version: '0.12.1', source: 'agents', ok: true }, minimum: '0.12.1', pinned: '0.12.1', canDownload: true, installDir: '/home/u/.local/bin' };
 const ready = (p, name, nodes = 10) => ({ path: p, name, indexed: true, index: { status: 'ready', nodes, edges: nodes * 2, indexed_at: '2026-01-02T03:04:05Z' }, job: null });
 
@@ -122,12 +130,23 @@ test('the project folder is listed first as "Project folder", but the tab opens 
   const proj = project(['/work/api', '/work/web']);
   const s = api.knState(proj);
   // Before the status comes: the project folder, then the attached ones; the first attached one shown.
-  assert.deepEqual(JSON.parse(JSON.stringify(api.knFolders(proj).map(f => [f.path, f.mode]))), [['/work/proj', 'project'], ['/work/api', 'in-place'], ['/work/web', 'in-place']]);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.knFolders(proj).map((f) => [f.path, f.mode]))), [
+    ['/work/proj', 'project'],
+    ['/work/api', 'in-place'],
+    ['/work/web', 'in-place'],
+  ]);
   assert.equal(api.knFolder(proj, s), '/work/api');
-  s.status = { binary: BIN, folders: [{ ...ready('/work/proj', 'work-proj'), mode: 'project' }, { path: '/work/api', mode: 'in-place', indexed: false }, { ...ready('/work/web', 'web'), mode: 'in-place' }] };
+  s.status = {
+    binary: BIN,
+    folders: [
+      { ...ready('/work/proj', 'work-proj'), mode: 'project' },
+      { path: '/work/api', mode: 'in-place', indexed: false },
+      { ...ready('/work/web', 'web'), mode: 'in-place' },
+    ],
+  };
   assert.equal(api.knFolder(proj, s), '/work/web', 'the first attached folder with a graph');
   s.status.folders[2].indexed = false;
-  assert.equal(api.knFolder(proj, s), '/work/proj', 'else the project folder\'s graph');
+  assert.equal(api.knFolder(proj, s), '/work/proj', "else the project folder's graph");
   const bar = api.knSubnavHtml(proj);
   assert.match(bar, /<option value="\/work\/proj"[^>]*>Project folder<\/option>/);
   const card = api.knFolderCardHtml(proj, s, s.status.folders[0]);
@@ -137,7 +156,7 @@ test('the project folder is listed first as "Project folder", but the tab opens 
   assert.match(api.knFolderCardHtml(proj, s, s.status.folders[0]), /1 other graph of folders inside it repeats part of this one/);
 });
 
-test('the view bar lists the views drawn, the folders and the folder\'s size', () => {
+test("the view bar lists the views drawn, the folders and the folder's size", () => {
   const api = load();
   const proj = project(['/work/api', '/work/web']);
   const s = api.knState(proj);
@@ -162,7 +181,7 @@ test('hostile names stay text, in content and in attributes', () => {
     assert.doesNotMatch(html, /<b>/);
     assert.doesNotMatch(html, /="[^"]*"><img/);
   }
-  const table = api.knTableHtml(['qn', 'file'], [{ qn: 'shop.x.\'<script>\'', file: '"><svg onload=1>' }], { qnColumn: 'qn' });
+  const table = api.knTableHtml(['qn', 'file'], [{ qn: "shop.x.'<script>'", file: '"><svg onload=1>' }], { qnColumn: 'qn' });
   assert.doesNotMatch(table, /<script>|<svg/);
   assert.match(table, /&lt;script&gt;/);
 });
@@ -177,7 +196,6 @@ test('the status signature moves with what the tab shows, not with the rest', ()
   moved.folders[0].job = { state: 'running' };
   assert.notEqual(api.knStatusSignature(a), api.knStatusSignature(moved));
 });
-
 
 test('a refresh of an indexed folder changes the bar, not what decides the view', () => {
   const api = load();
@@ -195,10 +213,14 @@ test('a refresh of an indexed folder changes the bar, not what decides the view'
 
 test('a worktree folder is marked as one, with its repository and branch, in the picker and on its card', () => {
   const api = load();
-  const proj = { id: 'p1', root: '/work/proj', folders: [
-    { path: '/work/api', mode: 'in-place' },
-    { path: '/work/api.worktrees/feat-login', mode: 'worktree', sourcePath: '/work/api', branch: 'feat/"login"' },
-  ] };
+  const proj = {
+    id: 'p1',
+    root: '/work/proj',
+    folders: [
+      { path: '/work/api', mode: 'in-place' },
+      { path: '/work/api.worktrees/feat-login', mode: 'worktree', sourcePath: '/work/api', branch: 'feat/"login"' },
+    ],
+  };
   const s = api.knState(proj);
   s.status = { binary: BIN, folders: [ready('/work/api', 'api'), ready('/work/api.worktrees/feat-login', 'api-wt-feat-login')] };
   const nav = api.knSubnavHtml(proj);
@@ -212,7 +234,7 @@ test('a worktree folder is marked as one, with its repository and branch, in the
 test('the Agents card shows how Claude Code, Codex and OpenCode get the graph: their own, per session, or no CBM', () => {
   const api = load();
   const rowOf = (html, name) => {
-    const row = html.split('<div class="ws-row">').find(part => part.includes(`<b>${name}</b>`));
+    const row = html.split('<div class="ws-row">').find((part) => part.includes(`<b>${name}</b>`));
     assert.ok(row, name);
     return row;
   };
@@ -234,12 +256,15 @@ test('the Agents card shows how Claude Code, Codex and OpenCode get the graph: t
   assert.match(none, /Needs codebase-memory-mcp\./);
   assert.match(none, /kn-label--muted">—</);
   assert.match(rowOf(api.knAgentRowsHtml(null, true), 'OpenCode'), /Needs codebase-memory-mcp\./);
-  assert.deepEqual(['Claude Code', 'Codex', 'OpenCode'].map(name => own.indexOf(`<b>${name}</b>`) >= 0), [true, true, true]);
+  assert.deepEqual(
+    ['Claude Code', 'Codex', 'OpenCode'].map((name) => own.indexOf(`<b>${name}</b>`) >= 0),
+    [true, true, true],
+  );
 });
 
 test('on Windows the Agents card does not say that the server is added for each OpenCode session: it never is there', () => {
   const api = load();
-  const rowOf = (html, name) => html.split('<div class="ws-row">').find(part => part.includes(`<b>${name}</b>`));
+  const rowOf = (html, name) => html.split('<div class="ws-row">').find((part) => part.includes(`<b>${name}</b>`));
   const agents = { claude: 'session', codex: 'session', opencode: 'session' };
   for (const enabled of [true, false]) {
     const windows = rowOf(api.knAgentRowsHtml(agents, enabled, 'win32'), 'OpenCode');

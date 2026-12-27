@@ -28,9 +28,18 @@ const pickerMock = vi.mocked(openPrSidePicker);
 const closeMock = vi.mocked(closeOpenSidePicker);
 const TICK = PICONS.check(13);
 
-const people: PickItem[] = [{ id: 'U1', login: 'ann' }, { id: 'U2', login: 'bob' }];
-const labels: PickItem[] = [{ id: 'L1', name: 'bug', color: 'f00' }, { id: 'L2', name: 'ui', color: '00f' }];
-const milestones = [{ id: 'M1', number: 1, title: 'v1' }, { id: 'M2', number: 2, title: 'v 2' }];
+const people: PickItem[] = [
+  { id: 'U1', login: 'ann' },
+  { id: 'U2', login: 'bob' },
+];
+const labels: PickItem[] = [
+  { id: 'L1', name: 'bug', color: 'f00' },
+  { id: 'L2', name: 'ui', color: '00f' },
+];
+const milestones = [
+  { id: 'M1', number: 1, title: 'v1' },
+  { id: 'M2', number: 2, title: 'v 2' },
+];
 let candidateItems: Record<string, unknown[] | undefined>;
 let ctl: IssuesController;
 
@@ -46,17 +55,28 @@ beforeEach(() => {
   ctl = new IssuesController({ id: 'p1' });
 });
 
-afterEach(() => { Object.assign(pageDeps, untouched); });
+afterEach(() => {
+  Object.assign(pageDeps, untouched);
+});
 
-const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-const queryIs = (query: string): void => { ctl.repoData(PATH).query = query; };
+const queryIs = (query: string): void => {
+  ctl.repoData(PATH).query = query;
+};
 const query = (): string => ctl.repoData(PATH).query;
 
 const rows = (): MenuItem[] => must(menuMock.mock.lastCall)[0].filter((row): row is MenuItem => !!row);
-const labelsOf = (): (string | undefined)[] => rows().map(row => row.head ?? row.label);
-const ticked = (): (string | undefined)[] => rows().filter(row => row.icon === TICK).map(row => row.label);
-const choose = (label: string): void => { rows().find(row => row.label === label)?.onClick?.(); };
+const labelsOf = (): (string | undefined)[] => rows().map((row) => row.head ?? row.label);
+const ticked = (): (string | undefined)[] =>
+  rows()
+    .filter((row) => row.icon === TICK)
+    .map((row) => row.label);
+const choose = (label: string): void => {
+  rows()
+    .find((row) => row.label === label)
+    ?.onClick?.();
+};
 
 async function open(key: FilterKey): Promise<HTMLElement> {
   const anchor = document.createElement('button');
@@ -260,7 +280,7 @@ describe('milestone', () => {
     expect(labelsOf()).toEqual(['Any milestone', 'Issues with no milestone']);
   });
 
-  test('a read that failed is a line over the view, in main\'s words or in ours, and no menu', async () => {
+  test("a read that failed is a line over the view, in main's words or in ours, and no menu", async () => {
     api.getIssueCandidates.mockResolvedValueOnce({ error: 'No network' });
     await open('milestone');
     expect(ctl.repoData(PATH).notice).toEqual({ kind: 'error', text: 'No network' });
@@ -274,7 +294,7 @@ describe('milestone', () => {
 describe('labels', () => {
   const popover = (): SidePickerOptions => must(pickerMock.mock.lastCall?.[0]);
 
-  test('opens the labels\' popover at the button, with the labels the query names ticked', async () => {
+  test("opens the labels' popover at the button, with the labels the query names ticked", async () => {
     queryIs('is:open label:bug');
     const anchor = await open('label');
     expect(api.getIssueCandidates).toHaveBeenCalledWith('p1', PATH, { kind: 'labels', query: null });
@@ -328,7 +348,7 @@ describe('labels', () => {
     expect(pickerMock).not.toHaveBeenCalled();
   });
 
-  test('a read that failed is a line over the view, in main\'s words or in ours, and no popover', async () => {
+  test("a read that failed is a line over the view, in main's words or in ours, and no popover", async () => {
     api.getIssueCandidates.mockResolvedValueOnce({ error: 'No network' });
     await open('label');
     expect(ctl.repoData(PATH).notice).toEqual({ kind: 'error', text: 'No network' });

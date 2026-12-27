@@ -29,11 +29,17 @@ function world(t, lines) {
   const { database, store } = activityDb();
   const projects = [];
   const scan = new ActivityScan({
-    store, getHarness: () => ({ id: 'claude', available: () => false, transcriptPath: row => row.sessionFile }), rest: async () => undefined, log: console,
+    store,
+    getHarness: () => ({ id: 'claude', available: () => false, transcriptPath: (row) => row.sessionFile }),
+    rest: async () => undefined,
+    log: console,
     db: { listProjects: () => projects, getAllMeta: () => new Map(), getAllCached: () => [{ sessionId: 's1', folder: 'f', projectPath: dir, runtime: 'claude', sessionFile: file }] },
   });
-  const read = () => { scan.note(); return scan.work(1000); };
-  const count = table => plain(database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).n;
+  const read = () => {
+    scan.note();
+    return scan.work(1000);
+  };
+  const count = (table) => plain(database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()).n;
   return { dir, file, database, projects, read, count };
 }
 

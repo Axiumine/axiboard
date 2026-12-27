@@ -50,9 +50,18 @@ test('a plain terminal that its project already lists is not listed twice', () =
   cacheState.setRuntime({ DEFAULT_HARNESS: 'claude' }, () => {});
   cacheState.setCache({
     indexer: {},
-    activeSessions: new Map([['t1', terminal], ['t2', terminal]]),
+    activeSessions: new Map([
+      ['t1', terminal],
+      ['t2', terminal],
+    ]),
     db: { getAllMeta: () => new Map(), getAllCached: () => [row], getAllFolderMeta: () => new Map(), getSetting: () => null },
   });
   const [project] = buildProjectsFromCache();
-  assert.deepEqual(project.sessions.map((s) => [s.sessionId, s.summary]), [['t1', 'Cached'], ['t2', 'Terminal']]);
+  assert.deepEqual(
+    project.sessions.map((s) => [s.sessionId, s.summary]),
+    [
+      ['t1', 'Cached'],
+      ['t2', 'Terminal'],
+    ],
+  );
 });

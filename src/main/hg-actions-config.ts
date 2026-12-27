@@ -66,7 +66,10 @@ const deleteRemote: HgAction = async (ctx, params) => {
   return { name };
 };
 
-interface User { name: string; email: string }
+interface User {
+  name: string;
+  email: string;
+}
 
 /** "Name <email>", either alone, or a bare address. */
 function parseUser(text: string): User {

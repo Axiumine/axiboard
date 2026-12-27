@@ -23,7 +23,12 @@ export interface ChangeViewDeps {
 }
 
 const DONE_TO_A_SESSION: Record<string, string> = {
-  rename: 'Renamed', archive: 'Archived', unarchive: 'Unarchived', star: 'Pinned', unstar: 'Unpinned', move: 'Moved',
+  rename: 'Renamed',
+  archive: 'Archived',
+  unarchive: 'Unarchived',
+  star: 'Pinned',
+  unstar: 'Unpinned',
+  move: 'Moved',
 } satisfies Record<SessionOp, string>;
 
 const projectName = (names: Names, id: string): string => names.project(id) ?? 'a deleted project';
@@ -35,23 +40,42 @@ function theTrack(names: Names, projectId: string, id: string): string {
 
 /** What was done with a yes of the user's, or to a task, in words. */
 const DONE_WITH_A_NAME: Record<string, string> = {
-  start_task: 'Started the task', restart_task: 'Restarted the task', stop_task: 'Stopped the task',
-  create_schedule: 'Created the scheduled task', update_schedule: 'Changed the scheduled task', enable_schedule: 'Turned on the scheduled task',
-  disable_schedule: 'Turned off the scheduled task', run_schedule: 'Ran the scheduled task',
+  start_task: 'Started the task',
+  restart_task: 'Restarted the task',
+  stop_task: 'Stopped the task',
+  create_schedule: 'Created the scheduled task',
+  update_schedule: 'Changed the scheduled task',
+  enable_schedule: 'Turned on the scheduled task',
+  disable_schedule: 'Turned off the scheduled task',
+  run_schedule: 'Ran the scheduled task',
 };
 
 const DONE_TO_A_PROJECT: Record<string, string> = {
-  create_project: 'Created the project', attach_folder: 'Attached folders to', detach_folder: 'Detached folders from', add_track: 'Added a track to', change_plan: 'Changed the plan of', add_note: 'Added a note to',
+  create_project: 'Created the project',
+  attach_folder: 'Attached folders to',
+  detach_folder: 'Detached folders from',
+  add_track: 'Added a track to',
+  change_plan: 'Changed the plan of',
+  add_note: 'Added a note to',
 };
 
 /** What the voice did to a session (voice/tools/record.ts). */
 const DONE_BY_VOICE: Record<string, string> = {
-  put_draft: 'Wrote a draft in', send_to_session: 'Sent a message to', watch: 'Watched', stop_session: 'Stopped',
+  put_draft: 'Wrote a draft in',
+  send_to_session: 'Sent a message to',
+  watch: 'Watched',
+  stop_session: 'Stopped',
 };
 
 /** What the voice did on the screen (voice/voice-changes.ts), by the end of its op. */
 const DONE_ON_SCREEN = {
-  look: 'Looked at', open: 'Opened', click: 'Clicked in', drag: 'Dragged in', scroll: 'Scrolled in', type: 'Typed in', keys: 'Pressed keys in',
+  look: 'Looked at',
+  open: 'Opened',
+  click: 'Clicked in',
+  drag: 'Dragged in',
+  scroll: 'Scrolled in',
+  type: 'Typed in',
+  keys: 'Pressed keys in',
 };
 export type ScreenAction = keyof typeof DONE_ON_SCREEN;
 const isScreenAction = (op: string): op is ScreenAction => Object.hasOwn(DONE_ON_SCREEN, op);
@@ -76,36 +100,43 @@ function described(names: Names, { op, targetType, targetId, targetProjectId, af
 const yesNo = (value: unknown): string => (value ? 'yes' : 'no');
 
 /** One value of a change, by its key; the values it is with say which project a track is of. */
-const LINES = new Map<string, (names: Names, value: unknown, values: Values) => string>(Object.entries({
-  name: (_names: Names, value: unknown) => `Name: ${typeof value === 'string' ? value : 'its own title'}`,
-  archived: (_names: Names, value: unknown) => `Archived: ${yesNo(value)}`,
-  enabled: (_names: Names, value: unknown) => `On: ${yesNo(value)}`,
-  folders: (_names: Names, value: unknown) => `Folders: ${[value].flat().join(', ')}`,
-  starred: (_names: Names, value: unknown) => `Pinned: ${yesNo(value)}`,
-  status: (_names: Names, value: unknown) => `Status: ${String(value)}`,
-  snoozedUntil: (_names: Names, value: unknown) => `Snoozed until: ${String(value)}`,
-  projectId: (names: Names, value: unknown) => `Project: ${typeof value === 'string' ? projectName(names, value) : 'none'}`,
-  step: (_names: Names, value: unknown) => `Step of the plan: ${String(value)}`,
-  outcome: (_names: Names, value: unknown) => `How it ended: ${String(value)}`,
-  trackId: (names: Names, value: unknown, { projectId }: Values) => (typeof value === 'string'
-    ? `Track: ${names.track(String(projectId), value) ?? 'a deleted track'}`
-    : 'Track: none'),
-}));
+const LINES = new Map<string, (names: Names, value: unknown, values: Values) => string>(
+  Object.entries({
+    name: (_names: Names, value: unknown) => `Name: ${typeof value === 'string' ? value : 'its own title'}`,
+    archived: (_names: Names, value: unknown) => `Archived: ${yesNo(value)}`,
+    enabled: (_names: Names, value: unknown) => `On: ${yesNo(value)}`,
+    folders: (_names: Names, value: unknown) => `Folders: ${[value].flat().join(', ')}`,
+    starred: (_names: Names, value: unknown) => `Pinned: ${yesNo(value)}`,
+    status: (_names: Names, value: unknown) => `Status: ${String(value)}`,
+    snoozedUntil: (_names: Names, value: unknown) => `Snoozed until: ${String(value)}`,
+    projectId: (names: Names, value: unknown) => `Project: ${typeof value === 'string' ? projectName(names, value) : 'none'}`,
+    step: (_names: Names, value: unknown) => `Step of the plan: ${String(value)}`,
+    outcome: (_names: Names, value: unknown) => `How it ended: ${String(value)}`,
+    trackId: (names: Names, value: unknown, { projectId }: Values) => (typeof value === 'string' ? `Track: ${names.track(String(projectId), value) ?? 'a deleted track'}` : 'Track: none'),
+  }),
+);
 
 /** A pin's colour and place are kept for the undo only. */
-const lines = (names: Names, values: Values): string[] => Object.entries(values)
-  .flatMap(([key, value]) => LINES.get(key)?.(names, value, values) ?? []);
+const lines = (names: Names, values: Values): string[] => Object.entries(values).flatMap(([key, value]) => LINES.get(key)?.(names, value, values) ?? []);
 
 /** A change in words, and whether it can be undone. */
 export const changeRow = (names: Names, change: Change): SessionChangeRow => ({
-  id: change.id, at: change.at, what: described(names, change), before: lines(names, change.before), after: lines(names, change.after),
-  canUndo: !isFinal(change) && change.targetType !== 'task' && change.undoneAt === null, undoneAt: change.undoneAt,
+  id: change.id,
+  at: change.at,
+  what: described(names, change),
+  before: lines(names, change.before),
+  after: lines(names, change.after),
+  canUndo: !isFinal(change) && change.targetType !== 'task' && change.undoneAt === null,
+  undoneAt: change.undoneAt,
 });
 
 export function createChangeView({ log, names, undo }: ChangeViewDeps) {
   return {
     sessions: (): string[] => log().sessions(),
-    list: (sessionId: string): SessionChangeRow[] => log().of(sessionId).map(change => changeRow(names, change)),
+    list: (sessionId: string): SessionChangeRow[] =>
+      log()
+        .of(sessionId)
+        .map((change) => changeRow(names, change)),
     undo,
   };
 }

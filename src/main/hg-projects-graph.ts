@@ -9,11 +9,7 @@ import { runHgAction, cancelHgAction } from './hg-actions';
 import { fieldsOf, messageOf } from '../common/unknown-values';
 
 /** What both version controls keep in git-graph-service.ts. */
-export type SharedGraph = Record<
-  | 'getGitGraphRepoConfig' | 'setGitGraphRepoConfig' | 'trustGitGraphRepoConfig' | 'exportGitGraphRepoConfig'
-  | 'setGitGraphAvatarsSelfHostedGitLabHost' | 'getGitGraphAvatarUrl',
-  Method
->;
+export type SharedGraph = Record<'getGitGraphRepoConfig' | 'setGitGraphRepoConfig' | 'trustGitGraphRepoConfig' | 'exportGitGraphRepoConfig' | 'setGitGraphAvatarsSelfHostedGitLabHost' | 'getGitGraphAvatarUrl', Method>;
 
 interface GraphCallsDeps {
   /** A call on one of the project's repositories, checked first. */

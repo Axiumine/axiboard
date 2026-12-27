@@ -12,8 +12,12 @@ import { partly, unchecked } from '../../../../testing/stand-in';
 
 class FakeHighlight {
   ranges: Range[];
-  constructor(...ranges: Range[]) { this.ranges = ranges; }
-  add(range: Range) { this.ranges.push(range); }
+  constructor(...ranges: Range[]) {
+    this.ranges = ranges;
+  }
+  add(range: Range) {
+    this.ranges.push(range);
+  }
 }
 const highlights = new Map<string, FakeHighlight>();
 const marked = (name: string) => (highlights.get(name)?.ranges ?? []).map((r) => r.toString());
@@ -27,7 +31,11 @@ let engines: ChatFindEngine[];
 const open = vi.fn<(ids: string[]) => void>();
 const focus = vi.fn<() => void>();
 const host: ChatFindHost = { column: () => column, scroller: () => scroller, folds: () => folds, open: (ids) => open(ids), focus: () => focus() };
-const makeEngine = () => { const engine = createChatFindEngine(host); engines.push(engine); return engine; };
+const makeEngine = () => {
+  const engine = createChatFindEngine(host);
+  engines.push(engine);
+  return engine;
+};
 const rows = (...html: string[]) => {
   const el = document.createElement('div');
   for (const markup of html) {
@@ -39,7 +47,9 @@ const rows = (...html: string[]) => {
   document.body.append(el);
   return el;
 };
-const view = (el: HTMLElement, top: number, bottom: number) => { el.getBoundingClientRect = () => partly<DOMRect>({ top, bottom, height: bottom - top }); };
+const view = (el: HTMLElement, top: number, bottom: number) => {
+  el.getBoundingClientRect = () => partly<DOMRect>({ top, bottom, height: bottom - top });
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -213,7 +223,13 @@ describe('the limit of matches', () => {
 });
 
 describe('seed', () => {
-  const select = (el: Element) => { const selection = must(window.getSelection()); selection.removeAllRanges(); const range = document.createRange(); range.selectNodeContents(el); selection.addRange(range); };
+  const select = (el: Element) => {
+    const selection = must(window.getSelection());
+    selection.removeAllRanges();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    selection.addRange(range);
+  };
 
   test('the selected line of the conversation starts the bar', () => {
     column = rows('<p>one line</p>', '<p>two\nlines</p>');

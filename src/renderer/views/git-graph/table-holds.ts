@@ -3,6 +3,7 @@
 // What the History's table holds outside React (its columns and their drag, the graph's clip and width, the
 // Find marks, the flashing row) and what it reads off its rows. table.tsx draws the table and re-exports what
 // other modules use of this; nothing here asks the page or window.api.
+import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { present } from '../../../common/present';
 import { listenOnBothWindows } from '../sidebar/owner-document';
@@ -34,7 +35,10 @@ const draggedColumns = new WeakMap<object, Set<string>>();
 
 export function gitGraphNoteColumnDrag(state: GgState, col: string): void {
   let cols = draggedColumns.get(state);
-  if (!cols) { cols = new Set(); draggedColumns.set(state, cols); }
+  if (!cols) {
+    cols = new Set();
+    draggedColumns.set(state, cols);
+  }
   cols.add(col);
 }
 
@@ -91,6 +95,17 @@ export function gitGraphSetGraphClip(tbody: Element, clip: GgGraphClip | null): 
   if (set) flushSync(() => set(clip));
 }
 
+/** The graph's clip of the table body, drawn by gitGraphSetGraphClip; it lasts until the tab is drawn again. */
+export function useGraphClip(draw: number) {
+  const [clip, setClip] = useState<{ clip: GgGraphClip; draw: number } | null>(null);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
+  const hold = useCallback((el: HTMLDivElement | null) => {
+    if (el) gitGraphHoldGraphClip(el, (next: GgGraphClip | null) => setClip(next ? { clip: next, draw: drawRef.current } : null));
+  }, []);
+  return { clip, hold };
+}
+
 /** The table's measured graph width (--gg-graph-width): set by gitGraphRowsDrawn once the rows are on screen. */
 const graphWidthSetters = new WeakMap<Element, (width: number | null) => void>();
 
@@ -121,7 +136,7 @@ function measureRows(tbody: HTMLElement, count: number): GgRowPlaces {
     rowY[Number(el.dataset.rowIndex)] = el.offsetTop + el.offsetHeight / 2;
     rowHeight = rowHeight || el.offsetHeight;
   });
-  if (rowY.length !== count || !rowY.some(y => y > 0)) return { rowY: null, height: undefined, bendHeight: undefined };
+  if (rowY.length !== count || !rowY.some((y) => y > 0)) return { rowY: null, height: undefined, bendHeight: undefined };
   return { rowY, height: tbody.scrollHeight, bendHeight: rowHeight };
 }
 
@@ -156,7 +171,10 @@ const findMarks = new WeakMap<object, Map<number, GgFindMark>>();
 /** The Find marks of the tab of `state` (a draw of the tab starts them again: gitGraphClearFindMarks). */
 export function gitGraphFindMarks(state: GgState): Map<number, GgFindMark> {
   let marks = findMarks.get(state);
-  if (!marks) { marks = new Map(); findMarks.set(state, marks); }
+  if (!marks) {
+    marks = new Map();
+    findMarks.set(state, marks);
+  }
   return marks;
 }
 
@@ -213,7 +231,7 @@ export function gitGraphAvatarUrlFor(state: { avatarCache?: GgState['avatarCache
  * way as any real commit.
  */
 export function gitGraphIsAncestor(rows: readonly GgRow[] | null | undefined, ancestorHash: string, descendantHash: string): boolean {
-  const byHash = new Map((rows || []).map(r => [r.hash, r]));
+  const byHash = new Map((rows || []).map((r) => [r.hash, r]));
   const seen = new Set<string>();
   const stack = [descendantHash];
   for (let current = stack.pop(); current !== undefined; current = stack.pop()) {

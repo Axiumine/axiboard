@@ -50,7 +50,7 @@ test('a one-shot has the minute of its date, in UTC text, and nothing else', () 
   assert.equal(normalize({ every: 'once', runAt: new Date(Date.now() + 2 * DAY + 37 * 1000).toISOString() }).timing.runAt.endsWith(':00.000Z'), true, 'seconds are dropped');
 });
 
-test('a date without an offset is the computer\'s own time', () => {
+test("a date without an offset is the computer's own time", () => {
   const local = new Date(Date.now() + 3 * DAY);
   const pad = (n) => String(n).padStart(2, '0');
   const text = `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}T${pad(local.getHours())}:${pad(local.getMinutes())}`;
@@ -70,7 +70,7 @@ test('a one-shot needs a date, and one that is still to come', () => {
 test('a one-shot that keeps its date is not asked again, a moved one is', () => {
   const past = ahead(-5 * DAY);
   const had = row({ every: 'once', atHour: null, atMinute: null, runAt: new Date(Math.floor(Date.parse(past) / MINUTE) * MINUTE).toISOString() });
-  assert.deepEqual(normalize({ name: 'only the name' }, had).timing, had, 'left out: the row\'s own');
+  assert.deepEqual(normalize({ name: 'only the name' }, had).timing, had, "left out: the row's own");
   assert.deepEqual(normalize({ every: 'once', runAt: past }, had).timing, had, 'sent again, the same minute');
   assert.deepEqual(normalize({ every: 'once', runAt: ahead(-3 * DAY) }, had), { error: 'Pick a time that is still to come' });
   assert.equal(normalize({ every: 'once', runAt: ahead(3 * DAY) }, had).timing.runAt, new Date(Math.floor(Date.parse(ahead(3 * DAY)) / MINUTE) * MINUTE).toISOString());

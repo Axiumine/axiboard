@@ -34,13 +34,17 @@ function isAlike(one: string, other: string): boolean {
 /** The dot of a file's name, said aloud. */
 const DOT = new Set(['punto', 'dot', 'point']);
 /** The name of a file without it: "index punto ts". */
-export const withoutDots = (said: string): string => said.split(' ').filter(word => !DOT.has(word)).join(' ');
+export const withoutDots = (said: string): string =>
+  said
+    .split(' ')
+    .filter((word) => !DOT.has(word))
+    .join(' ');
 
 /** How a thing's name answers what was said, in plain words; null when it does not. */
 export function likeness(said: string, name: string): Likeness | null {
   const [asked, called] = [said.split(' ').filter(Boolean), wordsOf(name)];
   if (!asked.length || !called.length) return null;
   if (asked.join('') === called.join('') || hasAppName(asked, called)) return 'same';
-  if (asked.every(word => called.includes(word))) return 'part';
-  return asked.some(word => called.some(other => isAlike(word, other))) ? 'near' : null;
+  if (asked.every((word) => called.includes(word))) return 'part';
+  return asked.some((word) => called.some((other) => isAlike(word, other))) ? 'near' : null;
 }

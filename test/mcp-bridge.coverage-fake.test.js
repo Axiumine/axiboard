@@ -31,14 +31,27 @@ function fakeBridge() {
   const server = net.createServer((socket) => {
     app = socket;
     socket.on('error', () => {});
-    socket.on('data', lineReader((message) => {
-      received.push(message);
-      if (message.t === 'hello') socket.write(line({ t: 'welcome', protocol: BRIDGE_PROTOCOL, version: 'test', pid: process.pid, servers: [] }));
-      if (message.t === 'open') socket.write(line({ t: 'opened', rid: message.rid, key: message.key, port: 4711 }));
-    }, () => socket.destroy()));
+    socket.on(
+      'data',
+      lineReader(
+        (message) => {
+          received.push(message);
+          if (message.t === 'hello') socket.write(line({ t: 'welcome', protocol: BRIDGE_PROTOCOL, version: 'test', pid: process.pid, servers: [] }));
+          if (message.t === 'open') socket.write(line({ t: 'opened', rid: message.rid, key: message.key, port: 4711 }));
+        },
+        () => socket.destroy(),
+      ),
+    );
   });
   server.listen(controlAddress(dataDir));
-  return { received, send: (message) => app.write(line(message)), close: () => { app?.destroy(); server.close(); } };
+  return {
+    received,
+    send: (message) => app.write(line(message)),
+    close: () => {
+      app?.destroy();
+      server.close();
+    },
+  };
 }
 
 const fake = fakeBridge();
@@ -54,9 +67,15 @@ test('a tool the bridge passes that this version does not know is answered with 
   assert.deepEqual(server.port, 4711);
   fake.send({ t: 'call', key: server.key, callId: 9, name: 'newTool', args: {} });
   await waitUntil(() => fake.received.some((message) => message.t === 'reply'));
-  assert.deepEqual(fake.received.find((message) => message.t === 'reply'), {
-    t: 'reply', key: server.key, callId: 9, error: { code: -32602, message: 'Unknown tool: newTool' },
-  });
+  assert.deepEqual(
+    fake.received.find((message) => message.t === 'reply'),
+    {
+      t: 'reply',
+      key: server.key,
+      callId: 9,
+      error: { code: -32602, message: 'Unknown tool: newTool' },
+    },
+  );
 });
 
 test('a CLI that connects and goes is told in the log, also for a server that is not here', async () => {
@@ -86,7 +105,10 @@ test('a keep callback that closes a server of the list does not close it twice',
     },
   });
   await waitUntil(() => fake.received.some((message) => message.t === 'close'));
-  assert.deepEqual(fake.received.filter((message) => message.t === 'close'), [{ t: 'close', key: second.key }]);
+  assert.deepEqual(
+    fake.received.filter((message) => message.t === 'close'),
+    [{ t: 'close', key: second.key }],
+  );
   assert.notEqual(first.key, second.key);
   await bridge.initIdeBridge(setup);
 });

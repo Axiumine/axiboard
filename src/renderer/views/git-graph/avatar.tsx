@@ -18,7 +18,10 @@ const listeners = new Map<string, Set<() => void>>();
 
 function subscribe(key: string, listener: () => void): () => void {
   let set = listeners.get(key);
-  if (!set) { set = new Set(); listeners.set(key, set); }
+  if (!set) {
+    set = new Set();
+    listeners.set(key, set);
+  }
   set.add(listener);
   return () => {
     set.delete(listener);
@@ -30,7 +33,9 @@ function subscribe(key: string, listener: () => void): () => void {
 export function gitGraphAvatarArrived(email: string): void {
   const set = listeners.get((email || '').trim().toLowerCase());
   if (!set || !set.size) return;
-  flushSync(() => { for (const listener of [...set]) listener(); });
+  flushSync(() => {
+    for (const listener of [...set]) listener();
+  });
 }
 
 function cachedUrl(source: GgAvatarSource | null | undefined, key: string): string | null {
@@ -50,10 +55,8 @@ export function GitGraphAvatar({ email, url, size = 16, source }: { email: strin
   if (src) return <img className="gg-avatar" data-gg-avatar-email={key} src={src} width={size} height={size} alt="" />;
   const initial = (email || '?').trim().charAt(0).toUpperCase() || '?';
   return (
-    <span
-      className="gg-avatar gg-avatar-placeholder"
-      data-gg-avatar-email={key}
-      style={{ width: `${size}px`, height: `${size}px`, lineHeight: `${size}px`, fontSize: `${Math.max(8, size - 6)}px` }}
-    >{initial}</span>
+    <span className="gg-avatar gg-avatar-placeholder" data-gg-avatar-email={key} style={{ width: `${size}px`, height: `${size}px`, lineHeight: `${size}px`, fontSize: `${Math.max(8, size - 6)}px` }}>
+      {initial}
+    </span>
   );
 }

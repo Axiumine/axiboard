@@ -108,7 +108,12 @@ describe('a save that did not happen', () => {
 
   test('says nothing about a file the panel no longer shows', async () => {
     let answer: (value: { ok: boolean; error: string }) => void = () => {};
-    const onSave = vi.fn(() => new Promise<{ ok: boolean; error: string }>((resolve) => { answer = resolve; }));
+    const onSave = vi.fn(
+      () =>
+        new Promise<{ ok: boolean; error: string }>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const panel = opened({ onSave });
     editorOf(panel).type('mine');
     const saving = panel._save();
@@ -203,8 +208,7 @@ describe('the version of the file', () => {
 describe('a save over a file that changed on disk', () => {
   test('is not made: the panel asks, and Keep Mine then a save writes', async () => {
     // Main writes only over the file it holds: the version on disk is v2, whatever the panel read.
-    const onSave = vi.fn((_path: string, _content: string, options?: { expectedVersion?: string }) => Promise.resolve(
-      options?.expectedVersion === 'v2' ? { ok: true, version: 'v3' } : changed));
+    const onSave = vi.fn((_path: string, _content: string, options?: { expectedVersion?: string }) => Promise.resolve(options?.expectedVersion === 'v2' ? { ok: true, version: 'v3' } : changed));
     const panel = readWith(onSave);
     editorOf(panel).type('mine');
     world.api.readFileForPanel.mockResolvedValue({ ok: true, content: 'theirs', version: 'v2' });
@@ -254,7 +258,12 @@ describe('a save over a file that changed on disk', () => {
 
   test('asks nothing of a panel that shows other text by now', async () => {
     let answer: (value: typeof changed) => void = () => {};
-    const onSave = vi.fn(() => new Promise<typeof changed>((resolve) => { answer = resolve; }));
+    const onSave = vi.fn(
+      () =>
+        new Promise<typeof changed>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const panel = readWith(onSave);
     editorOf(panel).type('mine');
     const saving = panel._save();

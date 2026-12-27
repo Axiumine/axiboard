@@ -48,8 +48,16 @@ export interface ViewerPanelUi {
 
 export function initialViewerPanelUi(): ViewerPanelUi {
   return {
-    editorHidden: false, compareHost: false, comparing: false, bars: [], noticeText: '', noticeHidden: false,
-    conflictHidden: false, previewClass: 'markdown-preview', previewDisplay: 'none', preview: null,
+    editorHidden: false,
+    compareHost: false,
+    comparing: false,
+    bars: [],
+    noticeText: '',
+    noticeHidden: false,
+    conflictHidden: false,
+    previewClass: 'markdown-preview',
+    previewDisplay: 'none',
+    preview: null,
   };
 }
 
@@ -70,16 +78,21 @@ const COMPARE_TEXT = 'Red is the file on disk, green your unsaved changes.';
 
 function ConflictBar({ ui, hooks }: { ui: ViewerPanelUi; hooks: ViewerPanelHooks }): ReactElement {
   return (
-    <div className="viewer-conflict-bar" role="alert" hidden={ui.conflictHidden} ref={hooks.conflict}
-      onClick={event => hooks.onConflictClick(event.nativeEvent)}>
+    <div className="viewer-conflict-bar" role="alert" hidden={ui.conflictHidden} ref={hooks.conflict} onClick={(event) => hooks.onConflictClick(event.nativeEvent)}>
       {'\n        '}
       <span className="viewer-conflict-text">{ui.comparing ? COMPARE_TEXT : CONFLICT_TEXT}</span>
       {'\n        '}
-      <button type="button" className="viewer-conflict-btn" data-act="reload" title="Take the file as it is on disk; your changes are lost">Reload</button>
+      <button type="button" className="viewer-conflict-btn" data-act="reload" title="Take the file as it is on disk; your changes are lost">
+        Reload
+      </button>
       {'\n        '}
-      <button type="button" className="viewer-conflict-btn" data-act="keep" title="Keep your changes; saving writes them over the file">Keep Mine</button>
+      <button type="button" className="viewer-conflict-btn" data-act="keep" title="Keep your changes; saving writes them over the file">
+        Keep Mine
+      </button>
       {'\n        '}
-      <button type="button" className="viewer-conflict-btn" data-act="compare" title="See the file on disk next to your changes">{ui.comparing ? 'Back to Editor' : 'Compare'}</button>
+      <button type="button" className="viewer-conflict-btn" data-act="compare" title="See the file on disk next to your changes">
+        {ui.comparing ? 'Back to Editor' : 'Compare'}
+      </button>
     </div>
   );
 }
@@ -98,7 +111,9 @@ function PreviewFrame({ content }: { content: Extract<ViewerPreviewContent, { ki
   useLayoutEffect(() => {
     // The ref is set before a layout effect runs.
     const element = present(frame.current, 'frame of the preview');
-    const listener = (): void => { if (onLoad) onLoad(element); };
+    const listener = (): void => {
+      if (onLoad) onLoad(element);
+    };
     element.addEventListener('load', listener, { once: true });
     if (!started.current) {
       started.current = true;
@@ -124,7 +139,9 @@ function JsonError({ message, onJump }: { message: string; onJump: () => void })
   return (
     <div className="json-reader-error">
       <div>{message}</div>
-      <button type="button" className="json-reader-jump" onClick={onJump}>Show in editor</button>
+      <button type="button" className="json-reader-jump" onClick={onJump}>
+        Show in editor
+      </button>
     </div>
   );
 }
@@ -132,11 +149,15 @@ function JsonError({ message, onJump }: { message: string; onJump: () => void })
 function previewChildren(content: ViewerPreviewContent | null): ReactElement | null {
   if (!content || content.kind === 'markdown') return null;
   switch (content.kind) {
-    case 'frame': return <PreviewFrame key={content.key} content={content} />;
-    case 'image': return <PreviewImage key={content.key} alt={content.alt} src={content.src} />;
-    case 'json': return <JsonReaderTree key={content.key} tree={content.tree} state={content.state} firstRender={content.firstRender} />;
+    case 'frame':
+      return <PreviewFrame key={content.key} content={content} />;
+    case 'image':
+      return <PreviewImage key={content.key} alt={content.alt} src={content.src} />;
+    case 'json':
+      return <JsonReaderTree key={content.key} tree={content.tree} state={content.state} firstRender={content.firstRender} />;
     // The last kind: 'json-error'.
-    default: return <JsonError key={content.key} message={content.message} onJump={content.onJump} />;
+    default:
+      return <JsonError key={content.key} message={content.message} onJump={content.onJump} />;
   }
 }
 
@@ -144,20 +165,19 @@ export function ViewerPanelView({ ui, hooks }: { ui: ViewerPanelUi; hooks: Viewe
   const markdown = ui.preview?.kind === 'markdown' ? ui.preview.html : null;
   return (
     <>
-      {ui.bars.map(bar => (bar === 'notice'
-        ? <div key="notice" className="viewer-conflict-bar viewer-notice-bar" role="alert" hidden={ui.noticeHidden} ref={hooks.notice}>{ui.noticeText}</div>
-        : <ConflictBar key="conflict" ui={ui} hooks={hooks} />))}
+      {ui.bars.map((bar) =>
+        bar === 'notice' ? (
+          <div key="notice" className="viewer-conflict-bar viewer-notice-bar" role="alert" hidden={ui.noticeHidden} ref={hooks.notice}>
+            {ui.noticeText}
+          </div>
+        ) : (
+          <ConflictBar key="conflict" ui={ui} hooks={hooks} />
+        ),
+      )}
       <div className="viewer-panel-editor" style={ui.editorHidden ? { display: 'none' } : undefined} ref={hooks.editor} />
       {ui.compareHost ? <div className="viewer-panel-editor viewer-compare" ref={hooks.compare} /> : null}
       <div className="viewer-find-anchor" ref={hooks.findAnchor} />
-      <div
-        className={ui.previewClass}
-        style={{ display: ui.previewDisplay }}
-        tabIndex={-1}
-        ref={hooks.preview}
-        onClick={event => hooks.onPreviewClick(event.nativeEvent)}
-        dangerouslySetInnerHTML={markdown === null ? undefined : { __html: markdown }}
-      >
+      <div className={ui.previewClass} style={{ display: ui.previewDisplay }} tabIndex={-1} ref={hooks.preview} onClick={(event) => hooks.onPreviewClick(event.nativeEvent)} dangerouslySetInnerHTML={markdown === null ? undefined : { __html: markdown }}>
         {markdown === null ? previewChildren(ui.preview) : undefined}
       </div>
     </>

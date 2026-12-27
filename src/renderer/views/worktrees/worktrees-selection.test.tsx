@@ -19,17 +19,9 @@ import { WorktreeRow } from './WorktreesList';
 
 const wt = (name: string, extra: Partial<Worktree> = {}): Worktree => ({ path: `/work/app.worktrees/${name}`, branch: name, exists: true, ...extra });
 
-const all = (): Worktree[] => [
-  wt('main', { path: '/work/app', isMain: true }),
-  wt('clean', { attached: true }),
-  wt('dirty', { dirty: true }),
-  wt('held', { locked: true, lockReason: 'on a drive' }),
-  wt('broken'),
-  wt('unmerged'),
-  wt('gone', { exists: false, branch: null, detached: true, head: 'abcdef123456' }),
-];
+const all = (): Worktree[] => [wt('main', { path: '/work/app', isMain: true }), wt('clean', { attached: true }), wt('dirty', { dirty: true }), wt('held', { locked: true, lockReason: 'on a drive' }), wt('broken'), wt('unmerged'), wt('gone', { exists: false, branch: null, detached: true, head: 'abcdef123456' })];
 
-function state(picked: string[] | null = all().map(w => w.path)): WtPickState {
+function state(picked: string[] | null = all().map((w) => w.path)): WtPickState {
   return {
     repositories: [{ id: 'r', name: 'app', mainPath: '/work/app', worktrees: all() }],
     picked: picked && new Set(picked),
@@ -66,8 +58,15 @@ afterEach(() => {
 const dialog = () => document.querySelector<HTMLElement>('.wt-dialog');
 const confirm = () => document.querySelector<HTMLButtonElement>('.add-project-add-btn');
 /** Run `fn` as React expects, and let what it started go on. */
-const settle = (fn: () => void) => act(async () => { fn(); await Promise.resolve(); });
-const click = (selector: string) => settle(() => { document.querySelector<HTMLElement>(selector)?.click(); });
+const settle = (fn: () => void) =>
+  act(async () => {
+    fn();
+    await Promise.resolve();
+  });
+const click = (selector: string) =>
+  settle(() => {
+    document.querySelector<HTMLElement>(selector)?.click();
+  });
 
 describe('ticking worktrees', () => {
   it('never takes the main checkout, the project folder or a bare repository', () => {
@@ -81,18 +80,18 @@ describe('ticking worktrees', () => {
     expect(wtPickedRows(state(null))).toEqual([]);
     expect(wtPickedRows({ repositories: null, picked: new Set(['/x']) })).toEqual([]);
     expect(wtPickedRows({ repositories: [{ id: 'r', name: 'r', mainPath: '/r' }], picked: new Set(['/x']) })).toEqual([]);
-    expect(wtPickedRows(state(['/work/app', '/work/app.worktrees/dirty', '/old'])).map(row => row.wt.branch)).toEqual(['dirty']);
+    expect(wtPickedRows(state(['/work/app', '/work/app.worktrees/dirty', '/old'])).map((row) => row.wt.branch)).toEqual(['dirty']);
   });
 
   it('ticks and unticks one, and ticks every row shown', () => {
     const tab = state([]);
     wtTogglePicked(tab, '/work/app.worktrees/dirty');
-    expect(wtPickedRows(tab).map(row => row.wt.path)).toEqual(['/work/app.worktrees/dirty']);
+    expect(wtPickedRows(tab).map((row) => row.wt.path)).toEqual(['/work/app.worktrees/dirty']);
     wtTogglePicked(tab, '/work/app.worktrees/dirty');
     expect(tab.picked?.size).toBe(0);
     tab.query = 'held';
     wtPickShown({ id: 'p' }, tab);
-    expect(wtPickedRows(tab).map(row => row.wt.path)).toEqual(['/work/app.worktrees/held']);
+    expect(wtPickedRows(tab).map((row) => row.wt.path)).toEqual(['/work/app.worktrees/held']);
     tab.query = '';
     tab.picked = null;
     wtPickShown({ id: 'p' }, tab);
@@ -117,8 +116,10 @@ describe('removing the ticked worktrees', () => {
     const tab = state();
     const host = hostFor(tab);
     let done: Promise<void> | undefined;
-    await settle(() => { done = wtRemoveManyDialog({ id: 'p' }, host); });
-    const names = [...document.querySelectorAll('.wt-remove-list li b')].map(node => node.textContent);
+    await settle(() => {
+      done = wtRemoveManyDialog({ id: 'p' }, host);
+    });
+    const names = [...document.querySelectorAll('.wt-remove-list li b')].map((node) => node.textContent);
     expect(names).toEqual(['clean', 'dirty', 'held', 'broken', 'unmerged', 'abcdef12']);
     const text = dialog()?.textContent ?? '';
     expect(text).toContain('Remove 6 worktrees?');
@@ -138,7 +139,9 @@ describe('removing the ticked worktrees', () => {
     const tab = state();
     const host = hostFor(tab);
     let done: Promise<void> | undefined;
-    await settle(() => { done = wtRemoveManyDialog({ id: 'p' }, host); });
+    await settle(() => {
+      done = wtRemoveManyDialog({ id: 'p' }, host);
+    });
     await click('#wt-rm-branch');
     await click('.add-project-add-btn');
     await done;
@@ -163,14 +166,16 @@ describe('removing the ticked worktrees', () => {
   it('discards changes and unlocks only the ones shown so', async () => {
     const host = hostFor(state(['/work/app.worktrees/dirty', '/work/app.worktrees/held']));
     let done: Promise<void> | undefined;
-    await settle(() => { done = wtRemoveManyDialog({ id: 'p' }, host); });
+    await settle(() => {
+      done = wtRemoveManyDialog({ id: 'p' }, host);
+    });
     expect(confirm()?.disabled).toBe(true);
     await click('#wt-rm-force');
     expect(confirm()?.textContent).toBe('Remove 1 worktree');
     await click('#wt-rm-unlock');
     await click('.add-project-add-btn');
     await done;
-    expect(removeWorktree.mock.calls.map(call => call.at(2))).toEqual([
+    expect(removeWorktree.mock.calls.map((call) => call.at(2))).toEqual([
       { unlock: false, force: true, deleteBranch: false },
       { unlock: true, force: false, deleteBranch: false },
     ]);
@@ -181,7 +186,9 @@ describe('removing the ticked worktrees', () => {
     const tab: WtPickState = { repositories: [{ id: 'r', name: 'app', mainPath: '/work/app', worktrees: [wt('loose', { branch: null, detached: true, locked: true })] }], picked: new Set(['/work/app.worktrees/loose']) };
     const host = { ...hostFor(tab, ''), sessions: () => new Map([['/work/app.worktrees/loose', [{ sessionId: 's1' }, { sessionId: 's2' }]]]) };
     let done: Promise<void> | undefined;
-    await settle(() => { done = wtRemoveManyDialog({ id: 'p' }, host); });
+    await settle(() => {
+      done = wtRemoveManyDialog({ id: 'p' }, host);
+    });
     const text = dialog()?.textContent ?? '';
     expect(text).toContain('2 running sessions here will lose their folder.');
     expect(text).not.toContain('first.');
@@ -195,7 +202,9 @@ describe('removing the ticked worktrees', () => {
     removeWorktree.mockResolvedValueOnce({});
     const host = hostFor(state(['/work/app.worktrees/clean']));
     let done: Promise<void> | undefined;
-    await settle(() => { done = wtRemoveManyDialog({ id: 'hg:p' }, host); });
+    await settle(() => {
+      done = wtRemoveManyDialog({ id: 'hg:p' }, host);
+    });
     expect(dialog()?.textContent).toContain('Also delete their bookmarks');
     await click('.add-project-add-btn');
     await done;
@@ -206,20 +215,33 @@ describe('removing the ticked worktrees', () => {
 describe('the selection in the tab', () => {
   const mount = async (node: Parameters<typeof mountIsland>[1]) => {
     const slot = document.body.appendChild(document.createElement('div'));
-    await settle(() => { mountIsland(slot, node, { sync: true }); });
-    return { slot, done: () => settle(() => { unmountIsland(slot); }) };
+    await settle(() => {
+      mountIsland(slot, node, { sync: true });
+    });
+    return {
+      slot,
+      done: () =>
+        settle(() => {
+          unmountIsland(slot);
+        }),
+    };
   };
 
   it('has a box on the rows that can be removed, and none on the main one', async () => {
     const toggle = vi.fn();
     const picking = { picked: new Set(['/work/app.worktrees/dirty']), toggle };
     const view = await mount(
-      <WtPickingContext.Provider value={picking}><WorktreeRow wt={wt('dirty')} rowKey="w0" /><WorktreeRow wt={wt('main', { isMain: true })} rowKey="w1" /></WtPickingContext.Provider>,
+      <WtPickingContext.Provider value={picking}>
+        <WorktreeRow wt={wt('dirty')} rowKey="w0" />
+        <WorktreeRow wt={wt('main', { isMain: true })} rowKey="w1" />
+      </WtPickingContext.Provider>,
     );
     const boxes = view.slot.querySelectorAll<HTMLInputElement>('input.wt-pick');
     expect(boxes).toHaveLength(1);
     expect(must(boxes[0]).checked).toBe(true);
-    await settle(() => { must(boxes[0]).click(); });
+    await settle(() => {
+      must(boxes[0]).click();
+    });
     expect(toggle).toHaveBeenCalledWith('/work/app.worktrees/dirty');
     await view.done();
   });

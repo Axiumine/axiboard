@@ -48,7 +48,7 @@ const cargoBin = (): string => path.join(os.homedir(), '.cargo', 'bin');
  */
 export function locateGitMq(env: NodeJS.ProcessEnv = process.env): string | null {
   const finder = (name: string): string | null => findBinary(name, { pathEnv: [env.PATH || '', cargoBin()].join(path.delimiter) });
-  const override = env.AXIBOARD_GIT_MQ && fs.existsSync(env.AXIBOARD_GIT_MQ) ? env.AXIBOARD_GIT_MQ : bundledGitMq(env) ?? undefined;
+  const override = env.AXIBOARD_GIT_MQ && fs.existsSync(env.AXIBOARD_GIT_MQ) ? env.AXIBOARD_GIT_MQ : (bundledGitMq(env) ?? undefined);
   const found = locateCli('git-mq', { override, finder, resourcesPath: undefined, exists: fs.existsSync, platform: process.platform });
   return found ? found.path : null;
 }
@@ -70,7 +70,7 @@ export function programEnv(source: NodeJS.ProcessEnv): Record<string, string | u
 function descendantsOf(root: number): Promise<number[]> {
   return new Promise((resolve) => {
     cp.execFile('/bin/ps', ['-A', '-o', 'pid=,ppid='], { maxBuffer: MAX_OUTPUT_BYTES }, (_error, stdout) => {
-      const rows = stdout.split('\n').map(line => line.trim().split(/\s+/).map(Number));
+      const rows = stdout.split('\n').map((line) => line.trim().split(/\s+/).map(Number));
       const found = [root];
       for (const parent of found) for (const [pid, ppid] of rows) if (pid && ppid === parent) found.push(pid);
       resolve(found.slice(1));
@@ -81,16 +81,24 @@ function descendantsOf(root: number): Promise<number[]> {
 /** A signal to a process and, when it leads one, to its group. */
 function signalOne(pid: number, signal: NodeJS.Signals): void {
   for (const target of [-pid, pid]) {
-    try { process.kill(target, signal); } catch { /* gone, or no group of its own */ }
+    try {
+      process.kill(target, signal);
+    } catch {
+      /* gone, or no group of its own */
+    }
   }
 }
 
 /** Ends the program and what it started; `gaveUp` when something still holds its output. */
 async function stopAll(child: cp.ChildProcess, graceMs: number, gaveUp: () => void): Promise<void> {
-  const closed = new Promise<void>((resolve) => { child.once('close', () => resolve()); });
+  const closed = new Promise<void>((resolve) => {
+    child.once('close', () => resolve());
+  });
   // Without a pid (it never started) there is nothing below it.
   const below = await descendantsOf(Number(child.pid));
-  const signalBelow = (signal: NodeJS.Signals): void => { for (const pid of below) signalOne(pid, signal); };
+  const signalBelow = (signal: NodeJS.Signals): void => {
+    for (const pid of below) signalOne(pid, signal);
+  };
   signalBelow('SIGTERM');
   const tree = endTree(child, { platform: process.platform, spawn: cp.spawn, graceMs, settleMs: graceMs, onGiveUp: gaveUp });
   const force = setTimeout(signalBelow, graceMs, 'SIGKILL');
@@ -106,8 +114,10 @@ const running = new Set<number>();
 
 /** `ps` while the app waits for it. */
 function descendantsNow(roots: number[]): number[] {
-  const rows = cp.spawnSync('/bin/ps', ['-A', '-o', 'pid=,ppid='], { maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8' })
-    .stdout.split('\n').map(line => line.trim().split(/\s+/).map(Number));
+  const rows = cp
+    .spawnSync('/bin/ps', ['-A', '-o', 'pid=,ppid='], { maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8' })
+    .stdout.split('\n')
+    .map((line) => line.trim().split(/\s+/).map(Number));
   const found = [...roots];
   for (const parent of found) for (const [pid, ppid] of rows) if (pid && ppid === parent) found.push(pid);
   return found;
@@ -135,11 +145,13 @@ function collect(child: cp.ChildProcess, request: ProgramRequest, graceMs: numbe
       failure = error;
       void stopAll(child, graceMs, () => reject(error));
     };
-    const keep = (into: Buffer[]) => (chunk: Buffer): void => {
-      size += chunk.length;
-      if (size > MAX_OUTPUT_BYTES) stop(new QueueError('failed', 'The merge queue answered with more data than the app reads.'));
-      else into.push(chunk);
-    };
+    const keep =
+      (into: Buffer[]) =>
+      (chunk: Buffer): void => {
+        size += chunk.length;
+        if (size > MAX_OUTPUT_BYTES) stop(new QueueError('failed', 'The merge queue answered with more data than the app reads.'));
+        else into.push(chunk);
+      };
     const onAbort = (): void => stop(new QueueError('stopped', 'The merge queue operation was stopped.'));
     const timer = setTimeout(() => stop(new QueueError('timeout', `The merge queue did not answer within ${Math.round(request.timeoutMs / 1000)} s.`)), request.timeoutMs);
     const done = (): void => {
@@ -148,7 +160,10 @@ function collect(child: cp.ChildProcess, request: ProgramRequest, graceMs: numbe
     };
     child.stdout?.on('data', keep(out));
     child.stderr?.on('data', keep(errOut));
-    child.on('error', (error) => { done(); reject(new QueueError('failed', `The merge queue could not start: ${error.message}`)); });
+    child.on('error', (error) => {
+      done();
+      reject(new QueueError('failed', `The merge queue could not start: ${error.message}`));
+    });
     child.on('close', (code) => {
       done();
       if (failure) reject(failure);
@@ -159,13 +174,15 @@ function collect(child: cp.ChildProcess, request: ProgramRequest, graceMs: numbe
 }
 
 const isFolder = (folder: string): boolean => {
-  try { return fs.statSync(folder).isDirectory(); } catch { return false; }
+  try {
+    return fs.statSync(folder).isDirectory();
+  } catch {
+    return false;
+  }
 };
 
 /** The runner of the program found with `env` (process.env), which also gives it its environment; `started` hears of each run. */
-export function createRunner(
-  { env = process.env, graceMs = GRACE_MS, started }: { env?: NodeJS.ProcessEnv; graceMs?: number; started?: (pid: number) => void } = {},
-): RunProgram {
+export function createRunner({ env = process.env, graceMs = GRACE_MS, started }: { env?: NodeJS.ProcessEnv; graceMs?: number; started?: (pid: number) => void } = {}): RunProgram {
   return async (args, request) => {
     if (request.signal?.aborted) throw new QueueError('stopped', 'The merge queue operation was stopped.');
     // A folder that is not there would read as a missing program: spawn says ENOENT for both.

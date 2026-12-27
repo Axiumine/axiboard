@@ -35,10 +35,10 @@ interface Leaf {
 }
 
 /** What a node of the tree holds, nothing for a plain value. */
-const childrenOf = (node: jsonc.Node): jsonc.Node[] => [node.children].flat().filter(child => child !== undefined);
+const childrenOf = (node: jsonc.Node): jsonc.Node[] => [node.children].flat().filter((child) => child !== undefined);
 
 function propertiesOf(node: jsonc.Node): Array<[string, jsonc.Node]> {
-  return childrenOf(node).flatMap(property => {
+  return childrenOf(node).flatMap((property) => {
     const [key, ...values] = childrenOf(property);
     return values.map((value): [string, jsonc.Node] => [String(fieldOf(key, 'value')), value]);
   });
@@ -68,7 +68,7 @@ function leavesOf(node: jsonc.Node, path: string[], around: Pick<Leaf, 'group' |
     });
   }
   // A command and its arguments are one value: their order matters.
-  if (node.type === 'array' && !COMMANDS.has(path.at(-1) ?? '')) return childrenOf(node).flatMap(item => leavesOf(item, path, around));
+  if (node.type === 'array' && !COMMANDS.has(path.at(-1) ?? '')) return childrenOf(node).flatMap((item) => leavesOf(item, path, around));
   return [{ path, node, plugin: false, ...around }];
 }
 
@@ -113,7 +113,7 @@ function shownValue({ path, node, plugin, program }: Leaf): string {
   const value: unknown = jsonc.getNodeValue(node);
   // Only a text is ever marked as a plugin's name.
   if (plugin) return maskText(String(value));
-  if (path[0] === 'plugin' || path.some(part => SECRET_PARTS.has(part.toLowerCase()))) return NOT_SHOWN;
+  if (path[0] === 'plugin' || path.some((part) => SECRET_PARTS.has(part.toLowerCase()))) return NOT_SHOWN;
   const name = path.at(-1) ?? '';
   if (COMMANDS.has(name) && Array.isArray(value)) return commandText(value, program);
   return typeof value === 'string' ? shownText(name, value) : NOT_SHOWN;
@@ -140,12 +140,16 @@ function parsedEntries(content: string, hash: Hash, only: readonly string[] | nu
   if (!root || errors.length) return null;
   const leaves = leavesOf(root, []).filter(({ path }) => only === null || only.includes(path[0] ?? ''));
   const lineAt = lineCounter(content);
-  return leaves.map(leaf => entryOf(leaf, lineAt, hash));
+  return leaves.map((leaf) => entryOf(leaf, lineAt, hash));
 }
 
 /** Null when the text cannot be read: nesting deep enough overflows the reader. */
 function readEntries(content: string, hash: Hash, only: readonly string[] | null): SetupEntry[] | null {
-  try { return parsedEntries(content, hash, only); } catch { return null; }
+  try {
+    return parsedEntries(content, hash, only);
+  } catch {
+    return null;
+  }
 }
 
 /** The entries of a JSON or JSONC file, of the keys in `only` or of all. One that cannot be read says nothing of what it holds. */

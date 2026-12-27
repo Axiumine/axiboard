@@ -39,10 +39,16 @@ function fakeFs({ constants = { O_RDONLY: 0, O_NOFOLLOW: 0x100 }, open, read, cl
   };
 }
 
-const serviceOn = (files, extra = {}) => createOpencodeService({
-  stateHome: STATE, fs: files, uid: 1, log: quiet, isAlive: () => true,
-  fetch: async () => ({ status: 200, text: async () => JSON.stringify({ pid: 4242, version: '2.4.1' }) }), ...extra,
-});
+const serviceOn = (files, extra = {}) =>
+  createOpencodeService({
+    stateHome: STATE,
+    fs: files,
+    uid: 1,
+    log: quiet,
+    isAlive: () => true,
+    fetch: async () => ({ status: 200, text: async () => JSON.stringify({ pid: 4242, version: '2.4.1' }) }),
+    ...extra,
+  });
 
 test('a registration that cannot be read is unreadable, and one that is not there is missing', async () => {
   assert.deepEqual(await serviceOn(fakeFs({ read: new Error('EIO') })).discover(), { ok: false, reason: 'unreadable' });
@@ -64,11 +70,17 @@ test('a path that has a query gets the folder after it, and a service that stopp
   let alive = true;
   const found = serviceOn(fakeFs(), {
     isAlive: () => alive,
-    fetch: async (url) => { asked.push(url); return { status: 200, text: async () => JSON.stringify({ pid: 4242, version: '2.4.1' }) }; },
+    fetch: async (url) => {
+      asked.push(url);
+      return { status: 200, text: async () => JSON.stringify({ pid: 4242, version: '2.4.1' }) };
+    },
   });
   await found.request('GET', '/api/mcp?x=1', { directory: '/a b' });
   await found.request('GET', '/api/mcp');
-  assert.deepEqual(asked.slice(1).map((url) => new URL(url).search), ['?x=1&location[directory]=%2Fa%20b', '']);
+  assert.deepEqual(
+    asked.slice(1).map((url) => new URL(url).search),
+    ['?x=1&location[directory]=%2Fa%20b', ''],
+  );
   alive = false;
   assert.deepEqual(await found.request('GET', '/api/mcp'), { status: 0, body: null });
   assert.equal(found.socket('/ws', {}), null);
@@ -92,7 +104,9 @@ test('by default the service uses the real file system, fetch, user and process 
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-service-cov-'));
   t.after(() => fs.rmSync(state, { recursive: true, force: true }));
   const getuid = process.getuid;
-  t.after(() => { process.getuid = getuid; });
+  t.after(() => {
+    process.getuid = getuid;
+  });
   assert.deepEqual(await createOpencodeService({ stateHome: state }).discover(), { ok: false, reason: 'missing' });
   // A system without user ids (Windows): the file's owner is not checked.
   process.getuid = undefined;
@@ -106,9 +120,17 @@ test('processAlive: this process is alive, a number that is no pid is not, and t
   assert.equal(processAlive(process.pid), true);
   assert.equal(processAlive(0), false);
   assert.equal(processAlive('1'), false);
-  assert.equal(processAlive(5, () => { throw new Error('ESRCH'); }), false);
+  assert.equal(
+    processAlive(5, () => {
+      throw new Error('ESRCH');
+    }),
+    false,
+  );
   const signals = [];
-  assert.equal(processAlive(5, (pid, signal) => signals.push([pid, signal])), true);
+  assert.equal(
+    processAlive(5, (pid, signal) => signals.push([pid, signal])),
+    true,
+  );
   assert.deepEqual(signals, [[5, 0]]);
 });
 

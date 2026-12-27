@@ -15,7 +15,12 @@ export function Status({ status, allowFailure = false, size = 14 }: Readonly<{ s
 }
 
 export function Loading({ text }: Readonly<{ text: string }>): ReactElement {
-  return <div className="git-loading act-loading"><span className="git-loading-dot"></span>{text}</div>;
+  return (
+    <div className="git-loading act-loading">
+      <span className="git-loading-dot"></span>
+      {text}
+    </div>
+  );
 }
 
 const ERROR_TITLES: Record<string, string | undefined> = {
@@ -35,7 +40,9 @@ export function ErrorBlock({ error, code, what, onRetry }: Readonly<{ error: str
     <div className="git-empty-state act-empty">
       <div className="git-empty-title">{title}</div>
       <div>{error}</div>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={onRetry}>Try again</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={onRetry}>
+        Try again
+      </button>
     </div>
   );
 }
@@ -48,7 +55,11 @@ export function openOutside(url: string | null): void {
 /** The button that opens a page on GitLab. */
 export function OpenOnGitlab({ url }: Readonly<{ url: string | null }>): ReactElement | null {
   if (!url) return null;
-  return <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="open-web" title="Open on GitLab" aria-label="Open on GitLab" onClick={() => openOutside(url)}>{PICONS.popOut(13)}</button>;
+  return (
+    <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="open-web" title="Open on GitLab" aria-label="Open on GitLab" onClick={() => openOutside(url)}>
+      {PICONS.popOut(13)}
+    </button>
+  );
 }
 
 /** The head of a page: the way back, what it is about, its buttons. */
@@ -56,9 +67,16 @@ export function PageHead({ title, sub, icon, onBack, children }: Readonly<{ titl
   return (
     <div className="act-page-head">
       <div className="act-page-title">
-        {onBack ? <button type="button" className="act-back act-back--inline" data-act="back" title="Back" aria-label="Back" onClick={onBack}>{PICONS.back(12)}</button> : null}
+        {onBack ? (
+          <button type="button" className="act-back act-back--inline" data-act="back" title="Back" aria-label="Back" onClick={onBack}>
+            {PICONS.back(12)}
+          </button>
+        ) : null}
         {icon}
-        <div><h2>{title}</h2>{sub ? <div className="act-subtle">{sub}</div> : null}</div>
+        <div>
+          <h2>{title}</h2>
+          {sub ? <div className="act-subtle">{sub}</div> : null}
+        </div>
       </div>
       <div className="act-page-actions">{children}</div>
     </div>
@@ -70,11 +88,19 @@ export function Pager({ page, nextPage, onPage }: Readonly<{ page: number; nextP
   if (page <= 1 && nextPage === null) return null;
   return (
     <div className="act-pager">
-      <button type="button" className="ws-btn ws-btn--sm" data-act="page-prev" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="page-prev" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        Previous
+      </button>
       <span>Page {page}</span>
-      {nextPage === null
-        ? <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" disabled>Next</button>
-        : <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" onClick={() => onPage(nextPage)}>Next</button>}
+      {nextPage === null ? (
+        <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" disabled>
+          Next
+        </button>
+      ) : (
+        <button type="button" className="ws-btn ws-btn--sm" data-act="page-next" onClick={() => onPage(nextPage)}>
+          Next
+        </button>
+      )}
     </div>
   );
 }
@@ -87,5 +113,14 @@ export function Who({ person }: Readonly<{ person: Person | null }>): ReactEleme
 /** A line of a head or a row: the parts that are there, with a dot between them. */
 export function Dotted({ parts }: Readonly<{ parts: ReactNode[] }>): ReactElement {
   const shown = parts.filter((part): part is ReactNode => part !== null && part !== false && part !== undefined && part !== '');
-  return <>{shown.map((part, i) => <span key={i}>{i ? ' · ' : ''}{part}</span>)}</>;
+  return (
+    <>
+      {shown.map((part, i) => (
+        <span key={i}>
+          {i ? ' · ' : ''}
+          {part}
+        </span>
+      ))}
+    </>
+  );
 }

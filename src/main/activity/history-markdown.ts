@@ -37,11 +37,15 @@ export function table(head: readonly string[], rows: readonly (readonly string[]
 /** A Markdown text under a heading of level `under`: its own headings go below it, and stay as they are inside code. */
 export function demote(text: string, under: number): string {
   let isCode = false;
-  return text.split('\n').map((line) => {
-    if (/^\s*(?:```|~~~)/.test(line)) isCode = !isCode;
-    const [, hashes = '', title = ''] = (isCode ? null : /^(#{1,6})(\s.*)$/.exec(line)) ?? [];
-    return hashes ? `${'#'.repeat(Math.min(6, hashes.length + under))}${title}` : line;
-  }).join('\n').trim();
+  return text
+    .split('\n')
+    .map((line) => {
+      if (/^\s*(?:```|~~~)/.test(line)) isCode = !isCode;
+      const [, hashes = '', title = ''] = (isCode ? null : /^(#{1,6})(\s.*)$/.exec(line)) ?? [];
+      return hashes ? `${'#'.repeat(Math.min(6, hashes.length + under))}${title}` : line;
+    })
+    .join('\n')
+    .trim();
 }
 
 const two = (value: number): string => String(value).padStart(2, '0');
@@ -59,5 +63,5 @@ export function hourOf(at: string): string {
 export function shortener(folders: readonly string[]): (text: string) => string {
   const known = [...folders].sort((a, b) => b.length - a.length);
   const nameOf = (folder: string): string => (known.length > 1 ? `${path.basename(folder)}/` : '');
-  return text => known.reduce((short, folder) => short.replaceAll(folder + path.sep, nameOf(folder)), text);
+  return (text) => known.reduce((short, folder) => short.replaceAll(folder + path.sep, nameOf(folder)), text);
 }

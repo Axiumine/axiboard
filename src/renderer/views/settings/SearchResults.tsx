@@ -21,15 +21,21 @@ export function SettingsSearchResults({ lists, query }: { lists: SearchLists; qu
         const entries = lists[key] || [];
         if (!entries.length) return null;
         return [
-          <div key={`${key}-title`} className="settings-section-title">{label}</div>,
+          <div key={`${key}-title`} className="settings-section-title">
+            {label}
+          </div>,
           <div key={`${key}-group`} className="settings-search-group">
-            {entries.map(e => {
+            {entries.map((e) => {
               const at = index++;
               return (
                 <button key={at} type="button" className="settings-search-result" data-index={at}>
                   <span className="settings-search-where">{e.where}</span>
-                  <span className="settings-label"><Marked text={e.title} query={query} /></span>
-                  <span className="settings-description"><Marked text={e.description} query={query} /></span>
+                  <span className="settings-label">
+                    <Marked text={e.title} query={query} />
+                  </span>
+                  <span className="settings-description">
+                    <Marked text={e.description} query={query} />
+                  </span>
                 </button>
               );
             })}

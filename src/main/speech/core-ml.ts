@@ -20,8 +20,15 @@ export interface ProgramChild {
   on: (event: 'exit' | 'error', listener: () => void) => unknown;
 }
 
-interface Waiting { answer: (text: string) => void; fail: (err: Error) => void }
-interface Running { child: ProgramChild; waiting: Waiting[]; ready: Promise<string> }
+interface Waiting {
+  answer: (text: string) => void;
+  fail: (err: Error) => void;
+}
+interface Running {
+  child: ProgramChild;
+  waiting: Waiting[];
+  ready: Promise<string>;
+}
 
 const PROGRAM = 'axiboard-speech';
 const PASSED = ['HOME', 'USER', 'LOGNAME', 'TMPDIR'];
@@ -33,7 +40,12 @@ export function startProgram(program: string, folder: string, env: NodeJS.Proces
   return spawn(program, [folder], { stdio: ['pipe', 'pipe', 'ignore'], env: Object.fromEntries(PASSED.map((name) => [name, env[name]])) });
 }
 
-interface Host { platform: string; release: string; resourcesPath: string | undefined; exists: (file: string) => boolean }
+interface Host {
+  platform: string;
+  release: string;
+  resourcesPath: string | undefined;
+  exists: (file: string) => boolean;
+}
 
 /** The program in the packed app that runs, or null where there is none: only a build for a Mac has it. */
 export function coreMlProgram({ platform, release, resourcesPath, exists }: Host): string | null {
@@ -108,6 +120,8 @@ export class CoreMlModel {
   }
 
   private wait(waiting: Waiting[]): Promise<string> {
-    return new Promise((answer, fail) => { waiting.push({ answer, fail }); });
+    return new Promise((answer, fail) => {
+      waiting.push({ answer, fail });
+    });
   }
 }

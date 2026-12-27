@@ -20,8 +20,12 @@ export function followHandoffs(redraw: () => void): void {
       if ('error' in answer) return;
       handoffs.set(answer);
       redraw();
-    } catch { /* the links stay */ }
+    } catch {
+      /* the links stay */
+    }
   };
-  window.api.onHandoffsChanged(() => { void load(); });
+  window.api.onHandoffsChanged(() => {
+    void load();
+  });
   void load();
 }

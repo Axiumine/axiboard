@@ -22,7 +22,11 @@ type AfterSave = (() => unknown) | undefined;
 type StartEdit = (afterSave: AfterSave) => void;
 
 /** The entry of the plan or of the todos a field edits. */
-export interface EntryRef { project: ShellProject; kind: string; item: PlanItem }
+export interface EntryRef {
+  project: ShellProject;
+  kind: string;
+  item: PlanItem;
+}
 
 /** The spans React drew, and how each opens its field: what `editItemInline` finds its span's owner by. */
 const editors = new WeakMap<Element, StartEdit>();
@@ -46,31 +50,47 @@ interface EditFieldProps {
   afterSave: AfterSave;
 }
 
+/** Takes the field away once, whichever comes first: `close` after a save, `restore` on Escape or on leaving the field. */
+function useCloseOnce(onClose: () => void): { close: () => void; restore: () => void } {
+  const finished = useRef(false);
+  const close = (): void => {
+    finished.current = true;
+    flushSync(onClose);
+  };
+  const restore = (): void => {
+    if (!finished.current) close();
+  };
+  return { close, restore };
+}
+
 function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps): ReactElement {
   const input = useRef<HTMLInputElement | null>(null);
-  const finished = useRef(false);
+  const { close, restore } = useCloseOnce(onClose);
   const [saving, setSaving] = useState(false);
-  const restore = (): void => { if (finished.current) return; finished.current = true; flushSync(onClose); };
   const onKeyDown = async (e: KeyboardEvent<HTMLInputElement>): Promise<void> => {
     const field = e.currentTarget;
-    if (e.key === 'Escape') { e.preventDefault(); restore(); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      restore();
+      return;
+    }
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const text = field.value.trim();
-    if (!text || text === item.text) { restore(); return; }
+    if (!text || text === item.text) {
+      restore();
+      return;
+    }
     setSaving(true);
-    const error = item.id
-      ? await changePlan(project, [{ op: 'set_text', id: item.id, text }])
-      : (await window.api.editPlanItem(project.id, kind, item.line, text))?.error;
+    const error = item.id ? await changePlan(project, [{ op: 'set_text', id: item.id, text }]) : (await window.api.editPlanItem(project.id, kind, item.line, text))?.error;
     if (error) {
       alertOnTarget(error);
       flushSync(() => setSaving(false));
       input.current?.focus();
       return;
     }
-    finished.current = true;
     item.text = text;
-    flushSync(onClose);
+    close();
     afterSave?.();
   };
   return (
@@ -82,8 +102,10 @@ function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps):
       grab
       disabled={saving}
       onKeyDown={onKeyDown}
-      onClick={e => e.stopPropagation()}
-      onBlurNative={e => { if (!(e.currentTarget instanceof HTMLInputElement && e.currentTarget.disabled)) restore(); }}
+      onClick={(e) => e.stopPropagation()}
+      onBlurNative={(e) => {
+        if (!(e.currentTarget instanceof HTMLInputElement && e.currentTarget.disabled)) restore();
+      }}
     />
   );
 }
@@ -108,19 +130,18 @@ export function EditableText({ project, kind, item, afterSave, className = 'ws-t
     const node = span.current;
     if (!node) return undefined;
     // Drawn at once: a menu's Edit or Rename opens the field outside a React event.
-    editors.set(node, after => flushSync(() => setEditing({ afterSave: after })));
-    return () => { editors.delete(node); };
+    editors.set(node, (after) => flushSync(() => setEditing({ afterSave: after })));
+    return () => {
+      editors.delete(node);
+    };
   });
   if (editing) {
     return <EditField project={project} kind={kind} item={item} afterSave={editing.afterSave} onClose={() => setEditing(null)} />;
   }
   return (
-    <span
-      ref={span}
-      className={className}
-      title={noDoubleClick ? undefined : 'Double-click to edit'}
-      onDoubleClick={noDoubleClick ? undefined : e => own.editItemInline({ project, kind, item }, e.currentTarget, afterSave)}
-    >{item.text}</span>
+    <span ref={span} className={className} title={noDoubleClick ? undefined : 'Double-click to edit'} onDoubleClick={noDoubleClick ? undefined : (e) => own.editItemInline({ project, kind, item }, e.currentTarget, afterSave)}>
+      {item.text}
+    </span>
   );
 }
 
@@ -140,8 +161,11 @@ export function TodoInput({ onSubmit, onCancel, placeholder = 'What needs doing?
       placeholder={placeholder}
       grab
       disabled={disabled}
-      onKeyDown={e => {
-        if (e.key === 'Escape') { onCancel(); return; }
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          onCancel();
+          return;
+        }
         if (e.key !== 'Enter') return;
         const text = e.currentTarget.value.trim();
         if (!text) return;

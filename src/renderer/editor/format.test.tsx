@@ -28,9 +28,17 @@ let languages: Languages;
 let indentation: Indentation;
 let views: EditorView[] = [];
 
-const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const settle = async () => {
+  for (let i = 0; i < 8; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
-interface Options { language?: string | null; file?: string | null; readOnly?: boolean; extensions?: Extension[]; indent?: { insertSpaces: boolean; size: number } }
+interface Options {
+  language?: string | null;
+  file?: string | null;
+  readOnly?: boolean;
+  extensions?: Extension[];
+  indent?: { insertSpaces: boolean; size: number };
+}
 
 function open(doc: string, { language = null, file = null, readOnly = false, extensions = [], indent }: Options = {}): EditorView {
   const host = document.createElement('div');
@@ -38,11 +46,7 @@ function open(doc: string, { language = null, file = null, readOnly = false, ext
   const view = new EditorView({
     state: EditorState.create({
       doc,
-      extensions: [
-        prefs.editorContext.of(file ? { file } : {}), languages.languageNameField, indentation.eolField, history(),
-        hook.languageServerSupport(), EditorState.readOnly.of(readOnly), format.formatKeymap,
-        indent ? indentation.indentationConfig(indent) : [], ...extensions,
-      ],
+      extensions: [prefs.editorContext.of(file ? { file } : {}), languages.languageNameField, indentation.eolField, history(), hook.languageServerSupport(), EditorState.readOnly.of(readOnly), format.formatKeymap, indent ? indentation.indentationConfig(indent) : [], ...extensions],
     }),
     parent: host,
   });
@@ -91,7 +95,7 @@ describe('minimalChange', () => {
 });
 
 describe('formatJson', () => {
-  test('uses the file\'s indentation, keeps its comments, and its final newline', () => {
+  test("uses the file's indentation, keeps its comments, and its final newline", () => {
     const text = '{"a":1, // one\n"b":[1,2]}\n';
     expect(format.formatJson(text, { insertSpaces: true, size: 4 }, JsoncParser)).toBe('{\n    "a": 1, // one\n    "b": [\n        1,\n        2\n    ]\n}\n');
     expect(format.formatJson('{"a":{"b":1}}', { insertSpaces: false, size: 4 }, JsoncParser)).toBe('{\n\t"a": {\n\t\t"b": 1\n\t}\n}');
@@ -116,7 +120,7 @@ describe('formatJson', () => {
 });
 
 describe('Format Document on JSON', () => {
-  test('formats a JSON file by its language, with the editor\'s indentation, as one change that undo takes back', async () => {
+  test("formats a JSON file by its language, with the editor's indentation, as one change that undo takes back", async () => {
     const view = open('{"a":1,"b":[1,2]}', { language: 'JSON', indent: { insertSpaces: true, size: 4 } });
     expect(format.formatDocument(view)).toBe(true);
     await settle();
@@ -140,7 +144,7 @@ describe('Format Document on JSON', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  test('Format Selection formats the selected lines, or the cursor\'s line', async () => {
+  test("Format Selection formats the selected lines, or the cursor's line", async () => {
     const doc = '{\n"keep":   1,\n"fix":{"x":2}\n}';
     const view = open(doc, { language: 'JSON' });
     const from = doc.indexOf('"fix"');
@@ -158,7 +162,12 @@ describe('Format Document on JSON', () => {
 
   test('a parser that fails says so', async () => {
     vi.resetModules();
-    vi.doMock('jsonc-parser', () => ({ format: () => { throw new Error('bad input'); }, applyEdits: () => '' }));
+    vi.doMock('jsonc-parser', () => ({
+      format: () => {
+        throw new Error('bad input');
+      },
+      applyEdits: () => '',
+    }));
     prefs = await import('./prefs');
     languages = await import('./languages');
     indentation = await import('./indentation');
@@ -173,7 +182,14 @@ describe('Format Document on JSON', () => {
 
   test('a text that changed meanwhile is not overwritten', async () => {
     let answer: (result: FormatAnswer) => void = () => {};
-    setApi({ editorFormat: vi.fn(() => new Promise<FormatAnswer>((resolve) => { answer = resolve; })) });
+    setApi({
+      editorFormat: vi.fn(
+        () =>
+          new Promise<FormatAnswer>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    });
     const view = open('let a=1', { file: '/p/a.js' });
     format.formatDocument(view);
     await settle();
@@ -193,12 +209,16 @@ describe('Format Document by the main process', () => {
     format.formatDocument(view);
     await settle();
     expect(editorFormat).toHaveBeenCalledWith({
-      filePath: '/p/a.js', text: 'let a=1;\nlet b=2;\n', range: null, indentation: { insertSpaces: false, size: 8 }, eol: '\r\n',
+      filePath: '/p/a.js',
+      text: 'let a=1;\nlet b=2;\n',
+      range: null,
+      indentation: { insertSpaces: false, size: 8 },
+      eol: '\r\n',
     });
     expect(view.state.doc.toString()).toBe('let a = 1;\nlet b = 2;\n');
   });
 
-  test('Format Selection sends the selection, or the cursor\'s line', async () => {
+  test("Format Selection sends the selection, or the cursor's line", async () => {
     const editorFormat = vi.fn<(request: { range: unknown }) => Promise<{ formatted: string }>>(() => Promise.resolve({ formatted: 'x' }));
     setApi({ editorFormat });
     const view = open('one\ntwo\nthree', { file: '/p/a.js' });
@@ -207,7 +227,10 @@ describe('Format Document by the main process', () => {
     view.dispatch({ selection: { anchor: 5 } });
     format.formatSelection(view);
     await settle();
-    expect(editorFormat.mock.calls.map(([request]) => request.range)).toEqual([{ from: 5, to: 9 }, { from: 4, to: 7 }]);
+    expect(editorFormat.mock.calls.map(([request]) => request.range)).toEqual([
+      { from: 5, to: 9 },
+      { from: 4, to: 7 },
+    ]);
   });
 
   test.each<[string, FormatAnswer, string]>([
@@ -314,7 +337,13 @@ describe('the commands and their keys', () => {
 
   test('other combinations of F do not format', async () => {
     const view = open('{"a":1}', { language: 'JSON' });
-    for (const init of [{ code: 'KeyG', altKey: true, shiftKey: true }, { code: 'KeyF', shiftKey: true }, { code: 'KeyF', altKey: true }, { code: 'KeyF', altKey: true, shiftKey: true, metaKey: true }, { code: 'KeyF', altKey: true, shiftKey: true, ctrlKey: true }]) {
+    for (const init of [
+      { code: 'KeyG', altKey: true, shiftKey: true },
+      { code: 'KeyF', shiftKey: true },
+      { code: 'KeyF', altKey: true },
+      { code: 'KeyF', altKey: true, shiftKey: true, metaKey: true },
+      { code: 'KeyF', altKey: true, shiftKey: true, ctrlKey: true },
+    ]) {
       press(view, { key: 'x', ...init });
     }
     await settle();

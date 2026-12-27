@@ -30,8 +30,7 @@ export function state(ctx: ToolsContext, id: string): Promise<string | null> | n
   const own = session?.opencode;
   if (!session || !asksService(ctx, own)) return null;
   const link = linkFor(ctx, own.stateHome);
-  return link.sessions.state(own.openCodeId, folderOf(ctx, session))
-    .then(now => (now === 'unknown' ? withoutService(link, now) : now));
+  return link.sessions.state(own.openCodeId, folderOf(ctx, session)).then((now) => (now === 'unknown' ? withoutService(link, now) : now));
 }
 
 // --- The wake of a squad's message (design 8; squad-delivery.js) ---
@@ -59,7 +58,7 @@ export async function findPrompt(ctx: ToolsContext, id: string, messageId: strin
 }
 
 /** Another open session of the app has this OpenCode id: one started with start_session, never stopped with another. */
-const isOtherOpen = (ctx: ToolsContext, id: string, session: ToolsSession | null | undefined): boolean => [...ctx.sessions.values()].some(other => other !== session && isOpen(other) && other.opencode?.openCodeId === id);
+const isOtherOpen = (ctx: ToolsContext, id: string, session: ToolsSession | null | undefined): boolean => [...ctx.sessions.values()].some((other) => other !== session && isOpen(other) && other.opencode?.openCodeId === id);
 
 /**
  * Stop a session's agent and its subagents in the service of `stateHome`,
@@ -99,7 +98,7 @@ function stopThere(ctx: ToolsContext, { stateHome, openCodeId, folder }: { state
 export function stop(ctx: ToolsContext, key: string, session?: ToolsSession | null): Promise<StopResult | null> | null {
   const own = session?.opencode;
   if (!session || !own?.canHaveTools || !SESSION_ID.test(own.openCodeId)) return null;
-  return stopThere(ctx, { stateHome: own.stateHome, openCodeId: own.openCodeId, folder: folderOf(ctx, session) }, id => isOtherOpen(ctx, id, session));
+  return stopThere(ctx, { stateHome: own.stateHome, openCodeId: own.openCodeId, folder: folderOf(ctx, session) }, (id) => isOtherOpen(ctx, id, session));
 }
 
 /**
@@ -113,6 +112,6 @@ export function stop(ctx: ToolsContext, key: string, session?: ToolsSession | nu
 export function stopEnded(ctx: ToolsContext, id: string, folder?: string | null): Promise<StopResult | null> | null {
   const openCodeId = ctx.endedIds.get(id) ?? id;
   if (ctx.platform === 'win32' || !SESSION_ID.test(openCodeId)) return null;
-  const directory = folder ? realOrNull(ctx, folder) ?? folder : null;
-  return stopThere(ctx, { stateHome: ctx.stateHomes.get(openCodeId) ?? ctx.defaultStateHome, openCodeId, folder: directory }, other => isOtherOpen(ctx, other, null));
+  const directory = folder ? (realOrNull(ctx, folder) ?? folder) : null;
+  return stopThere(ctx, { stateHome: ctx.stateHomes.get(openCodeId) ?? ctx.defaultStateHome, openCodeId, folder: directory }, (other) => isOtherOpen(ctx, other, null));
 }

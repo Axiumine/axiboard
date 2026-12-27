@@ -16,7 +16,7 @@ import { fieldsOf } from '../../../common/unknown-values';
 const h = knowledgeHarness();
 const P = project();
 const rows = (cols: string[], data: unknown[][]) => ({ cols, rows: data });
-const queries = (tool: string) => h.calls.filter(c => c[0] === 'knowledgeQuery' && c[1][2] === tool).map(c => fieldsOf(c[1][3]));
+const queries = (tool: string) => h.calls.filter((c) => c[0] === 'knowledgeQuery' && c[1][2] === tool).map((c) => fieldsOf(c[1][3]));
 const data = () => knSearchState(knState(P), '/work/api');
 const search = async (init: Record<string, unknown> = {}) => {
   Object.assign(data(), init);
@@ -31,8 +31,18 @@ const submit = async (view: { container: HTMLElement }) => {
 
 describe('a search in the code', () => {
   const code = (extra: Record<string, unknown> = {}) => ({
-    ...rows(['qn', 'name', 'file', 'matches'], [['x.a', 'a', 'a.ts', ['m1']], ['x.b', 'b', 'b.ts', ['m1', 'm2']], ['x.c', 'c', 'c.ts', undefined]]),
-    raw_matches: rows(['file', 'line', 'content'], [['r.ts', 3, '  const x = 1;  ']]), total_results: 3, total_grep_matches: 4, ...extra,
+    ...rows(
+      ['qn', 'name', 'file', 'matches'],
+      [
+        ['x.a', 'a', 'a.ts', ['m1']],
+        ['x.b', 'b', 'b.ts', ['m1', 'm2']],
+        ['x.c', 'c', 'c.ts', undefined],
+      ],
+    ),
+    raw_matches: rows(['file', 'line', 'content'], [['r.ts', 3, '  const x = 1;  ']]),
+    total_results: 3,
+    total_grep_matches: 4,
+    ...extra,
   });
 
   test('the symbols that hold the text with their matches, the lines outside any symbol, and a click on each', async () => {
@@ -41,7 +51,7 @@ describe('a search in the code', () => {
     const view = await search({ kind: 'code', query: 'const' });
     await submit(view);
     expect(view.container.querySelector('.kn-results-meta')?.textContent).toBe('3 symbols hold 4 matches');
-    expect([...view.container.querySelectorAll('.kn-result-meta')].map(e => e.textContent)).toEqual(['1 match', '2 matches']);
+    expect([...view.container.querySelectorAll('.kn-result-meta')].map((e) => e.textContent)).toEqual(['1 match', '2 matches']);
     expect(view.container.querySelector('[data-kn-raw="0"] .kn-result-name')?.textContent).toBe('const x = 1;');
     expect(view.container.textContent).toContain('Outside any symbol');
     fireEvent.click(pick(view.container, '[data-kn-raw="0"]'));
@@ -87,7 +97,11 @@ describe('a search in the code', () => {
 describe('a search by symbol', () => {
   test('the words close in meaning when no symbol is named after them, or after the symbols that are', async () => {
     const symbols = (items: unknown[][], semantic: unknown[][]) => ({
-      ...rows(['qn', 'name', 'file'], items), semantic: rows(['qn', 'name', 'file'], semantic), total: items.length, has_more: true, search_mode: 'bm25',
+      ...rows(['qn', 'name', 'file'], items),
+      semantic: rows(['qn', 'name', 'file'], semantic),
+      total: items.length,
+      has_more: true,
+      search_mode: 'bm25',
     });
     h.answers.knowledgeQuery = () => symbols([], [['x.s', 's', 's.ts']]);
     const view = await search({ query: 'parse config', meaning: true });
@@ -127,10 +141,17 @@ describe('a search by symbol', () => {
     expect(view.container.querySelector('.kn-notice-error')?.textContent).toBe('index busy');
     expect(data().autorun).toBe(false);
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(rows(['qn', 'name'], [['x.a', 'a']])); }); });
+    h.answers.knowledgeQuery = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve(rows(['qn', 'name'], [['x.a', 'a']]));
+        });
+      });
     fireEvent.submit(pick(view.container, 'form'));
     view.container.remove();
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
     expect(view.container.querySelector('[data-kn-result]')).toBeNull();
   });

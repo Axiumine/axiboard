@@ -9,7 +9,12 @@ import type { Change } from '../model';
 import { stagingSections } from '../staging';
 
 const change = (path: string, code: string): Change => ({
-  path, code, indexStatus: code[0], worktreeStatus: code[1], status: code === '??' ? 'untracked' : code === 'UU' ? 'conflicted' : 'modified', staged: code[0] !== ' ' && code[0] !== '?',
+  path,
+  code,
+  indexStatus: code[0],
+  worktreeStatus: code[1],
+  status: code === '??' ? 'untracked' : code === 'UU' ? 'conflicted' : 'modified',
+  staged: code[0] !== ' ' && code[0] !== '?',
 });
 
 const all = [change('src/a.js', ' M'), change('src/new.txt', '??'), change('b.js', 'M '), change('c.txt', 'UU')];
@@ -21,8 +26,7 @@ describe('changeMenu', () => {
   it('offers Discard in Changes and the .gitignore entry that fits', () => {
     expect(labels(changeMenu(sections.changes, { path: 'src/new.txt', dir: false }, all, can))).toEqual(['Stage Changes', 'Discard Changes…', 'Add to .gitignore']);
     expect(labels(changeMenu(sections.changes, { path: 'src/a.js', dir: false }, all, can))).toEqual(['Stage Changes', 'Discard Changes…', 'Add to .gitignore and Remove from Git…']);
-    expect(labels(changeMenu(sections.changes, { path: 'src', dir: true }, all, can)))
-      .toEqual(['Stage Changes', 'Discard Changes…', 'Add to .gitignore', 'Add to .gitignore and Remove from Git…']);
+    expect(labels(changeMenu(sections.changes, { path: 'src', dir: true }, all, can))).toEqual(['Stage Changes', 'Discard Changes…', 'Add to .gitignore', 'Add to .gitignore and Remove from Git…']);
   });
 
   it('names a row that stands for a whole folder', () => {

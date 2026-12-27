@@ -36,10 +36,13 @@ interface LastCommit {
 
 async function bookmarksOf(root: string): Promise<Bookmark[]> {
   const output = await readHg([SHARE_EXTENSION, 'bookmarks', '--template={bookmark}\\0{node}\\x1e'], root, { raw: true });
-  return output.split('\x1e').filter((record) => record.includes('\0')).map((record) => {
-    const [name = '', node = ''] = record.split('\0');
-    return { name, node };
-  });
+  return output
+    .split('\x1e')
+    .filter((record) => record.includes('\0'))
+    .map((record) => {
+      const [name = '', node = ''] = record.split('\0');
+      return { name, node };
+    });
 }
 
 async function headOf(root: string): Promise<Head> {
@@ -68,21 +71,37 @@ async function hasChanges(folder: string): Promise<boolean> {
 
 /** What an unfinished command keeps in the share's own .hg. */
 const UNFINISHED: readonly (readonly [string, string])[] = [
-  ['rebasestate', 'an unfinished rebase'], ['histedit-state', 'an unfinished histedit'],
-  ['graftstate', 'an unfinished graft'], ['shelvedstate', 'an unfinished unshelve'],
+  ['rebasestate', 'an unfinished rebase'],
+  ['histedit-state', 'an unfinished histedit'],
+  ['graftstate', 'an unfinished graft'],
+  ['shelvedstate', 'an unfinished unshelve'],
 ];
 /** Folders of the share's own .hg that hold work no commit has. */
-const OWN_WORK: readonly (readonly [string, string])[] = [['shelved', 'shelved changes'], ['patches', 'mq patches']];
+const OWN_WORK: readonly (readonly [string, string])[] = [
+  ['shelved', 'shelved changes'],
+  ['patches', 'mq patches'],
+];
 
 function hasEntries(dir: string): boolean {
-  try { return fs.readdirSync(dir).length > 0; } catch { return false; }
+  try {
+    return fs.readdirSync(dir).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** The folders .hgsub declares: their repositories are part of this one, and status looks into them. */
 function subrepoPaths(folder: string): string[] {
   let text: string;
-  try { text = fs.readFileSync(path.join(folder, '.hgsub'), 'utf8'); } catch { return []; }
-  return text.split('\n').filter((line) => line.includes('=')).map((line) => path.resolve(folder, line.slice(0, line.indexOf('=')).trim()));
+  try {
+    text = fs.readFileSync(path.join(folder, '.hgsub'), 'utf8');
+  } catch {
+    return [];
+  }
+  return text
+    .split('\n')
+    .filter((line) => line.includes('='))
+    .map((line) => path.resolve(folder, line.slice(0, line.indexOf('=')).trim()));
 }
 
 const isRepo = (dir: string): boolean => hasGitEntry(dir) || fs.existsSync(path.join(dir, '.hg'));
@@ -96,7 +115,7 @@ function strayRepo(folder: string): string {
 
 /** What removing the share would lose, in words; '' when nothing. Uncommitted changes are `changes`. */
 async function workAtRisk(folder: string): Promise<{ changes: boolean; what: string }> {
-  const changes = await hasChanges(folder) || (await headOf(folder)).merging;
+  const changes = (await hasChanges(folder)) || (await headOf(folder)).merging;
   if (changes) return { changes, what: 'uncommitted changes' };
   const meta = path.join(folder, '.hg');
   const unfinished = UNFINISHED.find(([file]) => fs.existsSync(path.join(meta, file)));

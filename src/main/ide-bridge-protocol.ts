@@ -26,15 +26,14 @@ export interface BridgeServerInfo {
   connected: boolean;
 }
 
-export interface RpcError { code: number; message: string }
+export interface RpcError {
+  code: number;
+  message: string;
+}
 
 /** From Axiboard to the bridge. */
 export type AppMessage =
-  | { t: 'hello'; secret: string; protocol: number; version: string }
-  | { t: 'open'; rid: number; key: string; folders: string[]; basePort: number }
-  | { t: 'close'; key: string }
-  | { t: 'reply'; key: string; callId: number; result?: unknown; error?: RpcError }
-  | { t: 'shutdown'; handover: boolean };
+  { t: 'hello'; secret: string; protocol: number; version: string } | { t: 'open'; rid: number; key: string; folders: string[]; basePort: number } | { t: 'close'; key: string } | { t: 'reply'; key: string; callId: number; result?: unknown; error?: RpcError } | { t: 'shutdown'; handover: boolean };
 
 /** From the bridge to Axiboard. */
 export type BridgeMessage =
@@ -45,10 +44,20 @@ export type BridgeMessage =
   | { t: 'cli'; key: string; connected: boolean };
 
 /** What the bridge writes for Axiboard (0600): its pid, its version and the secret of the control socket. */
-export interface BridgeInfo { pid: number; protocol: number; version: string; secret: string }
+export interface BridgeInfo {
+  pid: number;
+  protocol: number;
+  version: string;
+  secret: string;
+}
 
 /** A session's server as the bridge keeps it on disk (0600), to open it again after a restart of the bridge. */
-export interface SavedServer { key: string; port: number; token: string; folders: string[] }
+export interface SavedServer {
+  key: string;
+  port: number;
+  token: string;
+  folders: string[];
+}
 
 /** The ports the bridge tries from the base one, before it takes any free one. */
 export const PORT_SPAN = 200;
@@ -74,7 +83,7 @@ export function controlAddress(dataDir: string, platform: string = process.platf
   const id = crypto.createHash('sha1').update(path.resolve(dataDir)).digest('hex').slice(0, 12);
   if (platform === 'win32') return `\\\\.\\pipe\\axiboard-ide-bridge-${id}`;
   const candidates = [path.join(dataDir, 'ide-bridge.sock'), path.join(tmpdir, `axiboard-ide-${id}.sock`)];
-  return candidates.find(file => Buffer.byteLength(file) < 100) ?? `/tmp/axiboard-ide-${id}.sock`;
+  return candidates.find((file) => Buffer.byteLength(file) < 100) ?? `/tmp/axiboard-ide-${id}.sock`;
 }
 
 /** Calls `onMessage` with each JSON line that arrives; `onError` when a line is too long (over `maxLine`) or not JSON. */

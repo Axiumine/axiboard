@@ -39,19 +39,34 @@ type HeadProps = Readonly<{ id: string; title: string; count: string; time: stri
 function Head({ id, title, count, time, opens, children, onAction }: HeadProps): ReactElement {
   return (
     <header className="ov-w-head">
-      <h3 className="ov-w-title" id={id} title={title}>{title}</h3>
+      <h3 className="ov-w-title" id={id} title={title}>
+        {title}
+      </h3>
       <span className="ov-w-count" title={[count, time].filter(Boolean).join(' · ') || undefined}>
         {count}
-        {time ? <span className="ov-w-time">{count ? ' · ' : ''}{time}</span> : null}
+        {time ? (
+          <span className="ov-w-time">
+            {count ? ' · ' : ''}
+            {time}
+          </span>
+        ) : null}
       </span>
       {children}
-      {opens ? <ActionButton className="ov-w-link" action={opens} label={`Open ${title}`} onAction={onAction}>Open</ActionButton> : null}
+      {opens ? (
+        <ActionButton className="ov-w-link" action={opens} label={`Open ${title}`} onAction={onAction}>
+          Open
+        </ActionButton>
+      ) : null}
     </header>
   );
 }
 
 const Act = ({ act, className, onAction }: Readonly<{ act: RowButton | undefined; className: string; onAction: RunAction }>): ReactElement | null =>
-  (act ? <ActionButton className={className} action={act.action} {...(act.confirm && { confirm: act.confirm })} onAction={onAction}>{act.label}</ActionButton> : null);
+  act ? (
+    <ActionButton className={className} action={act.action} {...(act.confirm && { confirm: act.confirm })} onAction={onAction}>
+      {act.label}
+    </ActionButton>
+  ) : null;
 
 /** The lines `why` has room for, under a text of two lines at most. */
 const whyLines = (room: number): number => Math.max(1, Math.floor((room - 2 * 20) / cardFit.heights.why));
@@ -60,10 +75,20 @@ const whyLines = (room: number): number => Math.max(1, Math.floor((room - 2 * 20
 function Message({ text, why, act, isTrouble, room, onAction }: Readonly<Omit<Trouble, 'act'> & { act: RowButton | undefined; isTrouble: boolean; room: number; onAction: RunAction }>): ReactElement {
   return (
     <div className="ov-w-message">
-      {isTrouble ? <span className="ov-w-mark is-warn" aria-hidden="true"><Icon svg={TROUBLE_ICON} /></span> : null}
+      {isTrouble ? (
+        <span className="ov-w-mark is-warn" aria-hidden="true">
+          <Icon svg={TROUBLE_ICON} />
+        </span>
+      ) : null}
       <div className="ov-w-words">
-        <p className={isTrouble ? 'ov-w-said is-strong' : 'ov-w-said'} title={text}>{text}</p>
-        {why ? <p className="ov-w-why" style={{ WebkitLineClamp: whyLines(room) }} title={why}>{why}</p> : null}
+        <p className={isTrouble ? 'ov-w-said is-strong' : 'ov-w-said'} title={text}>
+          {text}
+        </p>
+        {why ? (
+          <p className="ov-w-why" style={{ WebkitLineClamp: whyLines(room) }} title={why}>
+            {why}
+          </p>
+        ) : null}
       </div>
       <Act act={act} className="ov-w-button" onAction={onAction} />
     </div>
@@ -75,7 +100,9 @@ function TroubleLine({ trouble: { text, why, act }, saysWhy, onAction }: Readonl
   return (
     <div className="ov-w-trouble" title={why}>
       <div className="ov-w-trouble-line">
-        <span className="ov-w-mark is-warn" aria-hidden="true"><Icon svg={TROUBLE_ICON} /></span>
+        <span className="ov-w-mark is-warn" aria-hidden="true">
+          <Icon svg={TROUBLE_ICON} />
+        </span>
         <span className="ov-w-text">{text}</span>
         <Act act={act} className="ov-w-link" onAction={onAction} />
       </div>
@@ -89,10 +116,18 @@ const BARS = [72, 54, 64, 40];
 /** The shape of the content, in grey: it comes after a moment, as most sources answer before that. */
 function Skeleton({ shape, room }: Readonly<{ shape: Body['kind']; room: number }>): ReactElement | null {
   if (shape === 'own') return null;
-  const count = shape === 'figures' ? BARS.length : rowsThatFit(room, BARS.map(() => cardFit.heights.row));
+  const count =
+    shape === 'figures'
+      ? BARS.length
+      : rowsThatFit(
+          room,
+          BARS.map(() => cardFit.heights.row),
+        );
   return (
     <div className={`ov-w-skeleton is-${shape}`} aria-hidden="true">
-      {BARS.slice(0, count).map((width, index) => <span key={index} style={shape === 'figures' ? undefined : { width: `${width}%` }} />)}
+      {BARS.slice(0, count).map((width, index) => (
+        <span key={index} style={shape === 'figures' ? undefined : { width: `${width}%` }} />
+      ))}
     </div>
   );
 }
@@ -103,12 +138,18 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
   const { body, isLeast = false } = view;
   const common = { height: room, title: def.title, opens: opensOf(def, view), onAction };
   switch (body.kind) {
-    case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} {...common} />;
-    case 'figures': return <Figures figures={body.figures} {...common} />;
-    case 'bars': return <Bars bars={body.bars} as={body.as} series={body.series} {...common} />;
-    case 'strip': return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} onAction={onAction} />;
-    case 'text': return <Lines lines={body.lines} height={room} />;
-    case 'own': return <>{own?.(room)}</>;
+    case 'rows':
+      return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} {...common} />;
+    case 'figures':
+      return <Figures figures={body.figures} {...common} />;
+    case 'bars':
+      return <Bars bars={body.bars} as={body.as} series={body.series} {...common} />;
+    case 'strip':
+      return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} onAction={onAction} />;
+    case 'text':
+      return <Lines lines={body.lines} height={room} />;
+    case 'own':
+      return <>{own?.(room)}</>;
   }
 }
 
@@ -121,13 +162,23 @@ function CardBody({ def, view, room, low, grows, own, onAction }: Omit<InsidePro
     return (
       <>
         <Content def={def} view={ready} room={room - height} {...(own && { own })} onAction={onAction} />
-        {note ? <p className="ov-w-note" title={note}>{note}</p> : null}
+        {note ? (
+          <p className="ov-w-note" title={note}>
+            {note}
+          </p>
+        ) : null}
         {trouble ? <TroubleLine trouble={trouble} saysWhy={saysWhy} onAction={onAction} /> : null}
       </>
     );
   }
   // A ready one has its content above.
-  if (view.state === 'loading' || view.state === 'ready') return <><Skeleton shape={def.shape} room={room} /><span className="ov-w-hidden">Reading…</span></>;
+  if (view.state === 'loading' || view.state === 'ready')
+    return (
+      <>
+        <Skeleton shape={def.shape} room={room} />
+        <span className="ov-w-hidden">Reading…</span>
+      </>
+    );
   return <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
 }
 
@@ -137,9 +188,23 @@ function TroubleSign({ view, room, grows, onAction }: Pick<InsideProps, 'view' |
   if (!trouble || underOf(cardFit, view, { room, grows }).trouble) return null;
   const { text, why, act } = trouble;
   const all = [text, why].filter(Boolean).join('\n');
-  const icon = <span className="ov-w-mark is-warn" aria-hidden="true"><Icon svg={TROUBLE_ICON} /></span>;
-  if (!act) return <span className="ov-w-sign" title={all}>{icon}<span className="ov-w-hidden">{all}</span></span>;
-  return <ActionButton className="ov-w-link ov-w-sign" action={act.action} label={`${all}\n${act.label}`} title={`${all}\n${act.label}`} onAction={onAction}>{icon}</ActionButton>;
+  const icon = (
+    <span className="ov-w-mark is-warn" aria-hidden="true">
+      <Icon svg={TROUBLE_ICON} />
+    </span>
+  );
+  if (!act)
+    return (
+      <span className="ov-w-sign" title={all}>
+        {icon}
+        <span className="ov-w-hidden">{all}</span>
+      </span>
+    );
+  return (
+    <ActionButton className="ov-w-link ov-w-sign" action={act.action} label={`${all}\n${act.label}`} title={`${all}\n${act.label}`} onAction={onAction}>
+      {icon}
+    </ActionButton>
+  );
 }
 
 /** In one column an empty widget is a line: its title, and that there is nothing. */
@@ -159,7 +224,9 @@ function HeadAndBody({ now, titleId, ...body }: InsideProps): ReactElement {
         <TroubleSign view={view} room={room} grows={grows} onAction={onAction} />
         {low ? <Act act={actOf(view)} className="ov-w-link" onAction={onAction} /> : null}
       </Head>
-      <div className="ov-w-content"><CardBody {...body} /></div>
+      <div className="ov-w-content">
+        <CardBody {...body} />
+      </div>
     </>
   );
 }
@@ -172,18 +239,8 @@ export function WidgetCard({ h, grows = false, style, ...inside }: CardProps): R
   const { def, view, now, onAction } = inside;
   const { room, layout, maxHeight } = spaceOf(cardFit, { view, h, grows });
   return (
-    <section
-      ref={card}
-      {...keptFocus}
-      className={layout === 'full' ? 'ov-w-card' : `ov-w-card is-${layout}`}
-      style={maxHeight === undefined ? style : { ...style, maxHeight }}
-      aria-labelledby={titleId}
-      aria-busy={view.state === 'loading' || undefined}
-      {...{ [WIDGET_ATTRIBUTE]: def.id }}
-    >
-      {layout === 'line' && view.state === 'empty'
-        ? <EmptyLine def={def} view={view} now={now} titleId={titleId} onAction={onAction} />
-        : <HeadAndBody {...inside} titleId={titleId} room={room} low={layout === 'low'} grows={grows} />}
+    <section ref={card} {...keptFocus} className={layout === 'full' ? 'ov-w-card' : `ov-w-card is-${layout}`} style={maxHeight === undefined ? style : { ...style, maxHeight }} aria-labelledby={titleId} aria-busy={view.state === 'loading' || undefined} {...{ [WIDGET_ATTRIBUTE]: def.id }}>
+      {layout === 'line' && view.state === 'empty' ? <EmptyLine def={def} view={view} now={now} titleId={titleId} onAction={onAction} /> : <HeadAndBody {...inside} titleId={titleId} room={room} low={layout === 'low'} grows={grows} />}
     </section>
   );
 }

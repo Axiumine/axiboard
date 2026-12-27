@@ -134,12 +134,4 @@ function toLocalInputValue(date: Date): string {
 
 export type { Snoozable, SnoozePreset };
 
-export {
-  MAX_TIMEOUT_MS,
-  projectSnoozed,
-  projectWokeAt,
-  nextWakeDelayMs,
-  resolveSnoozePresets,
-  snoozeWakeDescription,
-  toLocalInputValue,
-};
+export { MAX_TIMEOUT_MS, projectSnoozed, projectWokeAt, nextWakeDelayMs, resolveSnoozePresets, snoozeWakeDescription, toLocalInputValue };

@@ -3,9 +3,7 @@
 // A job's page: its head and facts, why it failed, the buttons its state allows, its artifacts and its log.
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import {
-  BASE, flush, jobDetail, makeStore, pick, put, renderLive, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { BASE, flush, jobDetail, makeStore, pick, put, renderLive, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { JobPage } from './JobPage';
 import type { PipelinesStore } from './store';
@@ -13,7 +11,10 @@ import type { Job } from './types';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
 afterEach(tearDownApi);
 
 async function draw(job: Partial<Job> = {}, detail: Record<string, unknown> = {}, log: unknown = { ok: true, text: 'one\ntwo\nthree\n', truncated: false }) {
@@ -47,10 +48,7 @@ describe('states', () => {
 
 describe('head', () => {
   test('a finished job says its state, stage, time and wait, its runner with tags, its commit, and why it failed', async () => {
-    const view = await draw(
-      { status: 'failed', failureReason: 'script_failure', runner: { id: 5, description: 'saas-linux', shared: true, online: true }, tags: ['docker', 'saas'] },
-      { commit: { shortId: 'aaaaaaa', title: 'Fix the cart', author: 'Ann Lee', webUrl: null } },
-    );
+    const view = await draw({ status: 'failed', failureReason: 'script_failure', runner: { id: 5, description: 'saas-linux', shared: true, online: true }, tags: ['docker', 'saas'] }, { commit: { shortId: 'aaaaaaa', title: 'Fix the cart', author: 'Ann Lee', webUrl: null } });
     expect(view.container.querySelector('h2')?.textContent).toBe('job-8');
     const sub = view.container.querySelector('.act-page-title .act-subtle')?.textContent ?? '';
     expect(sub).toContain('Failed');
@@ -67,10 +65,7 @@ describe('head', () => {
   });
 
   test('a running job says for how long; a commit with no author, a private runner and an unknown failure reason are said plainly', async () => {
-    const view = await draw(
-      { status: 'running', duration: null, finishedAt: null, queuedDuration: null, runner: { id: null, description: 'mine', shared: false, online: true } },
-      { commit: { shortId: 'bbbbbbb', title: 'Docs', author: '', webUrl: null } },
-    );
+    const view = await draw({ status: 'running', duration: null, finishedAt: null, queuedDuration: null, runner: { id: null, description: 'mine', shared: false, online: true } }, { commit: { shortId: 'bbbbbbb', title: 'Docs', author: '', webUrl: null } });
     expect(view.container.querySelector('.act-page-title .act-subtle')?.textContent).toMatch(/Running · test · for /);
     expect(view.container.textContent).toContain('Runner: mine');
     expect(view.container.textContent).not.toContain('(shared)');
@@ -128,14 +123,20 @@ describe('buttons', () => {
 
   test('the buttons wait while a change runs', async () => {
     await draw({ status: 'success' });
-    act(() => { store.busy = true; store.bump(); });
+    act(() => {
+      store.busy = true;
+      store.bump();
+    });
     expect(screen.getByText('Retry').closest('button')).toBeDisabled();
     expect(screen.getByText('Erase')).toBeDisabled();
   });
 });
 
 describe('artifacts', () => {
-  const artifacts = [{ fileType: 'archive', filename: 'artifacts.zip', size: 292064 }, { fileType: 'metadata', filename: 'metadata.gz', size: null }];
+  const artifacts = [
+    { fileType: 'archive', filename: 'artifacts.zip', size: 292064 },
+    { fileType: 'metadata', filename: 'metadata.gz', size: null },
+  ];
 
   test('a job with none shows no section', async () => {
     const view = await draw();

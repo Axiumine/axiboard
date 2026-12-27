@@ -27,7 +27,13 @@ export interface PlanEntry {
 
 function listed(kind: PlanEntry['kind'], entries: readonly PlanEntryView[], phase: string | null = null): PlanEntry[] {
   return entries.map(({ id, title, text, done, archivedAt }, index) => ({
-    kind, id, text: title ?? text ?? '', isDone: done, isArchived: Boolean(archivedAt), phase, after: entries[index - 1]?.id ?? null,
+    kind,
+    id,
+    text: title ?? text ?? '',
+    isDone: done,
+    isArchived: Boolean(archivedAt),
+    phase,
+    after: entries[index - 1]?.id ?? null,
   }));
 }
 
@@ -37,28 +43,32 @@ export function entriesOf({ phases, todos }: Plan): PlanEntry[] {
   return [...ofPhases, ...listed('todo', todos)];
 }
 
-const BACK = new Map<unknown, (entry: PlanEntry) => Op>(Object.entries({
-  set_done: ({ id, isDone }) => ({ op: 'set_done', id, done: isDone }),
-  set_text: ({ id, text }) => ({ op: 'set_text', id, text }),
-  delete: ({ id }) => ({ op: 'restore', id }),
-  archive: ({ id, isArchived }) => ({ op: isArchived ? 'archive' : 'unarchive', id }),
-  move: ({ id, after, phase }) => ({ op: 'move', id, after, ...(phase !== null && { phase }) }),
-} satisfies Record<string, (entry: PlanEntry) => Op>));
+const BACK = new Map<unknown, (entry: PlanEntry) => Op>(
+  Object.entries({
+    set_done: ({ id, isDone }) => ({ op: 'set_done', id, done: isDone }),
+    set_text: ({ id, text }) => ({ op: 'set_text', id, text }),
+    delete: ({ id }) => ({ op: 'restore', id }),
+    archive: ({ id, isArchived }) => ({ op: isArchived ? 'archive' : 'unarchive', id }),
+    move: ({ id, after, phase }) => ({ op: 'move', id, after, ...(phase !== null && { phase }) }),
+  } satisfies Record<string, (entry: PlanEntry) => Op>),
+);
 
 /** What takes back each change, the last one first. */
 function opposites(before: readonly PlanEntry[], ops: readonly Op[], created: readonly string[]): Op[] {
-  const known = new Map(before.map(entry => [entry.id, entry]));
+  const known = new Map(before.map((entry) => [entry.id, entry]));
   const back = ops.flatMap((op) => {
     const entry = known.get(String(op.id));
     const undone = entry && BACK.get(op.op)?.(entry);
     return undone ? [undone] : [];
   });
-  return [...created.map(id => ({ op: 'delete', id })), ...back].reverse();
+  return [...created.map((id) => ({ op: 'delete', id })), ...back].reverse();
 }
 
 function sealOf(plan: Plan, ids: readonly string[]): string {
   const now = new Map(entriesOf(plan).map(({ id, text, isDone, phase }) => [id, [text, isDone, phase]]));
-  return createHash('sha256').update(JSON.stringify(ids.map(id => now.get(id) ?? null))).digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify(ids.map((id) => now.get(id) ?? null)))
+    .digest('hex');
 }
 
 /** Makes the changes, and says what the log needs to take them back; null when they changed nothing. */

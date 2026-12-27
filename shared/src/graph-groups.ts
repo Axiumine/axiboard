@@ -34,9 +34,7 @@ export type GraphUsage = {
 };
 
 /** The answer of delete-graphs. */
-export type GraphsDeleted =
-  | { ok: true; deleted: string[]; freedBytes: number; failed: { name: string; error: string }[]; skipped: string[] }
-  | { ok: false; error: string };
+export type GraphsDeleted = { ok: true; deleted: string[]; freedBytes: number; failed: { name: string; error: string }[]; skipped: string[] } | { ok: false; error: string };
 
 export type GraphGroup = {
   key: string;
@@ -72,19 +70,15 @@ function indexedTwice(graphs: readonly Graph[]): Set<string> {
 }
 
 function groupGraphs(graphs: readonly Graph[]): GraphGroups {
-  const inState = (state: GraphState) => graphs.filter(graph => graph.state === state);
-  const group = (key: string, title: string, note: string, own: Graph[]): GraphGroup[] =>
-    own.flatMap((first, i) => (i ? [] : [{ key, title, note, state: first.state, graphs: own, bytes: bytesOf(own) }]));
+  const inState = (state: GraphState) => graphs.filter((graph) => graph.state === state);
+  const group = (key: string, title: string, note: string, own: Graph[]): GraphGroup[] => own.flatMap((first, i) => (i ? [] : [{ key, title, note, state: first.state, graphs: own, bytes: bytesOf(own) }]));
   const owned = inState('project');
-  const projects = [...new Set(owned.map(graph => graph.projectId))].flatMap(id => {
-    const own = owned.filter(graph => graph.projectId === id);
+  const projects = [...new Set(owned.map((graph) => graph.projectId))].flatMap((id) => {
+    const own = owned.filter((graph) => graph.projectId === id);
     return group(`project:${String(id)}`, String(own[0]?.projectName), [...new Set(own.map(graphTitle))].join(', '), own);
   });
   return {
-    review: [
-      ...group('gone', 'Folder gone', 'The folder is no longer on this computer, so nothing uses its graph', inState('gone')),
-      ...group('loose', 'Not in a project', 'The folder is there, but no project has it', inState('loose')),
-    ],
+    review: [...group('gone', 'Folder gone', 'The folder is no longer on this computer, so nothing uses its graph', inState('gone')), ...group('loose', 'Not in a project', 'The folder is there, but no project has it', inState('loose'))],
     // Not toSorted: the phone's engine does not have it.
     projects: [...projects].sort((a, b) => b.bytes - a.bytes),
     bytes: { project: bytesOf(owned), loose: bytesOf(inState('loose')), gone: bytesOf(inState('gone')) },
@@ -130,10 +124,7 @@ function deleteQuestion(graphs: readonly Graph[], state: GraphState, format: (by
 /** What a delete could not do, one line per graph; '' when it did everything. */
 function notDeleted(answer: GraphsDeleted, asked: number): string {
   if (!answer.ok) return answer.error;
-  const lines = [
-    ...answer.failed.map(({ name, error }) => `${name}: ${error}`),
-    ...answer.skipped.map(name => `${name}: it changed in the meantime`),
-  ];
+  const lines = [...answer.failed.map(({ name, error }) => `${name}: ${error}`), ...answer.skipped.map((name) => `${name}: it changed in the meantime`)];
   return lines.length ? `${String(lines.length)} of ${String(asked)} code graphs could not be deleted.\n\n${lines.join('\n')}` : '';
 }
 

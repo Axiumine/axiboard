@@ -19,8 +19,7 @@ test('the packed snapshot is valid and has every CLI with a catalog', () => {
 
 test('the packed snapshot was built by the parser as it is now', () => {
   for (const cli of catalog.catalogClis()) {
-    assert.equal(snapshot.clis[cli].parser, catalog.parserHash(cli),
-      `${cli}: the parser changed since the snapshot was built; run npm run build-command-catalog`);
+    assert.equal(snapshot.clis[cli].parser, catalog.parserHash(cli), `${cli}: the parser changed since the snapshot was built; run npm run build-command-catalog`);
   }
 });
 
@@ -28,16 +27,22 @@ test('the packed snapshot is written as the build script writes it', () => {
   assert.equal(fs.readFileSync(FILE, 'utf8'), catalog.serializeSnapshot(snapshot));
 });
 
-test('every command named in a CLI\'s flags is one of its slash commands', () => {
+test("every command named in a CLI's flags is one of its slash commands", () => {
   for (const cli of catalog.catalogClis()) {
-    const names = new Set(snapshot.clis[cli].entries.filter((e) => e.kind === 'slash')
-      .flatMap((e) => [e.name.split(' ')[0], ...(e.aliases || [])]));
-    assert.deepEqual(catalog.commandsOf(cli).flaggedNames().filter((n) => !names.has(n)), [], cli);
+    const names = new Set(snapshot.clis[cli].entries.filter((e) => e.kind === 'slash').flatMap((e) => [e.name.split(' ')[0], ...(e.aliases || [])]));
+    assert.deepEqual(
+      catalog
+        .commandsOf(cli)
+        .flaggedNames()
+        .filter((n) => !names.has(n)),
+      [],
+      cli,
+    );
   }
   assert.ok(claude.flaggedNames().length > 10);
 });
 
-test('no two entries share a name or an alias within a kind (a subcommand\'s flags among themselves)', () => {
+test("no two entries share a name or an alias within a kind (a subcommand's flags among themselves)", () => {
   for (const [cli, part] of Object.entries(snapshot.clis)) {
     for (const kind of ['slash', 'flag']) {
       const seen = new Map();

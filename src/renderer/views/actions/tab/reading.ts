@@ -10,7 +10,10 @@ import type { DispatchForm, Entry, Page, RepoData, RunsAnswer, WorkflowFile } fr
 import { dropOldest } from '../run/store';
 
 /** `maxAge`: a list the app has had for no longer than this will do. */
-export interface ReadOptions { quiet?: boolean; maxAge?: number }
+export interface ReadOptions {
+  quiet?: boolean;
+  maxAge?: number;
+}
 
 export const ACT_STALE_MS = 60_000;
 
@@ -18,7 +21,10 @@ let actSeq = 0;
 
 function entryIn<T>(map: Map<string, Entry<T>>, key: string): Entry<T> {
   let entry = map.get(key);
-  if (!entry) { entry = actEntry<T>(); map.set(key, entry); }
+  if (!entry) {
+    entry = actEntry<T>();
+    map.set(key, entry);
+  }
   return entry;
 }
 
@@ -102,9 +108,18 @@ export async function readRuns(controller: ActionsTabController, { quiet = false
   entry.loading = true;
   if (!quiet) controller.paintMain();
   const workflowId = data.page.kind === 'runs' ? data.page.workflowId || null : null;
-  const result = await actApi<RunsAnswer>('getActionsRuns', controller.project.id, repo.path, actRemoteOpts(data, {
-    workflowId, page: data.pageNo, perPage: 25, query: data.query.trim(), ...age,
-  }));
+  const result = await actApi<RunsAnswer>(
+    'getActionsRuns',
+    controller.project.id,
+    repo.path,
+    actRemoteOpts(data, {
+      workflowId,
+      page: data.pageNo,
+      perPage: 25,
+      query: data.query.trim(),
+      ...age,
+    }),
+  );
   if (entry.request !== request) return;
   keepRuns(data, entry, result);
   tellStaleRuns(controller, entry, result, quiet);
@@ -123,7 +138,12 @@ export async function readDispatchInfo(controller: ActionsTabController, repoPat
   entry.loading = true;
   const result = await actApi<DispatchForm>('getActionsDispatchForm', controller.project.id, repoPath, actRemoteOpts(data, { workflowId: workflow.id }));
   entry.loading = false;
-  if (result.ok) { entry.data = result; entry.loadedAt = Date.now(); } else { entry.error = result.error ?? null; }
+  if (result.ok) {
+    entry.data = result;
+    entry.loadedAt = Date.now();
+  } else {
+    entry.error = result.error ?? null;
+  }
   if (data.page.kind === 'runs' && String(data.page.workflowId) === String(workflow.id)) controller.paintMain();
 }
 
@@ -142,6 +162,12 @@ export async function readFile(controller: ActionsTabController, filePath: strin
   controller.paintMain();
   const result = await actApi<WorkflowFile>('getActionsWorkflowFile', controller.project.id, repo.path, actRemoteOpts(data, { path: filePath, ref }));
   entry.loading = false;
-  if (result.ok) { entry.data = result; entry.error = null; } else { entry.error = result.error ?? null; entry.errorCode = result.code || null; }
+  if (result.ok) {
+    entry.data = result;
+    entry.error = null;
+  } else {
+    entry.error = result.error ?? null;
+    entry.errorCode = result.code || null;
+  }
   if (showsFile(data.page, filePath, ref)) controller.paintMain();
 }

@@ -13,7 +13,10 @@ interface PorcelainChange {
   worktreeStatus: string;
   staged: boolean;
 }
-interface ShortStat { insertions: number; deletions: number }
+interface ShortStat {
+  insertions: number;
+  deletions: number;
+}
 
 const CONFLICT_CODES = new Set<string>(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU']);
 
@@ -55,7 +58,7 @@ function parsePorcelain(output: string | null | undefined): PorcelainChange[] {
 
 /** The number in front of `word` in one part of a `--shortstat` line ("5 insertions(+)"), 0 when there is none. */
 function countOf(text: string, word: string): number {
-  return Number.parseInt(text.split(',').find(part => part.includes(word)) ?? '', 10) || 0;
+  return Number.parseInt(text.split(',').find((part) => part.includes(word)) ?? '', 10) || 0;
 }
 
 function parseShortStat(output: string | null | undefined): ShortStat {

@@ -19,13 +19,17 @@ export interface OpenEdit {
 
 /** A call that fails answers with why: LayoutPort never rejects. */
 async function answered<T>(ask: () => Promise<T>): Promise<T | { error: string }> {
-  try { return await ask(); } catch (error) { return { error: textIn(error) }; }
+  try {
+    return await ask();
+  } catch (error) {
+    return { error: textIn(error) };
+  }
 }
 
 export const layoutPort: LayoutPort = {
-  read: projectId => answered(() => window.api.getOverviewLayout(projectId)),
+  read: (projectId) => answered(() => window.api.getOverviewLayout(projectId)),
   save: (projectId, layout, revision) => answered(() => window.api.saveOverviewLayout(projectId, layout, revision)),
-  reset: projectId => answered(() => window.api.resetOverviewLayout(projectId)),
+  reset: (projectId) => answered(() => window.api.resetOverviewLayout(projectId)),
 };
 
 const edits = new Map<string, { open: OpenEdit; stop: () => void }>();
@@ -37,7 +41,9 @@ let isAnyUnsaved = false;
 export const unsavedEdits = (): OpenEdit[] => [...edits.values()].map(({ open }) => open).filter(({ store }) => store.isUnsaved);
 
 /** The page is loaded again: the main process asks, as this one cannot (unsaved-close.ts). */
-const holdPage = (event: BeforeUnloadEvent): void => { event.preventDefault(); };
+const holdPage = (event: BeforeUnloadEvent): void => {
+  event.preventDefault();
+};
 
 function tellUnsaved(): void {
   const isUnsaved = unsavedEdits().length > 0;
@@ -55,7 +61,9 @@ function tellListeners(): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** The edit of a project's Overview, while there is one. */
@@ -92,7 +100,9 @@ export function closeUnchanged(): void {
 }
 
 export const isEntered = ({ store }: OpenEdit): boolean => entered.has(store);
-export const enter = ({ store }: OpenEdit): void => { entered.add(store); };
+export const enter = ({ store }: OpenEdit): void => {
+  entered.add(store);
+};
 
 /** The edit is over with what the project shows from now on: it is on screen at once, and nothing jumps back. */
 export function closeWith(open: OpenEdit, shown: OverviewLayoutDto): void {

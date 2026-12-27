@@ -18,15 +18,12 @@ const OVERVIEW_DIR = path.join(DESKTOP, 'src/renderer/views/overview');
  * stays a legacy script): each is its legacy file while it exists, else the
  * converted module that stands for it.
  */
-const FAMILY = [
-  'session-overview.js', 'session-overview-closed.js', 'session-overview-groups.js', 'session-overview-pan.js',
-  'session-overview-model.js', 'session-overview-dock.js', 'session-overview-panel.js',
-];
+const FAMILY = ['session-overview.js', 'session-overview-closed.js', 'session-overview-groups.js', 'session-overview-pan.js', 'session-overview-model.js', 'session-overview-dock.js', 'session-overview-panel.js'];
 /** The R17 modules the Overview stands on: always converted. */
 const R17 = ['tile-layout-model.js', 'session-split.js', 'tile-view.js', 'grid-view.js'];
 
 /** @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
 /**
  * What is the Overview family now: for each script, where it comes from.
@@ -55,15 +52,15 @@ const legacyOverview = () => legacyExists('session-overview.js');
  */
 function typescriptScript(name) {
   const base = name.replace(/\.js$/, '');
-  const candidates = [base, base.replace(/^session-overview-?/, '') || 'index'].map(n => path.join(OVERVIEW_DIR, `${n}.ts`));
-  const file = candidates.find(f => fs.existsSync(f));
+  const candidates = [base, base.replace(/^session-overview-?/, '') || 'index'].map((n) => path.join(OVERVIEW_DIR, `${n}.ts`));
+  const file = candidates.find((f) => fs.existsSync(f));
   if (!file) throw new Error(`r18a overview page: no ${name} (legacy file, LEGACY entry or ${candidates.join(' / ')})`);
   const { transformSync } = require('esbuild');
   return transformSync(fs.readFileSync(file, 'utf8'), { loader: 'ts', target: 'es2022' }).code;
 }
 
 /** @param {string} code */
-const inline = code => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
+const inline = (code) => `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`;
 
 /** The sessions' folders, projects and the clock the page runs on. */
 const PROJECTS = [
@@ -81,7 +78,10 @@ const BASE_TIME = Date.UTC(2025, 11, 31, 12, 0, 0);
  * @param {number} i
  * @returns {SessionState}
  */
-const defaultState = i => { const /** @type {SessionState[]} */ states = ['running', 'busy', 'running', 'attention', 'stopped', 'ready']; return states[i % 6] ?? 'running'; };
+const defaultState = (i) => {
+  const /** @type {SessionState[]} */ states = ['running', 'busy', 'running', 'attention', 'stopped', 'ready'];
+  return states[i % 6] ?? 'running';
+};
 
 /** Hash of the normalized svg, so a drawing that changes shows, without its path data in the golden. @param {typeof import('../index')} golden @param {Element} node */
 function svgHash(golden, node) {

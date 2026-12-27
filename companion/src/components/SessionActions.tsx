@@ -26,7 +26,13 @@ async function run(action: Promise<unknown>) {
 }
 
 /** The actions for one session, from a long press on its row. */
-export function SessionActions({ session, onClose, extra = [], trailing = [], inWindow = false }: {
+export function SessionActions({
+  session,
+  onClose,
+  extra = [],
+  trailing = [],
+  inWindow = false,
+}: {
   session: Session | null;
   onClose: () => void;
   /** Options of the screen it is opened from, first in the list. */
@@ -56,22 +62,27 @@ export function SessionActions({ session, onClose, extra = [], trailing = [], in
     options.push(...extras.options);
     if (running) {
       options.push({
-        label: 'Stop', destructive: true,
-        onPress: () => Alert.alert('Stop this session?', sessionTitle(session), [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Stop', style: 'destructive', onPress: () => run(request('stop-session', [id])) },
-        ]),
+        label: 'Stop',
+        destructive: true,
+        onPress: () =>
+          Alert.alert('Stop this session?', sessionTitle(session), [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Stop', style: 'destructive', onPress: () => run(request('stop-session', [id])) },
+          ]),
       });
     }
     if (session.type !== 'terminal') {
       options.push({
         label: session.archived ? 'Unarchive' : 'Archive',
         hint: running && !session.archived ? 'stops it first' : undefined,
-        onPress: () => run((async () => {
-          // Archiving a live session stops it first, as on the desktop.
-          if (!session.archived && running) await request('stop-session', [id]);
-          return request('archive-session', [id, session.archived ? 0 : 1]);
-        })()),
+        onPress: () =>
+          run(
+            (async () => {
+              // Archiving a live session stops it first, as on the desktop.
+              if (!session.archived && running) await request('stop-session', [id]);
+              return request('archive-session', [id, session.archived ? 0 : 1]);
+            })(),
+          ),
       });
     }
   }
@@ -118,12 +129,5 @@ function MovePicker({ session, onClose }: { session: Session | null; onClose: ()
     }
     if (session.projectId) options.push({ label: 'Remove from its project', hint: 'stays in the Sessions list', destructive: true, onPress: () => move(null, null) });
   }
-  return (
-    <Sheet
-      visible={!!session}
-      title={tree.isLoading ? 'Loading projects…' : options.length ? 'Move to' : 'No projects on this computer yet'}
-      options={options}
-      onClose={onClose}
-    />
-  );
+  return <Sheet visible={!!session} title={tree.isLoading ? 'Loading projects…' : options.length ? 'Move to' : 'No projects on this computer yet'} options={options} onClose={onClose} />;
 }

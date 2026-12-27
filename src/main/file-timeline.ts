@@ -32,9 +32,7 @@ export interface TimelineEntry {
   oldPath: string | null;
 }
 
-export type FileTimeline =
-  | { ok: true; repoRoot: null; entries: TimelineEntry[] }
-  | { ok: true; repoRoot: string; repoPath: string; isDirectory: boolean; uncommitted: boolean; entries: TimelineEntry[] };
+export type FileTimeline = { ok: true; repoRoot: null; entries: TimelineEntry[] } | { ok: true; repoRoot: string; repoPath: string; isDirectory: boolean; uncommitted: boolean; entries: TimelineEntry[] };
 
 const MAX_ENTRIES = 200;
 const HASH = /^[0-9a-f]{7,64}$/i;
@@ -46,7 +44,7 @@ async function locate(projectPath: string, relativePath: string): Promise<Locati
   const { resolved } = resolveProjectEntry(projectPath, relativePath);
   const stat = fs.statSync(resolved);
   const dir = stat.isDirectory() ? resolved : path.dirname(resolved);
-  if (!await git.isGitRepo(dir)) return null;
+  if (!(await git.isGitRepo(dir))) return null;
   const top = fs.realpathSync(await git.repoRoot(dir));
   const repoPath = git.toGitPath(path.relative(top, resolved));
   return { repoRoot: top, repoPath, isDirectory: stat.isDirectory() };
@@ -68,8 +66,10 @@ export function parseLog(output: string): TimelineEntry[] {
       if (!line.trim()) continue;
       const fields = line.split('\t');
       status = fields[0][0] || 'M';
-      if ((status === 'R' || status === 'C') && fields.length >= 3) { oldPath = fields[1]; filePath = fields[2]; }
-      else filePath = fields[1] || null;
+      if ((status === 'R' || status === 'C') && fields.length >= 3) {
+        oldPath = fields[1];
+        filePath = fields[2];
+      } else filePath = fields[1] || null;
       break;
     }
     entries.push({
@@ -102,13 +102,19 @@ export async function getFileTimeline(projectPath: string, relativePath: string)
   if (!isDirectory) args.push('--follow');
   args.push('--', repoPath || '.');
   let output = '';
-  try { output = await git.run(args, repoRoot); } catch (err: unknown) {
+  try {
+    output = await git.run(args, repoRoot);
+  } catch (err: unknown) {
     // A repository without commits has no history yet.
     if (!/does not have any commits|bad default revision|unknown revision/i.test(messageOf(err))) throw err;
   }
   const entries = parseLog(output);
   // Folders get every file of theirs in --name-status; keep the folder as the path.
-  if (isDirectory) for (const entry of entries) { entry.path = repoPath; entry.oldPath = null; }
+  if (isDirectory)
+    for (const entry of entries) {
+      entry.path = repoPath;
+      entry.oldPath = null;
+    }
   const status = await git.run(['--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--', repoPath || '.'], repoRoot).catch(() => '');
   return { ok: true, repoRoot, repoPath, isDirectory, uncommitted: !!status.trim(), entries };
 }
@@ -127,7 +133,9 @@ export interface TimelineNames {
 /** The working copy of `file`; empty when there is none. */
 function workingContent(repoRoot: string, file: string): string {
   let content = '';
-  try { content = fs.readFileSync(path.join(repoRoot, file), 'utf8'); } catch {}
+  try {
+    content = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+  } catch {}
   return content;
 }
 

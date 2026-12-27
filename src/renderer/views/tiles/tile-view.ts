@@ -56,9 +56,7 @@ import type { MenuItem } from '../../ui/menu-model';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
 import { showContextMenu } from '../../ui/context-menu';
-import {
-  closeCommandPalette, commandPaletteOpenAt, openCommandPalette, openPromptImprover, sessionCanImprove, sessionHasCommandCatalog,
-} from '../commands/page-calls';
+import { closeCommandPalette, commandPaletteOpenAt, openCommandPalette, openPromptImprover, sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
 import { projectHelpers } from '../projects/helpers-island';
 import { sessionMenuItems } from '../projects/menus-items';
 import { refreshProjectDrawers } from '../projects/drawers-render';
@@ -74,19 +72,12 @@ import { mountTileTree, tileHasLeaf } from './tile-tree';
 import { renderTilePane } from './TilePane';
 import { own, bindTileCalls, bindTileShell } from './tile-own';
 import type { PaneHelpers, TilePage, TileShell } from './tile-own';
-import {
-  TILE_DOTS_MS as DOTS_MS, TILE_ICONS as ICON_SET, TILE_KEY_DIRECTIONS as KEY_DIRECTIONS, isTileId as isPaneId, tileCurrentId, tileOpen,
-  tileSessions, tileState as state, tileSvg as svg,
-} from './tile-state';
+import { TILE_DOTS_MS as DOTS_MS, TILE_ICONS as ICON_SET, TILE_KEY_DIRECTIONS as KEY_DIRECTIONS, inProjectWindow, isTileId as isPaneId, tileCurrentId, tileOpen, tileSessions, tileState as state, tileSvg as svg } from './tile-state';
 import type { TilePaneElement, TileState } from './tile-state';
 import { createTilePane } from './tile-pane-make';
-import {
-  disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePanes, releaseTilePane, resumeTilePane, tilePaneStatus,
-} from './tile-pane-life';
+import { disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePanes, releaseTilePane, resumeTilePane, tilePaneStatus } from './tile-pane-life';
 import { drawTileLayout, refreshTileView, saveTileRatio, tileLayoutFor, toggleTileZoom, unmountTileView } from './tile-layout-view';
-import {
-  moveTileFocus, onTileKeydown, removeFromSplit, takeOutOfSplit, tileFocusAfter, tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect,
-} from './tile-split';
+import { moveTileFocus, onTileKeydown, removeFromSplit, takeOutOfSplit, tileFocusAfter, tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect } from './tile-split';
 import { focusTilePane, onTileProcessExited, rekeyTile } from './tile-events';
 
 // This module's exports are declarations and `export ... from` lists: the tests' shims read them in the source
@@ -100,42 +91,47 @@ export const tileSvg = svg;
 export { tileCurrentId } from './tile-state';
 export type { TilePaneActions, TilePaneElement } from './tile-state';
 export { createTilePane } from './tile-pane-make';
-export {
-  disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePanes, releaseTilePane, resumeTilePane, tilePaneStatus,
-} from './tile-pane-life';
+export { disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePanes, releaseTilePane, resumeTilePane, tilePaneStatus } from './tile-pane-life';
 export { drawTileLayout, refreshTileView, saveTileRatio, tileLayoutFor, toggleTileZoom, unmountTileView } from './tile-layout-view';
-export {
-  moveTileFocus, onTileKeydown, placeTileDrop, placeTileSplit, removeFromSplit, takeOutOfSplit, tileDropTargetAt, tileFocusAfter,
-  tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect,
-} from './tile-split';
+export { moveTileFocus, onTileKeydown, placeTileDrop, placeTileSplit, removeFromSplit, takeOutOfSplit, tileDropTargetAt, tileFocusAfter, tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect } from './tile-split';
 export { focusTilePane, onTileProcessExited, rekeyTile } from './tile-events';
 
 const helpers = (): PaneHelpers => projectHelpers();
 
 bindTileShell({
-  showSession: id => { showSession(id); },
-  openSession: session => openSession(session),
+  showSession: (id) => {
+    showSession(id);
+  },
+  openSession: (session) => openSession(session),
   overviewOpen: () => isSessionOverviewOpen(),
   setActiveSession: (...args) => setActiveSession(...args),
   clearNotifications: (...args) => clearNotifications(...args),
   showTerminalHeader: (...args) => showTerminalHeader(...args),
   helpers,
-  refreshProjectDrawers: () => { refreshProjectDrawers(); },
+  refreshProjectDrawers: () => {
+    refreshProjectDrawers();
+  },
   rekeyLaunchSpec: (...args) => rekeyLaunchSpec(...args),
   filePanelState: () => getFilePanelState(),
-  fitKeepingBottom: entry => {
+  fitKeepingBottom: (entry) => {
     const atBottom = isAtBottom(entry.terminal);
     safeFit(entry);
     if (atBottom) entry.terminal.scrollToBottom();
   },
-  fitAndScroll: entry => { fitAndScroll(entry); },
-  toggleCommands: button => {
+  fitAndScroll: (entry) => {
+    fitAndScroll(entry);
+  },
+  toggleCommands: (button) => {
     if (commandPaletteOpenAt(button)) closeCommandPalette();
     else openCommandPalette({ anchor: button });
   },
-  improvePrompt: button => { openPromptImprover({ anchor: button }); },
-  browseFiles: () => { toggleProjectBrowser(); },
-  stopSession: id => confirmAndStopSession(id),
+  improvePrompt: (button) => {
+    openPromptImprover({ anchor: button });
+  },
+  browseFiles: () => {
+    toggleProjectBrowser();
+  },
+  stopSession: (id) => confirmAndStopSession(id),
 } satisfies TileShell);
 
 /**
@@ -158,16 +154,13 @@ export function tileStore(): TileStore {
 
 export function tileViewBlocked(): boolean {
   // A project window never shows the Session tab's layout (a real window-mode check).
-  return !!projectWindow()
-    || app.gridViewActive
-    || !!isSessionOverviewOpen();
+  return !!projectWindow() || app.gridViewActive || !!isSessionOverviewOpen();
 }
 
 /** The layout is what the terminal area shows. */
 export function tileViewOnScreen(): boolean {
   const root = tileState.mount?.root;
-  return !!root?.isConnected && !own.tileViewBlocked() && el('terminalArea').style.display !== 'none'
-    && !!root?.querySelector('.terminal-container.visible');
+  return !!root?.isConnected && !own.tileViewBlocked() && el('terminalArea').style.display !== 'none' && !!root?.querySelector('.terminal-container.visible');
 }
 
 export function tileSessionOf(id: string): SplitSourceSession | null {
@@ -187,30 +180,30 @@ export function tileButton(className: string, title: string, icon: string, onCli
   button.title = title;
   button.setAttribute('aria-label', title);
   button.innerHTML = icon;
-  button.addEventListener('click', e => { e.stopPropagation(); onClick(button); });
+  button.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onClick(button);
+  });
   return button;
 }
 
 export function runTileAction(label: string, action: () => unknown): void {
-  Promise.resolve().then(action).catch((err: unknown) => console.warn(`[tiles] ${label} failed:`, err));
+  Promise.resolve()
+    .then(action)
+    .catch((err: unknown) => console.warn(`[tiles] ${label} failed:`, err));
 }
 
 /** A Split button's menu: what the split of session `id` starts (session-split.ts), each calling start(kind). */
 export function tileSplitKindItems(id: string, start: (kind: SplitKind) => unknown): SplitMenuItem[] {
   const session = own.tileSessionOf(id);
   if (!session) return [];
-  return splitKindItems(session, kind => own.runTileAction('Split', () => start(kind)));
+  return splitKindItems(session, (kind) => own.runTileAction('Split', () => start(kind)));
 }
 
 /** A pane's menu (⋯ and right click on its header): Maximize, Remove from split, then the session's own. */
 export function tilePaneMenuItems(id: string): MenuItem[] {
   const session = own.tileSessionOf(id);
-  return [
-    { label: 'Maximize', icon: TILE_ICONS.maximize(13), onClick: () => own.toggleTileZoom(id) },
-    { label: 'Remove from split', icon: TILE_ICONS.remove(13), onClick: () => own.removeFromSplit(id) },
-    { sep: true },
-    ...(session ? sessionMenuItems(session) : []),
-  ];
+  return [{ label: 'Maximize', icon: TILE_ICONS.maximize(13), onClick: () => own.toggleTileZoom(id) }, { label: 'Remove from split', icon: TILE_ICONS.remove(13), onClick: () => own.removeFromSplit(id) }, { sep: true }, ...(session ? sessionMenuItems(session) : [])];
 }
 
 /** The pane of session `id`, made once: renderLeaf of the Session tab's layout. */
@@ -218,19 +211,19 @@ export function tilePaneFor(id: string): TilePaneElement {
   const existing = tileState.panes.get(id);
   if (existing) return existing;
   const pane = own.createTilePane(id, {
-    split: paneId => own.runTileAction('Split', () => splitSession(paneId, { scope: tileState.scope })),
-    splitMenu: paneId => own.tileSplitKindItems(paneId, kind => splitSession(paneId, { scope: tileState.scope, kind })),
-    maximize: paneId => own.toggleTileZoom(paneId),
-    remove: paneId => own.removeFromSplit(paneId),
-    menu: paneId => own.tilePaneMenuItems(paneId),
+    split: (paneId) => own.runTileAction('Split', () => splitSession(paneId, { scope: tileState.scope })),
+    splitMenu: (paneId) => own.tileSplitKindItems(paneId, (kind) => splitSession(paneId, { scope: tileState.scope, kind })),
+    maximize: (paneId) => own.toggleTileZoom(paneId),
+    remove: (paneId) => own.removeFromSplit(paneId),
+    menu: (paneId) => own.tilePaneMenuItems(paneId),
     focus: (paneId, options) => own.focusTilePane(paneId, options),
-    focused: paneId => tileState.focusedId === paneId,
+    focused: (paneId) => tileState.focusedId === paneId,
     files: true,
   });
   // A pane's header drags its session to another place in the split (sessions-tab.js).
   const header = present(pane.querySelector<HTMLElement>('.tile-pane-header'), 'pane header');
   header.draggable = !sessionsTabUnavailable();
-  header.addEventListener('dragstart', e => {
+  header.addEventListener('dragstart', (e) => {
     startSessionDrag(e, pane.dataset.sessionId);
   });
   tileState.panes.set(id, pane);
@@ -244,11 +237,7 @@ export function tilePaneFor(id: string): TilePaneElement {
  * window), Stop while it runs, and whether its window is open already ("Show
  * window").
  */
-export function tilePaneButtons(
-  id: string,
-  session: SplitSourceSession | null | undefined,
-  status: { running: boolean },
-): { commands: boolean; improve: boolean; window: boolean; windowOpen: boolean; split: boolean; stop: boolean } {
+export function tilePaneButtons(id: string, session: SplitSourceSession | null | undefined, status: { running: boolean }): { commands: boolean; improve: boolean; window: boolean; windowOpen: boolean; split: boolean; stop: boolean } {
   const live = tileOpen().has(id);
   const archived = !!session?.archived;
   // In a session window the pane has no Open in new window (a real window-mode check).
@@ -275,16 +264,13 @@ export function paintTilePaneState(pane: TilePaneElement, id: string, zoomed: bo
   const session = own.tileSessionOf(id);
   const shown = own.tilePaneButtons(id, session, status);
   // Browse files shows the panel of the session in focus: pressed while that is this one with its files open.
-  const filesOpen = currentPanel.sessionId === id
-    && !!getFilePanelState().get(id)?.explorerVisible;
+  const filesOpen = currentPanel.sessionId === id && !!getFilePanelState().get(id)?.explorerVisible;
   renderTilePane(pane, {
     painted: {
       dot: status.busy ? 'busy' : status.running ? 'running' : 'stopped',
       running: status.running,
       label: status.label,
-      statusTitle: status.ideLost
-        ? 'This session kept running while Axiboard was closed. Its diffs now show in the terminal; stop and resume it to bring Axiboard\'s diff view back.'
-        : '',
+      statusTitle: status.ideLost ? "This session kept running while Axiboard was closed. Its diffs now show in the terminal; stop and resume it to bring Axiboard's diff view back." : '',
       id,
       ide: status.ide,
       commands: shown.commands,
@@ -356,16 +342,16 @@ export function installTileHeaderButtons(): void {
     el.addEventListener('click', onClick);
     return el;
   };
-  tileState.headerSplit = button('terminal-split-btn', 'Split', TILE_ICONS.split(15), e => {
+  tileState.headerSplit = button('terminal-split-btn', 'Split', TILE_ICONS.split(15), (e) => {
     if (!own.tileHeaderSession()) return;
     const id = String(app.activeSessionId);
-    const items = own.tileSplitKindItems(id, kind => splitSession(id, { scope: tileState.scope, kind }));
+    const items = own.tileSplitKindItems(id, (kind) => splitSession(id, { scope: tileState.scope, kind }));
     if (items.length) showContextMenu(items, { anchor: elementOf(e.currentTarget) });
     else own.runTileAction('Split', () => splitSession(id, { scope: tileState.scope }));
   });
   tileState.headerPopOut = button('terminal-popout-btn', 'Open in new window', ICONS.popOut(15), () => own.popOutFromHeader());
   // ⋯ last: the session's menu, with Split, Split right, Split down and the rest.
-  tileState.headerMore = button('terminal-more-btn', 'More', TILE_ICONS.more(15), e => {
+  tileState.headerMore = button('terminal-more-btn', 'More', TILE_ICONS.more(15), (e) => {
     const session = own.tileHeaderSession();
     if (session) showContextMenu(sessionMenuItems(session), { anchor: elementOf(e.currentTarget) });
   });
@@ -414,26 +400,57 @@ export function popOutFromHeader(): void {
 
 // ---- Events: re-keys, exits, busy ----
 
-/**
- * Whether this is a project window (the page's own PROJECT_WINDOW: the query
- * has projectWindow=<id>), a real window-mode check. project-window.js loads after
- * the islands bundle, so its constant may not be there yet when this is installed:
- * the same question is then put to the page's address, as project-window.js does.
- */
-function inProjectWindow(): boolean {
-  if (projectWindow()) return true;
-  try { return !!new URLSearchParams(location.search).get('projectWindow'); } catch { return false; }
-}
-
 bindTileCalls({
-  tileStore, tileCurrentId, mountTileTree, tileHasLeaf, tileViewBlocked, tileViewOnScreen, tileSessionOf,
-  tileSessionName, runTileAction, tileSplitKindItems, tilePaneMenuItems, tilePaneFor, createTilePane,
-  disposeTilePane, fillTilePane, paintTilePane, tilePaneStatus, tilePaneButtons, popOutTilePane, paintTilePaneState,
-  paintTilePanes, paintTilePaneHeader, resumeTilePane, releaseTilePane, unmountTileView, tileLayoutFor,
-  drawTileLayout, saveTileRatio, refreshTileView, focusTilePane, toggleTileZoom, tileSiblingIds, tileFocusAfter,
-  tileKeysInLayout, keepTileKeysAway, takeOutOfSplit, removeFromSplit, newTileLayoutId, tileTargetRect, tileRectOf,
-  isTileFocusKey, moveTileFocus, onTileKeydown, installTileHeaderButtons, tileHeaderSession,
-  refreshTileHeaderButtons, tileHeaderSessionAway, popOutFromHeader, rekeyTile, onTileProcessExited,
+  tileStore,
+  tileCurrentId,
+  mountTileTree,
+  tileHasLeaf,
+  tileViewBlocked,
+  tileViewOnScreen,
+  tileSessionOf,
+  tileSessionName,
+  runTileAction,
+  tileSplitKindItems,
+  tilePaneMenuItems,
+  tilePaneFor,
+  createTilePane,
+  disposeTilePane,
+  fillTilePane,
+  paintTilePane,
+  tilePaneStatus,
+  tilePaneButtons,
+  popOutTilePane,
+  paintTilePaneState,
+  paintTilePanes,
+  paintTilePaneHeader,
+  resumeTilePane,
+  releaseTilePane,
+  unmountTileView,
+  tileLayoutFor,
+  drawTileLayout,
+  saveTileRatio,
+  refreshTileView,
+  focusTilePane,
+  toggleTileZoom,
+  tileSiblingIds,
+  tileFocusAfter,
+  tileKeysInLayout,
+  keepTileKeysAway,
+  takeOutOfSplit,
+  removeFromSplit,
+  newTileLayoutId,
+  tileTargetRect,
+  tileRectOf,
+  isTileFocusKey,
+  moveTileFocus,
+  onTileKeydown,
+  installTileHeaderButtons,
+  tileHeaderSession,
+  refreshTileHeaderButtons,
+  tileHeaderSessionAway,
+  popOutFromHeader,
+  rekeyTile,
+  onTileProcessExited,
 } satisfies TilePage);
 
 /** The functions the calls between them go through: a test's world replaces one by assigning its name (testing/page-names). */
@@ -441,7 +458,12 @@ export const tileViewCalls = own;
 
 /** The module's variable, read and set by whoever resets it (the page variable tileStoreInstance of a test's world). */
 export const tileViewPageVariables = {
-  tileStoreInstance: { get: (): TileStore | null => tileStoreInstance, set: (next: TileStore | null): void => { tileStoreInstance = next; } },
+  tileStoreInstance: {
+    get: (): TileStore | null => tileStoreInstance,
+    set: (next: TileStore | null): void => {
+      tileStoreInstance = next;
+    },
+  },
 };
 
 /** What tile-view.js did when it loaded: its window.api and key listeners. */
@@ -449,17 +471,19 @@ export function installTileView(): void {
   if (typeof window === 'undefined' || !window.api || inProjectWindow()) return;
   // Registered before the shell's own listeners (ipc.ts): what was on screen is read now,
   // and the layout changes once the shell has dealt with the event.
-  const later = (fn: () => void): void => { setTimeout(fn, 0); };
+  const later = (fn: () => void): void => {
+    setTimeout(fn, 0);
+  };
   window.api.onSessionDetected((tempId, realId) => later(() => own.rekeyTile(tempId, realId)));
   window.api.onSessionForked((oldId, newId) => later(() => own.rekeyTile(oldId, newId)));
-  window.api.onProcessExited(sessionId => {
+  window.api.onProcessExited((sessionId) => {
     const seen = { onScreen: own.tileViewOnScreen(), focused: tileState.focusedId === sessionId, keys: own.tileKeysInLayout() };
     later(() => own.onTileProcessExited(sessionId, seen));
   });
-  window.api.onCliBusyState(sessionId => {
+  window.api.onCliBusyState((sessionId) => {
     if (typeof sessionId === 'string' && tileState.panes.has(sessionId)) later(() => own.paintTilePane(sessionId));
   });
   // Added before the sidebar bridge exists, so it never heard the sidebar's window: kept that way.
-  registerKeys({ id: 'tile-view', target: 'window', phase: 'capture', windows: 'this', handler: e => own.onTileKeydown(e) });
+  registerKeys({ id: 'tile-view', target: 'window', phase: 'capture', windows: 'this', handler: (e) => own.onTileKeydown(e) });
   document.addEventListener('DOMContentLoaded', () => own.installTileHeaderButtons(), { once: true });
 }

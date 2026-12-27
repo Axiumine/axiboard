@@ -16,7 +16,7 @@ const { QueueError } = require('../src/main/merge-queue/engine');
 const { MergeQueueService } = require('../src/main/merge-queue/service');
 
 const PACKAGE = { 'package.json': JSON.stringify({ scripts: { test: 'node check.js' } }) };
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(what) {
   for (let i = 0; i < 500; i++) {
     if (what()) return;
@@ -31,10 +31,11 @@ function fakeEngine() {
   const engine = {
     status: async () => ({ targetBranch: state.target, entries: state.entries, paused: state.paused }),
     events: async () => state.events,
-    drain: (_folder, request) => new Promise((resolve, reject) => {
-      state.drains.push({ request, resolve, reject });
-      request.signal.addEventListener('abort', () => reject(new QueueError('stopped', 'stopped')));
-    }),
+    drain: (_folder, request) =>
+      new Promise((resolve, reject) => {
+        state.drains.push({ request, resolve, reject });
+        request.signal.addEventListener('abort', () => reject(new QueueError('stopped', 'stopped')));
+      }),
   };
   return { engine, state };
 }
@@ -43,9 +44,20 @@ function serviceOf(projects, extra = {}) {
   const fake = fakeEngine();
   const emitted = [];
   const service = new MergeQueueService({
-    engine: fake.engine, git: runGit, run: fakeProgram(), program: () => 'git-mq', store: memoryStore(),
-    projects: () => projects, checkCommand: () => '', platform: 'linux', delays: [10, 10], resyncMs: 0,
-    emit: id => emitted.push(id), warn: () => {}, endPrograms: () => {}, ...extra,
+    engine: fake.engine,
+    git: runGit,
+    run: fakeProgram(),
+    program: () => 'git-mq',
+    store: memoryStore(),
+    projects: () => projects,
+    checkCommand: () => '',
+    platform: 'linux',
+    delays: [10, 10],
+    resyncMs: 0,
+    emit: (id) => emitted.push(id),
+    warn: () => {},
+    endPrograms: () => {},
+    ...extra,
   });
   const bump = (repo) => {
     fs.mkdirSync(path.join(repo.root, '.git', 'mq'), { recursive: true });
@@ -53,7 +65,7 @@ function serviceOf(projects, extra = {}) {
   };
   return { service, ...fake, emitted, bump };
 }
-const one = repo => [{ id: 'p', folders: [repo.root] }];
+const one = (repo) => [{ id: 'p', folders: [repo.root] }];
 
 /** A commit on origin that the main folder does not have. */
 function ahead(repo, name) {
@@ -66,7 +78,10 @@ function ahead(repo, name) {
 
 test('a change of the settings starts the queue afresh: what waited for approval lands', async () => {
   const repo = makeRepo(PACKAGE);
-  const { service, state, emitted } = serviceOf([{ id: 'a', folders: [repo.root] }, { id: 'b', folders: [repo.root] }]);
+  const { service, state, emitted } = serviceOf([
+    { id: 'a', folders: [repo.root] },
+    { id: 'b', folders: [repo.root] },
+  ]);
   await service.activate('a', { landing: 'approve' });
   await service.activate('b');
   state.entries = [{ id: 'x', state: 'queued' }];
@@ -220,7 +235,10 @@ test('an approval counts the commits that wait and the ones being verified, not 
   const { service, state } = serviceOf(one(repo), { store });
   await service.activate('p', { landing: 'approve' });
   await service.tick();
-  state.entries = [{ id: 'over', state: 'landed' }, { id: 'x', state: 'verifying' }];
+  state.entries = [
+    { id: 'over', state: 'landed' },
+    { id: 'x', state: 'verifying' },
+  ];
   await assert.rejects(service.approve('p', []), /More commits are waiting/);
   // The engine a queue was turned on with is said with its state.
   assert.equal(service.view('p').engine, undefined);

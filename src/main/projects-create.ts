@@ -32,25 +32,39 @@ function insertProjectParts(row: ProjectInput, inPlace: Array<{ path: string }>,
   inPlace.forEach((f, i) => state.db.upsertProjectFolder({ projectId: row.id, path: f.path, mode: 'in-place', sortOrder: i }));
   // A template's tracks start in the project folder and inherit the default CLI
   // unless the template names one.
-  template?.tracks.forEach((t, i) => state.db.insertTrack({
-    id: crypto.randomUUID(), projectId: row.id, name: t.name, cwd: null,
-    cli: t.cli && state.isHarnessId(t.cli) ? t.cli : null, status: 'active', sortOrder: i, created: row.created,
-  }));
+  template?.tracks.forEach((t, i) =>
+    state.db.insertTrack({
+      id: crypto.randomUUID(),
+      projectId: row.id,
+      name: t.name,
+      cwd: null,
+      cli: t.cli && state.isHarnessId(t.cli) ? t.cli : null,
+      status: 'active',
+      sortOrder: i,
+      created: row.created,
+    }),
+  );
 }
 
 /** The folders asked for, each once. */
 function requestedFolders(folders: unknown): { folders: NewFolder[]; error?: undefined } | { error: string } {
   const list: NewFolder[] = [];
-  for (const raw of (isList(folders) ? folders : [])) {
+  for (const raw of isList(folders) ? folders : []) {
     const normalized = normalizeFolderSpec(raw);
     if (normalized.error !== undefined) return { error: normalized.error };
-    if (list.some(f => f.path === normalized.path)) continue;
+    if (list.some((f) => f.path === normalized.path)) continue;
     list.push(normalized);
   }
   return { folders: list };
 }
 
-interface Asked { name: string; folders: NewFolder[]; branchName: string | null; template: Template | null; sharedBranch: boolean }
+interface Asked {
+  name: string;
+  folders: NewFolder[];
+  branchName: string | null;
+  template: Template | null;
+  sharedBranch: boolean;
+}
 
 /** The one branch name its worktrees share, when one is asked for. */
 function askedBranch(value: unknown): { branchName: string | null; error?: undefined } | { error: string } {
@@ -85,11 +99,20 @@ function askedProject(spec: CreateProjectSpec | null | undefined): Asked | { err
 function makeProject(row: ProjectInput, inPlace: Array<{ path: string }>, template: Template | null): { error: string } | null {
   const { root, name, slug } = row;
   try {
-    makeFolder(root, () => {
-      const header = template ? applyTemplate(template, root, { name, slug, root }) : null;
-      writeProjectFiles(root, name, inPlace.map(f => f.path), header);
-      state.db.insertProject(row);
-    }, err => state.log.error?.(`[projects] could not remove ${root} after a failure`, err));
+    makeFolder(
+      root,
+      () => {
+        const header = template ? applyTemplate(template, root, { name, slug, root }) : null;
+        writeProjectFiles(
+          root,
+          name,
+          inPlace.map((f) => f.path),
+          header,
+        );
+        state.db.insertProject(row);
+      },
+      (err) => state.log.error?.(`[projects] could not remove ${root} after a failure`, err),
+    );
   } catch (err) {
     return { error: `Could not create ${root}: ${errMessage(err)}` };
   }
@@ -100,7 +123,7 @@ function makeProject(row: ProjectInput, inPlace: Array<{ path: string }>, templa
 async function attachWorktrees(projectId: string, worktrees: NewFolder[]): Promise<string[]> {
   const errors: string[] = [];
   // Two repositories of the same name (nested ones, often) get a folder each.
-  const dirNames = state.uniqueNames(worktrees.map(f => path.basename(f.path)));
+  const dirNames = state.uniqueNames(worktrees.map((f) => path.basename(f.path)));
   for (const [i, f] of worktrees.entries()) {
     const spec = { path: f.path, branch: f.branch, copyEnv: f.copyEnv, dirName: present(dirNames[i], 'folder name') };
     const result = await attachWorktree(present(state.db.getProject(projectId), 'new project'), spec, { notify: false });
@@ -122,9 +145,7 @@ function newRow({ name, branchName, sharedBranch }: Asked): ProjectInput | { err
 }
 
 /** What createProject answers, in the shape its callers read: what only the other answer holds is never there. */
-type CreateResult =
-  | { error: string; ok?: never; project?: never; errors?: never }
-  | { ok: boolean; project: ReturnType<typeof loadProjectNode>; errors: string[]; error?: never };
+type CreateResult = { error: string; ok?: never; project?: never; errors?: never } | { ok: boolean; project: ReturnType<typeof loadProjectNode>; errors: string[]; error?: never };
 
 export async function createProject(spec?: CreateProjectSpec | null): Promise<CreateResult> {
   const asked = askedProject(spec);
@@ -135,13 +156,16 @@ export async function createProject(spec?: CreateProjectSpec | null): Promise<Cr
   // In-place folders are listed in the brief right away; worktree folders
   // are added after the row exists, since their path is only known once the
   // checkout is made.
-  const inPlace = asked.folders.filter(f => f.mode === 'in-place');
+  const inPlace = asked.folders.filter((f) => f.mode === 'in-place');
   const failed = makeProject(row, inPlace, asked.template);
   if (failed) return failed;
   insertProjectParts(row, inPlace, asked.template);
   projectCreated(row.id);
   for (const f of inPlace) folderChanged(row.id, { path: f.path, mode: 'in-place' }, 'attached');
-  const errors = await attachWorktrees(row.id, asked.folders.filter(f => f.mode === 'worktree'));
+  const errors = await attachWorktrees(
+    row.id,
+    asked.folders.filter((f) => f.mode === 'worktree'),
+  );
 
   // Its plan is in the database from the start; plan files a template brought are read into it.
   const made = state.db.getProject(row.id);

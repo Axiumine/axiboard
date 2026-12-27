@@ -13,7 +13,7 @@ import { rerenderFilesTree } from './files-tree';
 
 /** The folder a tab was opened from while the project still has it, else one that holds its file. */
 function openedRoot(project: Project, path: string, from: string | null | undefined): string | null {
-  const still = editorRelativePath(from, path) !== null && env.filesRoots(project).some(r => r.path === from);
+  const still = editorRelativePath(from, path) !== null && env.filesRoots(project).some((r) => r.path === from);
   return still ? String(from) : env.filesRootFor(project, path);
 }
 
@@ -39,14 +39,17 @@ export function projectTreeReveal(tab: { path: string; data?: EditorTab['data'] 
   if (!tree) return null;
   const { project, root } = tree;
   const rel = editorRelativePath(root, tab.path);
-  if (rel === null || rel.split(/[\\/]/).some(part => FILES_HIDDEN.has(part))) return null;
+  if (rel === null || rel.split(/[\\/]/).some((part) => FILES_HIDDEN.has(part))) return null;
   if (inProjectWindow() && env.projectWindow()?.projectId !== project.id) return null;
   return () => revealInProjectTree(project, root, rel);
 }
 
 /** The project's Files tab on screen. */
 function showFilesTab(project: Project): void {
-  if (inProjectWindow()) { env.showProjectTab(project, 'files'); return; }
+  if (inProjectWindow()) {
+    env.showProjectTab(project, 'files');
+    return;
+  }
   if (app.activeTab !== 'projects') queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]')?.click();
   env.selectProject(project.id, { tab: 'files' });
 }

@@ -29,11 +29,40 @@ function childEnv() {
 
 // The files this folder's scenarios cover and no other test runs: main.ts and the parts of src/main/app its startup is split into.
 const PARTS = [
-  'activity-sweeps', 'alerts-boot', 'app-ipc-wiring', 'app-menu', 'claude-accounts-wiring', 'cli-tools-wiring', 'data-boot', 'files-boot',
-  'files-wiring', 'folder-trust', 'guarded', 'knowledge-wiring', 'launch-boot', 'lifecycle-boot', 'lsp-wiring', 'main-state', 'main-window',
-  'opened-files-state', 'own-windows', 'owned-session', 'page-tools-wiring', 'phone-files', 'phone-methods', 'process-usage-wiring',
-  'projects-ipc-wiring', 'remote-boot', 'repo-wiring', 'session-boot', 'session-pty-boot', 'settings-wiring', 'voice-boot', 'watch-boot',
-  'window-boot', 'window-keeping',
+  'activity-sweeps',
+  'alerts-boot',
+  'app-ipc-wiring',
+  'app-menu',
+  'claude-accounts-wiring',
+  'cli-tools-wiring',
+  'data-boot',
+  'files-boot',
+  'files-wiring',
+  'folder-trust',
+  'guarded',
+  'knowledge-wiring',
+  'launch-boot',
+  'lifecycle-boot',
+  'lsp-wiring',
+  'main-state',
+  'main-window',
+  'opened-files-state',
+  'own-windows',
+  'owned-session',
+  'page-tools-wiring',
+  'phone-files',
+  'phone-methods',
+  'process-usage-wiring',
+  'projects-ipc-wiring',
+  'remote-boot',
+  'repo-wiring',
+  'session-boot',
+  'session-pty-boot',
+  'settings-wiring',
+  'voice-boot',
+  'watch-boot',
+  'window-boot',
+  'window-keeping',
 ];
 const OWN = ['/src/main/main.ts', ...PARTS.map((name) => `/src/main/app/${name}.ts`)];
 const isOwn = (/** @type {string} */ url) => OWN.some((end) => url.endsWith(end));
@@ -72,7 +101,9 @@ function runScenarios(file) {
     keepMainCoverage(own, coverage);
     fs.rmSync(own, { recursive: true, force: true });
   }
-  const failures = String(result.stdout).split('\n').filter((line) => /^\s*not ok|^# fail [1-9]/.test(line));
+  const failures = String(result.stdout)
+    .split('\n')
+    .filter((line) => /^\s*not ok|^# fail [1-9]/.test(line));
   return { status: result.status, report: `${failures.join('\n')}\n${String(result.stdout).slice(-6000)}\n${String(result.stderr).slice(-3000)}` };
 }
 

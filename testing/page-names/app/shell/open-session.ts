@@ -11,12 +11,16 @@ export function publishSessionOpeners(target: object = window): void {
     configurable: true,
     enumerable: true,
     get: () => sessionOpeners().launchNewSession,
-    set: (fn: LaunchNewSessionFn) => { wrapLaunchNewSession(() => fn); },
+    set: (fn: LaunchNewSessionFn) => {
+      wrapLaunchNewSession(() => fn);
+    },
   });
   Object.defineProperty(target, 'openSession', {
     configurable: true,
     enumerable: true,
     get: () => sessionOpeners().openSession,
-    set: (fn: OpenSessionFn) => { wrapOpenSession(() => fn); },
+    set: (fn: OpenSessionFn) => {
+      wrapOpenSession(() => fn);
+    },
   });
 }

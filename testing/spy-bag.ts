@@ -17,13 +17,15 @@ export type SpyBag<K extends string = string> = Record<K, Mock>;
 export function spyBag<K extends string>(...names: K[]): SpyBag<K> {
   const bag: Record<string, Mock> = {};
   for (const name of names) Object.defineProperty(bag, name, { value: vi.fn(), writable: true, configurable: true, enumerable: true });
-  return unchecked<SpyBag<K>>(new Proxy(bag, {
-    get(target, name) {
-      if (typeof name !== 'string') return undefined;
-      if (Object.hasOwn(target, name)) return Reflect.get(target, name);
-      const spy = vi.fn();
-      Object.defineProperty(target, name, { value: spy, writable: true, configurable: true, enumerable: true });
-      return spy;
-    },
-  }));
+  return unchecked<SpyBag<K>>(
+    new Proxy(bag, {
+      get(target, name) {
+        if (typeof name !== 'string') return undefined;
+        if (Object.hasOwn(target, name)) return Reflect.get(target, name);
+        const spy = vi.fn();
+        Object.defineProperty(target, name, { value: spy, writable: true, configurable: true, enumerable: true });
+        return spy;
+      },
+    }),
+  );
 }

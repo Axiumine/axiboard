@@ -10,7 +10,7 @@ const { MOST_SHOTS, SHOT_MS, Shots } = require(srcPaths.file('src/main/screen/sh
 const { CONSENT_MINUTES, Consents, REST_MS, WHOLE_SCREEN } = require(srcPaths.file('src/main/screen/consents'));
 
 const CONSENT_MS = CONSENT_MINUTES * 60 * 1000;
-const about = sessionId => ({ sessionId, picture: { size: { width: 1, height: 1 } }, part: null, image: null, area: null, window: null });
+const about = (sessionId) => ({ sessionId, picture: { size: { width: 1, height: 1 } }, part: null, image: null, area: null, window: null });
 const refusal = /To look again, call look_at_screen/;
 
 test('a session finds what it looked at by its reference, and nobody else does', () => {
@@ -26,7 +26,10 @@ test('it is forgotten after a while, with its picture', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 0;
   t.mock.method(performance, 'now', () => now);
-  const wait = (ms) => { now += ms; t.mock.timers.tick(ms); };
+  const wait = (ms) => {
+    now += ms;
+    t.mock.timers.tick(ms);
+  };
   const shots = new Shots();
   const { id } = shots.add(about('s1'));
   wait(SHOT_MS - 1);
@@ -104,9 +107,17 @@ test('each change is told, with what is left by then: a question, a yes, the end
   const told = [];
   const consents = new Consents({ changed: () => told.push(consents.isAny), now: () => 0 });
   const heard = () => told.splice(0);
-  await consents.during('s1', who => consents.whileAsking(who, () => { assert.deepEqual(heard(), [true]); return Promise.resolve(); }));
+  await consents.during('s1', (who) =>
+    consents.whileAsking(who, () => {
+      assert.deepEqual(heard(), [true]);
+      return Promise.resolve();
+    }),
+  );
   assert.deepEqual(heard(), [false]);
-  await assert.rejects(consents.during('s1', who => consents.whileAsking(who, () => Promise.reject(new Error('no')))), /no/);
+  await assert.rejects(
+    consents.during('s1', (who) => consents.whileAsking(who, () => Promise.reject(new Error('no')))),
+    /no/,
+  );
   assert.deepEqual([heard(), consents.isOpenTo('s1')], [[true, false], false]);
   for (const end of [() => consents.takeBack('s1', 'firefox'), () => consents.endThoseOf('s1'), () => consents.endAll()]) {
     consents.give('s1', 'firefox');

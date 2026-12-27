@@ -19,14 +19,55 @@ export const PAGE_BODY = '<div id="project-viewer"></div><div id="main"></div>';
 
 /** The names of the World that are page globals the helpers read (all but the knobs and the effects log). */
 export const GLOBAL_NAMES = [
-  'cachedProjectTree', 'cachedProjectTreeAll', 'showArchived', 'searchMatchIds', 'activeSessionId', 'activePtyIds', 'attentionSessions',
-  'responseReadySessions', 'sessionBusyState', 'sessionSubagentState', 'openSessions', 'tasksByPath', 'sidebarBridge', 'sessionMap',
-  'refreshProjectViews', 'noteScreen', 'stoppedSessionShown', 'showStoppedSession', 'showSession', 'schedulesForProject', 'scheduleChipHtml',
-  'resolveDefaultSessionOptions', 'launchNewSession', 'showNewSessionMenu', 'isSessionRunning', 'sessionEventTime', 'projectWokeAt',
-  'syncProjectSide', 'applyProjectSubline', 'refreshProjectDrawers', 'projectSnoozedKey', 'renderProjectList', 'refreshSessionsBar',
-  'forgetTerminalHistory', 'isDismissibleSession', 'dismissSession', 'forkSessionInPlace', 'toggleSessionStar', 'sessionStarColor',
-  'starIconSvg', 'sessionMemoryElement', 'paintSessionMemory', 'selectSession', 'showContextMenu', 'sessionMenuItems', 'renderJsonlText',
-  'pollActiveSessions', 'loadProjects', 'openFileInWindow',
+  'cachedProjectTree',
+  'cachedProjectTreeAll',
+  'showArchived',
+  'searchMatchIds',
+  'activeSessionId',
+  'activePtyIds',
+  'attentionSessions',
+  'responseReadySessions',
+  'sessionBusyState',
+  'sessionSubagentState',
+  'openSessions',
+  'tasksByPath',
+  'sidebarBridge',
+  'sessionMap',
+  'refreshProjectViews',
+  'noteScreen',
+  'stoppedSessionShown',
+  'showStoppedSession',
+  'showSession',
+  'schedulesForProject',
+  'scheduleChipHtml',
+  'resolveDefaultSessionOptions',
+  'launchNewSession',
+  'showNewSessionMenu',
+  'isSessionRunning',
+  'sessionEventTime',
+  'projectWokeAt',
+  'syncProjectSide',
+  'applyProjectSubline',
+  'refreshProjectDrawers',
+  'projectSnoozedKey',
+  'renderProjectList',
+  'refreshSessionsBar',
+  'forgetTerminalHistory',
+  'isDismissibleSession',
+  'dismissSession',
+  'forkSessionInPlace',
+  'toggleSessionStar',
+  'sessionStarColor',
+  'starIconSvg',
+  'sessionMemoryElement',
+  'paintSessionMemory',
+  'selectSession',
+  'showContextMenu',
+  'sessionMenuItems',
+  'renderJsonlText',
+  'pollActiveSessions',
+  'loadProjects',
+  'openFileInWindow',
 ] as const;
 
 export const OPTIONAL = new Set(['noteScreen', 'stoppedSessionShown', 'schedulesForProject', 'scheduleChipHtml', 'refreshSessionsBar', 'isDismissibleSession', 'renderJsonlText']);
@@ -41,7 +82,7 @@ function textOf(value: unknown): string | undefined {
   return JSON.stringify(value, (_key, v: unknown) => {
     if (typeof v === 'function') return '[fn]';
     // Maps and Sets made inside the jsdom window are of another realm: test the tag, not instanceof.
-    const tag = v && typeof v === 'object' ? ({}).toString.call(v) : '';
+    const tag = v && typeof v === 'object' ? {}.toString.call(v) : '';
     if ((tag === '[object Map]' || tag === '[object Set]') && isIterable(v)) return Array.from(v);
     if (isNodeLike(v)) return nodeName(v);
     return v;
@@ -67,15 +108,22 @@ export function demoTree(): { projects: Json[] } {
   return {
     projects: [
       {
-        id: 'p1', name: 'Shop <demo>', slug: 'shop', root: `${HOME}/shop`, defaultCwd: null,
-        folders: [{ path: `${HOME}/shop`, mode: 'in-place' }, { path: `${HOME}/shop.worktrees/feat`, mode: 'worktree' }],
-        sessions: [
-          ses('s1', { name: 'Fix login', messageCount: 4, projectId: 'p1', projectPath: `${HOME}/shop` }),
-          ses('s2', { name: 'Old idea', archived: 1, modified: NOW - 5 * HOUR, projectId: 'p1' }),
+        id: 'p1',
+        name: 'Shop <demo>',
+        slug: 'shop',
+        root: `${HOME}/shop`,
+        defaultCwd: null,
+        folders: [
+          { path: `${HOME}/shop`, mode: 'in-place' },
+          { path: `${HOME}/shop.worktrees/feat`, mode: 'worktree' },
         ],
+        sessions: [ses('s1', { name: 'Fix login', messageCount: 4, projectId: 'p1', projectPath: `${HOME}/shop` }), ses('s2', { name: 'Old idea', archived: 1, modified: NOW - 5 * HOUR, projectId: 'p1' })],
         tracks: [
           {
-            id: 't1', name: 'Cart', cwd: `${HOME}/shop.worktrees/feat`, cli: 'codex',
+            id: 't1',
+            name: 'Cart',
+            cwd: `${HOME}/shop.worktrees/feat`,
+            cli: 'codex',
             sessions: [
               ses('s3', { runtime: 'codex', summary: 'Cart totals', trackId: 't1', launchedBy: 's1', squadName: 'builder', modified: NOW - 2 * HOUR, messageCount: 12, starred: 1, projectId: 'p1' }),
               ses('s4', { type: 'terminal', runtime: undefined, trackId: 't1', name: 'dev server', modified: NOW - 30 * 60_000, projectId: 'p1' }),
@@ -86,8 +134,14 @@ export function demoTree(): { projects: Json[] } {
         ],
       },
       {
-        id: 'p2', name: 'organization & sso', slug: 'web', root: `${HOME}/web`, branchName: 'release', sharedBranch: false,
-        iconUrl: 'file:///data/project-icons/p2-0123456789abcdef.png', folders: [{ path: `${HOME}/web.worktrees/a`, mode: 'worktree' }],
+        id: 'p2',
+        name: 'organization & sso',
+        slug: 'web',
+        root: `${HOME}/web`,
+        branchName: 'release',
+        sharedBranch: false,
+        iconUrl: 'file:///data/project-icons/p2-0123456789abcdef.png',
+        folders: [{ path: `${HOME}/web.worktrees/a`, mode: 'worktree' }],
         sessions: [ses('s6', { runtime: 'opencode', aiTitle: 'Docs pass', formerTrackName: 'Old track', modified: NOW - 26 * HOUR, projectId: 'p2' })],
         tracks: [],
       },
@@ -98,7 +152,10 @@ export function demoTree(): { projects: Json[] } {
 
 /** The same tree without its archived sessions, as objects of their own (app.js keeps two). */
 export function workingTree(all: { projects: Json[] }): { projects: Json[] } {
-  const live = (list: unknown): Json[] => jsonList(list).filter((s) => !s.archived).map((s) => ({ ...s }));
+  const live = (list: unknown): Json[] =>
+    jsonList(list)
+      .filter((s) => !s.archived)
+      .map((s) => ({ ...s }));
   return {
     projects: all.projects.map((p) => ({
       ...p,
@@ -108,9 +165,17 @@ export function workingTree(all: { projects: Json[] }): { projects: Json[] } {
   };
 }
 
-export const project = (id: string, world: World): Json => need(jsonList(need(world.cachedProjectTreeAll).projects).find((p) => p.id === id), `project ${id}`);
+export const project = (id: string, world: World): Json =>
+  need(
+    jsonList(need(world.cachedProjectTreeAll).projects).find((p) => p.id === id),
+    `project ${id}`,
+  );
 
-export const track = (p: Json, id: string): Json => need(jsonList(p.tracks).find((t) => t.id === id), `track ${id}`);
+export const track = (p: Json, id: string): Json =>
+  need(
+    jsonList(p.tracks).find((t) => t.id === id),
+    `track ${id}`,
+  );
 
 export const session = (world: World, id: string): Json => need(world.sessionMap.get(id), `session ${id}`);
 
@@ -124,7 +189,16 @@ export function hoverable(d: Driver, row: HTMLElement, hover: { on: boolean }): 
 }
 
 export const rectOf = (row: Element, rect: { left: number; top: number; width: number; height: number }): void => {
-  row.getBoundingClientRect = () => ({ ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON() { return rect; } });
+  row.getBoundingClientRect = () => ({
+    ...rect,
+    right: rect.left + rect.width,
+    bottom: rect.top + rect.height,
+    x: rect.left,
+    y: rect.top,
+    toJSON() {
+      return rect;
+    },
+  });
 };
 
 export const stubPreview = (d: Driver, sizes: { offsetHeight?: number; scrollHeight?: number; clientHeight?: number }): void => {

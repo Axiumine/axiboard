@@ -17,10 +17,19 @@ jest.mock('@/remote/random', () => ({}));
 jest.mock('@/remote/query', () => ({ queryClient: { getQueryData: () => [] } }));
 jest.mock('@/store/prefs', () => ({ loadPrefs: () => ({}), savePrefs: () => {} }));
 jest.mock('@/store/connection', () => ({
-  onDesktopEvent: (listener: any) => { mockHear = listener; return () => {}; },
+  onDesktopEvent: (listener: any) => {
+    mockHear = listener;
+    return () => {};
+  },
   request: async () => [],
   hasCapability: (status: any, method: string) => !!status.hello?.methods.includes(method),
-  useConnection: { getState: () => mockState, subscribe: (listener: any) => { mockSubscribers.push(listener); return () => {}; } },
+  useConnection: {
+    getState: () => mockState,
+    subscribe: (listener: any) => {
+      mockSubscribers.push(listener);
+      return () => {};
+    },
+  },
 }));
 jest.mock('../presenter', () => ({
   setUpNotifications: jest.fn(async () => {}),

@@ -12,13 +12,13 @@ describe('a window spec', () => {
     expect(parseWindowSpec('{"kind":"notifications"}')).toEqual({ kind: 'notifications' });
   });
 
-  it('reads a project\'s note back, which needs the project', () => {
+  it("reads a project's note back, which needs the project", () => {
     expect(parseWindowSpec(JSON.stringify({ kind: 'note', projectId: 'p1' }))).toEqual({ kind: 'note', projectId: 'p1' });
     expect(parseWindowSpec('{"kind":"note"}')).toBeNull();
     expect(parseWindowSpec('{"kind":"note","projectId":""}')).toBeNull();
   });
 
-  it('reads a pull request\'s page back, over https only', () => {
+  it("reads a pull request's page back, over https only", () => {
     const url = 'https://github.com/acme/widgets/pull/4';
     expect(parseWindowSpec(JSON.stringify({ kind: 'web', url, title: '#4 Add filters' }))).toEqual({ kind: 'web', url, title: '#4 Add filters' });
     expect(parseWindowSpec(JSON.stringify({ kind: 'web', url }))).toEqual({ kind: 'web', url, title: '' });
@@ -60,7 +60,7 @@ it('a session in a window: its id alone, titled by the name it has now', () => {
   expect(parseWindowSpec('{"kind":"session","sessionId":""}')).toBeNull();
 });
 
-it('a session\'s Commands panel in a window: its session, its CLI, its title in the caption', () => {
+it("a session's Commands panel in a window: its session, its CLI, its title in the caption", () => {
   const spec = parseWindowSpec(JSON.stringify({ kind: 'commands', sessionId: 's1', runtime: 'codex', type: null, title: 'Fix the build' }));
   expect(spec).toEqual({ kind: 'commands', sessionId: 's1', runtime: 'codex', type: null, title: 'Fix the build' });
   expect(windowTitle(spec!)).toBe('Commands · Fix the build');
@@ -69,7 +69,7 @@ it('a session\'s Commands panel in a window: its session, its CLI, its title in 
   expect(parseWindowSpec(JSON.stringify({ kind: 'commands' }))).toBeNull();
 });
 
-it('one repository\'s uncommitted changes in a window: its project and folder, titled by the folder\'s name', () => {
+it("one repository's uncommitted changes in a window: its project and folder, titled by the folder's name", () => {
   const spec = parseWindowSpec(JSON.stringify({ kind: 'git-changes', projectId: 'p1', folder: '/work/app' }));
   expect(spec).toEqual({ kind: 'git-changes', projectId: 'p1', folder: '/work/app' });
   expect(windowTitle(spec!)).toBe('Changes · app');

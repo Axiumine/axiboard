@@ -12,13 +12,24 @@ import type { BranchesResult } from './detail-dialogs';
 import { first } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-const settle = () => act(async () => { await wait(0); });
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const settle = () =>
+  act(async () => {
+    await wait(0);
+  });
 
 // A dialog left open keeps its React root, and with it a question about the branches that waits 250 ms: every one is
 // closed, or that question is answered after the file's window is gone ("window is not defined", as CI saw it).
-const closeAll = () => { for (const cancel of document.querySelectorAll<HTMLElement>('.gg-dialog-cancel')) act(() => { cancel.click(); }); };
-afterEach(() => { closeAll(); document.body.innerHTML = ''; });
+const closeAll = () => {
+  for (const cancel of document.querySelectorAll<HTMLElement>('.gg-dialog-cancel'))
+    act(() => {
+      cancel.click();
+    });
+};
+afterEach(() => {
+  closeAll();
+  document.body.innerHTML = '';
+});
 
 const field = (id: string): HTMLInputElement & HTMLTextAreaElement => unchecked<HTMLInputElement & HTMLTextAreaElement>(document.getElementById(id));
 /** Types into a field the way the user does: the base and the description answer to `change`, the others to `input`. */
@@ -29,18 +40,38 @@ const type = async (id: string, value: string): Promise<void> => {
     await Promise.resolve();
   });
 };
-const submit = async () => { await act(async () => { (first(document, '.gg-dialog-primary')).click(); await wait(0); }); };
-const options = () => [...document.querySelectorAll('#pr-new-branches option')].map(o => o.getAttribute('value'));
+const submit = async () => {
+  await act(async () => {
+    first(document, '.gg-dialog-primary').click();
+    await wait(0);
+  });
+};
+const options = () => [...document.querySelectorAll('#pr-new-branches option')].map((o) => o.getAttribute('value'));
 
 type Seen = { asked: (string | null)[]; created: NewPrFields[]; made: NonNullable<NewPrAnswer>[]; closed: number };
 
 function open(read: (query: string | null) => Promise<BranchesResult>, create: (fields: NewPrFields) => Promise<NewPrAnswer>): Seen {
   const seen: Seen = { asked: [], created: [], made: [], closed: 0 };
   const api: NewPrApi = {
-    branches: (query) => { seen.asked.push(query); return read(query); },
-    create: (fields) => { seen.created.push(fields); return create(fields); },
+    branches: (query) => {
+      seen.asked.push(query);
+      return read(query);
+    },
+    create: (fields) => {
+      seen.created.push(fields);
+      return create(fields);
+    },
   };
-  openNewPullRequest({ repo: 'acme/widgets', api, onCreated: (answer) => { seen.made.push(answer); }, onClosed: () => { seen.closed += 1; } });
+  openNewPullRequest({
+    repo: 'acme/widgets',
+    api,
+    onCreated: (answer) => {
+      seen.made.push(answer);
+    },
+    onClosed: () => {
+      seen.closed += 1;
+    },
+  });
   return seen;
 }
 
@@ -49,7 +80,10 @@ const MADE = { ok: true, message: 'Pull request #12 created.', number: 12, url: 
 
 describe('New pull request', () => {
   test('opens on the compare branch, asks for the branches once, and fills the base with the default one', async () => {
-    const seen = open(() => Promise.resolve(BRANCHES), () => Promise.resolve(MADE));
+    const seen = open(
+      () => Promise.resolve(BRANCHES),
+      () => Promise.resolve(MADE),
+    );
     expect(document.querySelector('.gg-dialog.pr-dialog h3')?.textContent).toBe('New pull request');
     expect(document.querySelector('.pr-dialog-branches')?.textContent).toBe('acme/widgets');
     expect(document.activeElement?.id).toBe('pr-new-head');
@@ -61,23 +95,41 @@ describe('New pull request', () => {
 
   test('a base the user typed first is not replaced by the default, and a repository with no default leaves it empty', async () => {
     let answer: (value: BranchesResult) => void = () => {};
-    open(() => new Promise<BranchesResult>((resolve) => { answer = resolve; }), () => Promise.resolve(MADE));
+    open(
+      () =>
+        new Promise<BranchesResult>((resolve) => {
+          answer = resolve;
+        }),
+      () => Promise.resolve(MADE),
+    );
     await type('pr-new-base', 'release');
-    await act(async () => { answer(BRANCHES); await wait(0); });
+    await act(async () => {
+      answer(BRANCHES);
+      await wait(0);
+    });
     expect(field('pr-new-base').value).toBe('release');
     closeAll();
-    open(() => Promise.resolve({ ok: true, branches: ['a'] }), () => Promise.resolve(MADE));
+    open(
+      () => Promise.resolve({ ok: true, branches: ['a'] }),
+      () => Promise.resolve(MADE),
+    );
     await settle();
     expect(field('pr-new-base').value).toBe('');
     expect(options()).toEqual(['a']);
     closeAll();
-    open(() => Promise.resolve({ ok: true }), () => Promise.resolve(MADE));
+    open(
+      () => Promise.resolve({ ok: true }),
+      () => Promise.resolve(MADE),
+    );
     await settle();
     expect(options()).toEqual([]);
   });
 
   test('typing in either branch field asks again 250 ms after the last key, and what was offered stays offered', async () => {
-    const seen = open(query => Promise.resolve(query ? { ok: true, branches: ['feature/x'] } : BRANCHES), () => Promise.resolve(MADE));
+    const seen = open(
+      (query) => Promise.resolve(query ? { ok: true, branches: ['feature/x'] } : BRANCHES),
+      () => Promise.resolve(MADE),
+    );
     await settle();
     await act(async () => {
       await type('pr-new-head', 'fea');
@@ -87,36 +139,70 @@ describe('New pull request', () => {
     });
     expect(seen.asked).toEqual([null, 'feature']);
     expect(options()).toEqual(['feature/x', 'develop', 'main']);
-    await act(async () => { await type('pr-new-base', ' '); await wait(320); });
+    await act(async () => {
+      await type('pr-new-base', ' ');
+      await wait(320);
+    });
     expect(seen.asked).toEqual([null, 'feature', null]);
   });
 
-  test('an answer that is not ok shows why, with GitHub\'s words or ours, and the next good one clears it', async () => {
+  test("an answer that is not ok shows why, with GitHub's words or ours, and the next good one clears it", async () => {
     const answers: BranchesResult[] = [{ ok: false, error: 'rate limited' }, { ok: false }, BRANCHES];
-    open(() => Promise.resolve(unchecked<BranchesResult>(answers.shift())), () => Promise.resolve(MADE));
+    open(
+      () => Promise.resolve(unchecked<BranchesResult>(answers.shift())),
+      () => Promise.resolve(MADE),
+    );
     await settle();
     expect(document.querySelector('.gg-field-hint.is-error')?.textContent).toBe('rate limited');
-    await act(async () => { await type('pr-new-head', 'a'); await wait(320); });
+    await act(async () => {
+      await type('pr-new-head', 'a');
+      await wait(320);
+    });
     expect(document.querySelector('.gg-field-hint.is-error')?.textContent).toBe('The branches could not be read.');
-    await act(async () => { await type('pr-new-head', 'b'); await wait(320); });
+    await act(async () => {
+      await type('pr-new-head', 'b');
+      await wait(320);
+    });
     expect(document.querySelector('.gg-field-hint.is-error')).toBeNull();
   });
 
   test('an answer that comes after a newer question, or after the dialog closed, is dropped', async () => {
     const pending: ((value: BranchesResult) => void)[] = [];
-    const seen = open(() => new Promise<BranchesResult>((resolve) => { pending.push(resolve); }), () => Promise.resolve(MADE));
-    await act(async () => { await type('pr-new-head', 'x'); await wait(320); });
+    const seen = open(
+      () =>
+        new Promise<BranchesResult>((resolve) => {
+          pending.push(resolve);
+        }),
+      () => Promise.resolve(MADE),
+    );
+    await act(async () => {
+      await type('pr-new-head', 'x');
+      await wait(320);
+    });
     expect(seen.asked).toEqual([null, 'x']);
-    await act(async () => { pending.at(1)?.({ ok: true, branches: ['new'] }); pending.at(0)?.({ ok: true, branches: ['old'], defaultBranch: 'old' }); await wait(0); });
+    await act(async () => {
+      pending.at(1)?.({ ok: true, branches: ['new'] });
+      pending.at(0)?.({ ok: true, branches: ['old'], defaultBranch: 'old' });
+      await wait(0);
+    });
     expect(options()).toEqual(['new']);
     expect(field('pr-new-base').value).toBe('');
-    await act(async () => { (first(document, '.gg-dialog-cancel')).click(); await wait(0); });
-    await act(async () => { pending.push(() => {}); await wait(0); });
+    await act(async () => {
+      first(document, '.gg-dialog-cancel').click();
+      await wait(0);
+    });
+    await act(async () => {
+      pending.push(() => {});
+      await wait(0);
+    });
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });
 
   test('Create asks for each missing piece before it asks GitHub', async () => {
-    const seen = open(() => Promise.resolve({ ok: true, branches: [] }), () => Promise.resolve(MADE));
+    const seen = open(
+      () => Promise.resolve({ ok: true, branches: [] }),
+      () => Promise.resolve(MADE),
+    );
     await settle();
     const error = () => document.querySelector('.gg-dialog-error')?.textContent;
     await submit();
@@ -134,12 +220,17 @@ describe('New pull request', () => {
   });
 
   test('Create sends the fields, closes the dialog and hands the answer to the tab', async () => {
-    const seen = open(() => Promise.resolve(BRANCHES), () => Promise.resolve(MADE));
+    const seen = open(
+      () => Promise.resolve(BRANCHES),
+      () => Promise.resolve(MADE),
+    );
     await settle();
     await type('pr-new-head', 'feat/x');
     await type('pr-new-title', 'Add x');
     await type('pr-new-body', 'Why');
-    act(() => { field('pr-new-draft').click(); });
+    act(() => {
+      field('pr-new-draft').click();
+    });
     await submit();
     expect(seen.created).toEqual([{ base: 'main', head: 'feat/x', title: 'Add x', body: 'Why', draft: true }]);
     expect(seen.made).toEqual([MADE]);
@@ -147,9 +238,12 @@ describe('New pull request', () => {
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });
 
-  test('GitHub\'s refusal, or none worth the name, stays in the dialog and nothing is handed over', async () => {
+  test("GitHub's refusal, or none worth the name, stays in the dialog and nothing is handed over", async () => {
     const answers: NewPrAnswer[] = [{ error: 'A pull request already exists.' }, null];
-    const seen = open(() => Promise.resolve(BRANCHES), () => Promise.resolve(answers.shift()));
+    const seen = open(
+      () => Promise.resolve(BRANCHES),
+      () => Promise.resolve(answers.shift()),
+    );
     await settle();
     await type('pr-new-head', 'feat/x');
     await type('pr-new-title', 'Add x');
@@ -163,8 +257,14 @@ describe('New pull request', () => {
   });
 
   test('Cancel closes it and tells the tab', async () => {
-    const seen = open(() => Promise.resolve(BRANCHES), () => Promise.resolve(MADE));
-    await act(async () => { (first(document, '.gg-dialog-cancel')).click(); await wait(0); });
+    const seen = open(
+      () => Promise.resolve(BRANCHES),
+      () => Promise.resolve(MADE),
+    );
+    await act(async () => {
+      first(document, '.gg-dialog-cancel').click();
+      await wait(0);
+    });
     expect(seen.closed).toBe(1);
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
   });

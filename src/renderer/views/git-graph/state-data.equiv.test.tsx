@@ -49,13 +49,9 @@ describe('state.ts', () => {
   });
 
   test('gitGraphApi calls the bridge, and degrades when it lacks the method', { skip }, async () => {
-    await same({ responders: { getProjectGitInfo: () => ({ ok: true, repositories: [] }) }, noApi: ['getGitGraphRemotes'] }, async ({ m }) => [
-      await m.gitGraphApi('getProjectGitInfo', 'p1'),
-      await m.gitGraphApi('getGitGraphRemotes', 'p1', '/work/shop'),
-      await m.gitGraphApi('nothing'),
-    ]);
+    await same({ responders: { getProjectGitInfo: () => ({ ok: true, repositories: [] }) }, noApi: ['getGitGraphRemotes'] }, async ({ m }) => [await m.gitGraphApi('getProjectGitInfo', 'p1'), await m.gitGraphApi('getGitGraphRemotes', 'p1', '/work/shop'), await m.gitGraphApi('nothing')]);
     // No bridge at all.
-    for (const impl of eq.capturing ? ['legacy', 'ts'] as const : ['ts'] as const) {
+    for (const impl of eq.capturing ? (['legacy', 'ts'] as const) : (['ts'] as const)) {
       const out = await run(impl, {}, async ({ m }) => {
         const saved: unknown = Reflect.get(window, 'api');
         Reflect.set(window, 'api', undefined);
@@ -70,17 +66,31 @@ describe('state.ts', () => {
   test('UI prefs: key, save, load, broken storage', { skip }, async () => {
     await same({}, ({ m, state }) => {
       const s = state((x) => {
-        x.selectedRepo = '/work/shop'; x.selectedRepos = ['/work/shop']; x.columns = { date: false, author: true, commit: true };
-        x.columnWidths = { date: 120 }; x.branchSelection = ['main']; x.tagSelection = 'all'; x.refSort = 'desc'; x.showRemoteBranches = false; x.order = 'topo'; x.findOpen = true;
+        x.selectedRepo = '/work/shop';
+        x.selectedRepos = ['/work/shop'];
+        x.columns = { date: false, author: true, commit: true };
+        x.columnWidths = { date: 120 };
+        x.branchSelection = ['main'];
+        x.tagSelection = 'all';
+        x.refSort = 'desc';
+        x.showRemoteBranches = false;
+        x.order = 'topo';
+        x.findOpen = true;
       });
       m.gitGraphSaveUiPrefs('p1', s);
       const loaded = m.gitGraphLoadUiPrefs('p1');
       const none = m.gitGraphLoadUiPrefs('nothing');
       localStorage.setItem(m.gitGraphUiKey('bad'), '{not json');
       const bad = m.gitGraphLoadUiPrefs('bad');
-      const failing = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+      const failing = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('full');
+      });
       let threw = false;
-      try { m.gitGraphSaveUiPrefs('p1', s); } catch { threw = true; }
+      try {
+        m.gitGraphSaveUiPrefs('p1', s);
+      } catch {
+        threw = true;
+      }
       failing.mockRestore();
       return { key: m.gitGraphUiKey('p1'), loaded, none, bad, threw };
     });
@@ -89,10 +99,18 @@ describe('state.ts', () => {
   test('repositories shown: selection, shown, multi, keys, tags, rows and views', { skip }, async () => {
     for (const noRepoSelection of [false, true]) {
       await same({ noRepoSelection }, ({ m, state }) => {
-        const single = state((s) => { s.repositories = REPOS; s.selectedRepo = '/work/shop-api'; });
+        const single = state((s) => {
+          s.repositories = REPOS;
+          s.selectedRepo = '/work/shop-api';
+        });
         const multi = m.gitGraphState('p2');
         multiSetup(multi);
-        Object.assign(multi, { slices: new Map([['/work/shop', { path: '/work/shop', tag: 'r0', refs: { heads: [] } }], ['/work/shop-api', { path: '/work/shop-api', tag: 'r1' }]]) });
+        Object.assign(multi, {
+          slices: new Map([
+            ['/work/shop', { path: '/work/shop', tag: 'r0', refs: { heads: [] } }],
+            ['/work/shop-api', { path: '/work/shop-api', tag: 'r1' }],
+          ]),
+        });
         multi.detailsData = { repoPath: '/work/shop-api' };
         const empty = m.gitGraphState('p3');
         return {
@@ -118,7 +136,11 @@ describe('state.ts', () => {
       const s = state((x) => {
         multiSetup(x);
         x.repoConfig = { issueLinking: null };
-        x.branchSelection = ['main']; x.tagSelection = ['v1']; x.showTags = false; x.showStashesPref = false; x.includeReflogCommits = true;
+        x.branchSelection = ['main'];
+        x.tagSelection = ['v1'];
+        x.showTags = false;
+        x.showStashesPref = false;
+        x.includeReflogCommits = true;
       });
       const slices = s.slices;
       m.gitGraphSyncSlices(s, m.gitGraphShownRepos(s));
@@ -136,7 +158,17 @@ describe('state.ts', () => {
       s.selectedRepo = 'gone';
       m.gitGraphAdoptPrimary(s);
       m.gitGraphMirrorPrimary(s);
-      return { fresh: m.gitGraphNewSlice('/x'), afterSync, adopted, left, copy: (() => { const t: Record<string, unknown> = {}; callLoosely(m.gitGraphCopySettings, s, t); return t; })() };
+      return {
+        fresh: m.gitGraphNewSlice('/x'),
+        afterSync,
+        adopted,
+        left,
+        copy: (() => {
+          const t: Record<string, unknown> = {};
+          callLoosely(m.gitGraphCopySettings, s, t);
+          return t;
+        })(),
+      };
     });
   });
 });
@@ -150,11 +182,25 @@ describe('helpers.ts', () => {
     ];
     await same({}, ({ m }) => {
       const out: unknown[] = [];
-      for (const [query, cs] of [['', false], ['cart', false], ['cart', true], ['Cart', true], ['main', false], ['V1', false], ['shop-api', false], ['def456', false], ['2025-01-02', false], ['nothing', false]] as [string, boolean][]) {
+      for (const [query, cs] of [
+        ['', false],
+        ['cart', false],
+        ['cart', true],
+        ['Cart', true],
+        ['main', false],
+        ['V1', false],
+        ['shop-api', false],
+        ['def456', false],
+        ['2025-01-02', false],
+        ['nothing', false],
+      ] as [string, boolean][]) {
         out.push(callLoosely(m.gitGraphFindMatches, rows, query, cs));
       }
       const calls: string[] = [];
-      const hook = (name: string, result: boolean) => () => { calls.push(name); return result; };
+      const hook = (name: string, result: boolean) => () => {
+        calls.push(name);
+        return result;
+      };
       out.push(m.gitGraphHandleEscapePriority({ closeDialog: hook('d', true), closeMenu: hook('m', true) }));
       out.push(m.gitGraphHandleEscapePriority({ closeDialog: hook('d', false), closeMenu: hook('m', true) }));
       out.push(m.gitGraphHandleEscapePriority({ closeDialog: hook('d', false), closeMenu: hook('m', false), closeDetails: hook('x', true) }));

@@ -27,7 +27,7 @@ const deviceIO: IconIO = {
   pick: async () => {
     // Copied to the cache so expo-file-system can read it right away.
     const result = await DocumentPicker.getDocumentAsync({ type: ICON_TYPES, multiple: false, copyToCacheDirectory: true });
-    return result.canceled ? null : result.assets[0] ?? null;
+    return result.canceled ? null : (result.assets[0] ?? null);
   },
   readFile: (uri) => new File(uri),
   request,

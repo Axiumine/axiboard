@@ -17,8 +17,14 @@ export function MicrophoneButton(): ReactElement | null {
   const speak = shortcut.isOn ? `Speak (${showKeys(shortcut.keys, platformIsMac())}, from any app)` : 'Speak';
   return (
     <button
-      type="button" className="ws-btn ws-btn--sm voice-microphone" aria-label="Speak" aria-pressed={isOpen} title={isOpen ? 'Close the microphone' : speak}
-      onClick={() => { void (isOpen ? window.api.closeMicrophone() : window.api.openVoiceCommand()); }}
+      type="button"
+      className="ws-btn ws-btn--sm voice-microphone"
+      aria-label="Speak"
+      aria-pressed={isOpen}
+      title={isOpen ? 'Close the microphone' : speak}
+      onClick={() => {
+        void (isOpen ? window.api.closeMicrophone() : window.api.openVoiceCommand());
+      }}
     >
       <Icon name="mic" size={14} />
     </button>

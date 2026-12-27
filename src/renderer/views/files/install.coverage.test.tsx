@@ -31,5 +31,7 @@ test('on a page that is still loading they start when it has loaded, once', () =
 });
 
 test('the note panel has nothing to start', () => {
-  expect(() => { installNotePanel(); }).not.toThrow();
+  expect(() => {
+    installNotePanel();
+  }).not.toThrow();
 });

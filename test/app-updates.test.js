@@ -12,17 +12,26 @@ const path = require('node:path');
 
 const { AppUpdates, findUpdater, hasCertificate, updateProblem } = require(srcPaths.file('app-updates'));
 
-const settled = () => new Promise(resolve => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** electron-updater's updater, as far as the app uses it; `fails` is what its next call rejects with. */
 function fakeUpdater() {
   const updater = Object.assign(new EventEmitter(), {
-    calls: [], fails: null,
+    calls: [],
+    fails: null,
     isUpdaterActive: () => true,
-    quitAndInstall: (...args) => { updater.calls.push(['install', ...args]); },
+    quitAndInstall: (...args) => {
+      updater.calls.push(['install', ...args]);
+    },
   });
   for (const name of ['checkForUpdates', 'downloadUpdate']) {
-    updater[name] = () => { updater.calls.push([name]); return updater.fails ? Promise.reject(updater.fails) : Promise.resolve(null); };
+    updater[name] = () => {
+      updater.calls.push([name]);
+      return updater.fails ? Promise.reject(updater.fails) : Promise.resolve(null);
+    };
   }
   return updater;
 }
@@ -33,14 +42,19 @@ function setup({ updater = fakeUpdater(), replaceable = true, inside = 0, answer
   const updates = new AppUpdates({
     updater,
     log: { info: (...args) => seen.log.push(['info', ...args]), error: (...args) => seen.log.push(['error', ...args]) },
-    emit: state => seen.states.push(state),
+    emit: (state) => seen.states.push(state),
     replaceable: async () => replaceable,
-    openPage: url => seen.pages.push(url),
+    openPage: (url) => seen.pages.push(url),
     runningInside: () => inside,
-    ask: async options => { seen.questions.push(options); return { response: answer }; },
-    settle: async (install) => { if (settles) install(); },
+    ask: async (options) => {
+      seen.questions.push(options);
+      return { response: answer };
+    },
+    settle: async (install) => {
+      if (settles) install();
+    },
   });
-  return { updates, updater, seen, phases: () => seen.states.map(state => state.phase) };
+  return { updates, updater, seen, phases: () => seen.states.map((state) => state.phase) };
 }
 
 test('nothing is downloaded or installed by itself', () => {
@@ -69,19 +83,22 @@ test('each step is told to the windows, with the version and how much is downloa
   assert.deepEqual(updates.state, seen.states.at(-1), 'a window that opens later reads the last one');
 });
 
-test('a step that fails says why, in words, and the log has the updater\'s own', async () => {
+test("a step that fails says why, in words, and the log has the updater's own", async () => {
   const { updates, updater, seen } = setup();
   updater.emit('update-available', { version: '2.0.0' });
   updater.fails = new Error('net::ERR_INTERNET_DISCONNECTED');
   await updates.download();
   updater.emit('error', updater.fails);
   assert.deepEqual(updates.state, { mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'GitHub did not answer.' });
-  assert.deepEqual(seen.log.filter(([level]) => level === 'error'), [['error', '[updater]', 'net::ERR_INTERNET_DISCONNECTED']]);
+  assert.deepEqual(
+    seen.log.filter(([level]) => level === 'error'),
+    [['error', '[updater]', 'net::ERR_INTERNET_DISCONNECTED']],
+  );
   updater.emit('error', null);
   assert.equal(updates.state.problem, 'Unknown error');
 });
 
-test('the updater\'s errors in words', () => {
+test("the updater's errors in words", () => {
   for (const text of ['net::ERR_NAME_NOT_RESOLVED', 'getaddrinfo ENOTFOUND github.com', 'connect ETIMEDOUT', 'read ECONNRESET']) {
     assert.equal(updateProblem(text), 'GitHub did not answer.', text);
   }
@@ -110,13 +127,19 @@ test('it checks, downloads and restarts when asked', async () => {
 
 test('while an update is downloaded, ready or being installed it does not look for another', async () => {
   const { updates, updater } = setup();
-  for (const [event, data] of [['download-progress', { percent: 1 }], ['update-downloaded', { version: '2.0.0' }]]) {
+  for (const [event, data] of [
+    ['download-progress', { percent: 1 }],
+    ['update-downloaded', { version: '2.0.0' }],
+  ]) {
     updater.emit(event, data);
     await updates.check();
   }
   await updates.install();
   await updates.check();
-  assert.deepEqual(updater.calls.map(([name]) => name), ['install']);
+  assert.deepEqual(
+    updater.calls.map(([name]) => name),
+    ['install'],
+  );
 });
 
 test('only a downloaded update is installed, and only once', async () => {
@@ -125,7 +148,10 @@ test('only a downloaded update is installed, and only once', async () => {
   updater.emit('update-downloaded', { version: '2.0.0' });
   await updates.install();
   await updates.install();
-  assert.deepEqual(updater.calls.map(([name]) => name), ['install']);
+  assert.deepEqual(
+    updater.calls.map(([name]) => name),
+    ['install'],
+  );
 });
 
 test('sessions that run inside the app stop with it: it asks first', async () => {
@@ -140,7 +166,10 @@ test('sessions that run inside the app stop with it: it asks first', async () =>
   go.updater.emit('update-downloaded', { version: '2.0.0' });
   await go.updates.install();
   assert.equal(go.seen.questions[0].message, 'Restart and stop 1 running session?');
-  assert.deepEqual(go.updater.calls.map(([name]) => name), ['install']);
+  assert.deepEqual(
+    go.updater.calls.map(([name]) => name),
+    ['install'],
+  );
 });
 
 test('a quit that the app does not make (unsaved text keeps it open) puts the update back to ready, and it can be installed again', async () => {
@@ -151,7 +180,10 @@ test('a quit that the app does not make (unsaved text keeps it open) puts the up
   updates.installStopped();
   assert.deepEqual(updates.state, { mode: 'auto', phase: 'ready', version: '2.0.0' });
   await updates.install();
-  assert.deepEqual(updater.calls.map(([name]) => name), ['install', 'install']);
+  assert.deepEqual(
+    updater.calls.map(([name]) => name),
+    ['install', 'install'],
+  );
   assert.deepEqual(phases().slice(-3), ['installing', 'ready', 'installing']);
 });
 
@@ -166,15 +198,22 @@ test('a stopped quit changes nothing when no install is going on', () => {
 
 test('a restart that throws says why and is not left as installing', async () => {
   const { updates, updater, seen } = setup();
-  updater.quitAndInstall = () => { throw new Error('Cannot find the installer\nsecond line'); };
+  updater.quitAndInstall = () => {
+    throw new Error('Cannot find the installer\nsecond line');
+  };
   updater.emit('update-downloaded', { version: '2.0.0' });
   await updates.install();
   assert.deepEqual(updates.state, { mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'Cannot find the installer' });
-  assert.deepEqual(seen.log.filter(([level]) => level === 'error'), [['error', '[updater]', 'Cannot find the installer\nsecond line']]);
+  assert.deepEqual(
+    seen.log.filter(([level]) => level === 'error'),
+    [['error', '[updater]', 'Cannot find the installer\nsecond line']],
+  );
   await updates.check();
   assert.equal(updater.calls.at(-1)[0], 'checkForUpdates', 'it looks for a version again');
   const odd = setup();
-  odd.updater.quitAndInstall = () => { throw 'no installer'; };
+  odd.updater.quitAndInstall = () => {
+    throw 'no installer';
+  };
   odd.updater.emit('update-downloaded', { version: '2.0.0' });
   await odd.updates.install();
   assert.equal(odd.updates.state.problem, 'no installer');
@@ -260,10 +299,23 @@ test('FORCE_UPDATER tries the updates of a copy that has none', (t) => {
 test('a copy that updates loads electron-updater, and only then', (t) => {
   const file = require.resolve('electron-updater');
   const saved = require.cache[file];
-  t.after(() => { if (saved) require.cache[file] = saved; else delete require.cache[file]; });
+  t.after(() => {
+    if (saved) require.cache[file] = saved;
+    else delete require.cache[file];
+  });
   const updater = fakeUpdater();
   let loads = 0;
-  require.cache[file] = { id: file, filename: file, loaded: true, exports: { get autoUpdater() { loads += 1; return updater; } } };
+  require.cache[file] = {
+    id: file,
+    filename: file,
+    loaded: true,
+    exports: {
+      get autoUpdater() {
+        loads += 1;
+        return updater;
+      },
+    },
+  };
   const source = { packaged: false, env: {}, execPath: '/opt/Axiboard/axiboard', resourcesPath: os.tmpdir() };
   assert.equal(findUpdater(source), null);
   assert.equal(loads, 0);
@@ -273,7 +325,10 @@ test('a copy that updates loads electron-updater, and only then', (t) => {
 
 test('a Mac app signed ad hoc, or whose signature cannot be read, has no certificate', async () => {
   const asked = [];
-  const says = (err, stderr) => (file, args, _options, done) => { asked.push([file, ...args]); done(err, '', stderr); };
+  const says = (err, stderr) => (file, args, _options, done) => {
+    asked.push([file, ...args]);
+    done(err, '', stderr);
+  };
   const exec = '/Applications/Axiboard.app/Contents/MacOS/Axiboard';
   assert.equal(await hasCertificate(exec, says(null, 'Identifier=x\nSignature size=1780\nAuthority=Axiboard\n')), true);
   assert.equal(await hasCertificate(exec, says(null, 'Identifier=x\nSignature=adhoc\nTeamIdentifier=not set\n')), false);

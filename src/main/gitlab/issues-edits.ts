@@ -19,11 +19,11 @@ import { fieldsIn } from '../../common/unknown-values';
 
 type Check = (value: unknown) => boolean;
 
-const isNumber: Check = value => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 2_000_000_000;
-const isId: Check = value => typeof value === 'string' && /^\d{1,12}$/.test(value);
-const isLabel: Check = value => typeof value === 'string' && value.trim() !== '' && value.length <= 255 && !/[,\p{Cc}]/u.test(value);
-const isEmojiName: Check = value => typeof value === 'string' && /^[a-z0-9_+-]{1,60}$/i.test(value);
-const isDate: Check = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+const isNumber: Check = (value) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 2_000_000_000;
+const isId: Check = (value) => typeof value === 'string' && /^\d{1,12}$/.test(value);
+const isLabel: Check = (value) => typeof value === 'string' && value.trim() !== '' && value.length <= 255 && !/[,\p{Cc}]/u.test(value);
+const isEmojiName: Check = (value) => typeof value === 'string' && /^[a-z0-9_+-]{1,60}$/i.test(value);
+const isDate: Check = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const ids = listOf(isId);
 
 /** The fields of a change, once checkChangeParams has accepted them. */
@@ -64,7 +64,12 @@ const nothingToChange = (p: Fields): string | null => (p.add.length || p.remove.
 
 /** A change to the issue itself: a PUT of the fields it changes. */
 const update = (fields: Record<string, Check>, body: (p: Fields) => Record<string, unknown>, done: (p: Fields) => string, optional?: string[]): Kind => ({
-  fields: { number: isNumber, ...fields }, ...(optional && { optional }), method: 'PUT', endpoint: issue, body, done,
+  fields: { number: isNumber, ...fields },
+  ...(optional && { optional }),
+  method: 'PUT',
+  endpoint: issue,
+  body,
+  done,
 });
 
 /**
@@ -77,34 +82,90 @@ const KINDS: Record<string, Kind> = {
     optional: ['body', 'labels', 'assigneeIds', 'milestoneId', 'confidential', 'dueDate'],
     method: 'POST',
     endpoint: () => '/issues',
-    body: p => ({
-      title: p.title.trim(), description: p.body ?? '', labels: (p.labels ?? []).join(','), assignee_ids: numbers(p.assigneeIds),
-      ...(p.milestoneId && { milestone_id: Number(p.milestoneId) }), ...(p.confidential && { confidential: true }), ...(p.dueDate && { due_date: p.dueDate }),
+    body: (p) => ({
+      title: p.title.trim(),
+      description: p.body ?? '',
+      labels: (p.labels ?? []).join(','),
+      assignee_ids: numbers(p.assigneeIds),
+      ...(p.milestoneId && { milestone_id: Number(p.milestoneId) }),
+      ...(p.confidential && { confidential: true }),
+      ...(p.dueDate && { due_date: p.dueDate }),
     }),
     done: () => 'Issue created.',
   },
-  title: update({ title: isTitle }, p => ({ title: p.title.trim() }), () => 'Title saved.'),
-  body: update({ body: isBody }, p => ({ description: p.body }), () => 'Description saved.'),
-  close: update({}, () => ({ state_event: 'close' }), () => 'Issue closed.'),
-  reopen: update({}, () => ({ state_event: 'reopen' }), () => 'Issue reopened.'),
-  labels: { ...update({ add: listOf(isLabel), remove: listOf(isLabel) }, p => ({ add_labels: p.add.join(','), remove_labels: p.remove.join(',') }), () => 'Labels saved.'), check: nothingToChange },
-  assignees: update({ assigneeIds: ids }, p => ({ assignee_ids: numbers(p.assigneeIds) }), () => 'Assignees saved.'),
+  title: update(
+    { title: isTitle },
+    (p) => ({ title: p.title.trim() }),
+    () => 'Title saved.',
+  ),
+  body: update(
+    { body: isBody },
+    (p) => ({ description: p.body }),
+    () => 'Description saved.',
+  ),
+  close: update(
+    {},
+    () => ({ state_event: 'close' }),
+    () => 'Issue closed.',
+  ),
+  reopen: update(
+    {},
+    () => ({ state_event: 'reopen' }),
+    () => 'Issue reopened.',
+  ),
+  labels: {
+    ...update(
+      { add: listOf(isLabel), remove: listOf(isLabel) },
+      (p) => ({ add_labels: p.add.join(','), remove_labels: p.remove.join(',') }),
+      () => 'Labels saved.',
+    ),
+    check: nothingToChange,
+  },
+  assignees: update(
+    { assigneeIds: ids },
+    (p) => ({ assignee_ids: numbers(p.assigneeIds) }),
+    () => 'Assignees saved.',
+  ),
   // No milestoneId takes the milestone away (GitLab: 0).
-  milestone: update({ milestoneId: isId }, p => ({ milestone_id: p.milestoneId ? Number(p.milestoneId) : 0 }), p => (p.milestoneId ? 'Milestone saved.' : 'Milestone removed.'), ['milestoneId']),
-  'due-date': update({ dueDate: isDate }, p => ({ due_date: p.dueDate ?? null }), p => (p.dueDate ? 'Due date saved.' : 'Due date removed.'), ['dueDate']),
-  confidential: update({ confidential: isBool }, p => ({ confidential: p.confidential }), p => (p.confidential ? 'Issue made confidential.' : 'Issue made public.')),
-  lock: update({}, () => ({ discussion_locked: true }), () => 'Discussion locked.'),
-  unlock: update({}, () => ({ discussion_locked: false }), () => 'Discussion unlocked.'),
-  comment: { fields: { number: isNumber, body: isText }, method: 'POST', endpoint: p => `${issue(p)}/notes`, body: p => ({ body: p.body }), done: () => 'Comment added.' },
-  'comment-edit': { fields: { number: isNumber, noteId: isNumber, body: isText }, method: 'PUT', endpoint: note, body: p => ({ body: p.body }), done: () => 'Comment saved.' },
+  milestone: update(
+    { milestoneId: isId },
+    (p) => ({ milestone_id: p.milestoneId ? Number(p.milestoneId) : 0 }),
+    (p) => (p.milestoneId ? 'Milestone saved.' : 'Milestone removed.'),
+    ['milestoneId'],
+  ),
+  'due-date': update(
+    { dueDate: isDate },
+    (p) => ({ due_date: p.dueDate ?? null }),
+    (p) => (p.dueDate ? 'Due date saved.' : 'Due date removed.'),
+    ['dueDate'],
+  ),
+  confidential: update(
+    { confidential: isBool },
+    (p) => ({ confidential: p.confidential }),
+    (p) => (p.confidential ? 'Issue made confidential.' : 'Issue made public.'),
+  ),
+  lock: update(
+    {},
+    () => ({ discussion_locked: true }),
+    () => 'Discussion locked.',
+  ),
+  unlock: update(
+    {},
+    () => ({ discussion_locked: false }),
+    () => 'Discussion unlocked.',
+  ),
+  comment: { fields: { number: isNumber, body: isText }, method: 'POST', endpoint: (p) => `${issue(p)}/notes`, body: (p) => ({ body: p.body }), done: () => 'Comment added.' },
+  'comment-edit': { fields: { number: isNumber, noteId: isNumber, body: isText }, method: 'PUT', endpoint: note, body: (p) => ({ body: p.body }), done: () => 'Comment saved.' },
   'comment-delete': { fields: { number: isNumber, noteId: isNumber }, method: 'DELETE', endpoint: note, done: () => 'Comment deleted.' },
-  react: { fields: { number: isNumber, noteId: isNumber, name: isEmojiName }, optional: ['noteId'], method: 'POST', endpoint: awards, body: p => ({ name: p.name }), done: () => '' },
-  unreact: { fields: { number: isNumber, noteId: isNumber, awardId: isNumber }, optional: ['noteId'], method: 'DELETE', endpoint: p => `${awards(p)}/${p.awardId}`, done: () => '' },
+  react: { fields: { number: isNumber, noteId: isNumber, name: isEmojiName }, optional: ['noteId'], method: 'POST', endpoint: awards, body: (p) => ({ name: p.name }), done: () => '' },
+  unreact: { fields: { number: isNumber, noteId: isNumber, awardId: isNumber }, optional: ['noteId'], method: 'DELETE', endpoint: (p) => `${awards(p)}/${p.awardId}`, done: () => '' },
   delete: {
     // Deleting cannot be undone: the caller says it was asked.
     fields: { number: isNumber, confirmed: isBool },
-    check: p => (p.confirmed ? null : 'Deleting an issue needs confirming.'),
-    method: 'DELETE', endpoint: issue, done: () => 'Issue deleted.',
+    check: (p) => (p.confirmed ? null : 'Deleting an issue needs confirming.'),
+    method: 'DELETE',
+    endpoint: issue,
+    done: () => 'Issue deleted.',
   },
 };
 

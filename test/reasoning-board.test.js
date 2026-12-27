@@ -21,21 +21,50 @@ const TWO = [step({ text: 'Scrivi le prove', sessions: [{ project: 'p1', prompt:
 /** A board whose thinker answers when the test says so: `thinks[n].give(answer)`, or `.fail(err)`. */
 function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = async () => true } = {}) {
   const world = { thinks: [], shown: [], asked: [], errors: [], chosen, isLetOut: false, answers: 'voice-or-click', by: 'hand', carried: [], mayCarryOut: () => false };
-  const thinking = (question, { who, signal, sent }) => new Promise((give, fail) => {
-    sent('what it was told');
-    world.thinks.push({ question, who, signal, give, fail });
-  });
-  const plans = new PlanProposals({ changed: plan => board.planChanged(plan) });
+  const thinking = (question, { who, signal, sent }) =>
+    new Promise((give, fail) => {
+      sent('what it was told');
+      world.thinks.push({ question, who, signal, give, fail });
+    });
+  const plans = new PlanProposals({ changed: (plan) => board.planChanged(plan) });
   const board = new Board({
-    thinker: { plan: thinking, ask: thinking }, plans, chosen: () => world.chosen, localModel: () => 'small', isCliEnabled: cli => enabled.includes(cli),
+    thinker: { plan: thinking, ask: thinking },
+    plans,
+    chosen: () => world.chosen,
+    localModel: () => 'small',
+    isCliEnabled: (cli) => enabled.includes(cli),
     steps: { isYours: () => false, noteOf: () => '', whyNoScreen: () => 'It is turned off.', startedFor: () => [], stateOf: () => 'working' },
-    answers: () => world.answers, heardBy: () => world.by, mayCarryOut: (content, heard) => { world.carried.push(heard); return world.mayCarryOut(content, heard); }, mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); }, isLetOut: () => world.isLetOut,
-    projects: () => [{ ref: 'p1', name: 'Sito', id: 'site' }], projectInFront: async () => 'site',
-    changed: view => world.shown.push(view), now: () => 7, log: { error: (...args) => world.errors.push(args) },
+    answers: () => world.answers,
+    heardBy: () => world.by,
+    mayCarryOut: (content, heard) => {
+      world.carried.push(heard);
+      return world.mayCarryOut(content, heard);
+    },
+    mayGoOut: async (by, signal) => {
+      world.asked.push([by.label, signal.aborted]);
+      return mayGoOut(signal);
+    },
+    isLetOut: () => world.isLetOut,
+    projects: () => [{ ref: 'p1', name: 'Sito', id: 'site' }],
+    projectInFront: async () => 'site',
+    changed: (view) => world.shown.push(view),
+    now: () => 7,
+    log: { error: (...args) => world.errors.push(args) },
   });
-  const answer = async (value) => { world.thinks.at(-1)[value instanceof Error ? 'fail' : 'give'](value); await settled(); };
-  const planned = async (more) => { assert.equal(board.think('Aiutami con i test'), 'thinking'); await settled(); await answer({ content: contentOf(more), isInOtherLanguage: false }); };
-  const approve = () => { const now = plans.current(); plans.inSight(now, 1, true); assert.equal(plans.approve(now, 'do-it'), 'approved'); };
+  const answer = async (value) => {
+    world.thinks.at(-1)[value instanceof Error ? 'fail' : 'give'](value);
+    await settled();
+  };
+  const planned = async (more) => {
+    assert.equal(board.think('Aiutami con i test'), 'thinking');
+    await settled();
+    await answer({ content: contentOf(more), isInOtherLanguage: false });
+  };
+  const approve = () => {
+    const now = plans.current();
+    plans.inSight(now, 1, true);
+    assert.equal(plans.approve(now, 'do-it'), 'approved');
+  };
   return Object.assign(world, { board, plans, answer, planned, approve });
 }
 
@@ -45,8 +74,18 @@ test('a task: who thinks of it, and then the plan, with who else could', async (
   assert.equal(world.board.think('Aiutami con i test'), 'thinking');
   const by = { provider: 'local', label: 'Local model', model: '', effort: '' };
   assert.deepEqual(world.shown.at(-1), {
-    request: 'Aiutami con i test', thinking: { by, at: 'plan', since: 7, asks: false }, by: null, sent: [], problem: null, isInOtherLanguage: false, explanation: null, plan: null,
-    others: [{ provider: 'claude', label: 'Claude Code' }, { provider: 'codex', label: 'Codex' }],
+    request: 'Aiutami con i test',
+    thinking: { by, at: 'plan', since: 7, asks: false },
+    by: null,
+    sent: [],
+    problem: null,
+    isInOtherLanguage: false,
+    explanation: null,
+    plan: null,
+    others: [
+      { provider: 'claude', label: 'Claude Code' },
+      { provider: 'codex', label: 'Codex' },
+    ],
   });
   await settled();
   assert.deepEqual(world.thinks[0].question, { task: 'Aiutami con i test', change: null, projects: [{ ref: 'p1', name: 'Sito', id: 'site' }], inFront: 'p1' });
@@ -91,8 +130,15 @@ test('a plan is approved as the conversation says, as it was asked for and as it
 test('a plan the user lets begin does so as it comes, also after a change; one they do by themselves stays theirs', async () => {
   const world = boardWith();
   world.mayCarryOut = ({ goal }) => goal !== 'Altro';
-  const now = () => { const { state, mode } = world.plans.current(); return [state, mode]; };
-  const changed = async (more) => { world.board.change('Cambia'); await settled(); await world.answer({ content: contentOf(more), isInOtherLanguage: false }); };
+  const now = () => {
+    const { state, mode } = world.plans.current();
+    return [state, mode];
+  };
+  const changed = async (more) => {
+    world.board.change('Cambia');
+    await settled();
+    await world.answer({ content: contentOf(more), isInOtherLanguage: false });
+  };
   await world.planned();
   assert.deepEqual([now(), world.carried], [['approved', 'do-it'], [{ by: 'hand', hasOthersText: false }]]);
   await changed({ steps: TWO });
@@ -123,7 +169,7 @@ test('a CLI: the user is asked first, and what went out is there to read, to the
   await world.planned();
   const { by, sent, others } = world.board.view();
   assert.deepEqual([by, sent, others.map(({ provider }) => provider), world.asked], [{ ...CODEX, label: 'Codex' }, ['what it was told'], ['claude'], [['Codex', false]]]);
-  assert.deepEqual(world.shown.map(view => view.thinking?.asks).slice(0, 2), [true, false], 'it says so while it waits for the yes');
+  assert.deepEqual(world.shown.map((view) => view.thinking?.asks).slice(0, 2), [true, false], 'it says so while it waits for the yes');
   world.isLetOut = true;
   world.shown.length = 0;
   world.board.thinkWith('codex');
@@ -136,7 +182,13 @@ test('a CLI: the user is asked first, and what went out is there to read, to the
 
 test('cancelled while the user is asked, or while it thinks, nothing goes out and nothing comes of it', async () => {
   let say;
-  const world = boardWith({ chosen: CODEX, mayGoOut: () => new Promise((resolveYes) => { say = resolveYes; }) });
+  const world = boardWith({
+    chosen: CODEX,
+    mayGoOut: () =>
+      new Promise((resolveYes) => {
+        say = resolveYes;
+      }),
+  });
   world.board.think('x');
   await settled();
   assert.deepEqual([world.board.cancel(), world.board.view(), world.board.cancel()], [true, null, false]);

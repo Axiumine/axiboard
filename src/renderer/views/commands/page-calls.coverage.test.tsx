@@ -12,9 +12,7 @@ const { commandsMain, currentCommandPalette, improverMain } = vi.hoisted(() => (
 vi.mock('./CommandPalette', () => ({ commandsMain, currentCommandPalette }));
 vi.mock('../prompt-improver/PromptImproverMain', () => ({ improverMain }));
 
-import {
-  closeCommandPalette, commandPaletteOpenAt, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove, sessionHasCommandCatalog,
-} from './page-calls';
+import { closeCommandPalette, commandPaletteOpenAt, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove, sessionHasCommandCatalog } from './page-calls';
 import { fieldsIn } from '../../../common/unknown-values';
 
 beforeEach(() => {
@@ -27,7 +25,11 @@ describe('before the palette and the improver are made', () => {
   test('every call does nothing and answers no', () => {
     const anchor = document.createElement('button');
     expect(commandPaletteOpenAt(anchor)).toBe(false);
-    expect(() => { closeCommandPalette(); openCommandPalette({ anchor }); openPromptImprover({ anchor }); }).not.toThrow();
+    expect(() => {
+      closeCommandPalette();
+      openCommandPalette({ anchor });
+      openPromptImprover({ anchor });
+    }).not.toThrow();
     expect(sessionHasCommandCatalog({})).toBe(false);
     expect(promptImproverMade()).toBe(false);
     expect(sessionCanImprove({})).toBe(false);
@@ -39,7 +41,11 @@ describe('before the palette and the improver are made', () => {
     expect(sessionHasCommandCatalog({})).toBe(false);
     expect(promptImproverMade()).toBe(false);
     expect(sessionCanImprove({})).toBe(false);
-    expect(() => { closeCommandPalette(); openCommandPalette({ anchor: document.createElement('i') }); openPromptImprover({ anchor: document.createElement('i') }); }).not.toThrow();
+    expect(() => {
+      closeCommandPalette();
+      openCommandPalette({ anchor: document.createElement('i') });
+      openPromptImprover({ anchor: document.createElement('i') });
+    }).not.toThrow();
   });
 });
 

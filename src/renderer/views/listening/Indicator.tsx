@@ -9,7 +9,11 @@ import { useListening } from './use-listening';
 
 /** What to do now that it hears. */
 const INVITES: Readonly<Record<ListeningMode, string>> = {
-  off: '', always: '', command: 'Say what to do', dictation: 'Speak: your words are written', test: 'Say something',
+  off: '',
+  always: '',
+  command: 'Say what to do',
+  dictation: 'Speak: your words are written',
+  test: 'Say something',
 };
 
 const OPENING = 'Opening the microphone…';
@@ -39,11 +43,26 @@ export function Indicator(): React.ReactElement | null {
   const { state } = now;
   const closes = closing(state);
   return (
-    <button type="button" className="listening" data-mode={state.mode} data-problem={state.problem !== null} title={closes} aria-label={closes} style={{ '--level': state.level }} onClick={() => { void window.api.closeMicrophone(); }}>
+    <button
+      type="button"
+      className="listening"
+      data-mode={state.mode}
+      data-problem={state.problem !== null}
+      title={closes}
+      aria-label={closes}
+      style={{ '--level': state.level }}
+      onClick={() => {
+        void window.api.closeMicrophone();
+      }}
+    >
       <span className="listening-voice" data-speaking={state.isSpeaking} data-writing={state.isWriting} aria-hidden="true">
-        {BARS.map(size => <i key={size} style={{ '--size': size }} />)}
+        {BARS.map((size) => (
+          <i key={size} style={{ '--size': size }} />
+        ))}
       </span>
-      <span className="listening-words" role="status">{wordsOf(state)}</span>
+      <span className="listening-words" role="status">
+        {wordsOf(state)}
+      </span>
     </button>
   );
 }

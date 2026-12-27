@@ -11,8 +11,6 @@ import type { DispatchField as DispatchFieldSpec, DispatchForm } from '../src/re
 
 const legacyBooleans = (html: string): string => html.replace(/ (checked|selected|hidden|readonly)=""/g, ' $1');
 
-export const actDispatchFieldHtml = (field: DispatchFieldSpec, environments: string[] = []): string =>
-  legacyBooleans(renderToStaticMarkup(<DispatchField field={field} environments={environments} />));
+export const actDispatchFieldHtml = (field: DispatchFieldSpec, environments: string[] = []): string => legacyBooleans(renderToStaticMarkup(<DispatchField field={field} environments={environments} />));
 
-export const actDispatchFieldsHtml = (form: DispatchForm | null): string =>
-  legacyBooleans(renderToStaticMarkup(<DispatchFields form={form} />));
+export const actDispatchFieldsHtml = (form: DispatchForm | null): string => legacyBooleans(renderToStaticMarkup(<DispatchFields form={form} />));

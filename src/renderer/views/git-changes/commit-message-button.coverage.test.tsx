@@ -9,10 +9,12 @@ import type { CommitInputContext } from './commit-dialog';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
-const tick = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 afterEach(() => {
-  for (const toast of document.querySelectorAll('.git-commit-toast')) (unchecked<HTMLElement>(toast)).click();
+  for (const toast of document.querySelectorAll('.git-commit-toast')) unchecked<HTMLElement>(toast).click();
   document.body.replaceChildren();
 });
 
@@ -23,10 +25,15 @@ function context(): { ctx: CommitInputContext; slot: HTMLElement; input: HTMLInp
   const slot = document.createElement('span');
   document.body.appendChild(slot);
   const ctx = unchecked<CommitInputContext>({
-    projectId: 'p', repoPath: '/r', input, slot,
+    projectId: 'p',
+    repoPath: '/r',
+    input,
+    slot,
     ready: Promise.resolve({ stagedFiles: ['a.js'] }),
     getMessage: () => input.value,
-    setMessage(text: string) { input.value = text; },
+    setMessage(text: string) {
+      input.value = text;
+    },
   });
   return { ctx, slot, input };
 }
@@ -35,7 +42,7 @@ function setApi(getProjectGitCommitMessage?: (...args: unknown[]) => unknown): v
   Object.assign(window, { api: { getProjectGitCommitMessage }, ICONS: { sparkle: () => '<svg></svg>' } });
 }
 
-const toasts = () => [...document.querySelectorAll('.git-commit-toast')].map(t => t.textContent);
+const toasts = () => [...document.querySelectorAll('.git-commit-toast')].map((t) => t.textContent);
 
 test('without the commit message call in the API no button is added', () => {
   setApi();
@@ -52,13 +59,18 @@ test('a dialog opened before the previous button was ready takes the first one a
   gitCommitGenerateButton(second.ctx);
   await tick();
   expect(first.slot.querySelector('button')).toBeNull();
-  expect((must(second.slot.querySelector<HTMLButtonElement>('button'))).disabled).toBe(false);
+  expect(must(second.slot.querySelector<HTMLButtonElement>('button')).disabled).toBe(false);
 });
 
 test('a second click while the message is being written does not ask again', async () => {
   const asked: unknown[][] = [];
   let answer: (value: unknown) => void = () => {};
-  setApi((...args) => { asked.push(args); return new Promise((resolve) => { answer = resolve; }); });
+  setApi((...args) => {
+    asked.push(args);
+    return new Promise((resolve) => {
+      answer = resolve;
+    });
+  });
   const { ctx, slot, input } = context();
   gitCommitGenerateButton(ctx);
   await tick();
@@ -77,7 +89,7 @@ test('a call that throws an Error says its message', async () => {
   const { ctx, slot } = context();
   gitCommitGenerateButton(ctx);
   await tick();
-  (must(slot.querySelector<HTMLButtonElement>('button'))).click();
+  must(slot.querySelector<HTMLButtonElement>('button')).click();
   await tick();
   expect(toasts()).toEqual(['git is gone']);
 });
@@ -89,7 +101,7 @@ test('a call that rejects with something that is not an Error says its message f
   const { ctx, slot } = context();
   gitCommitGenerateButton(ctx);
   await tick();
-  (must(slot.querySelector<HTMLButtonElement>('button'))).click();
+  must(slot.querySelector<HTMLButtonElement>('button')).click();
   await tick();
   expect(toasts()).toEqual(['plain object']);
 });
@@ -100,9 +112,9 @@ test('a failed answer with no error text, or no answer, says the staged changes 
     const { ctx, slot } = context();
     gitCommitGenerateButton(ctx);
     await tick();
-    (must(slot.querySelector<HTMLButtonElement>('button'))).click();
+    must(slot.querySelector<HTMLButtonElement>('button')).click();
     await tick();
     expect(toasts()).toEqual(['Could not read the staged changes.']);
-    for (const toast of document.querySelectorAll('.git-commit-toast')) (unchecked<HTMLElement>(toast)).click();
+    for (const toast of document.querySelectorAll('.git-commit-toast')) unchecked<HTMLElement>(toast).click();
   }
 });

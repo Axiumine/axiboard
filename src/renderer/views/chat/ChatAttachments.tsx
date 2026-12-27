@@ -10,7 +10,9 @@ export function AttachButton({ disabled, onFiles }: Readonly<{ disabled: boolean
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className="chat-attach" aria-label="Attach files" title="Attach files" disabled={disabled} onClick={() => input.current?.click()}>+</button>
+      <button type="button" className="chat-attach" aria-label="Attach files" title="Attach files" disabled={disabled} onClick={() => input.current?.click()}>
+        +
+      </button>
       <input
         ref={input}
         type="file"
@@ -40,10 +42,23 @@ export function AttachmentStrip({ items, error, onRemove }: Readonly<{ items: re
           {item.preview ? <img src={item.preview} alt="" /> : null}
           <span className="chat-attachment-name">{item.name}</span>
           {item.path ? null : <span className="chat-attachment-saving">Saving…</span>}
-          <button type="button" aria-label={`Remove ${item.name}`} onClick={(event) => { focusField(event); onRemove(item.id); }}>Remove</button>
+          <button
+            type="button"
+            aria-label={`Remove ${item.name}`}
+            onClick={(event) => {
+              focusField(event);
+              onRemove(item.id);
+            }}
+          >
+            Remove
+          </button>
         </div>
       ))}
-      {error ? <div className="chat-attachment-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="chat-attachment-error" role="alert">
+          {error}
+        </div>
+      ) : null}
     </div>
   );
 }

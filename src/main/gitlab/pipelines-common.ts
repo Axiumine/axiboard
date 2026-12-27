@@ -32,9 +32,7 @@ function hasControl(text: string): boolean {
 }
 
 /** A branch, a tag or a commit name a caller may pass: plain characters, never something that reads as an option. */
-export const isRef = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= 255 && !value.startsWith('-') && !value.includes('..')
-  && !hasControl(value) && !/[~^:?*[\\]/.test(value) && !value.endsWith('/') && !value.endsWith('.lock');
+export const isRef = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 255 && !value.startsWith('-') && !value.includes('..') && !hasControl(value) && !/[~^:?*[\\]/.test(value) && !value.endsWith('/') && !value.endsWith('.lock');
 
 /** A person GitLab names: the login, the display name, the picture and the page. */
 export interface Person {

@@ -29,9 +29,16 @@ let state: PlanTabState;
 
 const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, {}];
 const menu = (): MenuItem[] => must(call.showContextMenu.mock.calls.at(-1))[0];
-const item = (label: string): MenuItem => must(menu().find(entry => entry.label === label), label);
+const item = (label: string): MenuItem =>
+  must(
+    menu().find((entry) => entry.label === label),
+    label,
+  );
 const click = (label: string): unknown => must(item(label).onClick)();
-const flush = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 0); });
+const flush = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -118,7 +125,7 @@ describe('showEntryMenu', () => {
   test('offers Edit, the moves that are possible and Delete, under the anchor', async () => {
     const { onEdit } = open(1);
     expect(must(call.showContextMenu.mock.calls[0])[1]).toEqual({ anchor });
-    expect(menu().map(entry => entry.label ?? '-')).toEqual(['Edit', 'Move up', 'Move down', '-', 'Delete']);
+    expect(menu().map((entry) => entry.label ?? '-')).toEqual(['Edit', 'Move up', 'Move down', '-', 'Delete']);
     click('Edit');
     expect(onEdit).toHaveBeenCalledTimes(1);
     click('Move up');
@@ -146,7 +153,7 @@ describe('showEntryMenu', () => {
 
   test('rows above Edit, other labels and no moves for an entry that has no place', () => {
     open(1, { first: [{ label: 'Add an item' }], editLabel: 'Rename', deleteLabel: 'Remove', moves: false });
-    expect(menu().map(entry => entry.label ?? '-')).toEqual(['Add an item', 'Rename', '-', 'Remove']);
+    expect(menu().map((entry) => entry.label ?? '-')).toEqual(['Add an item', 'Rename', '-', 'Remove']);
   });
 });
 
@@ -161,7 +168,7 @@ describe('showPlanMenu', () => {
   test('offers the export and the backup folder under the anchor', () => {
     open();
     expect(must(call.showContextMenu.mock.calls[0])[1]).toEqual({ anchor });
-    expect(menu().map(entry => entry.label)).toEqual(['Export as Markdown', 'Open the backup folder']);
+    expect(menu().map((entry) => entry.label)).toEqual(['Export as Markdown', 'Open the backup folder']);
     expect(item('Export as Markdown').disabled).toBe(false);
     state.data = { trackerPath: '', planPath: '', todosPath: '', store: 'files' };
     open();

@@ -5,8 +5,34 @@ import { describe, expect, it } from '@jest/globals';
 import type { Project } from '@/projects/model';
 import type { ActivityAction, ActivitySession, ActivitySettings, ActivityUsage, ActivityWeek } from '@axiboard/shared/activity-types';
 import {
-  INDEX_OFF_CONFIRM, REVIEW_CONFIRM, actionRow, actionSearch, actionsOf, activityParams, activityShown, conversationOpens, dayOf, hourOf, needsConfirm, nextAfter, offText,
-  parseActivityView, parsePeriod, progressShare, progressText, reviewRow, sessionRow, settingRows, sinceOf, timelineSearch, totalsOf, usageRow, weekLabel, weekRow, weekShares, whenOf,
+  INDEX_OFF_CONFIRM,
+  REVIEW_CONFIRM,
+  actionRow,
+  actionSearch,
+  actionsOf,
+  activityParams,
+  activityShown,
+  conversationOpens,
+  dayOf,
+  hourOf,
+  needsConfirm,
+  nextAfter,
+  offText,
+  parseActivityView,
+  parsePeriod,
+  progressShare,
+  progressText,
+  reviewRow,
+  sessionRow,
+  settingRows,
+  sinceOf,
+  timelineSearch,
+  totalsOf,
+  usageRow,
+  weekLabel,
+  weekRow,
+  weekShares,
+  whenOf,
 } from '../model';
 
 const at = (hour: number, minute = 0, second = 0): string => new Date(2026, 2, 2, hour, minute, second).toISOString();
@@ -133,7 +159,15 @@ describe('the tokens', () => {
 describe('an action', () => {
   it('is a row with the hour, how it ended, the tool, its target and how long it took', () => {
     expect(actionRow(action())).toEqual({
-      key: '1', hour: hourOf(at(14, 3, 9)), day: 'Mon 2 Mar', glyph: '✓', state: 'ok', tool: 'Bash', target: 'npm test', duration: '2 s', agent: null,
+      key: '1',
+      hour: hourOf(at(14, 3, 9)),
+      day: 'Mon 2 Mar',
+      glyph: '✓',
+      state: 'ok',
+      tool: 'Bash',
+      target: 'npm test',
+      duration: '2 s',
+      agent: null,
       label: '14:03:09 Bash npm test, done, 2 s',
     });
   });
@@ -204,7 +238,16 @@ describe('the pages of actions', () => {
 
 describe('a session', () => {
   const session = (over: Partial<ActivitySession> = {}): ActivitySession => ({
-    sessionId: 's1', title: 'Fix the importer', cli: 'claude', startedAt: at(9, 5), endedAt: at(10), actions: 1, errors: 0, agents: 0, usage: [usage()], ...over,
+    sessionId: 's1',
+    title: 'Fix the importer',
+    cli: 'claude',
+    startedAt: at(9, 5),
+    endedAt: at(10),
+    actions: 1,
+    errors: 0,
+    agents: 0,
+    usage: [usage()],
+    ...over,
   });
 
   it('is a row with its title, then the day, the CLI and what it did, and its cost when the project shows it', () => {
@@ -213,9 +256,12 @@ describe('a session', () => {
   });
 
   it('counts its errors and its subagents when it has them, and has a name when it has none', () => {
-    expect(sessionRow(session({ title: '', actions: 40, errors: 1, agents: 2, cli: 'codex' }), false)).toEqual(expect.objectContaining({
-      title: 'Session', detail: 'Mon 2 Mar, 09:05 · Codex · 40 actions · 1 error · 2 subagents',
-    }));
+    expect(sessionRow(session({ title: '', actions: 40, errors: 1, agents: 2, cli: 'codex' }), false)).toEqual(
+      expect.objectContaining({
+        title: 'Session',
+        detail: 'Mon 2 Mar, 09:05 · Codex · 40 actions · 1 error · 2 subagents',
+      }),
+    );
   });
 
   it('opens its conversation only when the project has the session', () => {
@@ -241,11 +287,23 @@ describe('a review', () => {
 
 describe('the settings', () => {
   it('list the switches of the desktop, in its order', () => {
-    expect(settingRows(settings()).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', true, false], ['cost', true, false], ['output', true, false], ['view', true, false], ['review', true, false]]);
+    expect(settingRows(settings()).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([
+      ['index', true, false],
+      ['cost', true, false],
+      ['output', true, false],
+      ['view', true, false],
+      ['review', true, false],
+    ]);
   });
 
   it('shut the other four while the index is off', () => {
-    expect(settingRows(settings({ index: false, review: false })).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', false, false], ['cost', true, true], ['output', true, true], ['view', true, true], ['review', false, true]]);
+    expect(settingRows(settings({ index: false, review: false })).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([
+      ['index', false, false],
+      ['cost', true, true],
+      ['output', true, true],
+      ['view', true, true],
+      ['review', false, true],
+    ]);
   });
 
   it('leave out the switch an older computer does not have', () => {

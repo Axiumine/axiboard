@@ -10,9 +10,7 @@ import type { OpenQuestion } from '../../../common/ipc/notifications-api';
 import { OpenQuestions } from './OpenQuestions';
 
 const NOW = Date.UTC(2026, 11, 16, 12);
-const question = (id: string, extra: Partial<OpenQuestion> = {}): OpenQuestion => (
-  { sessionId: id, callId: `call-${id}`, session: `Session ${id}`, project: 'Shop', text: `Question of ${id}?`, more: 0, at: NOW - 60_000, ...extra }
-);
+const question = (id: string, extra: Partial<OpenQuestion> = {}): OpenQuestion => ({ sessionId: id, callId: `call-${id}`, session: `Session ${id}`, project: 'Shop', text: `Question of ${id}?`, more: 0, at: NOW - 60_000, ...extra });
 
 let items: OpenQuestion[] = [];
 let settings: { showOpenQuestions?: boolean } | null = null;
@@ -22,14 +20,25 @@ let listeners: ((change: Change) => void)[] = [];
 const onOpened = vi.fn();
 const api = {
   getSetting: vi.fn(() => (settingsFail ? Promise.reject(new Error('no')) : Promise.resolve(settings))),
-  onGlobalSettingsChanged: (listener: (change: Change) => void) => { listeners.push(listener); },
+  onGlobalSettingsChanged: (listener: (change: Change) => void) => {
+    listeners.push(listener);
+  },
   getOpenQuestions: vi.fn(() => Promise.resolve(items)),
-  dismissOpenQuestion: vi.fn((callId: string) => { items = items.filter((one) => one.callId !== callId); return Promise.resolve(); }),
+  dismissOpenQuestion: vi.fn((callId: string) => {
+    items = items.filter((one) => one.callId !== callId);
+    return Promise.resolve();
+  }),
   openQuestionSession: vi.fn((sessionId: string) => Promise.resolve({ opened: sessionId !== 'gone' })),
 };
 
-const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-const click = async (name: string) => { fireEvent.click(screen.getByRole('button', { name })); await wait(); };
+const wait = (ms = 0) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const click = async (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name }));
+  await wait();
+};
 /** The settings saved anew, as Settings tells every window. */
 const change = async (saved: unknown) => {
   act(() => {
@@ -131,7 +140,12 @@ test('it is read again every 5 seconds, not while a read runs, and no more once 
   await wait(5000);
   expect(screen.getByRole('listitem')).toBeVisible();
   const answers: ((list: OpenQuestion[]) => void)[] = [];
-  api.getOpenQuestions.mockImplementationOnce(() => new Promise((resolve) => { answers.push(resolve); }));
+  api.getOpenQuestions.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        answers.push(resolve);
+      }),
+  );
   await wait(15_000);
   expect(api.getOpenQuestions).toHaveBeenCalledTimes(3);
   for (const answer of answers) answer([]);

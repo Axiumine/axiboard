@@ -16,7 +16,14 @@ export interface PlanSessionsDeps {
 }
 
 /** A link as get-project-plan gives it. `entryId` is null for one made while the plan was in files, or by an older version. */
-interface Link { file: string; itemText: string; sessionId: string; kind: string; at: string; entryId?: string | null }
+interface Link {
+  file: string;
+  itemText: string;
+  sessionId: string;
+  kind: string;
+  at: string;
+  entryId?: string | null;
+}
 
 /** More than a card has room for. */
 const LISTED = 50;
@@ -41,8 +48,8 @@ function itemOf(plan: ProjectPlan): (link: Link) => string | null {
 
 /** The last link of each session: a session may be started again from another item. */
 function lastLinks(links: readonly Link[], idNow: ProjectSessions['idNow']): Link[] {
-  const started = links.filter(({ kind, file }) => kind === 'started' && file === 'plan').map(link => ({ ...link, sessionId: idNow(link.sessionId) }));
-  return [...new Map(started.map(link => [link.sessionId, link])).values()];
+  const started = links.filter(({ kind, file }) => kind === 'started' && file === 'plan').map((link) => ({ ...link, sessionId: idNow(link.sessionId) }));
+  return [...new Map(started.map((link) => [link.sessionId, link])).values()];
 }
 
 export function planSessionsReader({ pendingDiffs, sessions, isArchived }: PlanSessionsDeps): SourceReader<PlanSessionsSource, 'now'> {
@@ -55,7 +62,11 @@ export function planSessionsReader({ pendingDiffs, sessions, isArchived }: PlanS
       const listed = lastLinks(plan.links ?? [], sessions.idNow)
         .filter(({ sessionId }) => sessions.isSession(sessionId) && !isArchived(sessionId))
         .map((link): PlanSession => ({
-          sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state: stateOf(states.get(link.sessionId), asking.has(link.sessionId)), item: textOf(link), startedAt: Date.parse(link.at),
+          sessionId: link.sessionId,
+          title: sessions.titleOf(link.sessionId),
+          state: stateOf(states.get(link.sessionId), asking.has(link.sessionId)),
+          item: textOf(link),
+          startedAt: Date.parse(link.at),
         }))
         .sort((a, b) => placeOf(a) - placeOf(b) || b.startedAt - a.startedAt);
       return { value: { sessions: listed.slice(0, LISTED), total: listed.length } };

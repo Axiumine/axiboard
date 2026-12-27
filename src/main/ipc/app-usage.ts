@@ -39,13 +39,19 @@ function statsCommand(ctx: AppDeps, configDir: string | null | undefined) {
       shell: profile.path,
       args: shellArgs(profile.path, (configDir === undefined ? '' : claudeAccountPrefix(profile.path, configDir)) + 'claude "/stats"', profile.args || []),
       options: {
-        name: 'xterm-256color', cols: 120, rows: 40, cwd: os.homedir(),
+        name: 'xterm-256color',
+        cols: 120,
+        rows: 40,
+        cwd: os.homedir(),
         env: {
           ...cleanPtyEnv,
           ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}),
-          TERM: 'xterm-256color', COLORTERM: 'truecolor',
-          TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6',
-          FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
+          TERM: 'xterm-256color',
+          COLORTERM: 'truecolor',
+          TERM_PROGRAM: 'iTerm.app',
+          TERM_PROGRAM_VERSION: '3.6.6',
+          FORCE_COLOR: '3',
+          ITERM_SESSION_ID: '1',
         },
       },
     });
@@ -73,8 +79,11 @@ async function refreshStats(ctx: AppDeps, running: Map<string, Promise<unknown>>
 
   const refresh = runRefresh(ctx, id);
   running.set(id || '', refresh);
-  try { return await refresh; }
-  finally { running.delete(id || ''); }
+  try {
+    return await refresh;
+  } finally {
+    running.delete(id || '');
+  }
 }
 
 async function claudeUsageOf(ctx: AppDeps, account: unknown, force: unknown): Promise<unknown> {

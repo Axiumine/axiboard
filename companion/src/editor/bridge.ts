@@ -34,9 +34,7 @@ export type EditorMessage =
   // The page shows a file whose grammar it does not carry: the app puts the grammar's script in (languageScript).
   | { type: 'needLanguage'; addon: string };
 
-export type EditorCall =
-  | 'load' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'cursors'
-  | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind';
+export type EditorCall = 'load' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'cursors' | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind';
 
 /**
  * The script that calls window.ax[fn](...args) in the page. Each argument
@@ -44,7 +42,13 @@ export type EditorCall =
  * and older engines end a string at them).
  */
 export function call(fn: EditorCall, ...args: unknown[]): string {
-  const json = args.map((arg) => (arg === undefined ? 'undefined' : JSON.stringify(arg).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')));
+  const json = args.map((arg) =>
+    arg === undefined
+      ? 'undefined'
+      : JSON.stringify(arg)
+          .replace(/\u2028/g, '\\u2028')
+          .replace(/\u2029/g, '\\u2029'),
+  );
   return `window.ax.${fn}(${json.join(',')});true;`;
 }
 
@@ -62,7 +66,11 @@ export function languageScript(addon: string, source: string): string {
 /** A message from the page, or null for anything that is not one. */
 export function parseMessage(data: string): EditorMessage | null {
   let message: any;
-  try { message = JSON.parse(data); } catch { return null; }
+  try {
+    message = JSON.parse(data);
+  } catch {
+    return null;
+  }
   if (!message || typeof message !== 'object') return null;
   switch (message.type) {
     case 'ready':

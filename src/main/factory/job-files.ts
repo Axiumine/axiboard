@@ -16,7 +16,7 @@ const FILE_PATTERN = /^[a-z0-9-]+\.(md|log|patch|json)$/;
 function isName(name: string): boolean {
   const parts = name.split('/');
   const file = String(parts.pop());
-  return parts.length <= 1 && parts.every(part => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
+  return parts.length <= 1 && parts.every((part) => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
 }
 
 export interface JobFiles {

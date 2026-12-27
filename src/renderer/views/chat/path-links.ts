@@ -16,7 +16,11 @@ const KNOWN_MAX = 500;
 /** As many as resolve-terminal-files takes in one call. */
 const AT_ONCE = 32;
 
-interface Answer { at: number; found: boolean; asked: Promise<unknown> }
+interface Answer {
+  at: number;
+  found: boolean;
+  asked: Promise<unknown>;
+}
 const answers = new Map<string, Answer>();
 
 /** A tag (a `>` in a quoted attribute is part of it), or an entity that no path holds. */
@@ -30,14 +34,17 @@ const keyOf = (context: Context, path: string): string => JSON.stringify([contex
 /** The HTML with every stretch of running text passed through `change`: not tags, links or code. */
 function mapText(html: string, change: (text: string) => string): string {
   let inside = 0;
-  return html.split(BETWEEN_TEXT).map((part, at) => {
-    if (at % 2) {
-      const tag = SKIPPED.exec(part);
-      if (tag) inside += tag[1] ? -1 : 1;
-      return part;
-    }
-    return inside > 0 ? part : change(part);
-  }).join('');
+  return html
+    .split(BETWEEN_TEXT)
+    .map((part, at) => {
+      if (at % 2) {
+        const tag = SKIPPED.exec(part);
+        if (tag) inside += tag[1] ? -1 : 1;
+        return part;
+      }
+      return inside > 0 ? part : change(part);
+    })
+    .join('');
 }
 
 /** The paths a message's running text names. */
@@ -53,10 +60,14 @@ export function textPaths(html: string): string[] {
 /** The HTML with the paths of `known` as links, clicked as a path in `code` is. A path holds nothing HTML would read. */
 export function linkPaths(html: string, known: ReadonlySet<string>): string {
   if (!known.size) return html;
-  return mapText(html, (text) => pathsInText(text).map((part) => {
-    if (typeof part === 'string') return part;
-    return known.has(part.path) ? `<span class="chat-path" data-path="${part.path}">${part.path}</span>` : part.path;
-  }).join(''));
+  return mapText(html, (text) =>
+    pathsInText(text)
+      .map((part) => {
+        if (typeof part === 'string') return part;
+        return known.has(part.path) ? `<span class="chat-path" data-path="${part.path}">${part.path}</span>` : part.path;
+      })
+      .join(''),
+  );
 }
 
 /** One call to the computer for up to AT_ONCE paths; what it cannot say is not found. */
@@ -79,9 +90,13 @@ function ask(paths: string[], context: Context): void {
 
 /** Asks about the paths not asked about lately; resolves once every one of them has its answer. */
 export function findPaths(paths: string[], context: Context): Promise<unknown> {
-  const stale = paths.filter(path => Date.now() - (answers.get(keyOf(context, path))?.at ?? -KNOWN_MS) >= KNOWN_MS);
+  const stale = paths.filter((path) => Date.now() - (answers.get(keyOf(context, path))?.at ?? -KNOWN_MS) >= KNOWN_MS);
   for (let i = 0; i < stale.length; i += AT_ONCE) ask(stale.slice(i, i + AT_ONCE), context);
-  const all = Promise.all(paths.map(async (path) => { await answers.get(keyOf(context, path))?.asked; }));
+  const all = Promise.all(
+    paths.map(async (path) => {
+      await answers.get(keyOf(context, path))?.asked;
+    }),
+  );
   for (const key of [...answers.keys()].slice(0, -KNOWN_MAX)) answers.delete(key);
   return all;
 }
@@ -93,12 +108,16 @@ export function usePathLinks(html: string, sessionId: string | null): string {
   useEffect(() => {
     if (!sessionId || !paths.length) return undefined;
     let drawn = true;
-    void findPaths(paths, fileContextOf(sessionId)).then(() => { if (drawn) setRound(n => n + 1); });
-    return () => { drawn = false; };
+    void findPaths(paths, fileContextOf(sessionId)).then(() => {
+      if (drawn) setRound((n) => n + 1);
+    });
+    return () => {
+      drawn = false;
+    };
   }, [paths, sessionId]);
   return useMemo(() => {
     if (!sessionId || !paths.length) return { html, round };
     const context = fileContextOf(sessionId);
-    return { html: linkPaths(html, new Set(paths.filter(path => answers.get(keyOf(context, path))?.found))), round };
+    return { html: linkPaths(html, new Set(paths.filter((path) => answers.get(keyOf(context, path))?.found))), round };
   }, [html, paths, sessionId, round]).html;
 }

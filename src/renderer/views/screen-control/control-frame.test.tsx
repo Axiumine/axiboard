@@ -17,29 +17,50 @@ const api = { first: vi.fn<() => Promise<ControlNow | null>>(), ask: vi.fn<(what
 beforeEach(() => {
   api.first.mockReset().mockResolvedValue(null);
   api.ask.mockClear();
-  window.api = partly<typeof window.api>({ getScreenControl: api.first, askScreenControl: api.ask, onScreenControlChanged: (listener: Listener) => { api.tell = listener; return () => {}; } });
+  window.api = partly<typeof window.api>({
+    getScreenControl: api.first,
+    askScreenControl: api.ask,
+    onScreenControlChanged: (listener: Listener) => {
+      api.tell = listener;
+      return () => {};
+    },
+  });
 });
 
-const afterwards = (run: () => void) => act(async () => { run(); await Promise.resolve(); });
+const afterwards = (run: () => void) =>
+  act(async () => {
+    run();
+    await Promise.resolve();
+  });
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
 
 test('it says the app, the step, what it does and the time that is left', async () => {
   api.first.mockResolvedValue(NOW);
-  await afterwards(() => { render(<ControlFrame />); });
+  await afterwards(() => {
+    render(<ControlFrame />);
+  });
   expect(screen.getByText('Axiboard is using Numbers')).toBeTruthy();
   expect(screen.getByText('Step 2: Write the total')).toBeTruthy();
   expect(screen.getByText('12:35 left')).toBeTruthy();
   expect(screen.getByRole('status').textContent).toBe('Looking at the window…');
   expect(document.querySelector('.screen-control-sent')).toBeNull();
-  await afterwards(() => { api.tell({ ...NOW, doing: 'acting', act: { name: 'click', target: 'Save' }, sent: { to: 'Claude Code', pictures: 3 } }); });
+  await afterwards(() => {
+    api.tell({ ...NOW, doing: 'acting', act: { name: 'click', target: 'Save' }, sent: { to: 'Claude Code', pictures: 3 } });
+  });
   expect(screen.getByRole('status').textContent).toBe('Clicking what looks like “Save”…');
   expect(screen.getByText('3 pictures of the window went to Claude Code.')).toBeTruthy();
-  await afterwards(() => { api.tell({ ...NOW, leftMs: null, sent: { to: 'Claude Code', pictures: 1 } }); });
+  await afterwards(() => {
+    api.tell({ ...NOW, leftMs: null, sent: { to: 'Claude Code', pictures: 1 } });
+  });
   expect(screen.getByText('1 picture of the window went to Claude Code.')).toBeTruthy();
   expect(document.querySelector('.screen-control-time')).toBeNull();
-  await afterwards(() => { api.tell({ ...NOW, sent: { to: 'Claude Code', pictures: 0 } }); });
+  await afterwards(() => {
+    api.tell({ ...NOW, sent: { to: 'Claude Code', pictures: 0 } });
+  });
   expect(document.querySelector('.screen-control-sent')).toBeNull();
-  await afterwards(() => { api.tell(null); });
+  await afterwards(() => {
+    api.tell(null);
+  });
   expect(document.querySelector('.screen-control')).toBeNull();
 });
 
@@ -55,13 +76,17 @@ test('each thing it can be at has its words, and a pause says why', () => {
 
 test('the three buttons keep their places, so that reaching for Pause never lands on Resume', async () => {
   api.first.mockResolvedValue(NOW);
-  await afterwards(() => { render(<ControlFrame />); });
+  await afterwards(() => {
+    render(<ControlFrame />);
+  });
   const names = () => screen.getAllByRole('button').map(({ textContent }) => textContent);
   expect(names()).toEqual(['Pause', 'Resume', 'Stop']);
   expect([button('Pause').disabled, button('Resume').disabled]).toEqual([false, true]);
   fireEvent.click(button('Pause'));
   fireEvent.click(button('Resume'));
-  await afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'user' }); });
+  await afterwards(() => {
+    api.tell({ ...NOW, doing: 'paused', why: 'user' });
+  });
   expect(screen.getByText('Axiboard has paused in Numbers')).toBeTruthy();
   expect(names()).toEqual(['Pause', 'Resume', 'Stop']);
   expect([button('Pause').disabled, button('Resume').disabled]).toEqual([true, false]);
@@ -74,9 +99,14 @@ const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia
 
 test('it asks about what may not come back, by the name the system gives it, or says that it only reads one', async () => {
   api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
-  await afterwards(() => { render(<ControlFrame />); });
+  await afterwards(() => {
+    render(<ControlFrame />);
+  });
   const asked = () => screen.getByRole('alert').textContent;
-  const asks = (more: Partial<ControlQuestion>) => afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, ...more } }); });
+  const asks = (more: Partial<ControlQuestion>) =>
+    afterwards(() => {
+      api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, ...more } });
+    });
   expect(asked()).toBe('Axiboard wants to click “Invia”.This may send something.App: “Mail”.Do it');
   expect(screen.queryByRole('status')).toBeNull();
   fireEvent.click(button('Do it'));
@@ -96,7 +126,8 @@ test('it asks about what may not come back, by the name the system gives it, or 
   await asks({ name: 'type', target: 'the message', text: 'Dear all', may: [], warns: ['no-field', 'again'] });
   expect(asked()).toContain('This does not look like a place to write in. Typing here may do something else, such as press a button.Axiboard already typed this text there in this step. Type it again?');
   for (const [warning, says] of [
-    ['twice', 'One click is enough here: a double-click may do it twice.'], ['still', 'Axiboard scrolled three times and nothing moved. Scroll again?'],
+    ['twice', 'One click is enough here: a double-click may do it twice.'],
+    ['still', 'Axiboard scrolled three times and nothing moved. Scroll again?'],
     ['same', 'Axiboard did this three times in a row and nothing else in the window changed. Do it again?'],
     ['unnamed', '“Do it” lets Axiboard type in the fields without a name of this window, until this step ends or you pause it.'],
   ] as const) {
@@ -109,40 +140,67 @@ test('it asks about what may not come back, by the name the system gives it, or 
 
 test('the user sees the picture itself, with the place in it, and all of the text it would type', async () => {
   api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
-  await afterwards(() => { render(<ControlFrame />); });
+  await afterwards(() => {
+    render(<ControlFrame />);
+  });
   expect(screen.getByRole<HTMLImageElement>('img', { name: 'The window, where it goes' }).src).toBe('data:image/png;base64,AAAA');
   const place = document.querySelector<HTMLElement>('.screen-control-place');
   expect([place?.style.left, place?.style.top, place?.parentElement?.style.width]).toEqual(['50%', '25%', '320px']);
-  await afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, name: 'type', text: 'Dear all, 42', seen: [{ image: 'data:image/png;base64,BBBB', width: 160, at: null }] } }); });
+  await afterwards(() => {
+    api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, name: 'type', text: 'Dear all, 42', seen: [{ image: 'data:image/png;base64,BBBB', width: 160, at: null }] } });
+  });
   expect(screen.getByLabelText('The text').textContent).toBe('Dear all, 42');
   expect(screen.getByRole('img', { name: 'The window it goes to' })).toBeTruthy();
   expect(document.querySelector('.screen-control-place')).toBeNull();
 });
 
 test('beside it is all of the window, with the same places, and its names', async () => {
-  const whole = { image: 'data:image/png;base64,CCCC', width: 146, places: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }] };
+  const whole = {
+    image: 'data:image/png;base64,CCCC',
+    width: 146,
+    places: [
+      { x: 0.1, y: 0.2 },
+      { x: 0.3, y: 0.4 },
+    ],
+  };
   api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, where: { app: 'Mail', title: 'Drafts (3)', whole } } });
-  await afterwards(() => { render(<ControlFrame />); });
+  await afterwards(() => {
+    render(<ControlFrame />);
+  });
   const image = screen.getByRole<HTMLImageElement>('img', { name: 'All of the window' });
   expect([image.src, image.parentElement?.style.width]).toEqual(['data:image/png;base64,CCCC', '146px']);
   const places = [...document.querySelectorAll<HTMLElement>('.screen-control-where .screen-control-place')];
-  expect(places.map(({ style }) => [style.left, style.top])).toEqual([['10%', '20%'], ['30%', '40%']]);
+  expect(places.map(({ style }) => [style.left, style.top])).toEqual([
+    ['10%', '20%'],
+    ['30%', '40%'],
+  ]);
   expect(document.querySelector('.screen-control-where p')?.textContent).toBe('App: “Mail”. Window: “Drafts (3)”.');
   expect([...document.querySelectorAll('.screen-control-where bdi')].map(({ textContent }) => textContent)).toEqual(['Mail', 'Drafts (3)']);
 });
 
-test('before the user\'s yes it does not say that it is using anything', async () => {
+test("before the user's yes it does not say that it is using anything", async () => {
   api.first.mockResolvedValue({ ...NOW, doing: 'asking', act: null, leftMs: null });
-  await afterwards(() => { render(<ControlFrame />); });
+  await afterwards(() => {
+    render(<ControlFrame />);
+  });
   expect(screen.getByText('Axiboard asks to use Numbers')).toBeTruthy();
 });
 
 test('what it was told while it asked is newer than the answer', async () => {
   let answer: Listener = nobody;
-  api.first.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+  api.first.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
   render(<ControlFrame />);
-  await afterwards(() => { api.tell({ ...NOW, app: 'Notes' }); });
-  await afterwards(() => { answer(NOW); });
+  await afterwards(() => {
+    api.tell({ ...NOW, app: 'Notes' });
+  });
+  await afterwards(() => {
+    answer(NOW);
+  });
   expect(screen.getByText('Axiboard is using Notes')).toBeTruthy();
 });
 
@@ -152,6 +210,11 @@ test('its page draws it where it has a place for it', async () => {
   installControlFrame();
   expect(api.first).not.toHaveBeenCalled();
   document.body.innerHTML = '<div id="screen-control"></div>';
-  await act(async () => { installControlFrame(); await new Promise((go) => { setTimeout(go, 0); }); });
+  await act(async () => {
+    installControlFrame();
+    await new Promise((go) => {
+      setTimeout(go, 0);
+    });
+  });
   expect(document.querySelector('.screen-control')).not.toBeNull();
 });

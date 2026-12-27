@@ -26,8 +26,12 @@ export function registerVoice(ipcMain: Pick<IpcMainLike, 'handle'>, immediate: P
   ipcMain.handle('pick-for-voice', async (event: PageEvent | null, turn: unknown, place: unknown) => {
     if (isAppPage(event)) await immediate.pick(Number(turn), Number(place));
   });
-  ipcMain.handle('stop-voice-thinking', (event: PageEvent | null) => { if (isAppPage(event)) immediate.stopThinking(); });
-  ipcMain.handle('open-voice-window', (event: PageEvent | null) => { if (isAppPage(event)) openWindow(); });
+  ipcMain.handle('stop-voice-thinking', (event: PageEvent | null) => {
+    if (isAppPage(event)) immediate.stopThinking();
+  });
+  ipcMain.handle('open-voice-window', (event: PageEvent | null) => {
+    if (isAppPage(event)) openWindow();
+  });
   ipcMain.handle('voice-list-in-sight', (event: CallOfPage | null, turn: unknown, isInSight: unknown) => {
     if (event && isAppPage(event)) immediate.listInSight(Number(turn), event.sender.id, isInSight === true && isPageInFront(event.sender));
   });

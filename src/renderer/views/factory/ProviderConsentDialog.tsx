@@ -23,20 +23,35 @@ function ProviderConsentDialog({ projectId, projectName, provider, onClose }: Co
     if (await run(() => factoryApi().factoryAction(projectId, { op: 'provider-consent', provider, on: true }))) onClose();
   };
   return (
-    <DialogFrame title={`${text.title} — ${projectName}`} onClose={onClose} onSubmit={() => { void agree(); }}>
+    <DialogFrame
+      title={`${text.title} — ${projectName}`}
+      onClose={onClose}
+      onSubmit={() => {
+        void agree();
+      }}
+    >
       <div className="fx-consent">
         <p className="fx-consent-intro">{text.intro}</p>
         <ul className="fx-points">
-          {text.points.map(point => <li key={point}>{point}</li>)}
+          {text.points.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
         </ul>
       </div>
       <ErrorLine error={error} />
-      <DialogActions label={AGREE_LABEL} disabled={busy} onCancel={onClose} onSubmit={() => { void agree(); }} />
+      <DialogActions
+        label={AGREE_LABEL}
+        disabled={busy}
+        onCancel={onClose}
+        onSubmit={() => {
+          void agree();
+        }}
+      />
     </DialogFrame>
   );
 }
 
 /** Open the consent dialog of a provider; it closes itself when the engine took the consent. */
 export function showProviderConsentDialog(options: ConsentOptions): void {
-  openDialog(close => <ProviderConsentDialog {...options} onClose={close} />);
+  openDialog((close) => <ProviderConsentDialog {...options} onClose={close} />);
 }

@@ -25,25 +25,61 @@ function setup(answer, git = REMOTES) {
   return calls;
 }
 
-const json = data => () => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
+const json = (data) => () => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
 const issueOf = (issue, permission = 'WRITE') => json({ repository: { viewerPermission: permission, issue } });
 const gone = { code: 1, stdout: '', stderr: 'HTTP 502: Bad Gateway' };
 
 const at = '2026-02-03T04:05:06Z';
-const reactionGroups = [{ content: 'HEART', viewerHasReacted: true, reactors: { totalCount: 3 } }, { content: 'EYES', viewerHasReacted: false, reactors: { totalCount: 0 } }];
+const reactionGroups = [
+  { content: 'HEART', viewerHasReacted: true, reactors: { totalCount: 3 } },
+  { content: 'EYES', viewerHasReacted: false, reactors: { totalCount: 0 } },
+];
 
 const comment = (id, extra = {}) => ({
-  __typename: 'IssueComment', id, url: `https://github.com/acme/widgets/issues/3#issuecomment-${id}`, body: 'Same here', bodyHTML: '<p>Same here</p>',
-  createdAt: at, lastEditedAt: null, authorAssociation: 'MEMBER', author: { login: 'bob', avatarUrl: 'https://avatars.example/bob' },
-  viewerCanUpdate: true, viewerCanDelete: false, viewerCanReact: true, viewerDidAuthor: false, viewerCanMinimize: true, isMinimized: false, minimizedReason: null,
-  reactionGroups, ...extra,
+  __typename: 'IssueComment',
+  id,
+  url: `https://github.com/acme/widgets/issues/3#issuecomment-${id}`,
+  body: 'Same here',
+  bodyHTML: '<p>Same here</p>',
+  createdAt: at,
+  lastEditedAt: null,
+  authorAssociation: 'MEMBER',
+  author: { login: 'bob', avatarUrl: 'https://avatars.example/bob' },
+  viewerCanUpdate: true,
+  viewerCanDelete: false,
+  viewerCanReact: true,
+  viewerDidAuthor: false,
+  viewerCanMinimize: true,
+  isMinimized: false,
+  minimizedReason: null,
+  reactionGroups,
+  ...extra,
 });
 
 const HEAD = {
-  id: 'I_3', number: 3, title: 'Broken', url: 'https://github.com/acme/widgets/issues/3', state: 'CLOSED', stateReason: 'NOT_PLANNED', locked: true, activeLockReason: 'TOO_HEATED',
-  isPinned: true, createdAt: '2026-01-01T00:00:00Z', closedAt: '2026-01-02T00:00:00Z', lastEditedAt: '2026-01-01T01:00:00Z',
-  body: 'The **why**', bodyHTML: '<p>The <strong>why</strong></p>', authorAssociation: 'OWNER', author: { login: 'ann', avatarUrl: 'https://avatars.example/ann' },
-  viewerCanUpdate: true, viewerCanClose: true, viewerCanReopen: false, viewerCanReact: true, viewerCanLabel: true, viewerCanDelete: false, viewerDidAuthor: true,
+  id: 'I_3',
+  number: 3,
+  title: 'Broken',
+  url: 'https://github.com/acme/widgets/issues/3',
+  state: 'CLOSED',
+  stateReason: 'NOT_PLANNED',
+  locked: true,
+  activeLockReason: 'TOO_HEATED',
+  isPinned: true,
+  createdAt: '2026-01-01T00:00:00Z',
+  closedAt: '2026-01-02T00:00:00Z',
+  lastEditedAt: '2026-01-01T01:00:00Z',
+  body: 'The **why**',
+  bodyHTML: '<p>The <strong>why</strong></p>',
+  authorAssociation: 'OWNER',
+  author: { login: 'ann', avatarUrl: 'https://avatars.example/ann' },
+  viewerCanUpdate: true,
+  viewerCanClose: true,
+  viewerCanReopen: false,
+  viewerCanReact: true,
+  viewerCanLabel: true,
+  viewerCanDelete: false,
+  viewerDidAuthor: true,
   reactionGroups,
   labels: { nodes: [{ id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Broken' }, { id: 'L_2', name: 'odd', color: 'red;}' }, null] },
   assignees: { nodes: [{ id: 'U_1', login: 'bob', name: 'Bob', avatarUrl: 'https://avatars.example/bob' }] },
@@ -54,9 +90,20 @@ const HEAD = {
 };
 
 const bobsComment = {
-  kind: 'comment', id: 'IC_1', url: 'https://github.com/acme/widgets/issues/3#issuecomment-IC_1', author: 'bob', avatar: 'https://avatars.example/bob', association: 'MEMBER',
-  body: 'Same here', bodyHtml: '<p>Same here</p>', createdAt: at, editedAt: null, mine: false,
-  can: { update: true, delete: false, minimize: true, react: true }, minimized: null, reactions: [{ content: 'HEART', count: 3, mine: true }],
+  kind: 'comment',
+  id: 'IC_1',
+  url: 'https://github.com/acme/widgets/issues/3#issuecomment-IC_1',
+  author: 'bob',
+  avatar: 'https://avatars.example/bob',
+  association: 'MEMBER',
+  body: 'Same here',
+  bodyHtml: '<p>Same here</p>',
+  createdAt: at,
+  editedAt: null,
+  mine: false,
+  can: { update: true, delete: false, minimize: true, react: true },
+  minimized: null,
+  reactions: [{ content: 'HEART', count: 3, mine: true }],
 };
 
 test('an issue is itself and the first page of its timeline, from one gh api graphql call', async () => {
@@ -69,18 +116,47 @@ test('an issue is itself and the first page of its timeline, from one gh api gra
   assert.deepEqual(result.timeline, { items: [bobsComment], totalCount: 1, hasNextPage: true, endCursor: 't1' });
   assert.deepEqual([result.ok, result.number], [true, 3]);
   assert.deepEqual(result.issue, {
-    id: 'I_3', number: 3, title: 'Broken', url: HEAD.url, state: 'CLOSED', stateReason: 'NOT_PLANNED', locked: true, lockReason: 'too heated', pinned: true,
-    createdAt: '2026-01-01T00:00:00Z', closedAt: '2026-01-02T00:00:00Z',
+    id: 'I_3',
+    number: 3,
+    title: 'Broken',
+    url: HEAD.url,
+    state: 'CLOSED',
+    stateReason: 'NOT_PLANNED',
+    locked: true,
+    lockReason: 'too heated',
+    pinned: true,
+    createdAt: '2026-01-01T00:00:00Z',
+    closedAt: '2026-01-02T00:00:00Z',
     message: {
-      kind: 'comment', id: 'I_3', url: HEAD.url, author: 'ann', avatar: 'https://avatars.example/ann', association: 'OWNER', body: 'The **why**',
-      bodyHtml: '<p>The <strong>why</strong></p>', createdAt: '2026-01-01T00:00:00Z', editedAt: '2026-01-01T01:00:00Z', mine: true,
-      can: { update: true, delete: false, minimize: false, react: true }, minimized: null, reactions: [{ content: 'HEART', count: 3, mine: true }],
+      kind: 'comment',
+      id: 'I_3',
+      url: HEAD.url,
+      author: 'ann',
+      avatar: 'https://avatars.example/ann',
+      association: 'OWNER',
+      body: 'The **why**',
+      bodyHtml: '<p>The <strong>why</strong></p>',
+      createdAt: '2026-01-01T00:00:00Z',
+      editedAt: '2026-01-01T01:00:00Z',
+      mine: true,
+      can: { update: true, delete: false, minimize: false, react: true },
+      minimized: null,
+      reactions: [{ content: 'HEART', count: 3, mine: true }],
     },
     commentCount: 4,
-    labels: [{ id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Broken' }, { id: 'L_2', name: 'odd', color: '', description: '' }],
+    labels: [
+      { id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Broken' },
+      { id: 'L_2', name: 'odd', color: '', description: '' },
+    ],
     assignees: [{ id: 'U_1', login: 'bob', name: 'Bob', avatar: 'https://avatars.example/bob' }],
     milestone: { id: 'M_1', number: 2, title: 'v2', dueOn: '2026-03-01T00:00:00Z', state: 'CLOSED' },
-    participants: { totalCount: 15, items: [{ login: 'ann', avatar: 'https://avatars.example/ann' }, { login: 'bob', avatar: null }] },
+    participants: {
+      totalCount: 15,
+      items: [
+        { login: 'ann', avatar: 'https://avatars.example/ann' },
+        { login: 'bob', avatar: null },
+      ],
+    },
     can: { update: true, close: true, reopen: false, react: true, label: true, delete: false, write: true },
   });
 });
@@ -104,7 +180,7 @@ test('with a cursor only the next page of the timeline comes, and the issue is n
   const result = await detail.detail(DIR, { number: 3, after: 't1', remote: 'origin' });
   assert.deepEqual(calls[0].input.variables, { owner: 'acme', repo: 'widgets', number: 3, after: 't1', full: false });
   assert.deepEqual(Object.keys(result).sort(), ['number', 'ok', 'timeline']);
-  assert.deepEqual([result.timeline.items.map(item => item.id), result.timeline.totalCount, result.timeline.hasNextPage, result.timeline.endCursor], [['IC_2'], 9, false, 't2']);
+  assert.deepEqual([result.timeline.items.map((item) => item.id), result.timeline.totalCount, result.timeline.hasNextPage, result.timeline.endCursor], [['IC_2'], 9, false, 't2']);
 });
 
 test('an issue GitHub does not know, or that is not there, is not-found', async () => {
@@ -116,7 +192,7 @@ test('an issue GitHub does not know, or that is not there, is not-found', async 
   assert.equal((await detail.detail(DIR, { number: 99 })).code, 'not-found');
 });
 
-test('a number GitHub has no issue for, said in GitHub\'s own words, is not-found too, with the remotes', async () => {
+test("a number GitHub has no issue for, said in GitHub's own words, is not-found too, with the remotes", async () => {
   setup(() => ({ code: 1, stdout: JSON.stringify({ data: { repository: { issue: null } }, errors: [{ message: 'Could not resolve to an Issue with the number of 99.' }] }), stderr: '' }));
   const result = await detail.detail(DIR, { number: 99 });
   assert.deepEqual([result.code, result.remote], ['not-found', 'origin']);
@@ -136,7 +212,14 @@ test('a missing remote or a failing gh is told, the failing one with the remotes
 });
 
 test('what the account may do with an issue follows its permission on the repository', async () => {
-  for (const [permission, write] of [['ADMIN', true], ['MAINTAIN', true], ['WRITE', true], ['TRIAGE', false], ['READ', false], [null, false]]) {
+  for (const [permission, write] of [
+    ['ADMIN', true],
+    ['MAINTAIN', true],
+    ['WRITE', true],
+    ['TRIAGE', false],
+    ['READ', false],
+    [null, false],
+  ]) {
     setup(issueOf({ ...HEAD, viewerCanUpdate: false }, permission));
     const { issue } = await detail.detail(DIR, { number: 3 });
     assert.deepEqual([issue.can.write, issue.can.update], [write, false], String(permission));
@@ -177,10 +260,8 @@ const TIMELINE = [
   [node('UnlockedEvent'), event('unlocked', 'ann')],
   [node('PinnedEvent'), event('pinned', 'ann')],
   [node('UnpinnedEvent', { createdAt: null }), { kind: 'event', type: 'unpinned', actor: 'ann', createdAt: null }],
-  [node('CrossReferencedEvent', { willCloseTarget: true, source: source('PullRequest', 8) }),
-    event('referenced', 'ann', { subject: 'acme/other#8', to: 'Linked', from: 'pull request', message: 'https://github.com/acme/other/8', willClose: true })],
-  [node('CrossReferencedEvent', { source: source('Issue', 9) }),
-    event('referenced', 'ann', { subject: 'acme/other#9', to: 'Linked', from: 'issue', message: 'https://github.com/acme/other/9', willClose: false })],
+  [node('CrossReferencedEvent', { willCloseTarget: true, source: source('PullRequest', 8) }), event('referenced', 'ann', { subject: 'acme/other#8', to: 'Linked', from: 'pull request', message: 'https://github.com/acme/other/8', willClose: true })],
+  [node('CrossReferencedEvent', { source: source('Issue', 9) }), event('referenced', 'ann', { subject: 'acme/other#9', to: 'Linked', from: 'issue', message: 'https://github.com/acme/other/9', willClose: false })],
   [node('CrossReferencedEvent'), event('referenced', 'ann', { subject: '#0', to: '', from: 'issue', message: '', willClose: false })],
   // The events a pull request has too are shaped by the Pull Requests' own reader.
   [node('RenamedTitleEvent', { previousTitle: 'Old', currentTitle: 'New' }), event('renamed', 'ann', { from: 'Old', to: 'New' })],
@@ -193,7 +274,10 @@ test('every kind of item of the timeline comes in the shape of the view, those o
   const unknown = [null, 'x', {}, node('SomethingNew')];
   setup(issueOf({ id: 'I_3', timelineItems: { filteredCount: 20, nodes: [...unknown, ...TIMELINE.map(([given]) => given), ...unknown] } }));
   const { timeline } = await detail.detail(DIR, { number: 3, after: 't0' });
-  assert.deepEqual(timeline.items, TIMELINE.map(([, shaped]) => shaped));
+  assert.deepEqual(
+    timeline.items,
+    TIMELINE.map(([, shaped]) => shaped),
+  );
   assert.equal(timeline.totalCount, 20);
 });
 
@@ -212,16 +296,30 @@ const LABELS = { totalCount: 2, nodes: [{ id: 'L_1', name: 'bug', color: 'd73a4a
 const USERS = { totalCount: 1, nodes: [{ id: 'U_1', login: 'bob', name: null, avatarUrl: 'https://avatars.example/bob' }] };
 const MILESTONES = { totalCount: 3, nodes: [{ id: 'M_1', number: 1, title: 'v1', dueOn: '2026-03-01T00:00:00Z', description: 'First' }, null, { id: 'M_2', number: 2, title: 'v2' }, {}] };
 
-test('labels and people are the Pull Requests\' own candidates', async () => {
+test("labels and people are the Pull Requests' own candidates", async () => {
   const calls = setup(json({ repository: { labels: LABELS, assignableUsers: USERS } }));
   assert.deepEqual(await detail.candidates(DIR, { kind: 'labels', query: 'b' }), {
-    ok: true, kind: 'labels', totalCount: 2,
-    items: [{ id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Broken' }, { id: 'L_2', name: 'ux', color: '', description: '' }],
+    ok: true,
+    kind: 'labels',
+    totalCount: 2,
+    items: [
+      { id: 'L_1', name: 'bug', color: 'd73a4a', description: 'Broken' },
+      { id: 'L_2', name: 'ux', color: '', description: '' },
+    ],
   });
   assert.deepEqual(await detail.candidates(DIR, { kind: 'users' }), {
-    ok: true, kind: 'users', totalCount: 1, items: [{ id: 'U_1', login: 'bob', name: '', avatar: 'https://avatars.example/bob' }],
+    ok: true,
+    kind: 'users',
+    totalCount: 1,
+    items: [{ id: 'U_1', login: 'bob', name: '', avatar: 'https://avatars.example/bob' }],
   });
-  assert.deepEqual(calls.map(call => call.input.variables), [{ owner: 'acme', repo: 'widgets', query: 'b' }, { owner: 'acme', repo: 'widgets', query: null }]);
+  assert.deepEqual(
+    calls.map((call) => call.input.variables),
+    [
+      { owner: 'acme', repo: 'widgets', query: 'b' },
+      { owner: 'acme', repo: 'widgets', query: null },
+    ],
+  );
   assert.match(calls[0].input.query, /labels\(first: 100/);
   assert.match(calls[1].input.query, /assignableUsers\(first: 100/);
   assert.equal((await detail.candidates(DIR, { kind: 'labels', query: 'x'.repeat(201) })).code, 'bad-request');
@@ -231,7 +329,9 @@ test('labels and people are the Pull Requests\' own candidates', async () => {
 test('milestones are the open ones, by due date, for a search', async () => {
   const calls = setup(json({ repository: { milestones: MILESTONES } }));
   assert.deepEqual(await detail.candidates(DIR, { kind: 'milestones', query: 'v', remote: 'origin' }), {
-    ok: true, kind: 'milestones', totalCount: 3,
+    ok: true,
+    kind: 'milestones',
+    totalCount: 3,
     items: [
       { id: 'M_1', number: 1, title: 'v1', dueOn: '2026-03-01T00:00:00Z', description: 'First' },
       { id: 'M_2', number: 2, title: 'v2', dueOn: null, description: '' },
@@ -270,17 +370,13 @@ test('a kind that is not offered, or a search that is too long or not text, is r
   assert.deepEqual(calls, []);
 });
 
-const TEMPLATES = [
-  { name: 'Bug report', title: '[Bug] ', about: 'Something broke', body: '**What happened**', filename: 'bug.md' },
-  { name: '', title: '', about: null, body: undefined, filename: 'feature.yml' },
-  null,
-  {},
-];
+const TEMPLATES = [{ name: 'Bug report', title: '[Bug] ', about: 'Something broke', body: '**What happened**', filename: 'bug.md' }, { name: '', title: '', about: null, body: undefined, filename: 'feature.yml' }, null, {}];
 
 test('the issue templates come with the id a new issue is made in, the name falling back to the file', async () => {
   const calls = setup(json({ repository: { id: 'R_1', hasIssuesEnabled: true, issueTemplates: TEMPLATES } }));
   assert.deepEqual(await detail.templates(DIR), {
-    ok: true, repoId: 'R_1',
+    ok: true,
+    repoId: 'R_1',
     templates: [
       { name: 'Bug report', title: '[Bug] ', about: 'Something broke', body: '**What happened**' },
       { name: 'feature.yml', title: '', about: '', body: '' },

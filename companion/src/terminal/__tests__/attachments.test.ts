@@ -9,7 +9,9 @@ jest.mock('@/store/connection', () => ({ request: (...call: unknown[]) => mockRe
 
 const asked = () => mockRequest.mock.calls.splice(0);
 
-beforeEach(() => { mockRequest.mockClear(); });
+beforeEach(() => {
+  mockRequest.mockClear();
+});
 
 it('one view of a session goes on from where it was, and stops the output as it closes', () => {
   const place = { current: 's1' };
@@ -18,8 +20,10 @@ it('one view of a session goes on from where it was, and stops the output as it 
   void attachTerminal(place, 40);
   detachTerminal(place, true);
   expect(asked()).toEqual([
-    ['attach-terminal', ['s1']], ['detach-terminal', ['s1']],
-    ['attach-terminal', ['s1', 40]], ['detach-terminal', ['s1']],
+    ['attach-terminal', ['s1']],
+    ['detach-terminal', ['s1']],
+    ['attach-terminal', ['s1', 40]],
+    ['detach-terminal', ['s1']],
   ]);
 });
 
@@ -29,7 +33,10 @@ it('two views of one session share its output: the second starts both from a rep
   void attachTerminal(main, 40);
   void attachTerminal(own, 40);
   detachTerminal(own, false);
-  expect(asked()).toEqual([['attach-terminal', ['s1', 40]], ['attach-terminal', ['s1']]]);
+  expect(asked()).toEqual([
+    ['attach-terminal', ['s1', 40]],
+    ['attach-terminal', ['s1']],
+  ]);
   detachTerminal(main, false);
   expect(asked()).toEqual([['detach-terminal', ['s1']]]);
 });
@@ -54,5 +61,8 @@ it('follows a session whose id changes, and leaves the others alone', () => {
   asked();
   detachTerminal(forked, false);
   detachTerminal(other, false);
-  expect(asked()).toEqual([['detach-terminal', ['s3']], ['detach-terminal', ['s2']]]);
+  expect(asked()).toEqual([
+    ['detach-terminal', ['s3']],
+    ['detach-terminal', ['s2']],
+  ]);
 });

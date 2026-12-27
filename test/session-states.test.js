@@ -11,7 +11,13 @@ test('each live session is listed once, under its real id', () => {
   const forked = { runtime: 'claude', projectPath: '/p', realSessionId: 'real-id', _needsAttention: true, _openedAt: 20 };
   const codexStarting = { runtime: 'codex', projectPath: '/q', pendingLaunch: { tag: 'x' }, _openedAt: 30 };
   const shell = { isPlainTerminal: true, runtime: 'claude', projectPath: '/tmp', exited: true, _openedAt: 40 };
-  const active = new Map([['c1', claude], ['temp-id', forked], ['real-id', forked], ['t-codex', codexStarting], ['sh1', shell]]);
+  const active = new Map([
+    ['c1', claude],
+    ['temp-id', forked],
+    ['real-id', forked],
+    ['t-codex', codexStarting],
+    ['sh1', shell],
+  ]);
 
   assert.deepEqual(sessionStates(active), [
     { sessionId: 'c1', type: 'cli', runtime: 'claude', projectPath: '/p', projectId: 'p1', trackId: null, busy: true, subagents: false, attention: false, exited: false, starting: false, startedAt: 10 },
@@ -36,20 +42,35 @@ test('a session whose subagent works says so, and an exited one never does', () 
   assert.equal(b.subagents, false);
 });
 
-test('the tokens in a session\'s context go with it while they are known', () => {
-  const [known, unknown] = sessionStates(new Map([['a', { _context: { tokens: 5, window: null } }], ['b', { _context: undefined }]]));
+test("the tokens in a session's context go with it while they are known", () => {
+  const [known, unknown] = sessionStates(
+    new Map([
+      ['a', { _context: { tokens: 5, window: null } }],
+      ['b', { _context: undefined }],
+    ]),
+  );
   assert.deepEqual(known.context, { tokens: 5, window: null });
   assert.equal('context' in unknown, false);
 });
 
 test('a session at work that has gone quiet says since when', () => {
-  const [quiet, moving] = sessionStates(new Map([['a', { _quiet: { workingSince: 1, since: 5 } }], ['b', {}]]));
+  const [quiet, moving] = sessionStates(
+    new Map([
+      ['a', { _quiet: { workingSince: 1, since: 5 } }],
+      ['b', {}],
+    ]),
+  );
   assert.deepEqual(quiet.quiet, { workingSince: 1, since: 5 });
   assert.equal('quiet' in moving, false);
 });
 
-test('an attention for a question of Axiboard\'s says that it is one', () => {
-  const [asking, other] = sessionStates(new Map([['a', { _confirming: true }], ['b', { _needsAttention: true }]]));
+test("an attention for a question of Axiboard's says that it is one", () => {
+  const [asking, other] = sessionStates(
+    new Map([
+      ['a', { _confirming: true }],
+      ['b', { _needsAttention: true }],
+    ]),
+  );
   assert.deepEqual([asking.attention, asking.confirming], [true, true]);
   assert.equal('confirming' in other, false);
 });

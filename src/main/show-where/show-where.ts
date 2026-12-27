@@ -37,7 +37,11 @@ import type { ToUnlock } from './question';
 type ShowWhereAct = Extract<VoicePlanAct, { act: 'show-where' }>;
 
 /** What it sees and draws with, once the app has a screen (screen/looks.ts). `looking`: a look begins or is over, so the keys that end it are to be held, or let go. */
-export interface Sights { sees: Eyes['sees']; looks: Pick<Looks, 'unlock' | 'findInFront' | 'shoot' | 'firstBare' | 'drawOn'>; looking: () => void }
+export interface Sights {
+  sees: Eyes['sees'];
+  looks: Pick<Looks, 'unlock' | 'findInFront' | 'shoot' | 'firstBare' | 'drawOn'>;
+  looking: () => void;
+}
 
 export interface ShowWhereDeps {
   /** The step the user does now, of a plan they are guided through. */
@@ -63,10 +67,20 @@ export interface ShowWhereDeps {
 export type ReadWhere = Pick<ShowWhereAct, 'plan' | 'stepId'> & { goesTo: string };
 
 /** What became of "show me where", said. */
-export interface SaidWhere { did: 'looking' | 'none' | 'too-soon' | 'not-shown'; whyNot: string }
+export interface SaidWhere {
+  did: 'looking' | 'none' | 'too-soon' | 'not-shown';
+  whyNot: string;
+}
 
 /** One look: for this step, at this app, by whom the user read. `sent`: how often its picture left the computer. `waits`: what the user has to do for it to go on. */
-interface Look { step: Guided; app: string; who: WorkChoice; ending: AbortController; sent: number; waits: string }
+interface Look {
+  step: Guided;
+  app: string;
+  who: WorkChoice;
+  ending: AbortController;
+  sent: number;
+  waits: string;
+}
 
 const NO_EYES = 'Axiboard cannot look at the screen on this system.';
 const WAYLAND = 'With Wayland a program sees only what you pick each time, and is not told where it is on the screen, so Axiboard cannot point at anything.';
@@ -186,7 +200,7 @@ export class ShowWhere {
 
   #appsOf({ step: { apps } }: Guided): string[] {
     const never = neverOf(apps).map(({ app }) => app);
-    return apps.filter(app => !never.includes(app));
+    return apps.filter((app) => !never.includes(app));
   }
 
   #whyNot(): string {
@@ -243,24 +257,54 @@ export class ShowWhere {
 
   /** One picture is thought about. A second one only says whether the window is still as it was, and goes nowhere. */
   async #draw(look: Look, looks: Sights['looks']): Promise<() => void> {
-    const { step, app, who, ending: { signal } } = look;
-    const { goal, step: { text } } = step;
-    if (isWorkCli(who.provider) && !await this.#deps.mayGoOut(who, signal)) refuse(NOT_SENT);
+    const { step, app, who } = look;
+    const { signal } = look.ending;
+    const { goal } = step;
+    const { text } = step.step;
+    if (isWorkCli(who.provider) && !(await this.#deps.mayGoOut(who, signal))) refuse(NOT_SENT);
     const looker = this.#lookerFor(look);
     await looks.unlock(looker, app, signal);
-    const front = new InFront({ looks, looker, app, signal, clock: this.#deps.clock, check: checkNever, waits: (what) => { this.#waits(look, what); } });
+    const front = new InFront({
+      looks,
+      looker,
+      app,
+      signal,
+      clock: this.#deps.clock,
+      check: checkNever,
+      waits: (what) => {
+        this.#waits(look, what);
+      },
+    });
     const shot = await front.shoot(toLook(app));
     const window = shot.window ?? refuse(NO_WINDOW);
     // Once more, with its title: a Mac tells it only now.
     checkNever(window);
-    const at = await findPlace(shot, { goal, text, app }, this.#thinkerFor(look), { who, signal, sent: () => { look.sent += 1; } }) ?? refuse(notFound(app));
+    const at =
+      (await findPlace(shot, { goal, text, app }, this.#thinkerFor(look), {
+        who,
+        signal,
+        sent: () => {
+          look.sent += 1;
+        },
+      })) ?? refuse(notFound(app));
     const again = await placeAsShown(shot, at, { first: await front.shoot(toMark(app)), again: () => front.again() });
     if (again?.window?.title !== window.title) return refuse(changedIn(app));
     const sides = sidesOf(at);
     const first = await looks.firstBare(window, sides.map(filledBy));
     const side = sides.find((_, index) => index === first);
     const bare = [at, ...(side ? filledBy(side) : [])];
-    return looks.drawOn(looker, { shot: again, marks: marksAt(at, side, step.place), bare, gone: () => { this.#gone(look); } }, signal);
+    return looks.drawOn(
+      looker,
+      {
+        shot: again,
+        marks: marksAt(at, side, step.place),
+        bare,
+        gone: () => {
+          this.#gone(look);
+        },
+      },
+      signal,
+    );
   }
 
   /** Right before each question, whoever it goes to has to be the one the user chooses. */
@@ -283,8 +327,14 @@ export class ShowWhere {
     const isGoingOn = (): boolean => this.#look === look;
     return {
       // No session has such an id.
-      id: 'voice:where', name: VOICE_NAME, isOn: () => this.#deps.isOn(), mayStill: isGoingOn,
-      allow: (wanted, asking) => this.#allow(look, wanted, asking), takeBack: () => { /* What was not unlocked ends the look by itself. */ },
+      id: 'voice:where',
+      name: VOICE_NAME,
+      isOn: () => this.#deps.isOn(),
+      mayStill: isGoingOn,
+      allow: (wanted, asking) => this.#allow(look, wanted, asking),
+      takeBack: () => {
+        /* What was not unlocked ends the look by itself. */
+      },
     };
   }
 

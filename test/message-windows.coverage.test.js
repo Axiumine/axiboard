@@ -7,10 +7,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const {
-  MESSAGE_WINDOW, MESSAGE_TEXT_MAX,
-  emptyMessageWindows, pushMessageWindow, messageWindowsOf, matchesMessageWindow, sessionsMatchingMessages, indexQueryFor, searchMessageWindows, lastMessageText,
-} = require(srcPaths.file('message-windows'));
+const { MESSAGE_WINDOW, MESSAGE_TEXT_MAX, emptyMessageWindows, pushMessageWindow, messageWindowsOf, matchesMessageWindow, sessionsMatchingMessages, indexQueryFor, searchMessageWindows, lastMessageText } = require(srcPaths.file('message-windows'));
 
 test('a text is cut before an emoji it would split, and not otherwise', () => {
   const split = `${'a'.repeat(MESSAGE_TEXT_MAX - 1)}😀 and more`;

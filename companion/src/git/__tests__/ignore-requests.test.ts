@@ -14,7 +14,9 @@ jest.mock('@/store/connection', () => ({
 }));
 
 describe('adding to .gitignore', () => {
-  beforeEach(() => { mockRequest.mockReset(); });
+  beforeEach(() => {
+    mockRequest.mockReset();
+  });
 
   it('sends what it always sent, and has nothing to ask when the computer writes it', async () => {
     mockRequest.mockResolvedValue({ ok: true });
@@ -23,7 +25,10 @@ describe('adding to .gitignore', () => {
   });
 
   it('gives back the whole folders to ask about, then names them', async () => {
-    const folders = [{ path: 'build/', files: 3 }, { path: 'dist/', files: null }];
+    const folders = [
+      { path: 'build/', files: 3 },
+      { path: 'dist/', files: null },
+    ];
     mockRequest.mockResolvedValue({ ok: false, code: 'FOLDER', error: 'whole folders', folders });
     await expect(ignorePaths('p', '/repo', ['build/', 'dist/'], false)).resolves.toEqual(folders);
     expect(ignoreFolderQuestion(folders)).toEqual({

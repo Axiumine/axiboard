@@ -14,12 +14,25 @@ const { createHcAdopt } = require(srcPaths.file('src/main/app/hc-adopt.ts'));
 function build(over = {}) {
   const calls = { relabel: [], graph: [], warn: [], error: [], info: [], watch: [], claimed: [], activity: [] };
   const context = {
-    path, fs, process: { platform: 'linux' }, PROJECTS_DIR: '/nonexistent', DEFAULT_HARNESS: 'claude',
-    readHead: () => '', encodeProjectPath: (p) => p.replace(/\//g, '-'), getHarness: (id) => ({ id }),
-    getMeta: () => null, getCachedSession: () => null,
-    createTerminalActivity: (options) => { calls.activity.push(options); return { options }; },
-    startTerminalActivitySweep: () => {}, activeSessions: new Map(), claimSessionId: (id) => calls.claimed.push(id),
-    wireSessionPty: () => {}, opencodeTools: { adopted: (id, session, labels, options) => calls.graph.push({ id, graph: options.graph }), state: () => null },
+    path,
+    fs,
+    process: { platform: 'linux' },
+    PROJECTS_DIR: '/nonexistent',
+    DEFAULT_HARNESS: 'claude',
+    readHead: () => '',
+    encodeProjectPath: (p) => p.replace(/\//g, '-'),
+    getHarness: (id) => ({ id }),
+    getMeta: () => null,
+    getCachedSession: () => null,
+    createTerminalActivity: (options) => {
+      calls.activity.push(options);
+      return { options };
+    },
+    startTerminalActivitySweep: () => {},
+    activeSessions: new Map(),
+    claimSessionId: (id) => calls.claimed.push(id),
+    wireSessionPty: () => {},
+    opencodeTools: { adopted: (id, session, labels, options) => calls.graph.push({ id, graph: options.graph }), state: () => null },
     adoptMcpServer: () => null,
     knowledge: { sessionLaunch: () => ({ opencodeServer: { url: 'http://graph' } }) },
     log: { info: (...a) => calls.info.push(a.join(' ')), warn: (...a) => calls.warn.push(a.join(' ')), error: (...a) => calls.error.push(a.join(' ')) },
@@ -50,7 +63,14 @@ test('claudeFolderSnapshot lists the transcripts of a folder and reads the slug 
     assert.deepEqual([...api.claudeFolderSnapshot('-no-such-folder', 'a').known], [], 'a folder that is not there');
     assert.equal(build({ readHead: () => '{"type":"user"}\n' }).api.claudeFolderSnapshot(null, 'a').slug, null, 'no slug in the head');
     assert.equal(build({ readHead: () => 'not json' }).api.claudeFolderSnapshot(null, 'a').slug, null, 'a head that is no JSON');
-    assert.equal(build({ readHead: () => { throw new Error('gone'); } }).api.claudeFolderSnapshot(null, 'a').slug, null);
+    assert.equal(
+      build({
+        readHead: () => {
+          throw new Error('gone');
+        },
+      }).api.claudeFolderSnapshot(null, 'a').slug,
+      null,
+    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -60,7 +80,14 @@ test('adoptedIdIsReal: a transcript of that name, or a cached session, makes the
   assert.equal(build().api.adoptedIdIsReal(new Set(['s1.jsonl']), 's1'), true);
   assert.equal(build({ getCachedSession: () => ({ folder: 'x' }) }).api.adoptedIdIsReal(new Set(), 's1'), true);
   assert.equal(build().api.adoptedIdIsReal(new Set(), 's1'), false);
-  assert.equal(build({ getCachedSession: () => { throw new Error('cache'); } }).api.adoptedIdIsReal(new Set(), 's1'), false);
+  assert.equal(
+    build({
+      getCachedSession: () => {
+        throw new Error('cache');
+      },
+    }).api.adoptedIdIsReal(new Set(), 's1'),
+    false,
+  );
 });
 
 test('claimKnownClaudeId claims the id of a Claude session that is neither resumed nor waiting', () => {
@@ -81,16 +108,37 @@ test('claimKeptClaudeIds and recordedIds read the labels of every record', () =>
     { cwd: '/', labels: { sid: 'k4', runtime: 'codex' } },
     { cwd: '/', labels: { sid: 'k5', pendingSpawnedAt: '1' } },
     { cwd: '/' },
-    { cwd: '/', get labels() { throw new Error('unreadable'); } },
+    {
+      cwd: '/',
+      get labels() {
+        throw new Error('unreadable');
+      },
+    },
   ]);
   assert.deepEqual(calls.claimed, ['k1', 'k2']);
 
   assert.equal(api.recordedIds(null), null);
   assert.deepEqual(api.recordedIds([]), []);
-  assert.deepEqual(api.recordedIds([{ cwd: '/', labels: { launchId: 'l1', sid: 's1' } }, { cwd: '/', labels: { sid: 's2' } }]), ['l1', 's1', 's2']);
+  assert.deepEqual(
+    api.recordedIds([
+      { cwd: '/', labels: { launchId: 'l1', sid: 's1' } },
+      { cwd: '/', labels: { sid: 's2' } },
+    ]),
+    ['l1', 's1', 's2'],
+  );
   assert.equal(api.recordedIds([{ cwd: '/', labels: { launchId: '' } }]), null, 'a launch id that is empty');
   assert.equal(api.recordedIds([{ cwd: '/', labels: {} }]), null, 'no id at all');
-  assert.equal(api.recordedIds([{ cwd: '/', get labels() { throw new Error('unreadable'); } }]), null);
+  assert.equal(
+    api.recordedIds([
+      {
+        cwd: '/',
+        get labels() {
+          throw new Error('unreadable');
+        },
+      },
+    ]),
+    null,
+  );
   let reads = 0;
   const flaky = {
     cwd: '/',
@@ -115,7 +163,13 @@ test('keptTools keeps a launch id and a token hash that is 64 hex digits, nothin
 test('opencodeGraphFor gives the code graph of the project, or null, and logs a launch that fails', () => {
   assert.deepEqual(build().api.opencodeGraphFor('p1'), { url: 'http://graph' });
   assert.equal(build({ knowledge: { sessionLaunch: () => ({}) } }).api.opencodeGraphFor('p1'), null);
-  const failing = build({ knowledge: { sessionLaunch: () => { throw new Error('no graph'); } } });
+  const failing = build({
+    knowledge: {
+      sessionLaunch: () => {
+        throw new Error('no graph');
+      },
+    },
+  });
   assert.equal(failing.api.opencodeGraphFor(null), null);
   assert.deepEqual(failing.calls.warn, ['[knowledge] session launch no graph']);
 });
@@ -152,7 +206,11 @@ test('a Claude session of another account is looked for in that account, and a r
 test('a session whose labels cannot be cleared still comes up, and a waiting one keeps its tag', async () => {
   const bad = build({ getCachedSession: () => ({ folder: 'name-only' }) });
   bad.context.hcEngine.list = async () => [claudeRecord({ pendingSpawnedAt: '5' })];
-  bad.context.hcEngine.adopt = async () => ({ relabel: () => { throw new Error('read only'); } });
+  bad.context.hcEngine.adopt = async () => ({
+    relabel: () => {
+      throw new Error('read only');
+    },
+  });
   bad.context.readHead = () => '';
   const s = build();
   s.context.hcEngine.list = async () => [claudeRecord({ pendingSpawnedAt: '5', pendingTag: 'tag9', forkFrom: 'parent' })];
@@ -211,7 +269,14 @@ test('records that cannot be rebuilt are skipped or logged, one at a time', asyn
   assert.match(calls.info[0], /picked up fine \(cli\) running in n5/);
 
   const anon = build();
-  anon.context.hcEngine.list = async () => [{ cwd: '/x', get labels() { throw new Error('unreadable'); } }];
+  anon.context.hcEngine.list = async () => [
+    {
+      cwd: '/x',
+      get labels() {
+        throw new Error('unreadable');
+      },
+    },
+  ];
   await anon.api.adoptHcSessions();
   assert.match(anon.calls.error[0], /could not pick up a session/);
 });

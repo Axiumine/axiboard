@@ -23,8 +23,7 @@ function codeGraph(launch: Launch, cli: LaunchHarness): GraphLaunch {
   const { accounts, knowledge, log } = deps;
   let graph: GraphLaunch = {};
   try {
-    graph = knowledge.sessionLaunch(projectIdOf(deps, sessionId, sessionOptions), cli.id,
-      ...(isClaudeSession && expectedAccount !== accounts.fallback() ? [accounts.configFile(expectedAccount)] : []));
+    graph = knowledge.sessionLaunch(projectIdOf(deps, sessionId, sessionOptions), cli.id, ...(isClaudeSession && expectedAccount !== accounts.fallback() ? [accounts.configFile(expectedAccount)] : []));
     // The servers of Claude are for giveTools; the rest goes into the options.
     const graphOptions = { ...graph };
     delete graphOptions.claudeServers;
@@ -62,7 +61,11 @@ export async function prepareCli(get: () => OpenTerminalDeps, launch: Launch, ma
   // Every wait comes before giveTools. While the app starts, the server for
   // the tools may not run yet. Even if this wait failed, the session starts.
   if (deps.CLIS_WITH_TOOLS.has(cli.id)) {
-    try { await get().sessionControlReady; } catch (err) { deps.log.error('[session-control] not ready', err); }
+    try {
+      await get().sessionControlReady;
+    } catch (err) {
+      deps.log.error('[session-control] not ready', err);
+    }
   }
 
   await ideServer(launch, made);

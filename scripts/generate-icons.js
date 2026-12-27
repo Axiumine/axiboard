@@ -94,7 +94,10 @@ async function writeMacIcon(source) {
     fs.mkdirSync(iconsetDir);
     const macImage = await loadImage(await macIcon.encode('png'));
     for (const size of [16, 32, 128, 256, 512]) {
-      for (const [scale, suffix] of /** @type {[number, string][]} */ ([[1, ''], [2, '@2x']])) {
+      for (const [scale, suffix] of /** @type {[number, string][]} */ ([
+        [1, ''],
+        [2, '@2x'],
+      ])) {
         const c = createCanvas(size * scale, size * scale);
         const ctx = c.getContext('2d');
         ctx.imageSmoothingQuality = 'high';

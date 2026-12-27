@@ -27,8 +27,8 @@ async function confirmUnsaved(ctx: AppDeps, event: IpcMainInvokeEvent | null | u
   const options: MessageBoxOptions = {
     type: 'warning',
     message: `Do you want to save the changes you made to ${name}?`,
-    detail: 'Your changes will be lost if you don\'t save them.',
-    buttons: ['Save', 'Don\'t Save', 'Cancel'],
+    detail: "Your changes will be lost if you don't save them.",
+    buttons: ['Save', "Don't Save", 'Cancel'],
     defaultId: 0,
     cancelId: 2,
     noLink: true,

@@ -67,7 +67,11 @@ describe('the earlier-messages button', () => {
     await shown();
     byId('jsonlViewerBody').scrollTop = 500;
     let finish: (value: SessionReadAnswer) => void = () => {};
-    api.readSessionBefore.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    api.readSessionBefore.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     const loading = loadEarlierMessages(10);
     expect(byId('load-earlier').hidden).toBe(false);
     expect(text('load-earlier-label')).toBe('Loading…');
@@ -97,7 +101,9 @@ describe('the earlier-messages button', () => {
     await shown();
     pointer('pointerdown', { clientY: 200 });
     pointer('pointerup', { clientY: 200 - 26 });
-    await vi.waitFor(() => { expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 5, 20); });
+    await vi.waitFor(() => {
+      expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 5, 20);
+    });
     expect(byId('load-earlier-bubble').hidden).toBe(true);
     api.readSessionBefore.mockClear();
     await shown();
@@ -137,12 +143,14 @@ describe('the earlier-messages button', () => {
     }
   });
 
-  test('Enter and Space make a click with no detail, which loads the choice on show; a pointer\'s click does not', async () => {
+  test("Enter and Space make a click with no detail, which loads the choice on show; a pointer's click does not", async () => {
     await shown();
     button().dispatchEvent(new MouseEvent('click', { detail: 1 }));
     expect(api.readSessionBefore).not.toHaveBeenCalled();
     button().dispatchEvent(new MouseEvent('click', { detail: 0 }));
-    await vi.waitFor(() => { expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 5, 10); });
+    await vi.waitFor(() => {
+      expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 5, 10);
+    });
   });
 
   test('a click with nothing earlier, or no session shown, loads nothing', async () => {

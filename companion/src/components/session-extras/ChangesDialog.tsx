@@ -35,10 +35,17 @@ export function ChangesDialog({ sessionId, title, onClose }: { sessionId: string
     await rows.refetch();
     setBusy(null);
   };
-  const ask = ({ id, what }: SessionChangeDto) => Alert.alert('Undo this change?', what, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Undo', style: 'destructive', onPress: () => { void undo(id); } },
-  ]);
+  const ask = ({ id, what }: SessionChangeDto) =>
+    Alert.alert('Undo this change?', what, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Undo',
+        style: 'destructive',
+        onPress: () => {
+          void undo(id);
+        },
+      },
+    ]);
 
   return (
     <Sheet visible title={`Changes it made: ${title}`} closeLabel="Close" onClose={onClose}>
@@ -49,7 +56,10 @@ export function ChangesDialog({ sessionId, title, onClose }: { sessionId: string
         {rows.data?.map((row) => (
           <View key={row.id} style={styles.change}>
             <Text style={styles.what}>{row.what}</Text>
-            <Hint>{new Date(row.at).toLocaleString()}{row.undoneAt === null ? '' : ' · Undone'}</Hint>
+            <Hint>
+              {new Date(row.at).toLocaleString()}
+              {row.undoneAt === null ? '' : ' · Undone'}
+            </Hint>
             <Lines sign="-" lines={row.before} />
             <Lines sign="+" lines={row.after} added />
             {refusal?.id === row.id ? <ErrorText>{refusal.why}</ErrorText> : null}

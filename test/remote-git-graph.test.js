@@ -7,14 +7,36 @@ const assert = require('node:assert/strict');
 require(srcPaths.file('remote-git-graph'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 
-const CHANNELS = ['get-project-git-graph', 'get-git-graph-commit-detail', 'get-git-graph-file-diff-between', 'get-git-graph-remotes',
-  'get-git-graph-global-preferences', 'run-git-graph-action', 'cancel-git-graph-action', 'save-git-graph-archive',
-  'trust-git-graph-repo-config', 'set-git-graph-global-preferences', 'export-git-graph-repo-config', 'set-git-graph-repo-config',
-  'get-git-graph-avatar-url', 'clear-git-graph-avatar-cache'];
+const CHANNELS = [
+  'get-project-git-graph',
+  'get-git-graph-commit-detail',
+  'get-git-graph-file-diff-between',
+  'get-git-graph-remotes',
+  'get-git-graph-global-preferences',
+  'run-git-graph-action',
+  'cancel-git-graph-action',
+  'save-git-graph-archive',
+  'trust-git-graph-repo-config',
+  'set-git-graph-global-preferences',
+  'export-git-graph-repo-config',
+  'set-git-graph-repo-config',
+  'get-git-graph-avatar-url',
+  'clear-git-graph-avatar-cache',
+];
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map((channel) => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
   return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 
@@ -32,8 +54,7 @@ test('a phone reads the graph, a commit and a file between revisions, in an atta
 test('a phone may run every Git Graph action but the archive', async () => {
   const { api, calls } = setup();
   // Allowed ids get past the whitelist to the phone's own check (checkPhoneAction, tested below).
-  for (const actionId of ['checkoutBranchImmediate', 'merge', 'pushBranch', 'stashPop', 'resetToCommit', 'fetchAllRemotes',
-    'addRemote', 'editRemote', 'deleteRemote', 'setUserDetails', 'resetFileToRevision', 'rebaseInteractive']) {
+  for (const actionId of ['checkoutBranchImmediate', 'merge', 'pushBranch', 'stashPop', 'resetToCommit', 'fetchAllRemotes', 'addRemote', 'editRemote', 'deleteRemote', 'setUserDetails', 'resetFileToRevision', 'rebaseInteractive']) {
     assert.doesNotMatch(String((await api.call('run-git-graph-action', ['p1', '/code/app', actionId, {}])).error), /Wrong parameter|Not available/, actionId);
   }
   // createArchive picks no path of its own for a phone: create-git-graph-archive does.
@@ -62,10 +83,15 @@ test('a phone commits what is staged and pulls the checked-out branch, its param
   assert.equal(calls.length, 0);
 });
 
-test('a commit and a pull from a phone run through the window\'s action runner', async () => {
+test("a commit and a pull from a phone run through the window's action runner", async () => {
   const { commitForPhone, pullForPhone } = require(srcPaths.file('remote-git-graph'));
   const calls = [];
-  const getHandler = (channel) => ({ fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } });
+  const getHandler = (channel) => ({
+    fn: (_e, ...args) => {
+      calls.push([channel, ...args]);
+      return { ok: true };
+    },
+  });
   assert.deepEqual(await commitForPhone(getHandler)(null, 'p1', '/code/app', 'Fix the parser\n\nMore words.', 'main'), { ok: true });
   assert.deepEqual(calls.at(-1), ['run-git-graph-action', 'p1', '/code/app', 'commitStaged', { message: 'Fix the parser\n\nMore words.', expectedBranch: 'main' }]);
   await commitForPhone(getHandler)(null, 'p1', '/code/app', 'On a detached HEAD', 'HEAD');
@@ -74,7 +100,7 @@ test('a commit and a pull from a phone run through the window\'s action runner',
   assert.deepEqual(calls.at(-1), ['run-git-graph-action', 'p1', '/code/app', 'pullCurrentBranch', { expectedBranch: 'feature/x' }]);
 });
 
-test('a phone changes the repository\'s settings, the global preferences, trust and export', async () => {
+test("a phone changes the repository's settings, the global preferences, trust and export", async () => {
   const { api, calls } = setup();
   const cases = [
     ['set-git-graph-repo-config', ['p1', '/code/app', { commitOrdering: 'topo' }]],
@@ -143,9 +169,20 @@ test('remotes a phone edits or deletes must exist, one it adds must not', async 
 
 test('a file is reset only by its literal name', async () => {
   const check = checker();
-  for (const relPath of [':(glob)**', ':/', 'src/*.js', 'a?.txt', 'a[1].txt', 'a\\b.txt',
+  for (const relPath of [
+    ':(glob)**',
+    ':/',
+    'src/*.js',
+    'a?.txt',
+    'a[1].txt',
+    'a\\b.txt',
     // The action resolves these to a path that opens with ':' before git sees it.
-    'x/../:(attr:text)', './:/', 'a/../:(top)b', './src/../:(glob)**', 'src/:(top)a']) {
+    'x/../:(attr:text)',
+    './:/',
+    'a/../:(top)b',
+    './src/../:(glob)**',
+    'src/:(top)a',
+  ]) {
     assert.match(await check('resetFileToRevision', { commit: 'abc1234', relPath }), /characters git reads as a pattern/, relPath);
   }
   for (const relPath of ['src/app.ts', './src/app.ts', 'src/../lib/a b.txt']) {
@@ -160,9 +197,15 @@ const { archiveForPhone, wiring } = require(srcPaths.file('remote-git-graph'));
 
 function archiver(downloads, { remotes = ['origin'] } = {}) {
   const forwarded = [];
-  const getHandler = (channel) => (channel === 'run-git-graph-action'
-    ? { fn: async (_e, ...args) => { forwarded.push(args); return { absPath: args[3].absPath, format: args[3].format }; } }
-    : null);
+  const getHandler = (channel) =>
+    channel === 'run-git-graph-action'
+      ? {
+          fn: async (_e, ...args) => {
+            forwarded.push(args);
+            return { absPath: args[3].absPath, format: args[3].format };
+          },
+        }
+      : null;
   return { forwarded, run: archiveForPhone({ downloadsDir: () => downloads, getHandler, remotesOf: async () => remotes }) };
 }
 
@@ -171,8 +214,7 @@ test('the archive goes to Downloads and never overwrites', async () => {
   try {
     fs.writeFileSync(path.join(dir, 'main.zip'), 'old');
     const { forwarded, run } = archiver(dir);
-    assert.deepEqual(await run(null, 'p1', '/code/app', { ref: 'main', refType: 'branch', format: 'zip' }),
-      { absPath: path.join(dir, 'main (2).zip'), format: 'zip' });
+    assert.deepEqual(await run(null, 'p1', '/code/app', { ref: 'main', refType: 'branch', format: 'zip' }), { absPath: path.join(dir, 'main (2).zip'), format: 'zip' });
     assert.deepEqual(forwarded[0].slice(0, 3), ['p1', '/code/app', 'createArchive']);
     assert.deepEqual(forwarded[0][3], { ref: 'main', refType: 'branch', remote: undefined, format: 'zip', absPath: path.join(dir, 'main (2).zip') });
     fs.writeFileSync(path.join(dir, 'main (2).zip'), 'old');
@@ -216,12 +258,19 @@ test('the GitLab host for avatars is set only to a host name', async () => {
   const { api } = setup();
   const set = [];
   const was = wiring.setGitLabHost;
-  wiring.setGitLabHost = async (...args) => { set.push(args); return { ok: true }; };
+  wiring.setGitLabHost = async (...args) => {
+    set.push(args);
+    return { ok: true };
+  };
   try {
     for (const host of ['gitlab.example.com', 'gitlab.example.com:8443', null]) {
       assert.deepEqual(await api.call('set-git-graph-avatars-gitlab-host', ['p1', '/code/app', host]), { result: { ok: true } }, String(host));
     }
-    assert.deepEqual(set, [['p1', '/code/app', 'gitlab.example.com'], ['p1', '/code/app', 'gitlab.example.com:8443'], ['p1', '/code/app', null]]);
+    assert.deepEqual(set, [
+      ['p1', '/code/app', 'gitlab.example.com'],
+      ['p1', '/code/app', 'gitlab.example.com:8443'],
+      ['p1', '/code/app', null],
+    ]);
     for (const host of ['http://x', 'a b', 'x/y', '', 5, undefined]) {
       assert.match((await api.call('set-git-graph-avatars-gitlab-host', ['p1', '/code/app', host])).error, /Wrong parameter 3/, String(host));
     }

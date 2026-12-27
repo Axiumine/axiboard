@@ -14,7 +14,12 @@ const SPEC = { name: 'Claude web', level: 'plan', readsContent: false, everyProj
 
 function make({ database = memoryDatabase() } = {}) {
   const world = { now: 1000, changes: 0, database };
-  world.clients = new ExternalClients(database, { changed: () => { world.changes += 1; }, now: () => world.now });
+  world.clients = new ExternalClients(database, {
+    changed: () => {
+      world.changes += 1;
+    },
+    now: () => world.now,
+  });
   return world;
 }
 
@@ -43,7 +48,7 @@ test('the token is not kept: only its hash is', () => {
   assert.match(rows[0].tokenHash, /^[0-9a-f]{64}$/);
 });
 
-test('what is no token, or nobody\'s, opens nothing', () => {
+test("what is no token, or nobody's, opens nothing", () => {
   const { clients } = make();
   clients.add(SPEC);
   for (const token of [undefined, null, 7, '', 'axb_short', `axb_${'x'.repeat(43)}`]) assert.equal(clients.withToken(token), null);
@@ -52,7 +57,11 @@ test('what is no token, or nobody\'s, opens nothing', () => {
 test('the last use is written once a minute at most', () => {
   const world = make();
   const { client, token } = world.clients.add(SPEC);
-  const usedAt = (now) => { world.now = now; world.clients.withToken(token); return world.clients.get(client.id).lastUsedAt; };
+  const usedAt = (now) => {
+    world.now = now;
+    world.clients.withToken(token);
+    return world.clients.get(client.id).lastUsedAt;
+  };
   assert.deepEqual([usedAt(2000), usedAt(61_999), usedAt(62_000)], [2000, 2000, 62_000]);
 });
 
@@ -104,20 +113,27 @@ test('a project that is deleted leaves every app, also before there is one', () 
   assert.deepEqual(world.clients.get(client.id).projectIds, ['b']);
 });
 
-test('an app has an id of its own where a session\'s goes, and its name where the user reads', (t) => {
+test("an app has an id of its own where a session's goes, and its name where the user reads", (t) => {
   t.after(() => readClientNames(() => null));
   assert.equal(clientName('client:c1'), 'An app outside Axiboard', 'before the names are known');
-  readClientNames(id => (id === 'c1' ? 'Claude web' : null));
+  readClientNames((id) => (id === 'c1' ? 'Claude web' : null));
   assert.equal(clientIdOf('c1'), 'client:c1');
   assert.deepEqual(['client:c1', 'c1', null, 5].map(isClientId), [true, false, false, false]);
   assert.deepEqual(['client:c1', 'client:gone', 'c1', null].map(clientName), ['Claude web', 'An app outside Axiboard', null, null]);
   assert.deepEqual(startedFrom('client:c1'), { launchedBy: 'client:c1', launchedFrom: 'Claude web' });
   assert.deepEqual([startedFrom('s1'), startedFrom(null), startedFrom('')], [{ launchedBy: 's1' }, { launchedBy: null }, { launchedBy: null }]);
-  assert.deepEqual([startedFrom('user:phone'), startedFrom('user:voice')], [{ launchedBy: null, origin: 'phone' }, { launchedBy: null, origin: 'voice' }], 'the user, from elsewhere than the window');
+  assert.deepEqual(
+    [startedFrom('user:phone'), startedFrom('user:voice')],
+    [
+      { launchedBy: null, origin: 'phone' },
+      { launchedBy: null, origin: 'voice' },
+    ],
+    'the user, from elsewhere than the window',
+  );
   assert.deepEqual(startedFrom('user:watch'), { launchedBy: null }, 'an origin of a newer version is still the user');
 });
 
-test('a session is an app\'s by its launch, or by what was kept of it', () => {
+test("a session is an app's by its launch, or by what was kept of it", () => {
   assert.equal(isClientSession({ launchedBy: 'client:c1' }, null), true);
   assert.equal(isClientSession(undefined, { launchedBy: 'client:c1' }), true);
   assert.equal(isClientSession({ launchedBy: 's1' }, { launchedBy: null }), false);

@@ -22,7 +22,13 @@ const newSessionIn = (group: ListGroup) => {
 };
 
 /** A group's header: tap to fold it away; a folder's or a project's has + and ⋯. */
-export function GroupHeader({ group, collapsed, background, onToggle, onMenu }: {
+export function GroupHeader({
+  group,
+  collapsed,
+  background,
+  onToggle,
+  onMenu,
+}: {
   group: ListGroup;
   /** The list's: the header stays on top while its rows scroll under it. */
   background: string;
@@ -34,16 +40,11 @@ export function GroupHeader({ group, collapsed, background, onToggle, onMenu }: 
   const count = groupSize(group);
   return (
     <View style={[styles.header, { backgroundColor: background }]}>
-      <Pressable
-        onPress={onToggle}
-        onLongPress={actions ? onMenu : undefined}
-        style={({ pressed }) => [styles.title, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`${group.label}, ${count} session${count === 1 ? '' : 's'}`}
-        accessibilityState={{ expanded: !collapsed }}
-      >
+      <Pressable onPress={onToggle} onLongPress={actions ? onMenu : undefined} style={({ pressed }) => [styles.title, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${group.label}, ${count} session${count === 1 ? '' : 's'}`} accessibilityState={{ expanded: !collapsed }}>
         <Ionicons name={collapsed ? 'chevron-forward' : 'chevron-down'} size={14} color={colors.textDim} />
-        <Text style={styles.label} numberOfLines={1}>{group.label}</Text>
+        <Text style={styles.label} numberOfLines={1}>
+          {group.label}
+        </Text>
         <Text style={styles.count}>{count}</Text>
       </Pressable>
       {actions ? (
@@ -58,12 +59,7 @@ export function GroupHeader({ group, collapsed, background, onToggle, onMenu }: 
 
 function HeaderAction({ icon, label, onPress }: { icon: 'add' | 'ellipsis-horizontal'; label: string; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.action, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={18} color={colors.textDim} />
     </Pressable>
   );
@@ -90,7 +86,12 @@ async function archiveAll(sessions: Session[]) {
  * project, its settings and "Archive all sessions…". The desktop's folder
  * tasks, schedules and Hide worktree are not offered to the phone.
  */
-export function GroupMenu({ group, sessions, inProject, onClose }: {
+export function GroupMenu({
+  group,
+  sessions,
+  inProject,
+  onClose,
+}: {
   group: ListGroup | null;
   /** Every session known, to archive the folder's ones. */
   sessions: Session[];
@@ -101,7 +102,7 @@ export function GroupMenu({ group, sessions, inProject, onClose }: {
   const tree = useProjectTree();
   const projects = tree.data?.projects || [];
   const canSetFolder = useFolderSettingsSupported();
-  const project = group?.kind === 'project' ? projects.find((p) => p.id === group.projectId) ?? null : null;
+  const project = group?.kind === 'project' ? (projects.find((p) => p.id === group.projectId) ?? null) : null;
 
   const options: SheetOption[] = [];
   const path = group?.kind === 'folder' ? group.path : undefined;
@@ -118,10 +119,17 @@ export function GroupMenu({ group, sessions, inProject, onClose }: {
       options.push({
         label: 'Archive all sessions…',
         destructive: true,
-        onPress: () => Alert.alert(`Archive all ${archive.length} session${archive.length > 1 ? 's' : ''} in ${shortProjectPath(path)}?`, undefined, [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Archive', style: 'destructive', onPress: () => { archiveAll(archive); } },
-        ]),
+        onPress: () =>
+          Alert.alert(`Archive all ${archive.length} session${archive.length > 1 ? 's' : ''} in ${shortProjectPath(path)}?`, undefined, [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Archive',
+              style: 'destructive',
+              onPress: () => {
+                archiveAll(archive);
+              },
+            },
+          ]),
       });
     }
   }

@@ -15,7 +15,7 @@ import { refuse } from '../session-control-messages';
 import type { Area, Point, ShotMap, Size } from './coordinates';
 
 export const MARK_KINDS = ['circle', 'arrow', 'box', 'label', 'pointer', 'step'] as const;
-type MarkKind = typeof MARK_KINDS[number];
+type MarkKind = (typeof MARK_KINDS)[number];
 
 export const MAX_MARKS = 8;
 /** How many of them may have words. */
@@ -38,13 +38,7 @@ export interface MarkArgs extends Point {
 }
 
 /** A mark as it is drawn, in points of the screen. */
-export type Mark = { text: string | null } & (
-  | { kind: 'circle'; at: Point; radius: Size }
-  | { kind: 'box'; area: Area }
-  | { kind: 'arrow'; from: Point; to: Point }
-  | { kind: 'label' | 'pointer'; at: Point }
-  | { kind: 'step'; at: Point; number: number }
-);
+export type Mark = { text: string | null } & ({ kind: 'circle'; at: Point; radius: Size } | { kind: 'box'; area: Area } | { kind: 'arrow'; from: Point; to: Point } | { kind: 'label' | 'pointer'; at: Point } | { kind: 'step'; at: Point; number: number });
 
 // Pictures (a padlock, a warning sign), characters that are drawn as nothing or turn the line around, those a font has of its own (a maker's logo), and letters buried in marks.
 const NOT_PLAIN = /[^\p{L}\p{M}\p{N}\p{P}\p{S} ]|[\p{Extended_Pictographic}\p{Default_Ignorable_Code_Point}\u2800]/u;
@@ -60,8 +54,8 @@ const ASKS_SECRET = new RegExp(`\\b${ASKING}\\b.{0,30}?\\b(?:passwords?|passcode
 /** Whether they ask for a secret, each alone or any two together, in either order: a phrase may be drawn in pieces. */
 function asksSecret(texts: readonly string[]): boolean {
   const lines = texts.map(plain);
-  const pairs = lines.flatMap((one, at) => lines.filter((_, other) => other !== at).flatMap(other => [`${one} ${other}`, `${one}${other}`]));
-  return [...lines, ...pairs].some(line => ASKS_SECRET.test(line));
+  const pairs = lines.flatMap((one, at) => lines.filter((_, other) => other !== at).flatMap((other) => [`${one} ${other}`, `${one}${other}`]));
+  return [...lines, ...pairs].some((line) => ASKS_SECRET.test(line));
 }
 
 function wordsOf({ kind, text = '' }: MarkArgs): string | null {
@@ -83,12 +77,18 @@ class MarkReader {
   read(given: MarkArgs): Mark {
     const text = wordsOf(given);
     switch (given.kind) {
-      case 'circle': return { kind: 'circle', at: this.at(given), radius: this.radius(given), text };
-      case 'box': return { kind: 'box', area: this.box(given), text };
-      case 'arrow': return { kind: 'arrow', from: this.at(given), to: this.end(given), text };
-      case 'step': return { kind: 'step', at: this.at(given), number: given.number ?? refuse('A step needs "number".'), text };
-      case 'label': return { kind: 'label', at: this.at(given), text: text ?? refuse('A label needs "text".') };
-      case 'pointer': return { kind: 'pointer', at: this.at(given), text };
+      case 'circle':
+        return { kind: 'circle', at: this.at(given), radius: this.radius(given), text };
+      case 'box':
+        return { kind: 'box', area: this.box(given), text };
+      case 'arrow':
+        return { kind: 'arrow', from: this.at(given), to: this.end(given), text };
+      case 'step':
+        return { kind: 'step', at: this.at(given), number: given.number ?? refuse('A step needs "number".'), text };
+      case 'label':
+        return { kind: 'label', at: this.at(given), text: text ?? refuse('A label needs "text".') };
+      case 'pointer':
+        return { kind: 'pointer', at: this.at(given), text };
     }
   }
 
@@ -123,7 +123,7 @@ class MarkReader {
 /** The marks a session asks for on an image, on the screen; refused all together when one is wrong. */
 export function readMarks(given: readonly MarkArgs[], map: ShotMap): Mark[] {
   const reader = new MarkReader(map);
-  const marks = given.map(mark => reader.read(mark));
+  const marks = given.map((mark) => reader.read(mark));
   const texts = marks.flatMap(({ text }) => text ?? []);
   if (texts.length > MAX_TEXTS) refuse(`At most ${MAX_TEXTS} of the marks may have "text".`);
   if (texts.join('').length > MAX_WORDS) refuse(`The texts of the marks have more than ${MAX_WORDS} letters together.`);

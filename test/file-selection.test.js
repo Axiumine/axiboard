@@ -2,17 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  LIST_MAX, isWithin, selectAll, invertSelection, togglePicked, topLevelPicks, trashQuestion, remapAfterTrash, failuresText, collectFolders,
-} = require('../shared/src/file-selection.ts');
+const { LIST_MAX, isWithin, selectAll, invertSelection, togglePicked, topLevelPicks, trashQuestion, remapAfterTrash, failuresText, collectFolders } = require('../shared/src/file-selection.ts');
 
-const sorted = set => [...set].sort();
+const sorted = (set) => [...set].sort();
 
 test('select all, invert and toggle work on the rows the tree shows', () => {
   const visible = ['a', 'a/x.md', 'b.md', 'c'];
   assert.deepEqual(sorted(selectAll(visible)), visible);
-  assert.deepEqual(sorted(invertSelection(visible, new Set(['a', 'c', 'hidden/z.md']))), ['a/x.md', 'b.md'],
-    'ticks on rows the tree no longer shows go');
+  assert.deepEqual(sorted(invertSelection(visible, new Set(['a', 'c', 'hidden/z.md']))), ['a/x.md', 'b.md'], 'ticks on rows the tree no longer shows go');
   assert.deepEqual(sorted(invertSelection(visible, new Set())), visible);
   const once = togglePicked(new Set(['a']), 'b.md');
   assert.deepEqual(sorted(once), ['a', 'b.md']);
@@ -20,8 +17,7 @@ test('select all, invert and toggle work on the rows the tree shows', () => {
 });
 
 test('a ticked folder takes what is inside it: only the shallowest entries are trashed', () => {
-  assert.deepEqual(topLevelPicks(['src/a.js', 'src', 'docs/x.md', 'src/lib/b.js', 'docs/x.md', 'srcx/c.js']),
-    ['src', 'docs/x.md', 'srcx/c.js']);
+  assert.deepEqual(topLevelPicks(['src/a.js', 'src', 'docs/x.md', 'src/lib/b.js', 'docs/x.md', 'srcx/c.js']), ['src', 'docs/x.md', 'srcx/c.js']);
   assert.deepEqual(topLevelPicks(['a\\b.md', 'a']), ['a']);
   assert.deepEqual(topLevelPicks([]), []);
   assert.equal(isWithin('src/lib', 'src'), true);
@@ -34,7 +30,14 @@ test('the question lists up to ten entries, then gives only how many', () => {
   assert.match(one.detail, /^docs\/notes\.md\n\nThey can be restored from the Trash/);
   assert.equal(one.confirm, 'Move to Trash');
 
-  const few = trashQuestion([{ rel: 'src', isDir: true }, { rel: 'a.md', isDir: false }, { rel: 'b.md', isDir: false }], { platform: 'darwin' });
+  const few = trashQuestion(
+    [
+      { rel: 'src', isDir: true },
+      { rel: 'a.md', isDir: false },
+      { rel: 'b.md', isDir: false },
+    ],
+    { platform: 'darwin' },
+  );
   assert.equal(few.title, 'Move 3 items to the Trash?');
   assert.match(few.detail, /^src\/\na\.md\nb\.md\n\nFolders go with everything in them\./);
 
@@ -44,7 +47,13 @@ test('the question lists up to ten entries, then gives only how many', () => {
   assert.match(big.detail, /^3 folders and 12 files\.\n\n/);
   assert.doesNotMatch(big.detail, /f0/);
 
-  const win = trashQuestion([{ rel: 'a', isDir: false }, { rel: 'b', isDir: false }], { platform: 'win32' });
+  const win = trashQuestion(
+    [
+      { rel: 'a', isDir: false },
+      { rel: 'b', isDir: false },
+    ],
+    { platform: 'win32' },
+  );
   assert.equal(win.title, 'Move 2 items to the Recycle Bin?');
   assert.equal(win.confirm, 'Move to Recycle Bin');
 });
@@ -63,18 +72,31 @@ test('failures read as a short list', () => {
 
 test('Expand All opens folders level by level, without node_modules or .git, up to a limit', async () => {
   const tree = {
-    '': [{ name: 'src', relativePath: 'src', type: 'directory' }, { name: 'node_modules', relativePath: 'node_modules', type: 'directory' }, { name: '.git', relativePath: '.git', type: 'directory' }, { name: 'a.md', relativePath: 'a.md', type: 'file' }],
+    '': [
+      { name: 'src', relativePath: 'src', type: 'directory' },
+      { name: 'node_modules', relativePath: 'node_modules', type: 'directory' },
+      { name: '.git', relativePath: '.git', type: 'directory' },
+      { name: 'a.md', relativePath: 'a.md', type: 'file' },
+    ],
     src: [{ name: 'lib', relativePath: 'src/lib', type: 'directory' }],
     'src/lib': [{ name: 'deep', relativePath: 'src/lib/deep', type: 'directory' }],
     'src/lib/deep': [],
   };
   const asked = [];
-  const listDir = async (rel) => { asked.push(rel); return tree[rel]; };
+  const listDir = async (rel) => {
+    asked.push(rel);
+    return tree[rel];
+  };
   assert.deepEqual(await collectFolders(listDir), ['src', 'src/lib', 'src/lib/deep']);
   assert.ok(!asked.includes('node_modules') && !asked.includes('.git'));
   assert.deepEqual(await collectFolders(listDir, { maxFolders: 2 }), ['src', 'src/lib']);
   assert.deepEqual(await collectFolders(listDir, { maxDepth: 1 }), ['src']);
-  assert.deepEqual(await collectFolders(async () => { throw new Error('gone'); }), []);
+  assert.deepEqual(
+    await collectFolders(async () => {
+      throw new Error('gone');
+    }),
+    [],
+  );
 });
 
 test('missing lists count as empty, and entries that are no path are left out', () => {
@@ -96,7 +118,13 @@ test('the count past the list says one folder or one file in the singular, and l
 });
 
 test('Expand All takes a folder that answers nothing for a folder with nothing in it', async () => {
-  const listDir = async (rel) => (rel === '' ? [{ name: 'a', relativePath: 'a', type: 'directory' }, { name: 'x', relativePath: 'x', type: 'file' }] : null);
+  const listDir = async (rel) =>
+    rel === ''
+      ? [
+          { name: 'a', relativePath: 'a', type: 'directory' },
+          { name: 'x', relativePath: 'x', type: 'file' },
+        ]
+      : null;
   assert.deepEqual(await collectFolders(listDir), ['a']);
   assert.deepEqual(await collectFolders(() => undefined), []);
 });

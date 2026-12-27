@@ -18,12 +18,18 @@ describe('the bar', () => {
   test('the size of the graph shown, with its date when it has one and without when it has not', async () => {
     const body = newBody(h);
     h.answers.getKnowledgeStatus = () => ({ binary: { found: { path: '/x', version: '1', ok: true } }, settings: { enabled: true }, folders: [{ path: '/work/api', indexed: true, index: { nodes: 1500, edges: 3 } }, ready('/work/web', 'web')] });
-    act(() => { drawKnowledgeTab(must(h.page.selected), body); });
+    act(() => {
+      drawKnowledgeTab(must(h.page.selected), body);
+    });
     await settle();
     expect(body.querySelector('.kn-subnav-meta')?.textContent).toBe('1,500 nodes · 3 links');
-    act(() => { pickOf(body, '.kn-folder-select', HTMLSelectElement).value = '/work/web'; });
+    act(() => {
+      pickOf(body, '.kn-folder-select', HTMLSelectElement).value = '/work/web';
+    });
     knState(must(h.page.selected)).folder = '/work/web';
-    act(() => { drawKnowledgeTab(must(h.page.selected), body); });
+    act(() => {
+      drawKnowledgeTab(must(h.page.selected), body);
+    });
     expect(body.querySelector('.kn-subnav-meta')?.textContent).toMatch(/^10 nodes · 20 links · /);
   });
 
@@ -33,7 +39,9 @@ describe('the bar', () => {
     h.page.selected = one;
     h.answers.getKnowledgeStatus = () => ({ binary: { found: { path: '/x', version: '1', ok: true } }, folders: [ready('/work/api', 'api')] });
     const body = newBody(h);
-    act(() => { drawKnowledgeTab(one, body); });
+    act(() => {
+      drawKnowledgeTab(one, body);
+    });
     await settle();
     expect(body.querySelector('.kn-folder-select')).toBeNull();
     expect(body.querySelector('.kn-folder-one')?.getAttribute('title')).toBe('/work/api');
@@ -43,15 +51,22 @@ describe('the bar', () => {
 describe('the whole tab', () => {
   test('a view can ask for it to be drawn again, and it is', async () => {
     let seen: KnowledgeViewProps | null = null;
-    registerKnowledgeView('search', (props) => { seen = props; return <div className="probe" />; });
+    registerKnowledgeView('search', (props) => {
+      seen = props;
+      return <div className="probe" />;
+    });
     const proj = must(h.page.selected);
     knState(proj).view = 'search';
     const body = newBody(h);
-    act(() => { drawKnowledgeTab(proj, body); });
+    act(() => {
+      drawKnowledgeTab(proj, body);
+    });
     await settle();
     const first = body.querySelector('.probe');
     const props = seen as KnowledgeViewProps | null;
-    act(() => { props?.redrawTab(); });
+    act(() => {
+      props?.redrawTab();
+    });
     expect(body.querySelector('.probe')).not.toBe(first);
   });
 
@@ -60,7 +75,9 @@ describe('the whole tab', () => {
     const body = newBody(h);
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
-    act(() => { drawKnowledgeTab(must(h.page.selected), body); });
+    act(() => {
+      drawKnowledgeTab(must(h.page.selected), body);
+    });
     await settle();
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();

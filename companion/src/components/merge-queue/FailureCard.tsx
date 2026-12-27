@@ -29,13 +29,23 @@ function Log({ projectId, entryId, title }: { projectId: string; entryId: string
   };
   return (
     <>
-      <Pressable onPress={() => { void toggle(); }} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: !!log }} accessibilityLabel={`${log ? 'Hide' : 'Show'} the log of ${title}`}>
+      <Pressable
+        onPress={() => {
+          void toggle();
+        }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: !!log }}
+        accessibilityLabel={`${log ? 'Hide' : 'Show'} the log of ${title}`}
+      >
         <Text style={styles.link}>{log ? 'Hide the log' : 'Show the log'}</Text>
       </Pressable>
       {log?.failed ? <Text style={styles.error}>{log.text}</Text> : null}
       {log && !log.failed ? (
         <ScrollView style={styles.log} nestedScrollEnabled accessibilityLabel={`Output of the check of ${title}`}>
-          <Text style={styles.logText} selectable>{log.text}</Text>
+          <Text style={styles.logText} selectable>
+            {log.text}
+          </Text>
         </ScrollView>
       ) : null}
     </>

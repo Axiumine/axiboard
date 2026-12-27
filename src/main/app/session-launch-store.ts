@@ -35,19 +35,29 @@ function optionsOf(text: string | null): Options | null | undefined {
   try {
     const parsed: unknown = JSON.parse(text);
     return isObject(parsed) && !isList(parsed) ? parsed : undefined;
-  } catch { return undefined; }
+  } catch {
+    return undefined;
+  }
 }
 
 /** The launches in `db`, whose table it makes when it is not there. A failed read or write is logged and the session goes on. */
 export function createLaunchStore(db: Database.Database, log: Log): LaunchStore {
   db.exec(SCHEMA);
-  try { db.exec(ENGINE_COLUMN); } catch { /* the table has the column */ }
+  try {
+    db.exec(ENGINE_COLUMN);
+  } catch {
+    /* the table has the column */
+  }
   const rows = db.prepare<[], { sessionId: string; options: string | null; engine: string | null }>('SELECT sessionId, options, engine FROM session_launches ORDER BY rowid');
   // A row written again is the newest: its rowid is new.
   const put = db.prepare<[string, string | null, string | null]>('INSERT OR REPLACE INTO session_launches (sessionId, options, engine) VALUES (?, ?, ?)');
   const drop = db.prepare<[string]>('DELETE FROM session_launches WHERE sessionId = ?');
   const attempt = (what: string, run: () => void): void => {
-    try { run(); } catch (err) { log.error(`[session-launches] could not ${what}`, messageIn(err)); }
+    try {
+      run();
+    } catch (err) {
+      log.error(`[session-launches] could not ${what}`, messageIn(err));
+    }
   };
   return {
     load() {
@@ -55,7 +65,9 @@ export function createLaunchStore(db: Database.Database, log: Log): LaunchStore 
         return rows.all().flatMap(({ sessionId, options, engine }) => {
           const parsed = optionsOf(options);
           if (parsed !== undefined) return [[sessionId, parsed, engine === 'hc' || engine === 'inside' ? engine : null] as [string, Options | null, LaunchEngine | null]];
-          attempt('drop one', () => { drop.run(sessionId); }); // a row that is no launch is of no use
+          attempt('drop one', () => {
+            drop.run(sessionId);
+          }); // a row that is no launch is of no use
           return [];
         });
       } catch (err) {
@@ -63,7 +75,13 @@ export function createLaunchStore(db: Database.Database, log: Log): LaunchStore 
         return [];
       }
     },
-    save: (sessionId, options, engine) => attempt('save one', () => { put.run(sessionId, options ? JSON.stringify(options) : null, engine); }),
-    remove: sessionId => attempt('drop one', () => { drop.run(sessionId); }),
+    save: (sessionId, options, engine) =>
+      attempt('save one', () => {
+        put.run(sessionId, options ? JSON.stringify(options) : null, engine);
+      }),
+    remove: (sessionId) =>
+      attempt('drop one', () => {
+        drop.run(sessionId);
+      }),
   };
 }

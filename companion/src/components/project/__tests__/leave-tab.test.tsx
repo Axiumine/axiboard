@@ -18,10 +18,16 @@ const mockSetParams = jest.fn<(params: object) => void>();
 let mockHeld: { projectId: string; go: () => void }[] = [];
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() }, useLocalSearchParams: () => mockParams, useNavigation: () => mockNavigation,
+  router: { push: jest.fn() },
+  useLocalSearchParams: () => mockParams,
+  useNavigation: () => mockNavigation,
 }));
 jest.mock('expo-router/react-navigation', () => ({ CommonActions: { setParams: (params: object) => ({ type: 'SET_PARAMS', params }) }, TabActions: {} }));
-jest.mock('@/overview/edit/leave', () => ({ afterOverview: (projectId: string, go: () => void) => { mockHeld.push({ projectId, go }); } }));
+jest.mock('@/overview/edit/leave', () => ({
+  afterOverview: (projectId: string, go: () => void) => {
+    mockHeld.push({ projectId, go });
+  },
+}));
 jest.mock('@/store/connection', () => jest.requireActual('@/overview/testing/fake-connection'));
 
 const mockNavigation = { setParams: mockSetParams };
@@ -33,7 +39,9 @@ function navOn(tab: ProjectTab): ProjectNav {
     nav = useProjectTab('p', true);
     return null;
   }
-  act(() => { createRoot().render(<Page />); });
+  act(() => {
+    createRoot().render(<Page />);
+  });
   if (!nav) throw new Error('The page is not drawn');
   return nav;
 }
@@ -77,10 +85,20 @@ it.each(goes)('goes from another tab to %s at once', (_name, go, params) => {
 describe('a session opened from the lists', () => {
   const dispatch = jest.fn<(action: object) => void>();
   const stackAt = (id: string) => ({
-    getState: () => ({ index: 1, routeNames: [PROJECT_ROUTE], routes: [{ key: 'tabs', name: '(tabs)' }, { key: 'front', name: PROJECT_ROUTE, params: { id } }] }),
-    getParent: () => undefined, dispatch,
+    getState: () => ({
+      index: 1,
+      routeNames: [PROJECT_ROUTE],
+      routes: [
+        { key: 'tabs', name: '(tabs)' },
+        { key: 'front', name: PROJECT_ROUTE, params: { id } },
+      ],
+    }),
+    getParent: () => undefined,
+    dispatch,
   });
-  beforeEach(() => { dispatch.mockClear(); });
+  beforeEach(() => {
+    dispatch.mockClear();
+  });
 
   it('takes the place of the Overview of its project, in front beside the list, once that is left', () => {
     openInProject(stackAt('p'), 'p', 's1');

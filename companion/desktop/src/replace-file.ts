@@ -7,12 +7,17 @@ import fs from 'node:fs';
 
 const HELD = new Set(['EPERM', 'EBUSY', 'EACCES']);
 const WAITS_MS = [10, 20, 50, 100, 200];
-const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+const pause = (ms: number) => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+};
 
 /** Puts `from` in the place of `to`, whole. */
 export function replaceFile(from: string, to: string, { rename = fs.renameSync, wait = pause }: { rename?: (from: string, to: string) => void; wait?: (ms: number) => void } = {}) {
   for (const ms of WAITS_MS) {
-    try { rename(from, to); return; } catch (err) {
+    try {
+      rename(from, to);
+      return;
+    } catch (err) {
       if (!HELD.has(String((err as NodeJS.ErrnoException).code))) throw err;
       wait(ms);
     }

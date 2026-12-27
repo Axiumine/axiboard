@@ -25,10 +25,17 @@ export interface LiveSession {
 }
 
 /** A session of the project that has a terminal. */
-export interface OpenTerminal { id: string; session: LiveSession }
+export interface OpenTerminal {
+  id: string;
+  session: LiveSession;
+}
 
 /** A session that runs now, of whatever project, and the folder it runs in. */
-export interface RunningSession { id: string; title: string; folder: string }
+export interface RunningSession {
+  id: string;
+  title: string;
+  folder: string;
+}
 
 export interface ProjectSessionsDeps {
   db: Pick<DbModule, 'getProject' | 'listProjects' | 'getMeta' | 'getAllMeta' | 'getAllCached' | 'getCachedSessionInfo'>;
@@ -57,7 +64,7 @@ export interface ProjectSessions {
 
 /** The live session with this id, the one it was launched with or the one it has now. */
 export function liveSessionIn<S extends Pick<LiveSession, 'realSessionId'>>(live: ReadonlyMap<string, S>, sessionId: string): S | undefined {
-  return live.get(sessionId) ?? [...live.values()].find(session => session.realSessionId === sessionId);
+  return live.get(sessionId) ?? [...live.values()].find((session) => session.realSessionId === sessionId);
 }
 
 /** The project a session is filed in and the folder it runs in; null for an id no session has. */
@@ -89,7 +96,7 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
 
   function among(projectId: string, sessionIds: Iterable<string, unknown, unknown>): Set<string> {
     const owner = owners({ db, live });
-    return new Set([...sessionIds].filter(id => owner(id) === projectId));
+    return new Set([...sessionIds].filter((id) => owner(id) === projectId));
   }
 
   function openIn(projectId: string): OpenTerminal[] {
@@ -104,21 +111,21 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
   function idsOf(projectId: string): Set<string> {
     const owner = createOwnership(db);
     const listed = db.getAllCached();
-    const ids = new Set(listed.filter(row => owner(row.sessionId, row.projectPath) === projectId).map(row => row.sessionId));
+    const ids = new Set(listed.filter((row) => owner(row.sessionId, row.projectPath) === projectId).map((row) => row.sessionId));
     for (const { id } of openIn(projectId)) ids.add(id);
     return ids;
   }
 
   const isKnown = (sessionId: string): boolean => liveSessionIn(live, sessionId) !== undefined || db.getCachedSessionInfo(sessionId) !== null;
 
-  const titleOf = (sessionId: string): string =>
-    sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: liveSessionIn(live, sessionId) });
+  const titleOf = (sessionId: string): string => sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: liveSessionIn(live, sessionId) });
 
-  const running = (): RunningSession[] => [...live].flatMap(([key, { realSessionId, projectPath, exited, isPlainTerminal }]) => {
-    if (exited || isPlainTerminal || !projectPath) return [];
-    const id = realSessionId ?? key;
-    return [{ id, title: titleOf(id), folder: projectPath }];
-  });
+  const running = (): RunningSession[] =>
+    [...live].flatMap(([key, { realSessionId, projectPath, exited, isPlainTerminal }]) => {
+      if (exited || isPlainTerminal || !projectPath) return [];
+      const id = realSessionId ?? key;
+      return [{ id, title: titleOf(id), folder: projectPath }];
+    });
 
   return { idsOf, ownerOf, isSession, among, openIn, idNow, isKnown, titleOf, running };
 }

@@ -21,9 +21,17 @@ const time = (row: { commitDate?: string; authorDate?: string }) => new Date(row
 export function buildLayoutInput(commits: GraphCommit[], stashes: Stash[], uncommitted: Uncommitted | null, headHash: string | null): HistoryRow[] {
   const list: HistoryRow[] = commits.map((c) => ({ ...c, kind: 'commit' }));
   const stashRows: HistoryRow[] = stashes.map((stash) => ({
-    hash: stash.hash, shortHash: stash.hash.slice(0, 8), parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
-    authorName: '', authorEmail: '', authorDate: stash.date, commitDate: stash.date, subject: stash.message || '',
-    kind: 'stash', stashIndex: stash.index, ...(stash.ref ? { stashRef: stash.ref } : {}),
+    hash: stash.hash,
+    shortHash: stash.hash.slice(0, 8),
+    parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
+    authorName: '',
+    authorEmail: '',
+    authorDate: stash.date,
+    commitDate: stash.date,
+    subject: stash.message || '',
+    kind: 'stash',
+    stashIndex: stash.index,
+    ...(stash.ref ? { stashRef: stash.ref } : {}),
   }));
   stashRows.sort((a, b) => time(a) - time(b));
   for (const stash of stashRows) {
@@ -37,10 +45,16 @@ export function buildLayoutInput(commits: GraphCommit[], stashes: Stash[], uncom
   if (uncommitted) {
     const now = new Date().toISOString();
     list.unshift({
-      hash: '#uncommitted', shortHash: '', parents: headHash ? [headHash] : [],
-      authorName: '*', authorEmail: '', authorDate: now, commitDate: now,
+      hash: '#uncommitted',
+      shortHash: '',
+      parents: headHash ? [headHash] : [],
+      authorName: '*',
+      authorEmail: '',
+      authorDate: now,
+      commitDate: now,
       subject: `Uncommitted Changes (${uncommitted.changeCount || 0})`,
-      kind: 'uncommitted', changeCount: uncommitted.changeCount || 0,
+      kind: 'uncommitted',
+      changeCount: uncommitted.changeCount || 0,
     });
   }
   return list;
@@ -62,7 +76,10 @@ function editScript(a: string[], b: string[], maxEdits: number): Op[] | null {
     for (let k = -d; k <= d; k += 2) {
       let x = k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? v[offset + k + 1] : v[offset + k - 1] + 1;
       let y = x - k;
-      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      while (x < n && y < m && a[x] === b[y]) {
+        x++;
+        y++;
+      }
       v[offset + k] = x;
       if (x >= n && y >= m) return backtrack(a, b, trace, d);
     }
@@ -81,11 +98,17 @@ function backtrack(a: string[], b: string[], trace: Int32Array[], last: number):
     const prevK = k === -d || (k !== d && at(k - 1) < at(k + 1)) ? k + 1 : k - 1;
     const prevX = at(prevK);
     const prevY = prevX - prevK;
-    while (x > prevX && y > prevY) { ops.push({ type: ' ', text: a[--x] }); y--; }
+    while (x > prevX && y > prevY) {
+      ops.push({ type: ' ', text: a[--x] });
+      y--;
+    }
     if (x === prevX) ops.push({ type: '+', text: b[--y] });
     else ops.push({ type: '-', text: a[--x] });
   }
-  while (x > 0 && y > 0) { ops.push({ type: ' ', text: a[--x] }); y--; }
+  while (x > 0 && y > 0) {
+    ops.push({ type: ' ', text: a[--x] });
+    y--;
+  }
   return ops.reverse();
 }
 
@@ -94,9 +117,7 @@ export function lineDiff(before: string, after: string, context = 3, maxEdits = 
   const a = toLines(before);
   const b = toLines(after);
   // A file added or deleted whole: nothing to compare, however long.
-  const ops = !a.length ? b.map((text): Op => ({ type: '+', text }))
-    : !b.length ? a.map((text): Op => ({ type: '-', text }))
-    : editScript(a, b, maxEdits);
+  const ops = !a.length ? b.map((text): Op => ({ type: '+', text })) : !b.length ? a.map((text): Op => ({ type: '-', text })) : editScript(a, b, maxEdits);
   if (!ops) return [{ kind: 'meta', text: 'Too many changes to show here.' }];
   const changes = ops.map((op, i) => (op.type === ' ' ? -1 : i)).filter((i) => i >= 0);
   if (!changes.length) return [];

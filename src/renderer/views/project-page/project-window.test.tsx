@@ -34,10 +34,7 @@ vi.mock('../projects/helpers-island', () => ({ projectsUi: () => mocks.ui }));
 
 import { app } from '../../app/shell/state';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
-import {
-  PROJECT_WINDOW_RUN, installProjectWindow, openProjectTabWindow, parseProjectWindow, projectWindow, renderGitChangesWindow, renderGitCompareWindow,
-  renderGitFileWindow, showProjectWindow, switchProjectWindowTab,
-} from './project-window';
+import { PROJECT_WINDOW_RUN, installProjectWindow, openProjectTabWindow, parseProjectWindow, projectWindow, renderGitChangesWindow, renderGitCompareWindow, renderGitFileWindow, showProjectWindow, switchProjectWindowTab } from './project-window';
 import type { ProjectWindowInfo } from './project-window';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -102,7 +99,11 @@ describe('parseProjectWindow', () => {
   });
 
   test('is null for a query that cannot be read', () => {
-    const broken = partly<URLSearchParams>({ get: () => { throw new Error('bad'); } });
+    const broken = partly<URLSearchParams>({
+      get: () => {
+        throw new Error('bad');
+      },
+    });
     vi.spyOn(globalThis, 'URLSearchParams').mockImplementation(() => broken);
     expect(parseProjectWindow('?projectWindow=p1')).toBeNull();
   });
@@ -115,7 +116,7 @@ describe('installProjectWindow', () => {
     expect(document.body.classList.contains('project-window')).toBe(false);
   });
 
-  test('in a project window it keeps the state and sends the main window\'s functions there, once the page has loaded', () => {
+  test("in a project window it keeps the state and sends the main window's functions there, once the page has loaded", () => {
     history.replaceState(null, '', '/?projectWindow=p1&tab=plan');
     const info = installProjectWindow();
     expect(info).toEqual({ projectId: 'p1', tab: 'plan', compare: null, file: null });
@@ -124,8 +125,11 @@ describe('installProjectWindow', () => {
     expect(mocks.wrapOpenSession).not.toHaveBeenCalled();
     document.dispatchEvent(new Event('DOMContentLoaded'));
     const wrappers: Array<[string, Mock<Wrapper>]> = [
-      ['openSession', mocks.wrapOpenSession], ['selectSession', mocks.wrapSelectSession], ['showSession', mocks.wrapShowSession],
-      ['launchNewSession', mocks.wrapLaunchNewSession], ['openRawTerminalSession', mocks.wrapOpenRawTerminalSession],
+      ['openSession', mocks.wrapOpenSession],
+      ['selectSession', mocks.wrapSelectSession],
+      ['showSession', mocks.wrapShowSession],
+      ['launchNewSession', mocks.wrapLaunchNewSession],
+      ['openRawTerminalSession', mocks.wrapOpenRawTerminalSession],
     ];
     for (const [name, wrap] of wrappers) {
       expect(PROJECT_WINDOW_RUN).toContain(name);
@@ -175,7 +179,9 @@ describe('switchProjectWindowTab', () => {
   test('still moves when the address cannot be changed', async () => {
     const info = windowOf();
     api.switchProjectWindowTab.mockResolvedValue({ switched: true });
-    vi.spyOn(history, 'replaceState').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(history, 'replaceState').mockImplementation(() => {
+      throw new Error('denied');
+    });
     await switchProjectWindowTab(project, 'files');
     expect(info.tab).toBe('files');
     expect(own.renderOverview).toHaveBeenCalledTimes(1);
@@ -191,7 +197,10 @@ describe('switchProjectWindowTab', () => {
     expect(api.switchProjectWindowTab).not.toHaveBeenCalled();
   });
 
-  test.each([[true, 1], [false, 0]])('an Overview with changes that are not saved is asked about first: left (%s), the window moves', async (isLeft, moves) => {
+  test.each([
+    [true, 1],
+    [false, 0],
+  ])('an Overview with changes that are not saved is asked about first: left (%s), the window moves', async (isLeft, moves) => {
     windowOf({ tab: 'overview' });
     mocks.isOverviewUnsaved.mockReturnValue(true);
     mocks.leaveOverview.mockResolvedValue(isLeft);
@@ -203,9 +212,24 @@ describe('switchProjectWindowTab', () => {
   });
 
   test.each([
-    ['main refuses', () => { api.switchProjectWindowTab.mockResolvedValue({ switched: false }); }],
-    ['main answers nothing', () => { api.switchProjectWindowTab.mockResolvedValue(null); }],
-    ['the call throws', () => { api.switchProjectWindowTab.mockRejectedValue(new Error('gone')); }],
+    [
+      'main refuses',
+      () => {
+        api.switchProjectWindowTab.mockResolvedValue({ switched: false });
+      },
+    ],
+    [
+      'main answers nothing',
+      () => {
+        api.switchProjectWindowTab.mockResolvedValue(null);
+      },
+    ],
+    [
+      'the call throws',
+      () => {
+        api.switchProjectWindowTab.mockRejectedValue(new Error('gone'));
+      },
+    ],
   ])('stays on its tab when %s', async (_name, answer) => {
     const info = windowOf();
     answer();
@@ -293,7 +317,9 @@ describe('showProjectWindow', () => {
     windowOf({ tab: 'git' });
     call.findTreeProject.mockReturnValue(project);
     const drawn: Array<[ShellProject, () => void]> = [];
-    call.drawWithFilesViewFromMain.mockImplementation((shown: ShellProject, draw: () => void) => { drawn.push([shown, draw]); });
+    call.drawWithFilesViewFromMain.mockImplementation((shown: ShellProject, draw: () => void) => {
+      drawn.push([shown, draw]);
+    });
     showProjectWindow();
     expect(call.findTreeProject).toHaveBeenCalledWith('p1');
     expect(mocks.ui.selectedProjectId).toBe('p1');

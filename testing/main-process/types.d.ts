@@ -154,6 +154,7 @@ export interface WiredFns {
   createAlertCentre: import('../../src/main/app/session-alert-wiring-types').AlertWiringModule['createAlertCentre'];
   createAttachments: typeof import('../../src/main/remote-attachments').createAttachments;
   createClaudeAccounts: typeof import('../../src/main/claude-accounts').createClaudeAccounts;
+  createClaudeHome: typeof import('../../src/main/app/claude-accounts-wiring').createClaudeHome;
   createCommandCatalog: typeof import('../../src/main/command-catalog').createCommandCatalog;
   createDesktopNotifications: typeof import('../../src/main/desktop-notifications').createDesktopNotifications;
   createDiskUsage: typeof import('../../src/main/disk-usage').createDiskUsage;
@@ -189,6 +190,7 @@ export interface WiredFns {
   createWindowTheme: typeof import('../../src/main/window-theme').createWindowTheme;
   createWireSessionPty: typeof import('../../src/main/app/wire-session-pty').createWireSessionPty;
   onFolderChange: typeof import('../../src/main/projects').onFolderChange;
+  onProjectDeleted: typeof import('../../src/main/projects').onProjectDeleted;
   'init git-graph-avatars': typeof import('../../src/main/git-graph-avatars').init;
   'init knowledge': KnowledgeModule['init'];
   'init projects': typeof import('../../src/main/projects').init;
@@ -210,9 +212,7 @@ export interface WiredFns {
 }
 
 export type WiredId<N extends string, K extends string> = N extends 'register' | 'init' ? `${N} ${K}` : N;
-export type WiredAs<N extends string, K extends string> = Wired<
-  WiredId<N, K> extends keyof WiredFns ? WiredFns[WiredId<N, K>] : (...args: unknown[]) => unknown
->;
+export type WiredAs<N extends string, K extends string> = Wired<WiredId<N, K> extends keyof WiredFns ? WiredFns[WiredId<N, K>] : (...args: unknown[]) => unknown>;
 
 // ---- the fakes of module-fakes.js ----
 

@@ -38,9 +38,7 @@ export const COMMAND_FLAGS: CommandFlags = {
   writesFiles: ['init', 'terminal-setup', 'install-github-app', 'install-slack-app'],
   // Opens a picker or a dialog in the terminal: from the phone's chat it is
   // seen in the terminal tab.
-  opensMenu: ['model', 'config', 'mcp', 'resume', 'rewind', 'permissions', 'agents', 'hooks', 'memory', 'theme',
-    'plugin', 'skills', 'help', 'ide', 'keybindings', 'output-style', 'privacy-settings', 'statusline', 'tasks',
-    'usage', 'status', 'export', 'diff', 'login'],
+  opensMenu: ['model', 'config', 'mcp', 'resume', 'rewind', 'permissions', 'agents', 'hooks', 'memory', 'theme', 'plugin', 'skills', 'help', 'ide', 'keybindings', 'output-style', 'privacy-settings', 'statusline', 'tasks', 'usage', 'status', 'export', 'diff', 'login'],
   // Runs at once while Claude is working, instead of after the turn.
   runsWhileBusy: ['status', 'tasks', 'usage', 'fast', 'bug'],
 };
@@ -90,7 +88,10 @@ export const needsArgs = (args: string | undefined): boolean => /<[^>]+>|"[^"]*"
  * and "<path>", "claude -p \"query\"" is "claude -p" and "\"query\"".
  */
 export function splitSignature(signature: string | undefined): { command: string; args: string } {
-  const tokens = String(signature || '').trim().split(/\s+/).filter(Boolean);
+  const tokens = String(signature || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const words: string[] = [];
   let i = 0;
   for (; i < tokens.length; i++) {
@@ -119,6 +120,16 @@ function valuesFromArgs(args: string | undefined): string[] | undefined {
 const MARKER = /^\*\*\[(Skill|Workflow)]\([^)]*\)\.?\*\*\.?\s*/;
 const ALIASES = /(?:^|[.;]\s+)(?:Alias|Aliases|Also available as)\s*:?\s+((?:`\/[^`]+`(?:\s*,\s*|\s+or\s+|\s+and\s+)?)+)/;
 
+/** An alias with a row of its own (`/review`, alias of `/code-review`) is listed as that row only. */
+function dropListedAliases(entries: CommandEntry[]): void {
+  const rows = new Set(entries.map((e) => e.name));
+  for (const e of entries) {
+    if (!e.aliases) continue;
+    e.aliases = e.aliases.filter((a) => !rows.has(a));
+    if (!e.aliases.length) delete e.aliases;
+  }
+}
+
 /** The slash commands of commands.md ("All commands"), each with its aliases, flags and version. */
 export function parseCommands(md: string | undefined): CommandEntry[] {
   const table = findTable(md, ['Command', 'Purpose']);
@@ -140,33 +151,28 @@ export function parseCommands(md: string | undefined): CommandEntry[] {
       const first = name.split(' ')[0];
       const flags = flagsFor([first, ...aliases]);
       if (marker) flags.push('runsTask');
-      out.push(compact({
-        id: `${CLI}:slash:${slug(name)}`,
-        cli: CLI,
-        kind: 'slash',
-        command,
-        name,
-        aliases: name.includes(' ') ? [] : aliases,
-        inputArgs: args,
-        argsRequired: needsArgs(args) || undefined,
-        acceptedValues: valuesFromProse(purpose) || valuesFromArgs(args),
-        description: firstSentences(text, 2),
-        bundled: marker ? marker[1].toLowerCase() : undefined,
-        requires: requiresOf(text),
-        flags,
-        source: 'official-docs',
-        docUrl,
-      }));
+      out.push(
+        compact({
+          id: `${CLI}:slash:${slug(name)}`,
+          cli: CLI,
+          kind: 'slash',
+          command,
+          name,
+          aliases: name.includes(' ') ? [] : aliases,
+          inputArgs: args,
+          argsRequired: needsArgs(args) || undefined,
+          acceptedValues: valuesFromProse(purpose) || valuesFromArgs(args),
+          description: firstSentences(text, 2),
+          bundled: marker ? marker[1].toLowerCase() : undefined,
+          requires: requiresOf(text),
+          flags,
+          source: 'official-docs',
+          docUrl,
+        }),
+      );
     }
   }
-  // An alias with a row of its own (`/review`, alias of `/code-review`) is
-  // listed as that row only.
-  const rows = new Set(out.map((e) => e.name));
-  for (const e of out) {
-    if (!e.aliases) continue;
-    e.aliases = e.aliases.filter((a) => !rows.has(a));
-    if (!e.aliases.length) delete e.aliases;
-  }
+  dropListedAliases(out);
   return out;
 }
 
@@ -178,23 +184,23 @@ function cliCommands(md: string | undefined): CommandEntry[] {
     const signature = codeSpans(cell)[0];
     if (!signature) continue;
     // `cat file | claude -p "query"` is a whole shell line, not a command and its arguments.
-    const { command, args } = signature.startsWith(`${CLI} `) || signature === CLI
-      ? splitSignature(signature)
-      : { command: signature, args: '' };
-    out.push(compact({
-      id: `${CLI}:cli:${slug(signature)}`,
-      cli: CLI,
-      kind: 'cli',
-      command,
-      name: signature,
-      inputArgs: args,
-      argsRequired: needsArgs(args) || undefined,
-      description: firstSentences(inlineText(descMd), 2),
-      example: codeSpans(exampleMd)[0],
-      requires: requiresOf(inlineText(descMd)),
-      source: 'official-docs',
-      docUrl: `${DOCS}/cli-reference#cli-commands`,
-    }));
+    const { command, args } = signature.startsWith(`${CLI} `) || signature === CLI ? splitSignature(signature) : { command: signature, args: '' };
+    out.push(
+      compact({
+        id: `${CLI}:cli:${slug(signature)}`,
+        cli: CLI,
+        kind: 'cli',
+        command,
+        name: signature,
+        inputArgs: args,
+        argsRequired: needsArgs(args) || undefined,
+        description: firstSentences(inlineText(descMd), 2),
+        example: codeSpans(exampleMd)[0],
+        requires: requiresOf(inlineText(descMd)),
+        source: 'official-docs',
+        docUrl: `${DOCS}/cli-reference#cli-commands`,
+      }),
+    );
   }
   return out;
 }
@@ -266,18 +272,20 @@ export function parseShortcuts(md: string | undefined): CommandEntry[] {
       let id = `${CLI}:shortcut:${slug(group)}:${slug(keys)}`;
       for (let n = 2; seen.has(id); n++) id = `${CLI}:shortcut:${slug(group)}:${slug(keys)}-${n}`;
       seen.add(id);
-      out.push(compact({
-        id,
-        cli: CLI,
-        kind: 'shortcut',
-        command: keys,
-        name: keys,
-        description: firstSentences(inlineText(row[descAt]), 2),
-        outputBehavior: notesAt === undefined ? undefined : firstSentences(inlineText(row[notesAt]), 2),
-        group,
-        source: 'official-docs',
-        docUrl: `${DOCS}/interactive-mode#${slug(group)}`,
-      }));
+      out.push(
+        compact({
+          id,
+          cli: CLI,
+          kind: 'shortcut',
+          command: keys,
+          name: keys,
+          description: firstSentences(inlineText(row[descAt]), 2),
+          outputBehavior: notesAt === undefined ? undefined : firstSentences(inlineText(row[notesAt]), 2),
+          group,
+          source: 'official-docs',
+          docUrl: `${DOCS}/interactive-mode#${slug(group)}`,
+        }),
+      );
     }
   }
   return out;
@@ -285,11 +293,7 @@ export function parseShortcuts(md: string | undefined): CommandEntry[] {
 
 /** Every entry of the docs, from `{ [source id]: markdown }`. */
 export function parseDocs(pages: Pages): CommandEntry[] {
-  return [
-    ...parseCommands(pages.commands),
-    ...parseCliReference(pages['cli-reference']),
-    ...parseShortcuts(pages['interactive-mode']),
-  ];
+  return [...parseCommands(pages.commands), ...parseCliReference(pages['cli-reference']), ...parseShortcuts(pages['interactive-mode'])];
 }
 
 /**

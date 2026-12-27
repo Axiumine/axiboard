@@ -13,7 +13,7 @@ const { ActivityStore } = require(srcPaths.file('src/main/activity/store'));
 const { createWorkSigns } = require(srcPaths.file('src/main/work-signs'));
 
 const SINCE = Date.parse('2026-01-10T10:00:00.000Z');
-const at = minutes => new Date(SINCE + minutes * 60_000).toISOString();
+const at = (minutes) => new Date(SINCE + minutes * 60_000).toISOString();
 
 let dir;
 let database;
@@ -24,7 +24,9 @@ beforeEach(() => {
   signsOf = createWorkSigns(database, () => ({ id: 'claude', transcriptPath: () => path.join(dir, 's1.jsonl') }));
   assert.equal(new ActivityStore(database).stamps().size, 0);
 });
-afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 function transcript(name, minutes, meta) {
   const file = path.join(dir, name);
@@ -48,7 +50,7 @@ test('with nothing written since the turn began, its start is the last sign', ()
   assert.equal(read().lastAt, SINCE);
 });
 
-test('the last sign is the newest of the transcripts, the subagents\' too, and of the actions', () => {
+test("the last sign is the newest of the transcripts, the subagents' too, and of the actions", () => {
   const main = transcript('s1.jsonl', 2);
   assert.equal(read().lastAt, SINCE + 2 * 60_000);
   transcript('s1/subagents/agent-a.jsonl', 7);

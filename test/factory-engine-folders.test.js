@@ -10,24 +10,30 @@ const { createRig } = require('../testing/factory-engine-rig');
 const { defaultFolderSettings } = require('../src/common/factory/settings.ts');
 const BUILT_IN = require('../src/common/factory/protected-paths.ts').builtInProtectedPaths();
 
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 const MINUTE = 60 * 1000;
 
 /** The engine, with the base branch git says for each folder. */
 function rigWithBases(bases, settings = {}) {
   const h = createRig();
   h.enable(settings);
-  h.deps.gitOps.defaultBranch = async (dir) => { h.calls.push(['defaultBranch', dir]); return bases[dir] ?? 'main'; };
+  h.deps.gitOps.defaultBranch = async (dir) => {
+    h.calls.push(['defaultBranch', dir]);
+    return bases[dir] ?? 'main';
+  };
   return h;
 }
 
 test('a job starts from the base branch the folder has when none is set, and from the one that is set otherwise', async () => {
-  const h = rigWithBases({ '/repo': 'master' }, {
-    folders: {
-      '/repo': { ...defaultFolderSettings(), checkCommand: 'npm test' },
-      '/set': { ...defaultFolderSettings(), checkCommand: 'npm test', baseBranch: 'develop' },
+  const h = rigWithBases(
+    { '/repo': 'master' },
+    {
+      folders: {
+        '/repo': { ...defaultFolderSettings(), checkCommand: 'npm test' },
+        '/set': { ...defaultFolderSettings(), checkCommand: 'npm test', baseBranch: 'develop' },
+      },
     },
-  });
+  );
   h.item('todo:a');
   h.item('todo:b', { folder: '/set' });
   h.deps.projectFolders = () => ['/repo', '/set'];
@@ -45,11 +51,15 @@ test('a job starts from the base branch the folder has when none is set, and fro
 test('a folder with no settings of its own is detected too, and a git that cannot be asked falls back to main with a log line', async () => {
   const h = rigWithBases({}, { folders: {} });
   h.item('todo:a');
-  h.deps.gitOps.defaultBranch = async () => { throw new Error('git is gone'); };
+  h.deps.gitOps.defaultBranch = async () => {
+    throw new Error('git is gone');
+  };
   await h.engine.enqueue(h.P, ['todo:a'], { level: 'spec' });
   assert.equal(h.get('001-item-a').baseBranch, 'main');
   assert.deepEqual(h.logs(), ['factory: base branch of /repo: git is gone']);
-  h.deps.gitOps.defaultBranch = async () => { throw 'plain text'; };
+  h.deps.gitOps.defaultBranch = async () => {
+    throw 'plain text';
+  };
   h.item('todo:b');
   await h.engine.enqueue(h.P, ['todo:b'], { level: 'spec' });
   assert.equal(h.get('002-item-b').baseBranch, 'main');
@@ -99,13 +109,14 @@ test('a change of the folder settings or of the folders is read at once, and a r
   h.engine.saveSettings(h.P, { folders: { '/repo': { baseBranch: 'develop', checkCommand: 'make ci' } } });
   h.engine.state(h.P);
   await tick();
-  assert.deepEqual(h.engine.state(h.P).folders, [
-    { path: '/repo', baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: false, builtInPaths: BUILT_IN, reviewSwitches: true, screenshots: true },
-  ]);
+  assert.deepEqual(h.engine.state(h.P).folders, [{ path: '/repo', baseBranch: 'develop', baseAuto: false, checkCommand: 'make ci', checkAuto: false, submodules: false, builtInPaths: BUILT_IN, reviewSwitches: true, screenshots: true }]);
   h.deps.projectFolders = () => ['/repo', '/second'];
   h.engine.state(h.P);
   await tick();
-  assert.deepEqual(h.engine.state(h.P).folders.map((folder) => folder.path), ['/repo', '/second']);
+  assert.deepEqual(
+    h.engine.state(h.P).folders.map((folder) => folder.path),
+    ['/repo', '/second'],
+  );
   // a project with no git folder has none to show
   h.deps.projectFolders = () => [];
   h.engine.state(h.P);
@@ -116,7 +127,9 @@ test('a change of the folder settings or of the folders is read at once, and a r
 
 test('a read of the folders that fails is logged', async () => {
   const h = rigWithBases({});
-  h.deps.emit = () => { throw new Error('window is gone'); };
+  h.deps.emit = () => {
+    throw new Error('window is gone');
+  };
   h.engine.state(h.P);
   await tick();
   assert.deepEqual(h.logs(), ['factory: folders of p1: window is gone']);
@@ -158,7 +171,9 @@ test('the submodules of a new worktree are checked out when the repository has a
 
 test('a worktree whose submodules cannot be checked out is removed, and the job says why', async () => {
   const h = rigWithTree({ '.gitmodules': '' });
-  h.deps.gitOps.initSubmodules = async () => { throw new Error('git submodule update failed: no access'); };
+  h.deps.gitOps.initSubmodules = async () => {
+    throw new Error('git submodule update failed: no access');
+  };
   await h.engine.enqueue(h.P, [h.item('todo:a').key]);
   await h.settle();
   const job = h.get('001-item-a');
@@ -199,7 +214,12 @@ test('a submodule that moves to another commit sends an approved change to the p
 });
 
 test('shared/ and companion/ in one job, and a change of the sharedRef pin, send an approved change to the person', async () => {
-  const both = await approveWith({ changes: [{ status: 'M', path: 'shared/src/a.ts' }, { status: 'M', path: 'companion/src/b.ts' }] });
+  const both = await approveWith({
+    changes: [
+      { status: 'M', path: 'shared/src/a.ts' },
+      { status: 'M', path: 'companion/src/b.ts' },
+    ],
+  });
   assert.equal(both.stage, 'needs-human');
   assert.match(both.question, /The change touches shared\/ and companion\/ together/);
   const pin = await approveWith({ pkg: { sharedRef: true } });
@@ -222,6 +242,12 @@ test('an issue is built in the folder of the repository it was read from: anothe
   const mixed = await h.engine.enqueue(h.P, ['todo:a'], { folder: '/other', level: 'spec' });
   assert.equal(mixed.ok, true, 'a todo may go to any folder of the project');
   assert.equal(h.get(mixed.jobs[0]).folder, '/other');
-  assert.equal(h.engine.state(h.P).jobs.filter((job) => job.item.key === 'issue:12').every((job) => job.folder === '/repo'), true);
+  assert.equal(
+    h.engine
+      .state(h.P)
+      .jobs.filter((job) => job.item.key === 'issue:12')
+      .every((job) => job.folder === '/repo'),
+    true,
+  );
   h.cleanup();
 });

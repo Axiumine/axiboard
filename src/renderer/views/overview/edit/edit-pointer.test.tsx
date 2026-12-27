@@ -5,9 +5,7 @@
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { query } from '../../../../../testing/test-dom';
-import {
-  button, cellAt, COLUMN, compose, drag, key, layoutOf, main, page, pass, places, pointer, press, ROW, said, setUp, show, slot, tearDown,
-} from '../../../../../testing/overview-grid-kit';
+import { button, cellAt, COLUMN, compose, drag, key, layoutOf, main, page, pass, places, pointer, press, ROW, said, setUp, show, slot, tearDown } from '../../../../../testing/overview-grid-kit';
 import { moveWidget } from '../../../../../shared/src/overview/layout';
 import type { Placed } from '../../../../../shared/src/overview/types';
 
@@ -65,9 +63,15 @@ describe('a widget dragged by itself', () => {
     expect(landing()).toBe('2,4 4x3');
   });
 
-  test.each([['needs', 6, 0], ['needs', 2, 3], ['todos', -6, 1], ['plan', 2, -4], ['plan', -3, 40]])('%s moved by %i, %i makes the others go where the layout says', (id, columns, rows) => {
-    const item = ITEMS.find(one => one.id === id);
-    const expected = Object.fromEntries(moveWidget(ITEMS, id, (item?.x ?? 0) + columns, (item?.y ?? 0) + rows).map(one => [one.id, `${one.x},${one.y} ${one.w}x${one.h}`]));
+  test.each([
+    ['needs', 6, 0],
+    ['needs', 2, 3],
+    ['todos', -6, 1],
+    ['plan', 2, -4],
+    ['plan', -3, 40],
+  ])('%s moved by %i, %i makes the others go where the layout says', (id, columns, rows) => {
+    const item = ITEMS.find((one) => one.id === id);
+    const expected = Object.fromEntries(moveWidget(ITEMS, id, (item?.x ?? 0) + columns, (item?.y ?? 0) + rows).map((one) => [one.id, `${one.x},${one.y} ${one.w}x${one.h}`]));
     drag(slot(id), by(columns, rows));
     // The others are already where they would be.
     const { [id]: held, ...others } = places();
@@ -188,7 +192,11 @@ describe('a widget dragged from the catalogue', () => {
 });
 
 describe('near the edge of the grid', () => {
-  const frame = (count = 1): void => { act(() => { for (let i = 0; i < count; i++) vi.advanceTimersToNextFrame(); }); };
+  const frame = (count = 1): void => {
+    act(() => {
+      for (let i = 0; i < count; i++) vi.advanceTimersToNextFrame();
+    });
+  };
 
   test('it scrolls under what is held, which goes along', () => {
     drag(slot('plan'), by(0, 1), { x: 700, y: 520 });
@@ -230,11 +238,36 @@ describe('near the edge of the grid', () => {
 
 describe('a drag that is not let go where the pointer is', () => {
   const ENDS: [string, () => void][] = [
-    ['Escape', () => { expect(key('Escape')).toBe(false); }],
-    ['the system takes the pointer', () => { fireEvent.pointerCancel(window); }],
-    ['the window loses the keyboard', () => { fireEvent.blur(window); }],
-    ['the widget loses the pointer', () => { fireEvent.lostPointerCapture(slot('plan')); }],
-    ['the button was let go out of the window', () => { pointer.to({ x: 1200, y: 300 }, 0); }],
+    [
+      'Escape',
+      () => {
+        expect(key('Escape')).toBe(false);
+      },
+    ],
+    [
+      'the system takes the pointer',
+      () => {
+        fireEvent.pointerCancel(window);
+      },
+    ],
+    [
+      'the window loses the keyboard',
+      () => {
+        fireEvent.blur(window);
+      },
+    ],
+    [
+      'the widget loses the pointer',
+      () => {
+        fireEvent.lostPointerCapture(slot('plan'));
+      },
+    ],
+    [
+      'the button was let go out of the window',
+      () => {
+        pointer.to({ x: 1200, y: 300 }, 0);
+      },
+    ],
   ];
   test.each(ENDS)('changes nothing: %s', (_why, end) => {
     drag(slot('plan'), by(5, 0));

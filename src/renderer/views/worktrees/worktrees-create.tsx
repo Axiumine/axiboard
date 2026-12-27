@@ -14,14 +14,9 @@ import { mountIsland, isMounted } from '../../app/mount';
 import { escapeHtml } from '../../ui/utils';
 import { WtEnvList, WtOptions } from './WtCreateParts';
 import type { WtOption } from './WtCreateParts';
-import {
-  WT_START_OPTIONS, pathBasename, wtShortPath,
-} from './worktrees-list';
+import { WT_START_OPTIONS, pathBasename, wtShortPath } from './worktrees-list';
 import type { WorktreeRepo, WorktreeSettings } from './worktrees-list';
-import type {
-  AfterCreateDeps, ApiAnswer, CreateBranchLists, CreateBranchOptions, CreateFormContext, CreateFormHandle,
-  CreateFormUi, CreateFormValues, CreatedWorktree, CreateOutcome, CreateSpec, CreateSubmit, OptionList, WtBranches,
-} from './worktrees-create-types';
+import type { AfterCreateDeps, ApiAnswer, CreateBranchLists, CreateBranchOptions, CreateFormContext, CreateFormHandle, CreateFormUi, CreateFormValues, CreatedWorktree, CreateOutcome, CreateSpec, CreateSubmit, OptionList, WtBranches } from './worktrees-create-types';
 
 export type { WtOption } from './WtCreateParts';
 export type * from './worktrees-create-types';
@@ -31,24 +26,26 @@ export type * from './worktrees-create-types';
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
 export function wtAttr(value: unknown): string {
   return String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 /** A branch name as a folder name, the same way main does it. */
 export function wtRefFolderName(ref: unknown): string {
-  return String(ref || '').replace(/[\\/]+/g, '-').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|-+$/g, '').slice(0, 80);
+  return String(ref || '')
+    .replace(/[\\/]+/g, '-')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[-.]+|-+$/g, '')
+    .slice(0, 80);
 }
 
 type TemplateVar = 'BASE_PATH' | 'BASE_ROOT' | 'BASE_NAME' | 'REF_NAME' | 'INDEX' | 'PROJECT_ROOT';
 
 /** The template filled in for a preview; main adds a number when the folder is taken. */
-export function wtPreviewTemplate(
-  template: unknown,
-  repo: { mainPath?: string | null } | null | undefined,
-  ref: unknown,
-  projectRoot: string | null | undefined,
-): string {
+export function wtPreviewTemplate(template: unknown, repo: { mainPath?: string | null } | null | undefined, ref: unknown, projectRoot: string | null | undefined): string {
   const base = String(repo?.mainPath || '').replace(/\.git$/i, '');
   const parts = base.split(/[\\/]/);
   const vars: Record<TemplateVar, string> = {
@@ -86,7 +83,7 @@ export function wtCheckHtml(id: string, label: string, help = '', checked = fals
 
 /** The repositories to choose from: the ones shown in the tabs, without the broken ones. */
 export function createRepos(shown: readonly WorktreeRepo[]): WorktreeRepo[] {
-  return shown.filter(item => !item.error);
+  return shown.filter((item) => !item.error);
 }
 
 /** The repository the dialog starts on: the one asked for if usable, else the first. */
@@ -95,16 +92,13 @@ export function createStartRepo(repo: WorktreeRepo | null | undefined, repos: re
 }
 
 /** The markup of the dialog body (what wtFormDialog gets as `html`). */
-export function createDialogHtml(
-  repos: readonly WorktreeRepo[],
-  current: WorktreeRepo,
-  settings: WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string } = {},
-  homeDir = '',
-): string {
+export function createDialogHtml(repos: readonly WorktreeRepo[], current: WorktreeRepo, settings: WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string } = {}, homeDir = ''): string {
   return `
-    ${repos.length > 1
-      ? `<label class="new-project-label">Repository</label><select class="ws-select wt-field" id="wt-c-repo">${repos.map((item, i) => `<option value="${i}" ${item === current ? 'selected' : ''}>${escapeHtml(`${item.name} · ${wtShortPath(item.mainPath, homeDir)}`)}</option>`).join('')}</select>`
-      : `<div class="add-project-hint">In <b>${escapeHtml(current.name)}</b> · <span class="mono">${escapeHtml(wtShortPath(current.mainPath, homeDir))}</span></div>`}
+    ${
+      repos.length > 1
+        ? `<label class="new-project-label">Repository</label><select class="ws-select wt-field" id="wt-c-repo">${repos.map((item, i) => `<option value="${i}" ${item === current ? 'selected' : ''}>${escapeHtml(`${item.name} · ${wtShortPath(item.mainPath, homeDir)}`)}</option>`).join('')}</select>`
+        : `<div class="add-project-hint">In <b>${escapeHtml(current.name)}</b> · <span class="mono">${escapeHtml(wtShortPath(current.mainPath, homeDir))}</span></div>`
+    }
     <label class="new-project-label">Check out</label>
     <div class="wt-modes" role="radiogroup">
       <label class="wt-mode"><input type="radio" name="wt-c-mode" value="new" checked><span>New branch</span></label>
@@ -138,7 +132,7 @@ export function createDialogHtml(
       <button type="button" class="ws-btn ws-btn--sm" id="wt-c-browse" title="Pick the folder to put the worktree in">Choose…</button>
     </div>
     <div class="add-project-hint wt-hint">From the folder template in Worktree settings. Change it freely.</div>
-    ${wtCheckHtml('wt-c-attach', 'Attach to the project', 'Listed with the project\'s folders and in the Git tab, and added to new sessions of the project.')}
+    ${wtCheckHtml('wt-c-attach', 'Attach to the project', "Listed with the project's folders and in the Git tab, and added to new sessions of the project.")}
     <div id="wt-c-env"></div>
     ${settings.copyPatterns?.length ? `<div class="add-project-hint wt-hint">Also copies what matches <span class="mono">${escapeHtml(settings.copyPatterns.join(', '))}</span>.</div>` : ''}
     ${settings.postCreateCmd ? wtCheckHtml('wt-c-post', `Then run <code>${escapeHtml(settings.postCreateCmd)}</code>`, 'In the new worktree, before anything opens there.', true) : ''}
@@ -150,9 +144,9 @@ export function createDialogHtml(
 
 export function createBranchLists(result: WtBranches): CreateBranchLists {
   const starts = wtStartPointOptions(result);
-  const local: WtOption[] = result.local.map(b => [b.name, result.checkedOut[b.name] ? `${b.name} (in ${pathBasename(result.checkedOut[b.name])})` : b.name, !!result.checkedOut[b.name]]);
-  const free = local.find(item => !item[2]);
-  const remote: WtOption[] = result.remote.map(b => [b.name, b.name]);
+  const local: WtOption[] = result.local.map((b) => [b.name, result.checkedOut[b.name] ? `${b.name} (in ${pathBasename(result.checkedOut[b.name])})` : b.name, !!result.checkedOut[b.name]]);
+  const free = local.find((item) => !item[2]);
+  const remote: WtOption[] = result.remote.map((b) => [b.name, b.name]);
   return {
     start: { items: starts, selected: '' },
     detach: { items: starts.map(([v, l]): WtOption => [v, v ? l : l.replace('HEAD of', 'The HEAD of')]), selected: '' },
@@ -175,7 +169,7 @@ export function createBranchOptions(result: WtBranches): CreateBranchOptions {
 
 /** The local branch name suggested for a remote one ("origin/feat" gives "feat"). */
 export function createRemoteLocalName(branches: WtBranches | null, remoteName: string): string {
-  const remote = branches?.remote.find(b => b.name === remoteName);
+  const remote = branches?.remote.find((b) => b.name === remoteName);
   return remote ? remoteName.slice(remote.remote.length + 1) : '';
 }
 
@@ -229,7 +223,7 @@ export function buildCreateSpec(repoPath: string, form: CreateFormValues, envFil
   } else {
     spec.startPoint = form.detach;
   }
-  spec.copyEnv = form.envChecked.map(i => envFiles[i]).filter(Boolean);
+  spec.copyEnv = form.envChecked.map((i) => envFiles[i]).filter(Boolean);
   return { spec, runPost: form.post, after: form.after };
 }
 
@@ -275,7 +269,7 @@ export function readCreateForm(dialog: HTMLElement): CreateFormValues {
     detach: q<HTMLSelectElement>('#wt-c-detach').value,
     path: q('#wt-c-path').value,
     attach: checked('#wt-c-attach'),
-    envChecked: [...dialog.querySelectorAll<HTMLInputElement>('#wt-c-env input[data-env]:checked')].map(input => Number(input.dataset.env)),
+    envChecked: [...dialog.querySelectorAll<HTMLInputElement>('#wt-c-env input[data-env]:checked')].map((input) => Number(input.dataset.env)),
     post: checked('#wt-c-post'),
     after: q<HTMLSelectElement>('#wt-c-after').value,
   };
@@ -330,11 +324,16 @@ async function fillBranches(form: OpenForm): Promise<void> {
   const mine = ++latest.branches;
   const result = await ctx.api('listWorktreeBranches', ctx.projectId, form.current.mainPath);
   if (mine !== latest.branches) return;
-  if (!saysBranches(result)) { ui.setError(result?.error || 'Could not read the branches.'); return; }
+  if (!saysBranches(result)) {
+    ui.setError(result?.error || 'Could not read the branches.');
+    return;
+  }
   form.branches = result;
   const lists = createBranchLists(result);
   const generation = ++latest.lists;
-  const fill = (sel: string, list: OptionList) => { mountIsland(pickIn(form, sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true }); };
+  const fill = (sel: string, list: OptionList) => {
+    mountIsland(pickIn(form, sel), <WtOptions key={generation} items={list.items} selected={list.selected} />, { sync: true });
+  };
   fill('#wt-c-start', lists.start);
   fill('#wt-c-detach', lists.detach);
   fill('#wt-c-existing', lists.existing);
@@ -365,13 +364,18 @@ function wireRefFields(form: OpenForm): void {
   dialog.querySelectorAll<HTMLInputElement>('input[name="wt-c-mode"]').forEach((input) => {
     input.onchange = () => {
       const mode = readCreateForm(dialog).mode;
-      dialog.querySelectorAll<HTMLElement>('.wt-c-fields').forEach((fields) => { fields.hidden = fields.dataset.for !== mode; });
+      dialog.querySelectorAll<HTMLElement>('.wt-c-fields').forEach((fields) => {
+        fields.hidden = fields.dataset.for !== mode;
+      });
       suggest();
     };
   });
   pickIn(form, '#wt-c-branch').oninput = suggest;
   pickIn(form, '#wt-c-existing').onchange = suggest;
-  pickIn(form, '#wt-c-remote').onchange = () => { syncRemoteLocal(form); suggest(); };
+  pickIn(form, '#wt-c-remote').onchange = () => {
+    syncRemoteLocal(form);
+    suggest();
+  };
   pickIn(form, '#wt-c-local').oninput = suggest;
   pickIn(form, '#wt-c-detach').onchange = suggest;
 }
@@ -379,7 +383,9 @@ function wireRefFields(form: OpenForm): void {
 /** The folder: typed, or picked with "Choose…". */
 function wireFolderFields(form: OpenForm): void {
   const { ctx, pathInput } = form;
-  pathInput.oninput = () => { form.pathEdited = !!pathInput.value.trim(); };
+  pathInput.oninput = () => {
+    form.pathEdited = !!pathInput.value.trim();
+  };
   pickIn(form, '#wt-c-browse').onclick = async () => {
     const parent = await ctx.api('browseFolder');
     if (!parent || typeof parent !== 'string') return;
@@ -417,7 +423,14 @@ export function wireCreateForm(ui: CreateFormUi, ctx: CreateFormContext): Create
   const { dialog } = ui;
   const branchInput = present(dialog.querySelector<HTMLInputElement>('#wt-c-branch'), '#wt-c-branch');
   const form: OpenForm = {
-    ui, dialog, ctx, current: ctx.start, branches: null, envFiles: [], pathEdited: false, suggestTimer: undefined,
+    ui,
+    dialog,
+    ctx,
+    current: ctx.start,
+    branches: null,
+    envFiles: [],
+    pathEdited: false,
+    suggestTimer: undefined,
     pathInput: present(dialog.querySelector<HTMLInputElement>('#wt-c-path'), '#wt-c-path'),
     latest: { suggest: 0, branches: 0, env: 0, lists: 0 },
   };

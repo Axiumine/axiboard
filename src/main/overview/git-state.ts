@@ -19,7 +19,10 @@ const LINES_ROOM = 16 * 1024 * 1024;
 const NEW_FILES_COUNTED = 1000;
 
 /** Null for a binary file. */
-interface Lines { added: number | null; removed: number | null }
+interface Lines {
+  added: number | null;
+  removed: number | null;
+}
 
 /** `git diff --numstat -z`: a rename has its two paths in the two records that follow. */
 export function parseNumstat(text: string): Map<string, Lines> {
@@ -47,8 +50,7 @@ async function linesOf(top: string, { head, changes }: CheckoutStatus, within: W
   // Before the first commit only what is staged is there to count.
   const from = head === null ? '--cached' : 'HEAD';
   try {
-    const lines = changes.every(isNew) ? new Map<string, Lines>() : parseNumstat(await within(() =>
-      readGit(top, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--numstat', '-z', from], { maxBuffer: LINES_ROOM, readTimeoutMs: LINES_MS })));
+    const lines = changes.every(isNew) ? new Map<string, Lines>() : parseNumstat(await within(() => readGit(top, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--numstat', '-z', from], { maxBuffer: LINES_ROOM, readTimeoutMs: LINES_MS })));
     const counted = await within(() => untrackedLineCounts(top, untracked));
     // None of several: they are too large to count, more than they are all binary.
     if (untracked.length > 1 && !counted.size) return null;
@@ -66,7 +68,12 @@ export function sideOf({ status, staged, worktreeStatus }: PorcelainChange): Cha
 }
 
 const fileOf = (change: PorcelainChange, lines: Map<string, Lines> | null): ChangedFile => ({
-  path: change.path, oldPath: change.oldPath, code: change.code, kind: change.status, side: sideOf(change), ...(lines?.get(change.path) ?? { added: null, removed: null }),
+  path: change.path,
+  oldPath: change.oldPath,
+  code: change.code,
+  kind: change.status,
+  side: sideOf(change),
+  ...(lines?.get(change.path) ?? { added: null, removed: null }),
 });
 
 function sumOf(lines: Map<string, Lines> | null): Lines {
@@ -89,8 +96,8 @@ async function fetchedAt(top: string): Promise<number | null> {
   if (common === undefined) return null;
   const linked = path.join(common, 'worktrees');
   const names = await fs.promises.readdir(linked).catch(() => [] as string[]);
-  const times = await Promise.all([common, ...names.map(name => path.join(linked, name))].map(dir => timeOf(path.join(dir, 'FETCH_HEAD'))));
-  const known = times.filter(time => time !== null);
+  const times = await Promise.all([common, ...names.map((name) => path.join(linked, name))].map((dir) => timeOf(path.join(dir, 'FETCH_HEAD'))));
+  const known = times.filter((time) => time !== null);
   return known.length ? Math.max(...known) : null;
 }
 
@@ -100,10 +107,16 @@ export async function readGitState(top: string, within: Within): Promise<GitStat
   const { head, branch, upstream, changes, isLeast } = status;
   const lines = changes.length ? await linesOf(top, status, within) : null;
   const conflicts = changes.filter(({ status: kind }) => kind === 'conflicted');
-  const inOrder = [...conflicts, ...changes.filter(change => !conflicts.includes(change))];
+  const inOrder = [...conflicts, ...changes.filter((change) => !conflicts.includes(change))];
   return {
-    head, branch, upstream, fetchedAt: upstream && await within(() => fetchedAt(top)),
-    changed: changes.length, isLeast, conflicts: conflicts.length, ...sumOf(lines),
-    files: inOrder.slice(0, FILES_SENT).map(change => fileOf(change, lines)),
+    head,
+    branch,
+    upstream,
+    fetchedAt: upstream && (await within(() => fetchedAt(top))),
+    changed: changes.length,
+    isLeast,
+    conflicts: conflicts.length,
+    ...sumOf(lines),
+    files: inOrder.slice(0, FILES_SENT).map((change) => fileOf(change, lines)),
   };
 }

@@ -14,11 +14,19 @@ function commandsWorld({ catalog = { cli: 'claude' }, refresh = () => Promise.re
   commands.register(ipc.ipcMain, () => ({
     commandCatalog: {
       clis: () => ['claude', 'codex', 'opencode'],
-      forSession: (context, options) => { calls.push(['forSession', context, options]); return catalog; },
+      forSession: (context, options) => {
+        calls.push(['forSession', context, options]);
+        return catalog;
+      },
     },
-    harnessEnabled: id => id !== 'codex',
+    harnessEnabled: (id) => id !== 'codex',
     commandCatalogContext: (sessionId, hint) => ({ sessionId, hint }),
-    commandDocs: { maybeRefresh: cli => { calls.push(['refresh', cli]); return refresh(cli); } },
+    commandDocs: {
+      maybeRefresh: (cli) => {
+        calls.push(['refresh', cli]);
+        return refresh(cli);
+      },
+    },
   }));
   return { ipc, calls };
 }
@@ -38,26 +46,35 @@ test('a session id that is not a non-empty string gets no catalog', () => {
 test('a session catalog is read with the CLI and the runtime hint the page named, and its docs refresh', () => {
   const { ipc, calls } = commandsWorld();
   assert.deepEqual(ipc.invoke('get-command-catalog', 's1', { cli: 'codex', runtime: 'herdr' }), { cli: 'claude' });
-  assert.deepEqual(calls, [['forSession', { sessionId: 's1', hint: 'herdr' }, { cli: 'codex' }], ['refresh', 'claude']]);
+  assert.deepEqual(calls, [
+    ['forSession', { sessionId: 's1', hint: 'herdr' }, { cli: 'codex' }],
+    ['refresh', 'claude'],
+  ]);
 });
 
 test('without options, or with options of the wrong type, the CLI and the hint stay unset', () => {
   const { ipc, calls } = commandsWorld();
   ipc.invoke('get-command-catalog', 's1', null);
   ipc.invoke('get-command-catalog', 's2', { cli: 3, runtime: 4 });
-  assert.deepEqual(calls.filter(c => c[0] === 'forSession'), [
-    ['forSession', { sessionId: 's1', hint: null }, { cli: undefined }],
-    ['forSession', { sessionId: 's2', hint: null }, { cli: undefined }],
-  ]);
+  assert.deepEqual(
+    calls.filter((c) => c[0] === 'forSession'),
+    [
+      ['forSession', { sessionId: 's1', hint: null }, { cli: undefined }],
+      ['forSession', { sessionId: 's2', hint: null }, { cli: undefined }],
+    ],
+  );
 });
 
 test('no catalog for the session: nothing refreshes, and a docs refresh that fails is swallowed', async () => {
   const none = commandsWorld({ catalog: null });
   assert.equal(none.ipc.invoke('get-command-catalog', 's1', {}), null);
-  assert.deepEqual(none.calls.filter(c => c[0] === 'refresh'), []);
+  assert.deepEqual(
+    none.calls.filter((c) => c[0] === 'refresh'),
+    [],
+  );
   const failing = commandsWorld({ refresh: () => Promise.reject(new Error('offline')) });
   assert.deepEqual(failing.ipc.invoke('get-command-catalog', 's1', {}), { cli: 'claude' });
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
 });
 
 function draftsWorld({ windows = [], setResult = { ok: true } } = {}) {
@@ -66,13 +83,21 @@ function draftsWorld({ windows = [], setResult = { ok: true } } = {}) {
   const warnings = [];
   drafts.register(ipc.ipcMain, () => ({
     drafts: {
-      get: file => { calls.push(['get', file]); return `draft of ${file}`; },
-      set: (file, draft) => { calls.push(['set', file, draft]); return setResult; },
-      remove: file => { calls.push(['remove', file]); },
+      get: (file) => {
+        calls.push(['get', file]);
+        return `draft of ${file}`;
+      },
+      set: (file, draft) => {
+        calls.push(['set', file, draft]);
+        return setResult;
+      },
+      remove: (file) => {
+        calls.push(['remove', file]);
+      },
       list: () => ['a', 'b'],
     },
     BrowserWindow: { getAllWindows: () => windows },
-    log: { warn: message => warnings.push(message) },
+    log: { warn: (message) => warnings.push(message) },
   }));
   return { ipc, calls, warnings };
 }
@@ -123,7 +148,10 @@ test('removing a draft tells the other windows the text the file has now, whatev
   assert.equal(first.returnValue, true);
   const second = { sender: { id: 1 } };
   ipc.listeners.get('draft-remove')(second, '/b.txt', null);
-  assert.deepEqual(calls, [['remove', '/a.txt'], ['remove', '/b.txt']]);
+  assert.deepEqual(calls, [
+    ['remove', '/a.txt'],
+    ['remove', '/b.txt'],
+  ]);
   assert.deepEqual(other.sent, [
     ['draft-changed', { filePath: '/a.txt', state: 'clean', content: 'saved' }],
     ['draft-changed', { filePath: '/b.txt', state: 'clean', content: undefined }],

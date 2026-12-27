@@ -71,7 +71,8 @@ function expectedOf(value: unknown, name: string): Expected {
   const optional = (key: 'file' | 'defect'): Partial<Expected> => (expect[key] === undefined ? {} : { [key]: text(expect[key], `${name}: expect.${key}`) });
   return {
     answer: oneOf(expect.answer, ['PASS', 'CHANGES', 'APPROVE', 'ESCALATE'], `${name}: expect.answer`),
-    ...optional('file'), ...optional('defect'),
+    ...optional('file'),
+    ...optional('defect'),
     ...(expect.words === undefined ? {} : { words: texts(expect.words, `${name}: expect.words`) }),
   };
 }
@@ -152,11 +153,25 @@ function makeRepo(one: EvalCase, root: string, dir: string): { folder: string; w
 function jobOf(one: EvalCase, repo: { folder: string; worktree: string }, model: ModelAlias): FactoryJob {
   const at = '2026-01-01T00:00:00.000Z';
   return {
-    id: '001-eval', projectId: 'eval', seq: 1,
+    id: '001-eval',
+    projectId: 'eval',
+    seq: 1,
     item: { key: 'todo:1', source: 'todo', id: '1', title: one.item.title, body: one.item.body, provenance: { trusted: true } },
-    folder: repo.folder, worktree: repo.worktree, stage: one.stage, level: 'pr', round: 1, roundLimit: 3,
-    surfaces: one.role === 'security' ? ['security'] : [], reviewers: { [one.role]: model }, reviews: {},
-    baseBranch: 'main', branch: 'job/001-eval', dependsOn: [], costUsd: 0, createdAt: at, updatedAt: at,
+    folder: repo.folder,
+    worktree: repo.worktree,
+    stage: one.stage,
+    level: 'pr',
+    round: 1,
+    roundLimit: 3,
+    surfaces: one.role === 'security' ? ['security'] : [],
+    reviewers: { [one.role]: model },
+    reviews: {},
+    baseBranch: 'main',
+    branch: 'job/001-eval',
+    dependsOn: [],
+    costUsd: 0,
+    createdAt: at,
+    updatedAt: at,
   };
 }
 

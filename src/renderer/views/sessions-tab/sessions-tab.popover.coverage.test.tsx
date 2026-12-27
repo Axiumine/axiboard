@@ -43,7 +43,7 @@ const open = (): void => {
   vi.advanceTimersByTime(1);
 };
 
-test('the button opens the popover with the overview\'s panel and marks itself open; a second press closes it', () => {
+test("the button opens the popover with the overview's panel and marks itself open; a second press closes it", () => {
   open();
   expect(pop()?.getAttribute('role')).toBe('dialog');
   expect(pop()?.getAttribute('aria-label')).toBe('Filter and view');
@@ -59,7 +59,7 @@ test('the button opens the popover with the overview\'s panel and marks itself o
   expect(tab.sessionsTab.viewPopover).toBeNull();
 });
 
-test('a page without the overview\'s panel opens no popover', () => {
+test("a page without the overview's panel opens no popover", () => {
   m.panel.hasPanel = false;
   fireEvent.click(btn('.ax-view'));
   expect(pop()).toBeNull();
@@ -118,7 +118,7 @@ test('opening again replaces the listeners of the one before', () => {
   expect(pop()).toBeNull();
 });
 
-test('a button that is not the bar\'s own is marked through its attributes', () => {
+test("a button that is not the bar's own is marked through its attributes", () => {
   const anchor = document.createElement('button');
   anchor.className = 'ax-view';
   document.body.appendChild(anchor);

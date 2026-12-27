@@ -5,12 +5,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pageDeps } from './page-deps';
 import type { KnEditor } from './page-deps';
-import {
-  knConfirmDelete, knDownload, knEditIgnore, knIndex, knIndexAll, knOnChanged, knOpenDialog, knOpenInFiles, knOpenQn, knPickBinary,
-  knShowSymbol, knState, knStatusSignature, knSubscribeChanges, knTabHooks,
-  knToastError, knViewData, knowledgeTabs, renderKnowledgeTab, setKnSymbolPanel,
-} from './state';
-import type { KnProject, } from './state';
+import { knConfirmDelete, knDownload, knEditIgnore, knIndex, knIndexAll, knOnChanged, knOpenDialog, knOpenInFiles, knOpenQn, knPickBinary, knShowSymbol, knState, knStatusSignature, knSubscribeChanges, knTabHooks, knToastError, knViewData, knowledgeTabs, renderKnowledgeTab, setKnSymbolPanel } from './state';
+import type { KnProject } from './state';
 import { newBody, project, status, knowledgeHarness } from './knowledge.scenarios';
 import * as Overlay from '../../ui/overlay-target';
 import type { FormDialogHandle } from '../../ui/form-dialog';
@@ -23,7 +19,9 @@ describe('the actions', () => {
   const alerts: string[] = [];
   beforeEach(() => {
     alerts.length = 0;
-    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => {
+      alerts.push(String(text));
+    });
     vi.spyOn(knTabHooks, 'render').mockImplementation(() => undefined);
   });
 
@@ -42,9 +40,11 @@ describe('the actions', () => {
     expect(h.calls).toEqual([]);
     await knIndex(proj, '/work/api', body, 'fast');
     await knIndex(proj, '/work/api', body);
-    expect(h.calls.map(c => [c[0], c[1]])).toEqual([
-      ['knowledgeIndex', ['p1', '/work/api', { mode: 'fast' }]], ['getKnowledgeStatus', ['p1']],
-      ['knowledgeIndex', ['p1', '/work/api', {}]], ['getKnowledgeStatus', ['p1']],
+    expect(h.calls.map((c) => [c[0], c[1]])).toEqual([
+      ['knowledgeIndex', ['p1', '/work/api', { mode: 'fast' }]],
+      ['getKnowledgeStatus', ['p1']],
+      ['knowledgeIndex', ['p1', '/work/api', {}]],
+      ['getKnowledgeStatus', ['p1']],
     ]);
     expect(knTabHooks.render).toHaveBeenCalledTimes(2);
     h.page.tab = 'files';
@@ -60,7 +60,10 @@ describe('the actions', () => {
     const body = newBody(h);
     await knIndexAll(proj, body, 'moderate');
     await knIndexAll(proj, body);
-    expect(h.calls.filter(c => c[0] === 'knowledgeIndexAll').map(c => c[1])).toEqual([['p1', { mode: 'moderate' }], ['p1', {}]]);
+    expect(h.calls.filter((c) => c[0] === 'knowledgeIndexAll').map((c) => c[1])).toEqual([
+      ['p1', { mode: 'moderate' }],
+      ['p1', {}],
+    ]);
     expect(knTabHooks.render).toHaveBeenCalledTimes(2);
     h.page.tab = 'files';
     await knIndexAll(proj, body);
@@ -80,13 +83,13 @@ describe('the actions', () => {
     const done = knDownload(proj);
     await vi.advanceTimersByTimeAsync(100);
     await done;
-    expect(h.calls.map(c => c[0])).toEqual(['knowledgeDownloadBinary']);
+    expect(h.calls.map((c) => c[0])).toEqual(['knowledgeDownloadBinary']);
     expect(redraw).toHaveBeenCalledTimes(2);
     h.answers.knowledgeDownloadBinary = () => ({ error: 'offline' });
     const failed = knDownload(proj);
     await vi.advanceTimersByTimeAsync(100);
     await failed;
-    expect(h.calls.map(c => c[0]).slice(-2)).toEqual(['knowledgeDownloadBinary', 'getKnowledgeStatus']);
+    expect(h.calls.map((c) => c[0]).slice(-2)).toEqual(['knowledgeDownloadBinary', 'getKnowledgeStatus']);
     h.answers.knowledgePickBinary = () => ({ canceled: true });
     await knPickBinary(proj);
     h.answers.knowledgePickBinary = () => ({ error: 'not executable' });
@@ -126,7 +129,7 @@ describe('opening a file or a symbol', () => {
     expect(selectRange).toHaveBeenCalledWith(12, 0, 0);
   });
 
-  test('without a line only the file shows; without the Files tab\'s state it still opens; the editor is asked for after 8 tries; it gives up', async () => {
+  test("without a line only the file shows; without the Files tab's state it still opens; the editor is asked for after 8 tries; it gives up", async () => {
     vi.spyOn(pageDeps, 'filesUi').mockReturnValue(null);
     vi.spyOn(pageDeps, 'filesState').mockReturnValue(undefined);
     const open = vi.spyOn(pageDeps, 'openFileInProjectEditor').mockImplementation(() => undefined);
@@ -155,14 +158,16 @@ describe('opening a file or a symbol', () => {
     editors.set('p1', { root: '/work/api', rel: 'src/a.ts', panel: { editorView: {}, selectRange: vi.fn() } });
     h.answers.knowledgeQuery = () => ({ file_path: '/work/api/src/a.ts', start_line: 3, source: 'x' });
     await knOpenQn(proj, '/work/api', 'api.a');
-    expect(h.calls.find(c => c[0] === 'knowledgeQuery')).toEqual(['knowledgeQuery', ['p1', '/work/api', 'get_code_snippet', { qualified_name: 'api.a', source_mode: 'outline', max_lines: 1 }]]);
+    expect(h.calls.find((c) => c[0] === 'knowledgeQuery')).toEqual(['knowledgeQuery', ['p1', '/work/api', 'get_code_snippet', { qualified_name: 'api.a', source_mode: 'outline', max_lines: 1 }]]);
     expect(files).toHaveBeenCalledTimes(1);
     h.answers.knowledgeQuery = () => ({ status: 'ambiguous', message: 'Multiple matches', suggestions: [{ qualified_name: 'api.a2', name: 'a', file_path: '/work/api/src/a.ts', start_line: 9 }] });
     await knOpenQn(proj, '/work/api', 'api.a');
     expect(files).toHaveBeenCalledTimes(2);
     h.answers.knowledgeQuery = () => ({ error: 'gone' });
     const alerts: string[] = [];
-    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => {
+      alerts.push(String(text));
+    });
     await knOpenQn(proj, '/work/api', 'api.a');
     expect(alerts).toEqual(['gone']);
     h.answers.knowledgeQuery = () => ({ name: 'nothing known' });
@@ -179,7 +184,7 @@ describe('opening a file or a symbol', () => {
     h.answers.knowledgeQuery = () => ({ name: 'nothing' });
     knShowSymbol(proj, '/work/api', 'api.a');
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.calls.map(c => c[0])).toEqual(['knowledgeQuery']);
+    expect(h.calls.map((c) => c[0])).toEqual(['knowledgeQuery']);
   });
 });
 
@@ -191,20 +196,23 @@ describe('the ignore file', () => {
     vi.useFakeTimers();
     vi.spyOn(pageDeps, 'projectEditors').mockReturnValue(new Map());
     vi.spyOn(pageDeps, 'filesUi').mockReturnValue({});
-    vi.spyOn(pageDeps, 'filesState').mockImplementation((_p, root) => { opened.push(root); return {}; });
+    vi.spyOn(pageDeps, 'filesState').mockImplementation((_p, root) => {
+      opened.push(root);
+      return {};
+    });
   });
 
   test('is opened in the Files tab; made first, empty, when the folder has none', async () => {
     h.answers.readProjectFile = () => ({ content: 'node_modules' });
     void knEditIgnore(proj, '/work/api');
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.calls.map(c => c[0])).toEqual(['readProjectFile', 'showProjectTab']);
+    expect(h.calls.map((c) => c[0])).toEqual(['readProjectFile', 'showProjectTab']);
     h.calls.length = 0;
     h.answers.readProjectFile = () => ({ error: 'ENOENT' });
     h.answers.createProjectEntry = () => ({ ok: true });
     void knEditIgnore(proj, '/work/api');
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.calls.map(c => c[0])).toEqual(['readProjectFile', 'createProjectEntry', 'showProjectTab']);
+    expect(h.calls.map((c) => c[0])).toEqual(['readProjectFile', 'createProjectEntry', 'showProjectTab']);
     expect(h.calls[1]?.[1]).toEqual(['/work/api', '', '.cbmignore', 'file']);
   });
 
@@ -213,7 +221,7 @@ describe('the ignore file', () => {
     h.answers.createProjectEntry = () => ({ ok: true });
     void knEditIgnore(proj, '/work/api');
     await vi.advanceTimersByTimeAsync(0);
-    expect(h.calls.map(c => c[0])).toEqual(['readProjectFile', 'createProjectEntry', 'showProjectTab']);
+    expect(h.calls.map((c) => c[0])).toEqual(['readProjectFile', 'createProjectEntry', 'showProjectTab']);
   });
 
   test('a file that appeared meanwhile is no error; another error is told and nothing opens', async () => {
@@ -223,7 +231,9 @@ describe('the ignore file', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(opened).toEqual(['/work/api']);
     const alerts: string[] = [];
-    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => {
+      alerts.push(String(text));
+    });
     h.answers.createProjectEntry = () => ({ error: 'permission denied' });
     await knEditIgnore(proj, '/work/api');
     expect(alerts).toEqual(['permission denied']);
@@ -232,7 +242,7 @@ describe('the ignore file', () => {
 });
 
 describe('the dialogs and the live updates', () => {
-  test('knOpenDialog gives the options to the page\'s form dialog', () => {
+  test("knOpenDialog gives the options to the page's form dialog", () => {
     const handle = partly<FormDialogHandle>({ close: vi.fn(), dialog: document.createElement('div') });
     const open = vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockReturnValue(handle);
     const options = { title: 't', bodyHtml: '', onSubmit: () => Promise.resolve() };
@@ -248,7 +258,10 @@ describe('the dialogs and the live updates', () => {
     knViewData(s, 'search', '/work/web').q = 2;
     const handle = { close: vi.fn(), dialog: document.createElement('div') };
     let options!: Parameters<typeof pageDeps.gitGraphOpenDialog>[0];
-    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => { options = o; return partly<FormDialogHandle>(handle); });
+    vi.spyOn(pageDeps, 'gitGraphOpenDialog').mockImplementation((o) => {
+      options = o;
+      return partly<FormDialogHandle>(handle);
+    });
     const render = vi.spyOn(knTabHooks, 'render').mockImplementation(() => undefined);
     knConfirmDelete(proj, '/work/api', body);
     expect(options.title).toBe('Delete the code graph of api?');
@@ -267,13 +280,20 @@ describe('the dialogs and the live updates', () => {
   });
 
   describe('knOnChanged marks the tabs stale and looks again after 250 ms', () => {
-    beforeEach(() => { vi.useFakeTimers(); });
-    afterEach(async () => { await vi.advanceTimersByTimeAsync(300); });
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
 
     test('only the project it names; the views of the folder go with an ADR, trace or deletion; a call without a payload marks every tab', async () => {
       const a = p();
       const b: KnProject = { id: 'p2', root: '/other', folders: [] };
-      for (const proj of [a, b]) { knState(proj).stale = false; knViewData(knState(proj), 'adr', '/f').x = 1; }
+      for (const proj of [a, b]) {
+        knState(proj).stale = false;
+        knViewData(knState(proj), 'adr', '/f').x = 1;
+      }
       knOnChanged({ projectId: 'p2', folderPath: '/f', reason: 'adr' });
       expect(knState(a).stale).toBe(false);
       expect(knState(b).stale).toBe(true);
@@ -297,7 +317,7 @@ describe('the dialogs and the live updates', () => {
       knOnChanged({ projectId: 'p1' });
       knOnChanged({ projectId: 'p1' });
       await vi.advanceTimersByTimeAsync(250);
-      expect(h.calls.filter(c => c[0] === 'getKnowledgeStatus')).toHaveLength(1);
+      expect(h.calls.filter((c) => c[0] === 'getKnowledgeStatus')).toHaveLength(1);
       expect(render).toHaveBeenCalledTimes(1);
       knOnChanged({ projectId: 'p1' });
       await vi.advanceTimersByTimeAsync(250);
@@ -305,7 +325,7 @@ describe('the dialogs and the live updates', () => {
       h.page.tab = 'files';
       knOnChanged({ projectId: 'p1' });
       await vi.advanceTimersByTimeAsync(250);
-      expect(h.calls.filter(c => c[0] === 'getKnowledgeStatus')).toHaveLength(2);
+      expect(h.calls.filter((c) => c[0] === 'getKnowledgeStatus')).toHaveLength(2);
       h.page.tab = 'knowledge';
       knOnChanged({ projectId: 'nobody' });
       h.page.selected = { id: 'p2' };
@@ -314,7 +334,7 @@ describe('the dialogs and the live updates', () => {
       h.page.selected = null;
       knOnChanged({ projectId: 'p1' });
       await vi.advanceTimersByTimeAsync(250);
-      expect(h.calls.filter(c => c[0] === 'getKnowledgeStatus')).toHaveLength(2);
+      expect(h.calls.filter((c) => c[0] === 'getKnowledgeStatus')).toHaveLength(2);
     });
   });
 

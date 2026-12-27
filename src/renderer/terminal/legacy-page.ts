@@ -20,5 +20,7 @@ let script: string | null = null;
 export function terminalBeforeScripts(): (env: { window: unknown }) => void {
   script ??= terminalScriptViaNode({ install: ['installTerminals'] });
   const code = script;
-  return (env) => { unchecked<{ eval(code: string): unknown }>(env.window).eval(code); };
+  return (env) => {
+    unchecked<{ eval(code: string): unknown }>(env.window).eval(code);
+  };
 }

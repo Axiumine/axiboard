@@ -46,13 +46,25 @@ const code = [
 
 /** Names main.js has that a launch here never uses: each fails as a missing one did, if it is used. */
 function notDefined(...names) {
-  return Object.fromEntries(names.map(name => [name, () => { throw new ReferenceError(`${name} is not defined`); }]));
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      () => {
+        throw new ReferenceError(`${name} is not defined`);
+      },
+    ]),
+  );
 }
 
 // Less strict than a folder of p2, which is off and read-only.
 const SETTINGS = {
-  agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 3, agentSessionsMaxRunning: 10,
-  codexSandbox: 'workspace-write', codexApproval: 'never', permissionMode: 'acceptEdits',
+  agentSessions: true,
+  agentSessionsMaxChildren: 6,
+  agentSessionsMaxDepth: 3,
+  agentSessionsMaxRunning: 10,
+  codexSandbox: 'workspace-write',
+  codexApproval: 'never',
+  permissionMode: 'acceptEdits',
 };
 const STRICT = { agentSessions: false, codexSandbox: 'read-only', codexApproval: 'on-request', permissionMode: 'plan' };
 
@@ -66,7 +78,10 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
   const base = fs.mkdtempSync(path.join(temp, 'open-reconnect-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const at = (...parts) => path.join(base, ...parts);
-  const folder = (...parts) => { fs.mkdirSync(at(...parts), { recursive: true }); return at(...parts); };
+  const folder = (...parts) => {
+    fs.mkdirSync(at(...parts), { recursive: true });
+    return at(...parts);
+  };
   for (const name of ['work/sub', 'outside/inner', 'p1/code', 'p1-extra', 'p2', 'p2-code', 'p2-docs']) folder(...name.split('/'));
   fs.writeFileSync(at('p2', 'local.sh'), 'P2_SECRET=from-p2\n');
 
@@ -75,32 +90,53 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     { id: 'p2', name: 'Two', root: at('p2'), status: 'active', defaultCwd: null, folders: [at('p2-code'), at('p2-docs')] },
   ];
   const rows = new Map();
-  const setRow = (id, values) => rows.set(id, {
-    sessionId: id, projectId: null, trackId: null, launchedBy: null, squadId: null, squadName: null, ...rows.get(id), ...values,
-  });
+  const setRow = (id, values) =>
+    rows.set(id, {
+      sessionId: id,
+      projectId: null,
+      trackId: null,
+      launchedBy: null,
+      squadId: null,
+      squadName: null,
+      ...rows.get(id),
+      ...values,
+    });
   const db = {
-    getMeta: id => rows.get(id) || null,
+    getMeta: (id) => rows.get(id) || null,
     getCachedSession: () => null,
     listProjects: () => projectRows,
-    getProject: id => projectRows.find(row => row.id === id) || null,
-    listProjectFolders: id => (db.getProject(id)?.folders || []).map(folderPath => ({ path: folderPath, mode: 'in-place' })),
+    getProject: (id) => projectRows.find((row) => row.id === id) || null,
+    listProjectFolders: (id) => (db.getProject(id)?.folders || []).map((folderPath) => ({ path: folderPath, mode: 'in-place' })),
     listTracks: () => [],
     getTrack: () => null,
     setSessionAssignment: (id, projectId, trackId) => setRow(id, { projectId, trackId }),
     setSessionLaunch: (id, { launchedBy = null, squadId = null, squadName = null }) => setRow(id, { launchedBy, squadId, squadName }),
-    countLaunchedBy: id => [...rows.values()].filter(row => row.launchedBy === id).length,
-    squadMembers: squadId => [...rows.values()].filter(row => row.squadId === squadId),
+    countLaunchedBy: (id) => [...rows.values()].filter((row) => row.launchedBy === id).length,
+    squadMembers: (squadId) => [...rows.values()].filter((row) => row.squadId === squadId),
   };
   projects.init({ db, log: { error() {} } });
 
   const activeSessions = new Map();
-  const folderSettings = new Map([[at('p2'), STRICT], [at('p2-code'), STRICT]]);
-  const settingsFor = folderPath => ({ ...SETTINGS, ...folderSettings.get(folderPath) });
+  const folderSettings = new Map([
+    [at('p2'), STRICT],
+    [at('p2-code'), STRICT],
+  ]);
+  const settingsFor = (folderPath) => ({ ...SETTINGS, ...folderSettings.get(folderPath) });
   const handlers = {};
   const app = {
-    base, at, folder, rows, activeSessions, folderSettings, projectRows,
+    base,
+    at,
+    folder,
+    rows,
+    activeSessions,
+    folderSettings,
+    projectRows,
     started: [], // what the terminal was started with
-    claimed: [], ideServers: [], others: [], errors: [], knownFolders: new Set([at('work', 'sub')]),
+    claimed: [],
+    ideServers: [],
+    others: [],
+    errors: [],
+    knownFolders: new Set([at('work', 'sub')]),
     /** A session the user opened, in no project unless a row says so. */
     open(id, folderPath, runtime = 'codex') {
       activeSessions.set(id, { runtime, projectPath: folderPath, _openedAt: 1 });
@@ -116,38 +152,74 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
     ...startup.startupImports(srcPaths),
     sessionBegan: () => {},
     // The launch helpers are main.js's app/open-terminal-launch.ts.
-    require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
+    require: (name) => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
     // Read by the guard's getter there; called only with the command guard on, which it is not here.
-    sessionMcpDir: () => { throw new ReferenceError('sessionMcpDir is not defined'); },
+    sessionMcpDir: () => {
+      throw new ReferenceError('sessionMcpDir is not defined');
+    },
     // Read by open-terminal's getter (app/open-terminal.ts); used only for a plain terminal's
     // environment files, Axiboard's tools or an IDE server that fails, which no launch here has.
     ...notDefined('closeMcpServer', 'bypassLoopbackProxy', 'shellEnvWrapperDir'),
     shellEnv: { terminalEnvLaunch: notDefined('shellEnv').shellEnv },
     sessionControlReady: { then: notDefined('sessionControlReady').sessionControlReady },
-    path, os, process, console, fs,
+    path,
+    os,
+    process,
+    console,
+    fs,
     log: { info() {}, debug() {}, warn() {}, error: (...args) => app.errors.push(args.map(String).join(' ')) },
-    ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
-    mainWindow: { isDestroyed: () => false }, sessionsReady: Promise.resolve(), activeSessions, projects,
+    ipcMain: {
+      handle: (name, fn) => {
+        handlers[name] = fn;
+      },
+    },
+    mainWindow: { isDestroyed: () => false },
+    sessionsReady: Promise.resolve(),
+    activeSessions,
+    projects,
     ...require('../testing/claude-account-names').claudeAccountNames({ projectsDir: at('claude-projects') }),
-    PROJECTS_DIR: at('claude-projects'), DEFAULT_HARNESS, getHarness, encodeProjectPath, cleanPtyEnv: {},
-    getMeta: db.getMeta, getCachedSession: db.getCachedSession, effectiveSettings: settingsFor,
+    PROJECTS_DIR: at('claude-projects'),
+    DEFAULT_HARNESS,
+    getHarness,
+    encodeProjectPath,
+    cleanPtyEnv: {},
+    getMeta: db.getMeta,
+    getCachedSession: db.getCachedSession,
+    effectiveSettings: settingsFor,
     ...require(srcPaths.file('session-launch')),
-    readHead: () => '', effectiveShellProfileId: () => 'test',
+    readHead: () => '',
+    effectiveShellProfileId: () => 'test',
     resolveShell: () => ({ id: 'test', path: '/bin/sh', args: [] }),
-    isWslShell: () => false, windowsToWslPath: x => x,
+    isWslShell: () => false,
+    windowsToWslPath: (x) => x,
     shellArgs: (_shell, command) => ['-c', command],
-    quoteArgvForShell: shellProfiles.quoteArgvForShell, envSourcePrefix: shellProfiles.envSourcePrefix,
+    quoteArgvForShell: shellProfiles.quoteArgvForShell,
+    envSourcePrefix: shellProfiles.envSourcePrefix,
     loopbackProxyPrefix: shellProfiles.loopbackProxyPrefix,
     // Without Axiboard's tools: session-tools.test.js has them, and opencode-tools.test.js OpenCode's.
-    ...require(srcPaths.file('session-mcp-config')), CLIS_WITH_TOOLS: new Set(), giveTools: () => null, endTools() {},
+    ...require(srcPaths.file('session-mcp-config')),
+    CLIS_WITH_TOOLS: new Set(),
+    giveTools: () => null,
+    endTools() {},
     opencodeTools: { plan: () => ({ tools: false, script: null }), started: () => null, discard() {} },
     knowledge: { sessionLaunch: () => ({}) },
-    BrowserWindow: { fromWebContents: () => null }, confirmFolderTrust: async () => {},
-    startMcpServer: async (id) => { app.ideServers.push(id); return { port: 1 }; },
-    hcEngine: engine, activity: { scheduling: projects },
-    pty: { spawn: (file, args, options) => { app.started.push({ command: args.at(-1), cwd: options.cwd }); return {}; } },
-    createTerminalActivity: () => null, startTerminalActivitySweep: () => app.others.push('sweep'),
-    claimKnownClaudeId: id => app.claimed.push(id),
+    BrowserWindow: { fromWebContents: () => null },
+    confirmFolderTrust: async () => {},
+    startMcpServer: async (id) => {
+      app.ideServers.push(id);
+      return { port: 1 };
+    },
+    hcEngine: engine,
+    activity: { scheduling: projects },
+    pty: {
+      spawn: (file, args, options) => {
+        app.started.push({ command: args.at(-1), cwd: options.cwd });
+        return {};
+      },
+    },
+    createTerminalActivity: () => null,
+    startTerminalActivitySweep: () => app.others.push('sweep'),
+    claimKnownClaudeId: (id) => app.claimed.push(id),
     sessionWindows: { takeOwnership: () => app.others.push('owner'), reattach() {} },
     wireSessionPty: () => app.others.push('wired'),
     ...require(srcPaths.file('launched-settings')),
@@ -157,24 +229,33 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
 
   app.launcher = createSessionLauncher({
     openTerminal: (...args) => handlers['open-terminal'](null, ...args),
-    effectiveSettings: settingsFor, sessionConfig, getCachedSession: () => null, activeSessions,
+    effectiveSettings: settingsFor,
+    sessionConfig,
+    getCachedSession: () => null,
+    activeSessions,
     resolveScheduleLaunch: () => ({ schedule: { id: 's1', prompt: 'Scheduled work' }, ...projects.resolveScheduleContext(app.schedule) }),
   });
   let squads = 0;
   app.control = createSessionControl({
-    launcher: app.launcher, db,
+    launcher: app.launcher,
+    db,
     // All of the real module, not only what the core needs now: on older code
     // these tests then fail for what it does, and not for a missing function.
     projects: {
       ...projects,
-      listProjects: db.listProjects, listProjectFolders: db.listProjectFolders, listTracks: db.listTracks,
+      listProjects: db.listProjects,
+      listProjectFolders: db.listProjectFolders,
+      listTracks: db.listTracks,
       listProjectSessions: () => [], // session-control-project-list.test.js has the real rows
-      hasSessions: folderPath => app.knownFolders.has(folderPath),
+      hasSessions: (folderPath) => app.knownFolders.has(folderPath),
     },
     liveStates: () => sessionStates(activeSessions),
-    liveState: id => sessionStates(activeSessions).find(state => state.sessionId === id) || null,
-    readTail: async () => ({ messages: [] }), stopSession: async () => ({ ok: true }),
-    settingsFor, isCliEnabled: () => true, newId: () => `squad-${squads += 1}`,
+    liveState: (id) => sessionStates(activeSessions).find((state) => state.sessionId === id) || null,
+    readTail: async () => ({ messages: [] }),
+    stopSession: async () => ({ ok: true }),
+    settingsFor,
+    isCliEnabled: () => true,
+    newId: () => `squad-${(squads += 1)}`,
     log: { error: (...args) => app.errors.push(args.map(String).join(' ')) },
   });
   return app;
@@ -212,15 +293,25 @@ test('nothing can run between the check and the start of the process', async (t)
         process.nextTick(() => events.push('something else'));
         return true;
       },
-      spawn: (file, args, options) => { app.started.push({ command: args.at(-1), cwd: options.cwd }); return {}; },
+      spawn: (file, args, options) => {
+        app.started.push({ command: args.at(-1), cwd: options.cwd });
+        return {};
+      },
     };
     const app = startApp(t, { engine });
     app.open('caller', app.at('work'));
     app.folderSettings.set(app.at('work'), { addDirs: 'sub' });
     const { push } = app.started;
-    app.started.push = (...args) => { events.push('start'); return push.apply(app.started, args); };
+    app.started.push = (...args) => {
+      events.push('start');
+      return push.apply(app.started, args);
+    };
     await starts(app, 'caller', { cli });
-    assert.deepEqual(events.slice(0, events.indexOf('start') + 1).filter(event => event !== 'check'), ['start'], cli);
+    assert.deepEqual(
+      events.slice(0, events.indexOf('start') + 1).filter((event) => event !== 'check'),
+      ['start'],
+      cli,
+    );
     assert.equal(events[0], 'check', cli);
   }
 });
@@ -245,7 +336,11 @@ const cutHc = (from, to) => {
   return hcCore.slice(start, end);
 };
 const { reconnectingEngine, soon, turns } = new Function(
-  'assert', 'PassThrough', 'createHcEngine', 'frameBytes', 'KIND',
+  'assert',
+  'PassThrough',
+  'createHcEngine',
+  'frameBytes',
+  'KIND',
   `${cutHc('function fakeCore(', 'const turns = ')}${cutHc('const turns = ', 'module.exports')}
    return { reconnectingEngine, soon, turns };`,
 )(assert, PassThrough, hcEngine.createHcEngine, hcEngine.frameBytes, hcEngine.KIND);
@@ -257,16 +352,24 @@ async function startAppInHerdr(t, plans) {
   const app = startApp(t, { engine: core.engine });
   app.open('caller', app.at('work'));
   await core.open({ sid: 'caller' });
-  const runs = () => core.connections.flatMap(connection => connection.calls)
-    .filter(call => call.method === 'terminal.run').map(call => call.params.labels.sid).filter(sid => sid !== 'caller');
+  const runs = () =>
+    core.connections
+      .flatMap((connection) => connection.calls)
+      .filter((call) => call.method === 'terminal.run')
+      .map((call) => call.params.labels.sid)
+      .filter((sid) => sid !== 'caller');
   return { app, core, runs };
 }
 
 test('while herdr-core is being reconnected a session cannot start another, and it can once that is over', async (t) => {
   const held = [];
-  const { app, core, runs } = await startAppInHerdr(t, [{}, 'throws', {
-    onCall: (msg, { go }) => !!msg.params?.resumed && held.push(go) > 0,
-  }]);
+  const { app, core, runs } = await startAppInHerdr(t, [
+    {},
+    'throws',
+    {
+      onCall: (msg, { go }) => !!msg.params?.resumed && held.push(go) > 0,
+    },
+  ]);
   await core.drop();
   await refused(app, 'caller', {}, RECONNECTING);
   await core.fireTimer();
@@ -291,12 +394,11 @@ test('a session of the user, a schedule or the phone still waits for the reconne
   app.schedule = { cwd: app.at('work') };
   await core.drop();
   const window = { sender: { isDestroyed: () => false } };
-  const results = [
-    await app.openTerminal(window, 'by-user', app.at('work'), { runtime: 'codex' }),
-    await app.launcher.launch({ mode: 'new', projectPath: app.at('work'), runtime: 'codex' }),
-    await app.launcher.runSchedule('s1'),
-  ];
-  assert.deepEqual(results.map(result => result.error), [undefined, undefined, undefined]);
+  const results = [await app.openTerminal(window, 'by-user', app.at('work'), { runtime: 'codex' }), await app.launcher.launch({ mode: 'new', projectPath: app.at('work'), runtime: 'codex' }), await app.launcher.runSchedule('s1')];
+  assert.deepEqual(
+    results.map((result) => result.error),
+    [undefined, undefined, undefined],
+  );
   await turns();
   assert.deepEqual(runs(), []);
   await core.fireTimer();

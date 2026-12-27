@@ -66,16 +66,13 @@ function rateLimited(http: HttpAnswer): Failed {
   const when = retryAt(http.headers);
   const at = when ? new Date(when).toTimeString().slice(0, 5) : null;
   return {
-    error: at
-      ? `GitHub's limit of requests for this hour is used up. It answers again at ${at}.`
-      : 'GitHub is answering too many requests from this account. Try again in a minute.',
+    error: at ? `GitHub's limit of requests for this hour is used up. It answers again at ${at}.` : 'GitHub is answering too many requests from this account. Try again in a minute.',
     code: 'rate-limited',
     resetAt: when,
   };
 }
 
-const isUsedUp = ({ status, headers }: HttpAnswer): boolean =>
-  status === 429 || (status === 403 && (headers['x-ratelimit-remaining'] === '0' || !!headers['retry-after']));
+const isUsedUp = ({ status, headers }: HttpAnswer): boolean => status === 429 || (status === 403 && (headers['x-ratelimit-remaining'] === '0' || !!headers['retry-after']));
 
 function readArgs(target: Target, apiPath: string, accept: string | null, kept: Cached | undefined): string[] {
   const args = ['api', '--hostname', target.host, '-i', apiPath];
@@ -121,7 +118,10 @@ export async function restGet(target: Target, apiPath: string, { accept = null, 
   return answerOf(result, target, key, kept);
 }
 
-interface Json<T> { json: T; fresh: boolean }
+interface Json<T> {
+  json: T;
+  fresh: boolean;
+}
 
 export async function restJson<T = Rec>(target: Target, apiPath: string, opts?: GhOpts): Promise<Good<Json<T>> | Failed> {
   const answer = await restGet(target, apiPath, opts);

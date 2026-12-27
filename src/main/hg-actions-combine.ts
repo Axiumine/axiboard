@@ -4,9 +4,7 @@
 
 import { safeArg } from './hg-actions-args';
 import type { Params } from './hg-actions-args';
-import {
-  advanceTo, hg, isAncestor, logLines, nodeById, parentsOf, requireRemote, wdirNode, workingBranch,
-} from './hg-actions-repo';
+import { advanceTo, hg, isAncestor, logLines, nodeById, parentsOf, requireRemote, wdirNode, workingBranch } from './hg-actions-repo';
 import type { HgAction, HgCtx } from './hg-actions-repo';
 import { pullNode, remoteNode } from './hg-actions-remote';
 import { targetNode } from './hg-actions-target';
@@ -14,7 +12,11 @@ import { targetNode } from './hg-actions-target';
 const NO_SQUASH = 'Mercurial cannot squash a merge: a merge commit always records both of its parents.';
 const MERGED: Readonly<Record<string, string>> = { hash: 'commit', branch: 'branch', tag: 'tag', 'remote-branch': 'remote branch' };
 
-interface MergeChoices { noFastForward: boolean; noCommit: boolean; message: string }
+interface MergeChoices {
+  noFastForward: boolean;
+  noCommit: boolean;
+  message: string;
+}
 
 /** Merge `node` into the working directory, as git does: nothing when it is in, a fast-forward when it can be. */
 async function mergeNode(ctx: HgCtx, node: string, { noFastForward, noCommit, message }: MergeChoices): Promise<void> {
@@ -63,9 +65,7 @@ const rebase: HgAction = async (ctx, params) => {
   return { upstream: params.upstream };
 };
 
-const rebaseInteractive: HgAction = () => Promise.reject(
-  new Error('Interactive rebase is not supported for Mercurial: it has histedit, which Axiboard does not drive.'),
-);
+const rebaseInteractive: HgAction = () => Promise.reject(new Error('Interactive rebase is not supported for Mercurial: it has histedit, which Axiboard does not drive.'));
 
 /** A commit and the parent it is compared with: a merge needs one picked, another takes none. */
 async function picked(ctx: HgCtx, params: Params, verb: string): Promise<{ node: string; parent: string | null }> {

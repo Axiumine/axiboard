@@ -62,7 +62,7 @@ const OFF_STATUS: Pick<ProviderStatus, 'opencode' | 'openrouterKey'> = { opencod
 function probeVersion(binary: string, env: NodeJS.ProcessEnv): Promise<string | null> {
   return new Promise((resolve) => {
     execFile(binary, ['--version'], { timeout: VERSION_TIMEOUT_MS, env }, (error, stdout) => {
-      resolve(error === null ? /\d{1,6}\.\d{1,6}\.\d{1,6}/.exec(stdout)?.[0] ?? null : null);
+      resolve(error === null ? (/\d{1,6}\.\d{1,6}\.\d{1,6}/.exec(stdout)?.[0] ?? null) : null);
     });
   });
 }
@@ -101,9 +101,15 @@ function createVersionCache(deps: Pick<OpenCodeServiceDeps, 'version' | 'env' | 
       if (probing || (version !== null && at - version.at < VERSION_MS)) return;
       probing = true;
       probe(binary, deps.env)
-        .then((value) => { version = { at, value }; })
-        .catch(() => { version = { at, value: null }; })
-        .finally(() => { probing = false; });
+        .then((value) => {
+          version = { at, value };
+        })
+        .catch(() => {
+          version = { at, value: null };
+        })
+        .finally(() => {
+          probing = false;
+        });
     },
   };
 }
@@ -115,19 +121,20 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
   const quota = createOpenRouterQuota({ fetch: deps.fetch, key: key.read, now: clock });
   const models = createOpenRouterModels({ fetch: deps.fetch, file: path.join(deps.dataDir, 'factory', 'openrouter-models.json'), now: clock });
 
-  const runner: StageRunner = (spec) => runOpenCodeStage(spec, {
-    run: deps.runShell,
-    binary: () => findOpenCode(deps) ?? 'opencode',
-    appendLog: deps.appendLog,
-    apiKey: key.read,
-    keyUnreadable: key.unreadable,
-    inspect: (cwd, allowed) => scanFolder(cwd, allowed),
-    scratch: SCRATCH,
-    lease: (secret, model) => leaseKey(secret, model, deps.forward),
-    newId: () => deps.newId().replaceAll('-', '').slice(0, 26),
-    now: clock,
-    ...(deps.onLimit === undefined ? {} : { onLimit: deps.onLimit }),
-  });
+  const runner: StageRunner = (spec) =>
+    runOpenCodeStage(spec, {
+      run: deps.runShell,
+      binary: () => findOpenCode(deps) ?? 'opencode',
+      appendLog: deps.appendLog,
+      apiKey: key.read,
+      keyUnreadable: key.unreadable,
+      inspect: (cwd, allowed) => scanFolder(cwd, allowed),
+      scratch: SCRATCH,
+      lease: (secret, model) => leaseKey(secret, model, deps.forward),
+      newId: () => deps.newId().replaceAll('-', '').slice(0, 26),
+      now: clock,
+      ...(deps.onLimit === undefined ? {} : { onLimit: deps.onLimit }),
+    });
 
   /** What the settings show about OpenCode on this computer; the version fills in a moment after the first call. */
   function status(): Pick<ProviderStatus, 'opencode' | 'openrouterKey' | 'openrouterKeyUnreadable'> {

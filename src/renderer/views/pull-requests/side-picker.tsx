@@ -58,17 +58,23 @@ function useCandidates({ side, author, read }: SidePickerOptions): Candidates {
     void read(query).then((result) => {
       if (mine !== request.current || !alive.current) return;
       setLoaded(true);
-      if (!result?.ok) { setError(result?.error || 'Could not be read.'); return; }
+      if (!result?.ok) {
+        setError(result?.error || 'Could not be read.');
+        return;
+      }
       setError(null);
       // GitHub ignores a review asked of the pull request's own author: not offered.
-      setItems((result.items || []).filter(item => side !== 'reviewers' || item.login !== author));
+      setItems((result.items || []).filter((item) => side !== 'reviewers' || item.login !== author));
     });
   };
 
   useLayoutEffect(() => {
     alive.current = true;
     // The candidates are asked for once, when it opens.
-    if (!started.current) { started.current = true; ask(''); }
+    if (!started.current) {
+      started.current = true;
+      ask('');
+    }
     return () => {
       alive.current = false;
       clearTimeout(timer.current);
@@ -93,7 +99,12 @@ function useDismiss(anchor: HTMLElement, close: () => void): Dismiss {
       const target = nodeOf(e.target);
       if (!menu.current?.contains(target) && !anchor.contains(target)) close();
     };
-    const onKey = (e: Event): void => { if ('key' in e && e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const onKey = (e: Event): void => {
+      if ('key' in e && e.key === 'Escape') {
+        e.stopPropagation();
+        close();
+      }
+    };
     const stopDown = listenOnBothWindows('document', 'pointerdown', (e) => onDown(e), { capture: true });
     const stopKey = listenOnBothWindows('document', 'keydown', (e) => onKey(e), { capture: true });
     search.current?.focus();
@@ -114,15 +125,20 @@ function PickOption({ side, id, item, chosen }: Readonly<{ side: string; id: str
         type="checkbox"
         data-key={id}
         defaultChecked={chosen.has(id)}
-        onChange={(e) => { if (e.target.checked) chosen.add(id); else chosen.delete(id); }}
+        onChange={(e) => {
+          if (e.target.checked) chosen.add(id);
+          else chosen.delete(id);
+        }}
       />
-      {side === 'labels'
-        ? <PrdLabel label={item} />
-        : <>
+      {side === 'labels' ? (
+        <PrdLabel label={item} />
+      ) : (
+        <>
           <PrdAvatar login={item.login} url={item.avatar} size={16} />
           <span>{item.login}</span>
           {item.name ? <span className="pr-muted">{item.name}</span> : null}
-        </>}
+        </>
+      )}
     </label>
   );
 }
@@ -142,12 +158,17 @@ function PickList({ options, chosen, candidates, search }: PickListProps): React
 
   // What is chosen stays listed even when the search does not find it.
   const shown = [...items];
-  for (const [key, value] of current) if (chosen.has(key) && !shown.some(i => keyOf(i) === key)) shown.unshift(value);
+  for (const [key, value] of current) if (chosen.has(key) && !shown.some((i) => keyOf(i) === key)) shown.unshift(value);
 
   if (error) return <div className="pr-muted is-error">{error}</div>;
-  if (!loaded) return <div className="pr-muted"><span className="git-loading-dot"></span>Reading…</div>;
+  if (!loaded)
+    return (
+      <div className="pr-muted">
+        <span className="git-loading-dot"></span>Reading…
+      </div>
+    );
   if (!shown.length) {
-    return <div className="pr-muted">{side === 'reviewers' && !(search.current?.value.trim()) ? 'No one else to ask: GitHub takes no review from the pull request\'s author.' : 'Nothing found.'}</div>;
+    return <div className="pr-muted">{side === 'reviewers' && !search.current?.value.trim() ? "No one else to ask: GitHub takes no review from the pull request's author." : 'Nothing found.'}</div>;
   }
   return (
     <>
@@ -177,16 +198,10 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
   const candidates = useCandidates(options);
   return createPortal(
     <div className="ctx-menu pr-side-menu" data-react-owned="" style={menuStyle(anchor)} ref={menu}>
-      <input
-        type="text"
-        className="pr-side-search"
-        placeholder={side === 'labels' ? 'Filter labels' : 'Type a name'}
-        aria-label="Filter"
-        spellCheck={false}
-        ref={search}
-        onInput={(e) => candidates.filter(e.currentTarget.value.trim())}
-      />
-      <div className="pr-side-options"><PickList options={options} chosen={chosen} candidates={candidates} search={search} /></div>
+      <input type="text" className="pr-side-search" placeholder={side === 'labels' ? 'Filter labels' : 'Type a name'} aria-label="Filter" spellCheck={false} ref={search} onInput={(e) => candidates.filter(e.currentTarget.value.trim())} />
+      <div className="pr-side-options">
+        <PickList options={options} chosen={chosen} candidates={candidates} search={search} />
+      </div>
     </div>,
     target.body,
   );
@@ -207,5 +222,11 @@ export function openPrSidePicker(options: SidePickerOptions): void {
     },
   };
   openPicker = handle;
-  flushSync(() => root.render(<StrictMode><SidePicker options={options} chosen={chosen} close={handle.close} /></StrictMode>));
+  flushSync(() =>
+    root.render(
+      <StrictMode>
+        <SidePicker options={options} chosen={chosen} close={handle.close} />
+      </StrictMode>,
+    ),
+  );
 }

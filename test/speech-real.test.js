@@ -29,16 +29,26 @@ const onMac = process.platform === 'darwin' ? false : 'the sentences are spoken 
 const whyNot = dataDir ? onMac : 'set AXIBOARD_TEST_SPEECH to a data folder with speech models to run against the real ones';
 
 const PORT = 'process.parentPort = { postMessage: (message) => process.send(message), on: (name, hear) => process.on(name, (data) => hear({ data })) };';
-const forkAsElectron = (file) => fork(file, [], {
-  execArgv: ['--import', pathToFileURL(require.resolve('tsx')).href, '--import', `data:text/javascript,${encodeURIComponent(PORT)}`],
-  serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-});
-const utilityProcess = { fork: (file) => { const child = forkAsElectron(file); child.postMessage = (message) => child.send(message); return child; } };
+const forkAsElectron = (file) =>
+  fork(file, [], {
+    execArgv: ['--import', pathToFileURL(require.resolve('tsx')).href, '--import', `data:text/javascript,${encodeURIComponent(PORT)}`],
+    serialization: 'advanced',
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+  });
+const utilityProcess = {
+  fork: (file) => {
+    const child = forkAsElectron(file);
+    child.postMessage = (message) => child.send(message);
+    return child;
+  },
+};
 
 /** A sentence, in the voice of this Mac: the samples of the WAV file `say` writes. */
 function spoken(t, text, voice = 'Samantha') {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-real-'));
-  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
   const file = path.join(folder, 'said.wav');
   execFileSync('/usr/bin/say', ['-v', voice, '-o', file, '--file-format=WAVE', `--data-format=LEI16@${RATE}`, text]);
   const bytes = fs.readFileSync(file);
@@ -49,7 +59,12 @@ function spoken(t, text, voice = 'Samantha') {
 /** What is written of these samples, sent as a microphone sends them. */
 async function dictated(speech, samples, mode = 'dictation') {
   const events = [];
-  const microphone = speech.open({ mode, onEvent: (event) => { events.push(event); } });
+  const microphone = speech.open({
+    mode,
+    onEvent: (event) => {
+      events.push(event);
+    },
+  });
   for (let at = 0; at < samples.length; at += 1600) microphone.push(samples.slice(at, at + 1600));
   return { text: await microphone.close(), events };
 }
@@ -60,19 +75,34 @@ const hiss = (seconds) => Int16Array.from({ length: seconds * RATE }, () => Math
 
 /** The program for the Core ML models, compiled once. */
 const programs = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-real-program-'));
-after(() => { fs.rmSync(programs, { recursive: true, force: true }); });
+after(() => {
+  fs.rmSync(programs, { recursive: true, force: true });
+});
 const coreMlProgram = found.length > 0 && !onMac ? path.join(programs, 'axiboard-speech') : null;
 if (coreMlProgram) buildCoreMlProgram(coreMlProgram);
 
-test('there is at least one engine to try', { skip: whyNot }, () => { assert.notEqual(engines.length, 0); });
+test('there is at least one engine to try', { skip: whyNot }, () => {
+  assert.notEqual(engines.length, 0);
+});
 
 for (const engine of engines) {
   test(`${engine.name} writes what is said, nothing for a noise, and hears its name`, { skip: whyNot, timeout: 240_000 }, async (t) => {
     const speech = createSpeech({
-      dataDir, otherApps, coreMlProgram, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: fetch,
-      chosenEngine: () => engine.id, language: () => 'en', projectNames: () => ['Sunflower'], onChange: () => {},
+      dataDir,
+      otherApps,
+      coreMlProgram,
+      platform: process.platform,
+      arch: process.arch,
+      utilityProcess,
+      fetchImpl: fetch,
+      chosenEngine: () => engine.id,
+      language: () => 'en',
+      projectNames: () => ['Sunflower'],
+      onChange: () => {},
     });
-    t.after(() => { speech.dispose(); });
+    t.after(() => {
+      speech.dispose();
+    });
     assert.equal((await speech.status()).unavailable, null);
     const { text } = await dictated(speech, spoken(t, 'Open the terminal and show me the last commit.'));
     assert.match(text, /^open the terminal and show me the last commit\.?$/i);

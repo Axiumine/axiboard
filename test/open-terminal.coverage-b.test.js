@@ -6,11 +6,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { fixture } = require('../testing/open-terminal-fixture');
 
-test('a terminal sources the environment files of its project, and the project\'s account', async () => {
+test("a terminal sources the environment files of its project, and the project's account", async () => {
   const seen = [];
   const f = fixture({
     projects: { envFilesFor: async () => ['/p/local.sh'], claudeAccountOf: () => 'acc' },
-    deps: { shellEnv: { ensureAccountFile: (dir, text) => { seen.push(['account', dir, text]); return '/wrap/account.sh'; }, terminalEnvLaunch: (shell, files, options) => { seen.push(['launch', files]); return { args: [...options.args, '--rcfile'], env: options.env, files }; } } },
+    deps: {
+      shellEnv: {
+        ensureAccountFile: (dir, text) => {
+          seen.push(['account', dir, text]);
+          return '/wrap/account.sh';
+        },
+        terminalEnvLaunch: (shell, files, options) => {
+          seen.push(['launch', files]);
+          return { args: [...options.args, '--rcfile'], env: options.env, files };
+        },
+      },
+    },
   });
   assert.equal((await f.launch('t1', true, { type: 'terminal', projectId: 'p' })).ok, true);
   assert.equal(seen[0][0], 'account');
@@ -24,17 +35,46 @@ test('a terminal sources the environment files of its project, and the project\'
 test('a terminal with only environment files, or whose startup files cannot be made, still starts', async () => {
   const onlyEnv = fixture({ projects: { envFilesFor: async () => ['/p/local.sh'] }, deps: { shellEnv: { ensureAccountFile: () => assert.fail('no account'), terminalEnvLaunch: (shell, files, options) => ({ args: options.args, env: options.env, files: [] }) } } });
   assert.equal((await onlyEnv.launch('t1', true, { type: 'terminal', projectId: 'p' })).ok, true);
-  assert.deepEqual(onlyEnv.calls.logs.info.filter((line) => line.includes('[env]')), [], 'no file was sourced: nothing to say');
-  const broken = fixture({ projects: { envFilesFor: async () => ['/p/local.sh'] }, deps: { shellEnv: { terminalEnvLaunch: () => { throw new Error('read only'); } } } });
+  assert.deepEqual(
+    onlyEnv.calls.logs.info.filter((line) => line.includes('[env]')),
+    [],
+    'no file was sourced: nothing to say',
+  );
+  const broken = fixture({
+    projects: { envFilesFor: async () => ['/p/local.sh'] },
+    deps: {
+      shellEnv: {
+        terminalEnvLaunch: () => {
+          throw new Error('read only');
+        },
+      },
+    },
+  });
   assert.equal((await broken.launch('t1', true, { type: 'terminal', projectId: 'p' })).ok, true);
   assert.match(broken.calls.logs.error[0], /\[env] terminal startup files failed/);
-  const failing = fixture({ projects: { envFilesFor: async () => { throw new Error('db'); } } });
+  const failing = fixture({
+    projects: {
+      envFilesFor: async () => {
+        throw new Error('db');
+      },
+    },
+  });
   assert.equal((await failing.launch('t1', true, { type: 'terminal', projectId: 'p' })).ok, true);
   assert.match(failing.calls.logs.error[0], /environment files failed/);
 });
 
 test('the code graph of a project adds its servers to the options, and a failure of the launch is logged', async () => {
-  const f = fixture({ deps: { knowledge: { sessionLaunch: (...args) => { f.graphArgs = args; return { mcpConfig: '/graph.json', claudeServers: ['x'] }; } } }, accounts: { lastUsedIn: () => 'acc' } });
+  const f = fixture({
+    deps: {
+      knowledge: {
+        sessionLaunch: (...args) => {
+          f.graphArgs = args;
+          return { mcpConfig: '/graph.json', claudeServers: ['x'] };
+        },
+      },
+    },
+    accounts: { lastUsedIn: () => 'acc' },
+  });
   await f.launch('s1', true, { projectId: 'p' });
   assert.equal(f.calls.launchInput.options.mcpConfig, '/graph.json');
   assert.equal('claudeServers' in f.calls.launchInput.options, false);
@@ -48,7 +88,15 @@ test('the code graph of a project adds its servers to the options, and a failure
   const quiet = fixture({ deps: { knowledge: { sessionLaunch: () => ({}) } } });
   await quiet.launch('s1', true, {});
   assert.equal('mcpConfig' in quiet.calls.launchInput.options, false);
-  const failing = fixture({ deps: { knowledge: { sessionLaunch: () => { throw new Error('no graph'); } } } });
+  const failing = fixture({
+    deps: {
+      knowledge: {
+        sessionLaunch: () => {
+          throw new Error('no graph');
+        },
+      },
+    },
+  });
   assert.equal((await failing.launch('s1', true, {})).ok, true);
   assert.match(failing.calls.logs.warn[0], /\[knowledge] session launch no graph/);
 });
@@ -76,7 +124,10 @@ test('a session that is given tools gets their options, environment and token, a
   assert.equal(f.calls.spawn.options.env.TOOLS_VAR, 'v');
   assert.equal('OLD_TOKEN' in f.calls.spawn.options.env, false, 'a token of the environment goes');
   assert.equal(f.calls.spawn.token, 'secret-token');
-  assert.deepEqual(f.calls.bypass.map((c) => c[1]), ['127.0.0.1']);
+  assert.deepEqual(
+    f.calls.bypass.map((c) => c[1]),
+    ['127.0.0.1'],
+  );
   assert.deepEqual([f.calls.spawn.labels.launchId, f.calls.spawn.labels.tokenHash], ['L1', 'H1']);
   const prefixed = fixture({ deps: { giveTools: () => tools(), loopbackProxyPrefix: () => 'export NO_PROXY=1; ' } });
   await prefixed.launch('s1', true, {});
@@ -120,16 +171,28 @@ test('a session started from a project is filed there, with the plan item it cam
   const unassigned = fixture({ projects: { recordLaunchAssignment: () => null } });
   await unassigned.launch('s1', true, { projectId: 'p' });
   assert.equal(unassigned.sessions.get('s1').projectId, 'p', 'the options say which project it is for');
-  const failing = fixture({ projects: { recordLaunchAssignment: () => { throw new Error('db locked'); } } });
+  const failing = fixture({
+    projects: {
+      recordLaunchAssignment: () => {
+        throw new Error('db locked');
+      },
+    },
+  });
   assert.equal((await failing.launch('s1', true, { projectId: 'p' })).ok, true);
   assert.match(failing.calls.logs.error[0], /could not record launch assignment/);
 });
 
-test('a schedule\'s run is remembered, a failure is logged, and a resumed project session is found by its assignment', async () => {
+test("a schedule's run is remembered, a failure is logged, and a resumed project session is found by its assignment", async () => {
   const f = fixture();
   await f.launch('s1', true, { scheduleId: 'sch1' });
   assert.deepEqual(f.calls.schedule, [['sch1', 's1']]);
-  const failing = fixture({ projects: { recordScheduleRun: () => { throw new Error('no table'); } } });
+  const failing = fixture({
+    projects: {
+      recordScheduleRun: () => {
+        throw new Error('no table');
+      },
+    },
+  });
   await failing.launch('s1', true, { scheduleId: 'sch1' });
   assert.match(failing.calls.logs.error[0], /\[schedule] could not record the run/);
   const resumed = fixture({ deps: { getCachedSession: () => ({ runtime: 'claude' }), getMeta: () => ({ projectId: 'known', trackId: 'tk' }) } });
@@ -142,9 +205,20 @@ test('a schedule\'s run is remembered, a failure is logged, and a resumed projec
 
 test('what a session must have goes after the arguments of its folder, which could take it away', async () => {
   const seen = [];
-  const f = fixture({ deps: { launchedSessionSettings: () => 'the guard', guardAgain: (...given) => { seen.push(given); return ' --settings guard'; } } });
+  const f = fixture({
+    deps: {
+      launchedSessionSettings: () => 'the guard',
+      guardAgain: (...given) => {
+        seen.push(given);
+        return ' --settings guard';
+      },
+    },
+  });
   const options = { customArgs: "--settings '{}'" };
   await f.launch('s1', true, options);
   assert.match(f.calls.spawn.args.join(' '), / --settings '\{}' --settings guard/);
-  assert.deepEqual(seen.map(([, , id, settings]) => [id, settings]), [['s1', 'the guard']]);
+  assert.deepEqual(
+    seen.map(([, , id, settings]) => [id, settings]),
+    [['s1', 'the guard']],
+  );
 });

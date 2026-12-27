@@ -26,14 +26,20 @@ let back: ReturnType<typeof hearBack>;
 
 const saved = () => computer.callsOf('save-overview-layout') as [string | null, { items: Placed[] }, number][];
 /** The titles in the list, from the first. */
-const listed = () => page.labels().filter((label) => label.startsWith('Remove ')).map((label) => label.slice('Remove '.length));
+const listed = () =>
+  page
+    .labels()
+    .filter((label) => label.startsWith('Remove '))
+    .map((label) => label.slice('Remove '.length));
 /** All phases, which was under Plan, takes its place at the top. */
 const WITHOUT_PLAN = ['All phases', 'from-the-future'];
 
 const start = async (width = 360) => {
   page = newOverview({ width });
   await page.draw();
-  await act(async () => { askEdit('p'); });
+  await act(async () => {
+    askEdit('p');
+  });
 };
 /** Past the first question. */
 const compose = async (scope = 'Every project without an Overview of its own shows it.', width?: number) => {
@@ -115,14 +121,23 @@ describe('which projects it is for', () => {
 
     computer.answers({ 'reset-overview-layout': () => ({ error: 'The database is busy' }) });
     await page.tap('Use the common overview');
-    await act(async () => { alerts.press('Use the common overview'); });
+    await act(async () => {
+      alerts.press('Use the common overview');
+    });
     expect(alerts.texts().at(-1)).toBe('The project keeps its own Overview: The database is busy');
     expect(page.has('Continue')).toBe(true);
 
     const { common } = kept.now;
-    computer.answers({ 'reset-overview-layout': () => { kept.now = { ...common, own: false, revision: 0, common }; return { ok: true }; } });
+    computer.answers({
+      'reset-overview-layout': () => {
+        kept.now = { ...common, own: false, revision: 0, common };
+        return { ok: true };
+      },
+    });
     await page.tap('Use the common overview');
-    await act(async () => { alerts.press('Use the common overview'); });
+    await act(async () => {
+      alerts.press('Use the common overview');
+    });
     await page.pass(0);
     expect(page.has('Open All phases')).toBe(true);
     expect(page.has('Continue')).toBe(false);
@@ -141,8 +156,11 @@ describe('which projects it is for', () => {
 
 describe('the list', () => {
   const FIVE: Placed[] = [
-    { id: 'todos', x: 0, y: 0, w: 4, h: 8 }, { id: 'prs', x: 4, y: 0, w: 8, h: 4 }, { id: 'from-the-future', x: 4, y: 4, w: 4, h: 4 },
-    { id: 'issues', x: 8, y: 4, w: 4, h: 4 }, { id: 'runs', x: 0, y: 8, w: 12, h: 4 },
+    { id: 'todos', x: 0, y: 0, w: 4, h: 8 },
+    { id: 'prs', x: 4, y: 0, w: 8, h: 4 },
+    { id: 'from-the-future', x: 4, y: 4, w: 4, h: 4 },
+    { id: 'issues', x: 8, y: 4, w: 4, h: 4 },
+    { id: 'runs', x: 0, y: 8, w: 12, h: 4 },
   ];
   const TITLES: Record<string, string> = { todos: 'Todos', prs: 'Pull requests', issues: 'Issues', runs: 'Actions', 'from-the-future': 'from-the-future' };
   const titlesOf = (items: readonly Placed[]) => readingOrder(items).map(({ id }) => TITLES[id]);
@@ -170,7 +188,12 @@ describe('the list', () => {
     const items = saved()[0]?.[1].items ?? [];
     expect(titlesOf(items)).toEqual(titlesOf(expected));
     // One it does not know is saved too, and not drawn.
-    expect(page.labels().filter((label) => label.startsWith('Open ')).map((label) => label.slice(5))).toEqual(titlesOf(expected).filter((one) => one !== 'from-the-future'));
+    expect(
+      page
+        .labels()
+        .filter((label) => label.startsWith('Open '))
+        .map((label) => label.slice(5)),
+    ).toEqual(titlesOf(expected).filter((one) => one !== 'from-the-future'));
   });
 
   it('takes a widget away, brings it back with Undo, and takes it away again with Redo', async () => {
@@ -205,7 +228,10 @@ describe('the size and the place of a widget', () => {
     const { w, h } = minOf('phases');
     await compose();
     await page.tap('All phases, 6 columns wide, 4 rows high');
-    const widths = page.labels().filter((label) => /^\d+ columns$/.test(label)).map((label) => parseInt(label, 10));
+    const widths = page
+      .labels()
+      .filter((label) => /^\d+ columns$/.test(label))
+      .map((label) => parseInt(label, 10));
     expect(widths.at(-1)).toBe(12);
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(w);
     await page.tap(`${widths[0]} columns`);
@@ -279,20 +305,30 @@ describe('the end of the edit', () => {
     await page.tap('Remove Plan');
     await page.tap('Cancel');
     expect(alerts.buttons()).toEqual(["Don't save", 'Cancel', 'Save']);
-    await act(async () => { alerts.press('Cancel'); });
+    await act(async () => {
+      alerts.press('Cancel');
+    });
     expect(listed()).toHaveLength(2);
-    await act(async () => { back.press(); });
+    await act(async () => {
+      back.press();
+    });
     expect(alerts.told).toHaveLength(2);
-    await act(async () => { alerts.press("Don't save"); });
+    await act(async () => {
+      alerts.press("Don't save");
+    });
     expect(page.has('Open Plan')).toBe(true);
     expect(saved()).toEqual([]);
   });
 
   it('is at once when nothing changed, and nothing is saved', async () => {
     await compose();
-    await act(async () => { back.press(); });
+    await act(async () => {
+      back.press();
+    });
     expect(page.has('Open Plan')).toBe(true);
-    await act(async () => { askEdit('p'); });
+    await act(async () => {
+      askEdit('p');
+    });
     await page.tap('Continue');
     await page.tap('Done');
     await page.pass(0);
@@ -305,14 +341,21 @@ describe('the end of the edit', () => {
     let answer: (value: unknown) => void = () => {};
     await compose();
     await page.tap('Remove Plan');
-    computer.answers({ 'save-overview-layout': () => new Promise((resolve) => { answer = resolve; }) });
+    computer.answers({
+      'save-overview-layout': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     await page.tap('Done');
     expect(page.has('Saving…')).toBe(true);
     await page.tap('Saving…');
     await page.tap('Undo');
     await page.tap('Remove All phases');
     expect(listed()).toEqual(WITHOUT_PLAN);
-    await act(async () => { answer({ ok: true, revision: 2 }); });
+    await act(async () => {
+      answer({ ok: true, revision: 2 });
+    });
     await page.pass(0);
     expect(saved()).toHaveLength(1);
     expect(page.has('Open All phases')).toBe(true);
@@ -325,14 +368,18 @@ describe('the end of the edit', () => {
     await page.tap('Done');
     await page.pass(0);
     expect(page.has('It could not be saved: The disk is full')).toBe(true);
-    await act(async () => { computer.lost(); });
+    await act(async () => {
+      computer.lost();
+    });
     await page.tap('Done');
     await page.pass(0);
     expect(page.texts().find((text) => text.startsWith('It could not be saved'))).toMatch(/connect/);
     expect(listed()).toHaveLength(2);
 
     keepsLayouts(kept.now);
-    await act(async () => { computer.offers('read-overview-source', 'get-overview-layout', 'save-overview-layout'); });
+    await act(async () => {
+      computer.offers('read-overview-source', 'get-overview-layout', 'save-overview-layout');
+    });
     await page.tap('Done');
     await page.pass(0);
     expect(page.has('Open All phases')).toBe(true);
@@ -347,12 +394,16 @@ describe('the end of the edit', () => {
     await page.pass(0);
     expect(alerts.told).toHaveLength(1);
     expect(alerts.texts()[0]).toMatch(/^This overview was changed on another device\./);
-    await act(async () => { alerts.press('Cancel'); });
+    await act(async () => {
+      alerts.press('Cancel');
+    });
     expect(listed()).toEqual(WITHOUT_PLAN);
 
     await page.tap('Done');
     await page.pass(0);
-    await act(async () => { alerts.press('Load the new one'); });
+    await act(async () => {
+      alerts.press('Load the new one');
+    });
     expect(listed()).toEqual(['Plan']);
     await page.tap('Undo');
     expect(listed()).toEqual(WITHOUT_PLAN);
@@ -360,7 +411,9 @@ describe('the end of the edit', () => {
     kept.now = shown(ITEMS.slice(0, 1), { revision: 8 });
     await page.tap('Done');
     await page.pass(0);
-    await act(async () => { alerts.press('Keep mine'); });
+    await act(async () => {
+      alerts.press('Keep mine');
+    });
     await page.pass(0);
     expect(kept.now.layout.items.map(({ id }) => id)).toEqual(['phases', 'from-the-future']);
     expect(page.has('Open All phases')).toBe(true);

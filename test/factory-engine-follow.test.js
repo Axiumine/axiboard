@@ -20,7 +20,10 @@ function ready(rules = {}, over = {}) {
   h.deps.gitOps.worktreeBranch = async () => 'job/001-job';
   h.job({ ...READY, ...over });
   const says = (author, body, minutesAgo = 10, where = 'src/a.ts:3') => ({ author, body, where, at: new Date(h.clock.t - minutesAgo * MINUTE).toISOString() });
-  const look = async () => { h.clock.t += 6 * MINUTE; await h.settle(); };
+  const look = async () => {
+    h.clock.t += 6 * MINUTE;
+    await h.settle();
+  };
   const rounds = () => h.names('stage:build').length;
   return { h, says, look, rounds };
 }
@@ -37,7 +40,10 @@ test('checks that fail on a ready pull request go to the builder with their log,
   assert.match(asked, /CHANGES[\s\S]*its checks fail[\s\S]*lint/);
   assert.ok(!asked.includes('e2e'));
   assert.match(h.deps.files.read(h.P, job.id, 'round-1/pr-checks.log'), /log of https:\/\/x\/lint/);
-  assert.deepEqual(h.engine.state(h.P).report.recovered.map(({ why }) => why), ['Took up its pull request again: its checks fail']);
+  assert.deepEqual(
+    h.engine.state(h.P).report.recovered.map(({ why }) => why),
+    ['Took up its pull request again: its checks fail'],
+  );
   await look();
   await look();
   assert.equal(rounds(), 1);
@@ -83,9 +89,18 @@ test('nothing is followed with the rule off, while paused, without a worktree, o
   await never({}, {}, (h) => h.engine.pause(h.P, true));
   await never({}, { worktree: undefined });
   await never({}, { stage: 'needs-human', humanReason: 'escalation', question: 'q' });
-  await never({}, {}, (h) => { h.deps.github.prChecks = async () => ({ ...fails('lint'), commit: 'b'.repeat(40) }); });
-  await never({}, {}, (h) => { h.deps.github.failingChecks = async () => ['lint']; });
-  await never({}, {}, (h) => { h.deps.github.failingChecks = async () => { await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' }); return []; }; });
+  await never({}, {}, (h) => {
+    h.deps.github.prChecks = async () => ({ ...fails('lint'), commit: 'b'.repeat(40) });
+  });
+  await never({}, {}, (h) => {
+    h.deps.github.failingChecks = async () => ['lint'];
+  });
+  await never({}, {}, (h) => {
+    h.deps.github.failingChecks = async () => {
+      await h.engine.act(h.P, '001-job', { op: 'reject', reason: 'no' });
+      return [];
+    };
+  });
 });
 
 /** A job the factory merges by itself, up to its merge. */
@@ -94,20 +109,29 @@ async function mergedAlone(rules = {}, commit = HEAD) {
   h.enable({ level: 'merge', autonomy: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z', rules });
   let merged = false;
   const { prView, mergePr } = h.deps.github;
-  h.deps.github.mergePr = async (...args) => { merged = true; return mergePr(...args); };
+  h.deps.github.mergePr = async (...args) => {
+    merged = true;
+    return mergePr(...args);
+  };
   h.deps.github.prView = async (...args) => ({ ...(await prView(...args)), isDraft: false, ...(merged ? { state: 'MERGED', mergeCommit: commit } : {}) });
   h.deps.github.commitChecks = async () => ({ state: 'pending', commit: HEAD, failed: [] });
   h.job({ ...READY, stage: 'merging', level: 'merge' });
   await h.settle();
   assert.equal(h.stage('001-job'), 'merged');
-  const look = async (minutes = 6) => { h.clock.t += minutes * MINUTE; await h.settle(); };
+  const look = async (minutes = 6) => {
+    h.clock.t += minutes * MINUTE;
+    await h.settle();
+  };
   const told = () => h.names('notifyProject').map((call) => call[2]);
   return { h, look, told };
 }
 
-test('checks the factory\'s own merge broke: a draft that undoes it is prepared once, and the person is told', async () => {
+test("checks the factory's own merge broke: a draft that undoes it is prepared once, and the person is told", async () => {
   const { h, look, told } = await mergedAlone();
-  const after = [{ state: 'none', commit: HEAD, failed: [] }, { state: 'pending', commit: HEAD, failed: [] }];
+  const after = [
+    { state: 'none', commit: HEAD, failed: [] },
+    { state: 'pending', commit: HEAD, failed: [] },
+  ];
   h.deps.github.commitChecks = async () => after.shift() ?? fails('test', 'old');
   let before = { state: 'pending', commit: HEAD, failed: [] };
   h.deps.github.checksBefore = async () => before;
@@ -123,7 +147,10 @@ test('checks the factory\'s own merge broke: a draft that undoes it is prepared 
   assert.deepEqual(told(), ['Checks of main fail since "Item t1" was merged: test. The draft pull request #8 undoes it; nothing is merged without you.']);
   assert.equal(h.store.note(h.P, 'watched'), undefined);
   assert.equal(h.names('mergePr').length, 1);
-  assert.deepEqual(h.engine.state(h.P).report.recovered.map(({ why }) => why), ['Prepared a pull request that undoes it: test fail on main']);
+  assert.deepEqual(
+    h.engine.state(h.P).report.recovered.map(({ why }) => why),
+    ['Prepared a pull request that undoes it: test fail on main'],
+  );
   await look();
   assert.equal(h.names('revertPr').length, 1);
   h.cleanup();
@@ -133,7 +160,9 @@ test('a draft that is there already is used, and one GitHub refuses is asked for
   const { h, look, told } = await mergedAlone();
   h.deps.github.commitChecks = async () => fails('test');
   const { revertPr } = h.deps.github;
-  h.deps.github.revertPr = async () => { throw new Error('GitHub is down'); };
+  h.deps.github.revertPr = async () => {
+    throw new Error('GitHub is down');
+  };
   await look();
   assert.ok(h.logs().some((line) => line.includes('GitHub is down')));
   h.deps.github.revertPr = revertPr;
@@ -153,12 +182,25 @@ test('nothing is prepared when the checks pass, failed before, never start or en
     assert.deepEqual([h.names('revertPr').length, h.store.note(h.P, 'watched')], [0, undefined]);
     h.cleanup();
   };
-  await quiet((h) => { h.deps.github.commitChecks = async () => ({ state: 'pass', commit: HEAD, failed: [] }); });
-  await quiet((h) => { h.deps.github.checksBefore = async () => fails('test'); });
-  await quiet((h) => { h.deps.github.commitChecks = async () => ({ state: 'none', commit: HEAD, failed: [] }); }, 16);
-  await quiet((h) => { h.deps.github.commitChecks = async () => ({ state: 'pending', commit: HEAD, failed: [] }); }, 181);
-  await quiet((h) => { h.state.repo = null; });
-  for (const [rules, commit] of [[{ followPrs: false }, HEAD], [{}, null]]) {
+  await quiet((h) => {
+    h.deps.github.commitChecks = async () => ({ state: 'pass', commit: HEAD, failed: [] });
+  });
+  await quiet((h) => {
+    h.deps.github.checksBefore = async () => fails('test');
+  });
+  await quiet((h) => {
+    h.deps.github.commitChecks = async () => ({ state: 'none', commit: HEAD, failed: [] });
+  }, 16);
+  await quiet((h) => {
+    h.deps.github.commitChecks = async () => ({ state: 'pending', commit: HEAD, failed: [] });
+  }, 181);
+  await quiet((h) => {
+    h.state.repo = null;
+  });
+  for (const [rules, commit] of [
+    [{ followPrs: false }, HEAD],
+    [{}, null],
+  ]) {
     const { h } = await mergedAlone(rules, commit);
     assert.equal(h.store.note(h.P, 'watched'), undefined);
     h.cleanup();
@@ -168,19 +210,43 @@ test('nothing is prepared when the checks pass, failed before, never start or en
 /** GitHub with these answers in turn, and what gh was asked. */
 function gh(...answers) {
   const asked = [];
-  const run = async (args, opts) => { asked.push({ args, input: opts.input }); return { code: 0, stderr: '', stdout: JSON.stringify(answers.shift()) }; };
+  const run = async (args, opts) => {
+    asked.push({ args, input: opts.input });
+    return { code: 0, stderr: '', stdout: JSON.stringify(answers.shift()) };
+  };
   return { github: createGithub(run, async () => {}), asked };
 }
 
 test('the feedback of a pull request: the reviews that ask for changes and the open threads, oldest first', async () => {
   const user = { login: 'maya' };
-  const { github, asked } = gh({ data: { repository: { pullRequest: {
-    reviews: { nodes: [{ author: user, body: ' Split it ', submittedAt: '2026-12-18T10:00:00Z' }, { author: user, body: '', submittedAt: '2026-12-18T10:00:00Z' }] },
-    reviewThreads: { nodes: [
-      { isResolved: true, comments: { nodes: [{ author: user, body: 'done', path: 'a', line: 1, createdAt: '2026-12-18T09:00:00Z' }] } },
-      { isResolved: false, comments: { nodes: [{ author: user, body: 'why?', path: 'src/a.ts', line: 4, createdAt: '2026-12-18T09:00:00Z' }, { author: null, body: 'old', path: 'src/b.ts', line: null, createdAt: '2026-12-18T11:00:00Z' }] } },
-    ] },
-  } } } });
+  const { github, asked } = gh({
+    data: {
+      repository: {
+        pullRequest: {
+          reviews: {
+            nodes: [
+              { author: user, body: ' Split it ', submittedAt: '2026-12-18T10:00:00Z' },
+              { author: user, body: '', submittedAt: '2026-12-18T10:00:00Z' },
+            ],
+          },
+          reviewThreads: {
+            nodes: [
+              { isResolved: true, comments: { nodes: [{ author: user, body: 'done', path: 'a', line: 1, createdAt: '2026-12-18T09:00:00Z' }] } },
+              {
+                isResolved: false,
+                comments: {
+                  nodes: [
+                    { author: user, body: 'why?', path: 'src/a.ts', line: 4, createdAt: '2026-12-18T09:00:00Z' },
+                    { author: null, body: 'old', path: 'src/b.ts', line: null, createdAt: '2026-12-18T11:00:00Z' },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+  });
   assert.deepEqual(await github.prFeedback('o/r', 7), [
     { author: 'maya', where: 'src/a.ts:4', body: 'why?', at: '2026-12-18T09:00:00Z' },
     { author: 'maya', where: '', body: 'Split it', at: '2026-12-18T10:00:00Z' },
@@ -205,7 +271,10 @@ test('a kept watch that lost a part is left out, and the others are looked at', 
   const [whole] = h.store.note(h.P, 'watched');
   h.store.saveNote(h.P, 'watched', [null, { ...whole, at: 5 }, whole]);
   const looked = [];
-  h.deps.github.commitChecks = async (_repo, commit) => { looked.push(commit); return { state: 'pass', commit, failed: [] }; };
+  h.deps.github.commitChecks = async (_repo, commit) => {
+    looked.push(commit);
+    return { state: 'pass', commit, failed: [] };
+  };
   await look();
   assert.deepEqual([looked, h.store.note(h.P, 'watched')], [[whole.commit], undefined]);
   h.cleanup();

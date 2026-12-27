@@ -66,13 +66,26 @@ export interface ScheduleContext {
 }
 
 /** One CLI of the harness registry. */
-export interface HarnessAnswer { id: string; label: string; enabled?: boolean }
+export interface HarnessAnswer {
+  id: string;
+  label: string;
+  enabled?: boolean;
+}
 
 /** What start-squad answers: the sessions that started, and what did not. */
-export interface SquadResult { sessions?: unknown[]; error?: string }
+export interface SquadResult {
+  sessions?: unknown[];
+  error?: string;
+}
 
 /** One way in from the Internet (Cloudflare, ngrok). */
-export interface RemoteTunnel { configured?: boolean; error?: string; url?: string; running?: boolean; hostname?: string }
+export interface RemoteTunnel {
+  configured?: boolean;
+  error?: string;
+  url?: string;
+  running?: boolean;
+  hostname?: string;
+}
 
 /** The state of the access from the phone. */
 export interface RemoteStatus {
@@ -85,7 +98,12 @@ export interface RemoteStatus {
   tunnels?: Record<string, RemoteTunnel>;
 }
 
-export interface RemoteDevice { id: string; name: string; pairedAt: number; lastSeenAt?: number }
+export interface RemoteDevice {
+  id: string;
+  name: string;
+  pairedAt: number;
+  lastSeenAt?: number;
+}
 
 /** A pairing code, or why there is none. */
 export interface RemotePairingAnswer {
@@ -100,10 +118,18 @@ export interface RemotePairingAnswer {
 }
 
 /** What setting a tunnel up, or removing it, answers. */
-export interface RemoteTunnelAnswer { error?: string; status?: Record<string, RemoteTunnel> }
+export interface RemoteTunnelAnswer {
+  error?: string;
+  status?: Record<string, RemoteTunnel>;
+}
 
 /** What main knows of a folder's local.sh. */
-export interface EnvFileAnswer { path: string; exists?: boolean; filePath?: string; gitIgnored?: boolean }
+export interface EnvFileAnswer {
+  path: string;
+  exists?: boolean;
+  filePath?: string;
+  gitIgnored?: boolean;
+}
 
 /** One language server as lsp/project-servers.js reports it for a project. */
 export interface LanguageServerRow {
@@ -120,7 +146,10 @@ export interface LanguageServerRow {
   found?: { extensions?: Record<string, number> } | null;
 }
 
-export interface LocalCommand { cmd: string; output: string }
+export interface LocalCommand {
+  cmd: string;
+  output: string;
+}
 
 /** A line of a session's transcript, as read-session-jsonl gives it. */
 export interface JsonlEntry {
@@ -136,4 +165,7 @@ export interface JsonlEntry {
   _localCmd?: LocalCommand;
 }
 
-export interface TranscriptReply { error?: string; entries?: JsonlEntry[] }
+export interface TranscriptReply {
+  error?: string;
+  entries?: JsonlEntry[];
+}

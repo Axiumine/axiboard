@@ -70,7 +70,11 @@ const isOpen = (entry: { done: boolean }): boolean => !entry.done;
 
 /** `> ` before every line of a text. */
 function quote(text: string): string {
-  return text.replaceAll('\r\n', '\n').split('\n').map((line) => `> ${line}`).join('\n');
+  return text
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
 }
 
 /** A text with who wrote it, quoted, so a stage reads it as data. */
@@ -96,9 +100,7 @@ function planItems(phases: PhaseView[]): WorkItem[] {
 }
 
 function todoItems(todos: PlanItemView[]): WorkItem[] {
-  return todos
-    .filter((todo) => isOpen(todo) && !todo.archivedAt)
-    .map((todo) => ({ key: workItemKey('todo', todo.id), source: 'todo', id: todo.id, title: todo.text, body: todo.text, provenance: { trusted: true } }));
+  return todos.filter((todo) => isOpen(todo) && !todo.archivedAt).map((todo) => ({ key: workItemKey('todo', todo.id), source: 'todo', id: todo.id, title: todo.text, body: todo.text, provenance: { trusted: true } }));
 }
 
 /** Whether `time` is at or after `label`; a time that cannot be read counts as after, so that it is never trusted. */

@@ -22,23 +22,111 @@ const srcPaths = require('./paths');
 const VIEW = 'src/renderer/views/projects';
 /** What the sections read from the page (ListEnv): looked up in the context when used. */
 const ENV_NAMES = [
-  'projectsContent', 'projectViewer', 'terminalHeader', 'searchInput', 'searchMatchIds', 'searchExcluded', 'cachedProjectTree',
-  'cachedProjectTreeAll', 'cachedProjects', 'cachedAllProjects', 'showArchived', 'visibleSessionCount', 'sessionMaxAgeDays',
-  'activeSessionId', 'sessionMap', 'responseReadySessions', 'projectsUi', 'PROJECT_WINDOW_TAB_LABELS', 'AppTheme',
-  'projectSessionsAll', 'sessionEventTime', 'sessionState', 'fileContent', 'archivedCounts', 'groupState', 'runningTasksFor', 'findTreeProject',
-  'starIconSvg', 'markButtonHtml', 'stateDot', 'projectDotState', 'isSessionRunning', 'buildSessionRow', 'buildArchivedSection',
-  'archivedSessionsOf', 'currentProjectTree', 'projectSearchResults', 'loadProjects', 'loadProjectFiles', 'projectSnoozedKey',
-  'armProjectWakeTimer', 'isProjectSnoozed', 'showNewProjectDialog', 'leaveOutOfSearch', 'chooseProjectIcon', 'showNewSessionPopover',
-  'selectSession', 'saveProjectsUi', 'projectForSession', 'selectedProject', 'setActiveSession', 'updateProjectStatusDots',
-  'setProjectTab', 'rememberProjectOverview', 'showRememberedProjectView', 'noteScreen', 'trackColors', 'launchFromTrack',
-  'launchTargetFor', 'currentLaunchIndex', 'launchGroupOf', 'launchMenuItems', 'splitMenuItems', 'splitLayouts', 'launchTerminalSession',
-  'resolveDefaultSessionOptions', 'launchNewSession', 'showNewSessionDialog', 'openProjectTabWindow', 'promptNewTrack',
-  'showSquadDialog', 'openProjectNote', 'renameProjectFlow', 'showScheduleDialog', 'snoozeMenuItems', 'stopAllInProject',
-  'toggleProjectDone', 'removeProjectFlow', 'runningWorkInProject', 'anyRunningWork', 'sessionsOfTrack', 'openSession',
-  'showTrackInDrawer', 'renameTrackFlow', 'toggleTrackDone', 'deleteTrackFlow', 'pathBasename', 'isPathInside', 'sessionTitle',
-  'persistTerminalSession', 'confirmAndStopSession', 'showResumeSessionDialog', 'forkSession', 'clearUnread', 'markUnread',
-  'refreshSidebar', 'showJsonlViewer', 'toggleSessionStar', 'renameSessionFlow', 'isDismissibleSession', 'dismissSession',
-  'toggleArchiveSession', 'attachFolderFlow', 'showContextMenu', 'showPromptDialog',
+  'projectsContent',
+  'projectViewer',
+  'terminalHeader',
+  'searchInput',
+  'searchMatchIds',
+  'searchExcluded',
+  'cachedProjectTree',
+  'cachedProjectTreeAll',
+  'cachedProjects',
+  'cachedAllProjects',
+  'showArchived',
+  'visibleSessionCount',
+  'sessionMaxAgeDays',
+  'activeSessionId',
+  'sessionMap',
+  'responseReadySessions',
+  'projectsUi',
+  'PROJECT_WINDOW_TAB_LABELS',
+  'AppTheme',
+  'projectSessionsAll',
+  'sessionEventTime',
+  'sessionState',
+  'fileContent',
+  'archivedCounts',
+  'groupState',
+  'runningTasksFor',
+  'findTreeProject',
+  'starIconSvg',
+  'markButtonHtml',
+  'stateDot',
+  'projectDotState',
+  'isSessionRunning',
+  'buildSessionRow',
+  'buildArchivedSection',
+  'archivedSessionsOf',
+  'currentProjectTree',
+  'projectSearchResults',
+  'loadProjects',
+  'loadProjectFiles',
+  'projectSnoozedKey',
+  'armProjectWakeTimer',
+  'isProjectSnoozed',
+  'showNewProjectDialog',
+  'leaveOutOfSearch',
+  'chooseProjectIcon',
+  'showNewSessionPopover',
+  'selectSession',
+  'saveProjectsUi',
+  'projectForSession',
+  'selectedProject',
+  'setActiveSession',
+  'updateProjectStatusDots',
+  'setProjectTab',
+  'rememberProjectOverview',
+  'showRememberedProjectView',
+  'noteScreen',
+  'trackColors',
+  'launchFromTrack',
+  'launchTargetFor',
+  'currentLaunchIndex',
+  'launchGroupOf',
+  'launchMenuItems',
+  'splitMenuItems',
+  'splitLayouts',
+  'launchTerminalSession',
+  'resolveDefaultSessionOptions',
+  'launchNewSession',
+  'showNewSessionDialog',
+  'openProjectTabWindow',
+  'promptNewTrack',
+  'showSquadDialog',
+  'openProjectNote',
+  'renameProjectFlow',
+  'showScheduleDialog',
+  'snoozeMenuItems',
+  'stopAllInProject',
+  'toggleProjectDone',
+  'removeProjectFlow',
+  'runningWorkInProject',
+  'anyRunningWork',
+  'sessionsOfTrack',
+  'openSession',
+  'showTrackInDrawer',
+  'renameTrackFlow',
+  'toggleTrackDone',
+  'deleteTrackFlow',
+  'pathBasename',
+  'isPathInside',
+  'sessionTitle',
+  'persistTerminalSession',
+  'confirmAndStopSession',
+  'showResumeSessionDialog',
+  'forkSession',
+  'clearUnread',
+  'markUnread',
+  'refreshSidebar',
+  'showJsonlViewer',
+  'toggleSessionStar',
+  'renameSessionFlow',
+  'isDismissibleSession',
+  'dismissSession',
+  'toggleArchiveSession',
+  'attachFolderFlow',
+  'showContextMenu',
+  'showPromptDialog',
 ];
 /** The names whose results are menus (their rows' clicks run later, outside the call). */
 const MENU_FUNCTIONS = new Set(['projectMenuItems', 'trackMenuItems', 'sessionMenuItems', 'sessionMoveItems', 'newSessionItems', 'terminalLaunchItems', 'stopAllMenuItems']);
@@ -137,7 +225,11 @@ function wrapper(context, fn) {
     const restores = [override('window', win), override('document', context.document), override('ICONS', ICONS)];
     // A test that fixes the clock gives its context a Date of its own.
     if (Object.hasOwn(context, 'Date')) restores.push(override('Date', context.Date));
-    const done = () => { for (const restore of restores.reverse()) restore(); setListEnv(before); setStandIns(beforeStandIns); };
+    const done = () => {
+      for (const restore of restores.reverse()) restore();
+      setListEnv(before);
+      setStandIns(beforeStandIns);
+    };
     /** @type {unknown} */
     let result;
     try {
@@ -160,12 +252,16 @@ function wrapper(context, fn) {
  * @returns {Item[]}
  */
 function wrapClicks(context, items) {
-  return items.map((item) => (!item ? item : {
-    ...item,
-    ...(item.onClick ? { onClick: wrapper(context, item.onClick) } : {}),
-    ...(item.side?.onClick ? { side: { ...item.side, onClick: wrapper(context, item.side.onClick) } } : {}),
-    ...(item.submenu ? { submenu: wrapClicks(context, item.submenu) } : {}),
-  }));
+  return items.map((item) =>
+    !item
+      ? item
+      : {
+          ...item,
+          ...(item.onClick ? { onClick: wrapper(context, item.onClick) } : {}),
+          ...(item.side?.onClick ? { side: { ...item.side, onClick: wrapper(context, item.side.onClick) } } : {}),
+          ...(item.submenu ? { submenu: wrapClicks(context, item.submenu) } : {}),
+        },
+  );
 }
 
 /** What a menu function answered. @returns {Item[]} */
@@ -200,9 +296,7 @@ function installProjectList(context) {
       continue;
     }
     const call = wrapper(context, functions[name]);
-    context[name] = name === 'projectTabMenuItem'
-      ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf([call(...args)]))[0]
-      : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
+    context[name] = name === 'projectTabMenuItem' ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf([call(...args)]))[0] : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
   }
   for (const [name, value] of Object.entries({ GROUP_MODES: model.GROUP_MODES, PANE_GROUP_LIMIT: model.PANE_GROUP_LIMIT, NO_PROJECT: model.NO_PROJECT, PROJECT_ROW_DOT_STATES: rows.PROJECT_ROW_DOT_STATES })) {
     if (!(name in context)) context[name] = value;

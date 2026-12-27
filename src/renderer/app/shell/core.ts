@@ -55,12 +55,18 @@ export function setActiveSession(id: string | null): void {
 
 // Persist slug group expand state across reloads
 export function getExpandedSlugs(): Set<string> {
-  try { return new Set(JSON.parse(sessionStorage.getItem('expandedSlugs') || '[]') as string[]); } catch { return new Set(); }
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem('expandedSlugs') || '[]') as string[]);
+  } catch {
+    return new Set();
+  }
 }
 
 export function saveExpandedSlugs(): void {
   const expanded: string[] = [];
-  queryAllInPage('.slug-group:not(.collapsed)').forEach(g => { if (g.id) expanded.push(g.id); });
+  queryAllInPage('.slug-group:not(.collapsed)').forEach((g) => {
+    if (g.id) expanded.push(g.id);
+  });
   sessionStorage.setItem('expandedSlugs', JSON.stringify(expanded));
 }
 
@@ -70,7 +76,9 @@ export function rememberedTab(): string {
   try {
     const saved = localStorage.getItem(LAST_TAB_KEY);
     return saved !== null && REMEMBERED_TABS.includes(saved) ? saved : 'sessions';
-  } catch { return 'sessions'; }
+  } catch {
+    return 'sessions';
+  }
 }
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */
@@ -79,8 +87,11 @@ export const globals = { setActiveSession, getExpandedSlugs, saveExpandedSlugs, 
 /** What app.js ran at load in lines 1-135, in order. */
 export function startCore(): void {
   planPanelValue = new ViewerPanel(el('planViewer'), {
-    copyPath: true, copyContent: true,
-    language: 'markdown', storageKey: 'markdownPreviewMode', previewByDefault: true,
+    copyPath: true,
+    copyContent: true,
+    language: 'markdown',
+    storageKey: 'markdownPreviewMode',
+    previewByDefault: true,
     onSave: (filePath, content) => window.api.savePlan(filePath, content),
     // This viewer saves plans only: a linked file opens as a click in the Files
     // tab would, in a tab there, whose panel shows the section.

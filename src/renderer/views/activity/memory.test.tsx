@@ -9,7 +9,7 @@ import { ALL_ON, installApi, makeOverview, makeProject } from './activity.scenar
 const opened = vi.hoisted(() => ({ started: vi.fn() }));
 vi.mock('./openers', () => ({ openStartedSession: opened.started, scheduleReview: vi.fn() }));
 const confirm = vi.hoisted(() => ({ ask: vi.fn() }));
-vi.mock('../../ui/form-dialog', async importOriginal => ({ ...(await importOriginal<object>()), confirmDestructive: confirm.ask }));
+vi.mock('../../ui/form-dialog', async (importOriginal) => ({ ...(await importOriginal<object>()), confirmDestructive: confirm.ask }));
 
 import { ActivityBar } from './ActivityBar';
 import { MemoryButtons, SAME_AS_COPIES, restoreQuestion } from './MemoryButtons';
@@ -33,7 +33,11 @@ afterEach(() => restore());
 
 const button = (name: string): HTMLElement => screen.getByRole('button', { name });
 /** What a press or a first drawing asks for is answered before the test goes on. */
-const settled = async (run: () => unknown): Promise<void> => { await act(async () => { await Promise.resolve(run()); }); };
+const settled = async (run: () => unknown): Promise<void> => {
+  await act(async () => {
+    await Promise.resolve(run());
+  });
+};
 const press = (name: string): Promise<void> => settled(() => fireEvent.click(button(name)));
 const show = (): Promise<void> => settled(() => render(<MemoryButtons projectId="p1" />));
 

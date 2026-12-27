@@ -121,10 +121,13 @@ function hasServer(answer: unknown, name: string): boolean {
  * OpenCode has started it, 0.3 to 0.6 s after the folder's first load.
  */
 function isConfigured(answer: unknown, name: string): boolean {
-  return isList(answer) && answer.some((layer) => {
-    const { servers } = fieldsOf(fieldsOf(fieldsOf(layer).info).mcp);
-    return isObject(servers) && Object.hasOwn(servers, name);
-  });
+  return (
+    isList(answer) &&
+    answer.some((layer) => {
+      const { servers } = fieldsOf(fieldsOf(fieldsOf(layer).info).mcp);
+      return isObject(servers) && Object.hasOwn(servers, name);
+    })
+  );
 }
 
 /**
@@ -167,7 +170,10 @@ function realOf(host: Host, folder: string): string | null {
 
 const entryOf = (host: Host, folder: string): Entry | undefined => host.folders.get(folder) ?? host.folders.get(realOf(host, folder) ?? folder);
 const isGone = (host: Host, entry: Entry): boolean => host.folders.get(entry.folder) !== entry;
-const wait = (host: Host, ms: number): Promise<void> => new Promise<void>((resolve) => { host.timers.setTimeout(resolve, ms); });
+const wait = (host: Host, ms: number): Promise<void> =>
+  new Promise<void>((resolve) => {
+    host.timers.setTimeout(resolve, ms);
+  });
 
 function settle(entry: Entry, value: boolean): void {
   for (const resolve of entry.waiters) resolve(value);
@@ -338,8 +344,19 @@ function retain(host: Host, folder: string, launchId: unknown): string | null {
   let entry: Entry | undefined = host.folders.get(real);
   if (!entry) {
     entry = {
-      folder: real, holders: new Set(), state: 'new', link: null, name: null, isReady: false, isSettling: false,
-      waiters: new Set(), lostAt: null, delay: 0, lastClose: null, retryTimer: null, closeTimer: null,
+      folder: real,
+      holders: new Set(),
+      state: 'new',
+      link: null,
+      name: null,
+      isReady: false,
+      isSettling: false,
+      waiters: new Set(),
+      lostAt: null,
+      delay: 0,
+      lastClose: null,
+      retryTimer: null,
+      closeTimer: null,
     };
     host.folders.set(real, entry);
   }
@@ -366,7 +383,9 @@ function shut(host: Host, entry: Entry): void {
   entry.link = null;
   if (!link) return;
   stopCalls(link);
-  try { link.socket.close(1000); } catch {}
+  try {
+    link.socket.close(1000);
+  } catch {}
 }
 
 function release(host: Host, folder: string, launchId: unknown): void {
@@ -379,7 +398,9 @@ function ready(host: Host, folder: string): Promise<boolean> {
   const entry = entryOf(host, folder);
   if (!entry || entry.state === 'unsupported') return Promise.resolve(false);
   if (entry.isReady) return Promise.resolve(true);
-  return new Promise<boolean>((resolve) => { entry.waiters.add(resolve); });
+  return new Promise<boolean>((resolve) => {
+    entry.waiters.add(resolve);
+  });
 }
 
 function close(host: Host): void {

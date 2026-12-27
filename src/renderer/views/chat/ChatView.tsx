@@ -42,8 +42,7 @@ function sameRow(a: RowProps, b: RowProps) {
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
   if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running && x.open === y.open && x.next === y.next;
-  return y.kind === 'tools' && x.running === y.running && x.summary === y.summary
-    && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
+  return y.kind === 'tools' && x.running === y.running && x.summary === y.summary && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
 const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
@@ -55,12 +54,18 @@ const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
   }
   const item = row.item;
   switch (item.kind) {
-    case 'user': return <UserBubble item={item} />;
-    case 'assistant': return <AssistantMessage item={item} sessionId={sessionId} />;
-    case 'command': return <CommandChip item={item} />;
-    case 'compact': return <CompactSummary item={item} sessionId={sessionId} />;
-    case 'notice': return <NoticeLine item={item} sessionId={sessionId} />;
-    case 'thinking': return <ThinkingRow id={item.id} text={item.text} />;
+    case 'user':
+      return <UserBubble item={item} />;
+    case 'assistant':
+      return <AssistantMessage item={item} sessionId={sessionId} />;
+    case 'command':
+      return <CommandChip item={item} />;
+    case 'compact':
+      return <CompactSummary item={item} sessionId={sessionId} />;
+    case 'notice':
+      return <NoticeLine item={item} sessionId={sessionId} />;
+    case 'thinking':
+      return <ThinkingRow id={item.id} text={item.text} />;
     case 'tool': {
       const ui = genUiOf(item);
       if (ui) return <GenUiCard ui={ui} sessionId={sessionId} />;
@@ -123,13 +128,7 @@ function Conversation({ rows, sessionId, busy, active, loading, earlier, loading
         {onLoadEarlier && !loading ? <LoadEarlier earlier={earlier} loading={loadingEarlier} onLoad={onLoadEarlier} /> : null}
         {!rows.length && !earlier ? <div className="chat-empty">No messages yet.</div> : null}
         {rows.map((row) => (
-          <Row
-            key={row.id}
-            row={row}
-            sessionId={sessionId}
-            busy={row.kind !== 'time' && row.running ? busy : false}
-            active={row.kind !== 'time' && row.running ? active : false}
-          />
+          <Row key={row.id} row={row} sessionId={sessionId} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} />
         ))}
       </div>
     </div>
@@ -161,10 +160,13 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
   const [viewer, setViewer] = useState<{ images: ChatImage[]; index: number } | null>(null);
   const { view, opened, controller } = useChatFind({ content, scroller, folds, loading, moves: scroll.moves });
 
-  const loadEarlier = useCallback((count: number) => {
-    hold();
-    onLoadEarlier?.(count);
-  }, [hold, onLoadEarlier]);
+  const loadEarlier = useCallback(
+    (count: number) => {
+      hold();
+      onLoadEarlier?.(count);
+    },
+    [hold, onLoadEarlier],
+  );
 
   const openImages = useCallback((images: ChatImage[], index: number) => setViewer({ images, index }), []);
 
@@ -173,18 +175,19 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
       <ChatFindContext.Provider value={opened}>
         <div className="chat-view" ref={view}>
           <FindWidget controller={controller} className="chat-find-bar" label="Find in conversation" />
-          {error ? <div className="chat-error-line" role="alert">{error}</div> : null}
-          {loading ? null : (
-            <PromptNav items={items} scroller={scroller} scroll={scroll} earlier={earlier} loadingEarlier={loadingEarlier}
-              onLoadEarlier={onLoadEarlier && loadEarlier} />
-          )}
-          <Conversation rows={rows} sessionId={sessionId} busy={busy} active={active} loading={loading} earlier={earlier}
-            loadingEarlier={loadingEarlier} onLoadEarlier={onLoadEarlier && loadEarlier} scroller={scroller} content={content}
-            onScroll={onScroll} />
-          {away ? <button type="button" className="chat-jump" onClick={jump}>↓ Jump to latest</button> : null}
-          {viewer ? (
-            <ImageViewer images={viewer.images} index={viewer.index} onIndex={(index) => setViewer({ ...viewer, index })} onClose={() => setViewer(null)} />
+          {error ? (
+            <div className="chat-error-line" role="alert">
+              {error}
+            </div>
           ) : null}
+          {loading ? null : <PromptNav items={items} scroller={scroller} scroll={scroll} earlier={earlier} loadingEarlier={loadingEarlier} onLoadEarlier={onLoadEarlier && loadEarlier} />}
+          <Conversation rows={rows} sessionId={sessionId} busy={busy} active={active} loading={loading} earlier={earlier} loadingEarlier={loadingEarlier} onLoadEarlier={onLoadEarlier && loadEarlier} scroller={scroller} content={content} onScroll={onScroll} />
+          {away ? (
+            <button type="button" className="chat-jump" onClick={jump}>
+              ↓ Jump to latest
+            </button>
+          ) : null}
+          {viewer ? <ImageViewer images={viewer.images} index={viewer.index} onIndex={(index) => setViewer({ ...viewer, index })} onClose={() => setViewer(null)} /> : null}
         </div>
       </ChatFindContext.Provider>
     </ImageViewerContext.Provider>

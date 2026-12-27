@@ -16,7 +16,10 @@ jest.mock('@/files/download', () => ({ waitForComputer: jest.fn() }));
 const upload = jest.mocked(uploadFiles);
 const pick = jest.mocked(pickUploads);
 const project = projectOf();
-const ITEMS = [{ uri: 'file:///a.pdf', name: 'a.pdf' }, { uri: 'file:///b.pdf', name: 'b.pdf' }];
+const ITEMS = [
+  { uri: 'file:///a.pdf', name: 'a.pdf' },
+  { uri: 'file:///b.pdf', name: 'b.pdf' },
+];
 let alerts: ReturnType<typeof hearAlerts>;
 
 const readAgain = () => computer.callsOf('read-overview-source').map(([, name]) => name);
@@ -34,7 +37,9 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => { jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 it('puts the files of this device in added-files/, beside one of the same name', async () => {
   const isDone = pickAndAdd(project);
@@ -60,7 +65,13 @@ it('goes on when the folder is there already, and waits for the connection the p
   await addFiles(project, ITEMS);
   expect(waitForComputer).not.toHaveBeenCalled();
   let tries = 0;
-  computer.answers({ 'create-project-entry': () => { tries += 1; if (tries < 3) throw new ConnectionError('The connection was lost'); return { ok: true }; } });
+  computer.answers({
+    'create-project-entry': () => {
+      tries += 1;
+      if (tries < 3) throw new ConnectionError('The connection was lost');
+      return { ok: true };
+    },
+  });
   await addFiles(project, ITEMS);
   expect(tries).toBe(3);
   expect(waitForComputer).toHaveBeenCalledTimes(2);

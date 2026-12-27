@@ -43,7 +43,5 @@ export function shouldBlockArchivedSession({ isNew, isPlainTerminal, archived }:
  */
 export function findOpenSession<S extends LaunchSession>(activeSessions: Iterable<[string, S], unknown, unknown>, id: string, openBefore: { has(session: S): boolean }): [string, S] | null {
   const open = [...activeSessions].filter(([, session]) => !session.exited);
-  return open.find(([key, session]) => key === id || session.realSessionId === id)
-    || open.find(([, session]) => session.launchedAs === id && !openBefore.has(session))
-    || null;
+  return open.find(([key, session]) => key === id || session.realSessionId === id) || open.find(([, session]) => session.launchedAs === id && !openBefore.has(session)) || null;
 }

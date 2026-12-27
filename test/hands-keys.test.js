@@ -27,23 +27,59 @@ test('Ctrl and ⌘ are the same: each system has its own for the same thing', ()
 
 test('nothing that opens another program, changes window, closes one or belongs to the system', () => {
   for (const said of [
-    'cmd+space', 'ctrl+space', 'cmd+tab', 'alt+tab', 'ctrl+tab', 'super', 'win+r', 'super+l', 'meta+space', 'alt+f2', 'alt+f4', 'f1', 'f11', 'ctrl+alt+delete', 'ctrl+alt+t', 'ctrl+shift+escape', 'cmd+q', 'cmd+w',
-    'cmd+h', 'cmd+option+escape', 'ctrl+alt+left', 'alt', 'ctrl', 'shift+f10', 'ctrl+escape', 'printscreen', 'cmd+shift+4', 'ctrl+shift+backspace', 'ctrl+enter', 'ctrl+shift+u', 'fn', 'menu',
-  ]) assert.throws(() => readKeys(said), REFUSED, said);
+    'cmd+space',
+    'ctrl+space',
+    'cmd+tab',
+    'alt+tab',
+    'ctrl+tab',
+    'super',
+    'win+r',
+    'super+l',
+    'meta+space',
+    'alt+f2',
+    'alt+f4',
+    'f1',
+    'f11',
+    'ctrl+alt+delete',
+    'ctrl+alt+t',
+    'ctrl+shift+escape',
+    'cmd+q',
+    'cmd+w',
+    'cmd+h',
+    'cmd+option+escape',
+    'ctrl+alt+left',
+    'alt',
+    'ctrl',
+    'shift+f10',
+    'ctrl+escape',
+    'printscreen',
+    'cmd+shift+4',
+    'ctrl+shift+backspace',
+    'ctrl+enter',
+    'ctrl+shift+u',
+    'fn',
+    'menu',
+  ])
+    assert.throws(() => readKeys(said), REFUSED, said);
 });
 
 /** Runs as on another system. */
 function on(t, system) {
   const { platform } = process;
   Object.defineProperty(process, 'platform', { value: system });
-  t.after(() => { Object.defineProperty(process, 'platform', { value: platform }); });
+  t.after(() => {
+    Object.defineProperty(process, 'platform', { value: platform });
+  });
 }
 
 test('what moves the files that were copied is pressed in Finder alone, on a Mac', (t) => {
   on(t, 'darwin');
   const moves = readKeys('cmd+option+v');
   assert.deepEqual([moves, isPaste(moves)], [{ with: ['main', 'alt'], key: 'v' }, true]);
-  assert.deepEqual(['com.apple.finder', 'com.apple.iWork.Numbers', 'finder', '', undefined].map(program => mayPress(moves, program)), [true, false, false, false, false]);
+  assert.deepEqual(
+    ['com.apple.finder', 'com.apple.iWork.Numbers', 'finder', '', undefined].map((program) => mayPress(moves, program)),
+    [true, false, false, false, false],
+  );
   for (const said of ['cmd+option+c', 'cmd+option+shift+v', 'option+v']) assert.throws(() => readKeys(said), Error, said);
   assert.equal(mayPress(readKeys('cmd+v'), undefined), true, 'the others are for every program');
 });
@@ -62,8 +98,17 @@ test('a letter alone is text, and several keys one after the other are several c
 });
 
 test('what copies and what pastes is known, and is not the same letter with nothing held', () => {
-  const which = keys => [isCopy(keys), isPaste(keys)];
-  assert.deepEqual(['ctrl+c', 'cmd+x', 'ctrl+v', 'ctrl+a', 'enter'].map(said => which(readKeys(said))), [[true, false], [true, false], [false, true], [false, false], [false, false]]);
+  const which = (keys) => [isCopy(keys), isPaste(keys)];
+  assert.deepEqual(
+    ['ctrl+c', 'cmd+x', 'ctrl+v', 'ctrl+a', 'enter'].map((said) => which(readKeys(said))),
+    [
+      [true, false],
+      [true, false],
+      [false, true],
+      [false, false],
+      [false, false],
+    ],
+  );
   assert.deepEqual(which({ with: [], key: 'v' }), [false, false]);
 });
 

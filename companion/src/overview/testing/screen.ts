@@ -17,7 +17,7 @@ const textOf = (node: Node | string): string => (typeof node === 'string' ? node
 function handlerOver(node: Node, name: string): ((event?: unknown) => unknown) | null {
   for (let at = node.unstable_fiber as Fiber | null; at; at = at.return) {
     const props = at.memoizedProps;
-    if (typeof props?.[name] === 'function') return props.disabled ? null : props[name] as () => unknown;
+    if (typeof props?.[name] === 'function') return props.disabled ? null : (props[name] as () => unknown);
     // What is pressed, and does nothing with this.
     if (typeof props?.onPress === 'function') return null;
   }
@@ -39,17 +39,24 @@ export function newScreen() {
     if (!found) throw new Error(`“${name}” is not on screen. There is: ${texts().join(' | ')} — ${labels().join(' | ')}`);
     return found;
   }
-  const texts = (): string[] => all((node) => isText(node) && !isText(node.parent)).map(textOf).filter(Boolean);
+  const texts = (): string[] =>
+    all((node) => isText(node) && !isText(node.parent))
+      .map(textOf)
+      .filter(Boolean);
   const labels = (): string[] => all(({ props }) => typeof props.accessibilityLabel === 'string').map(({ props }) => props.accessibilityLabel as string);
 
-  const does = (name: string, event: string, given?: unknown, at = 0): Promise<void> => act(async () => {
-    const handler = handlerOver(find(name, at), event);
-    if (!handler) throw new Error(`“${name}” has no ${event}`);
-    // The end of what it starts comes with what the test does next.
-    void handler(given);
-  });
+  const does = (name: string, event: string, given?: unknown, at = 0): Promise<void> =>
+    act(async () => {
+      const handler = handlerOver(find(name, at), event);
+      if (!handler) throw new Error(`“${name}” has no ${event}`);
+      // The end of what it starts comes with what the test does next.
+      void handler(given);
+    });
 
-  const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+  const pass = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
 
   return {
     /** So much time goes by, of a clock that is held still (jest.useFakeTimers). */
@@ -59,8 +66,14 @@ export function newScreen() {
       await pass(400);
       await does(name, 'onPress', undefined, at);
     },
-    draw: (what: ReactElement) => act(async () => { root.render(what); }),
-    clear: () => act(async () => { root.unmount(); }),
+    draw: (what: ReactElement) =>
+      act(async () => {
+        root.render(what);
+      }),
+    clear: () =>
+      act(async () => {
+        root.unmount();
+      }),
     all,
     find,
     /** The words on it, each text whole. */

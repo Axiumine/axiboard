@@ -20,8 +20,7 @@ export type SettingsHooks = Record<string, unknown>;
 // Run by the app's own program as Node, from inside the app's archive too.
 const GUARD_SCRIPT = guardScript();
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * The --settings object of a Claude session that another one started: only
@@ -64,7 +63,9 @@ function writeWhole(file: string, text: string): void {
     fs.writeFileSync(temporary, text, { mode: 0o600 });
     fs.renameSync(temporary, file);
   } catch (err) {
-    try { fs.rmSync(temporary, { force: true }); } catch {}
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {}
     throw err;
   }
 }
@@ -86,7 +87,11 @@ export function settingsArgument(rulesFile: string, settings: unknown, platform:
 const guardRules = (forbid: unknown): string => (typeof forbid === 'string' && forbid.trim() ? forbid : DEFAULT_RULES);
 
 const readOrNull = (file: string): string | null => {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
 };
 
 /** Write the rules file, whole: a hook never reads half of it. */

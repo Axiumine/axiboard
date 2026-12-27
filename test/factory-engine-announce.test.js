@@ -12,7 +12,9 @@ const PR = { number: 7, url: 'https://example.test/pull/7' };
 function failing(message, over = {}) {
   const h = createRig(over);
   h.enable();
-  h.deps.stages.impl.intake = async () => { throw new Error(message); };
+  h.deps.stages.impl.intake = async () => {
+    throw new Error(message);
+  };
   h.job({ stage: 'intake', pr: PR });
   return h;
 }
@@ -47,7 +49,11 @@ test('a question that names an assistant, or says nothing, goes out as a fixed s
 
 test('a job stopped before the question is announced posts nothing', async () => {
   let h;
-  h = failing('The build broke.', { notify: () => { void h.engine.act('p1', '001-job', { op: 'stop' }); } });
+  h = failing('The build broke.', {
+    notify: () => {
+      void h.engine.act('p1', '001-job', { op: 'stop' });
+    },
+  });
   await h.settle();
   assert.equal(h.stage('001-job'), 'stopped');
   assert.deepEqual(h.names('commentIssue'), []);

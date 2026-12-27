@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { findCall } from './wanted-call';
 
 const at = (minute: number): string => `2026-12-01T10:${String(minute).padStart(2, '0')}:00.000Z`;
-const calls = (minute: number, ...ids: (string | undefined)[]) => ({ type: 'assistant', timestamp: at(minute), message: { content: [{ type: 'text', text: 'x' }, ...ids.map(id => ({ type: 'tool_use', name: 'exec', ...(id ? { id } : {}) }))] } });
+const calls = (minute: number, ...ids: (string | undefined)[]) => ({ type: 'assistant', timestamp: at(minute), message: { content: [{ type: 'text', text: 'x' }, ...ids.map((id) => ({ type: 'tool_use', name: 'exec', ...(id ? { id } : {}) }))] } });
 const entries = [{ type: 'user', timestamp: at(0), message: { content: 'hello' } }, calls(1, 'a', 'b'), { type: 'message', role: 'assistant', content: [{ type: 'tool_use', id: 'no-time' }] }, calls(5, 'c', undefined)];
 
 describe('findCall', () => {

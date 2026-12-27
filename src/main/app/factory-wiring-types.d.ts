@@ -32,10 +32,7 @@ export interface FactoryWiringDeps {
   emit: (channel: string, ...args: unknown[]) => void;
   addSink: (sink: Sink) => unknown;
   wrappers: Pick<Wrappers, 'guarded'>;
-  projects: Pick<
-    typeof Projects,
-    'planTools' | 'projectGitFolders' | 'claudeAccountOf' | 'envFilesFor' | 'launchContext'
-  >;
+  projects: Pick<typeof Projects, 'planTools' | 'projectGitFolders' | 'claudeAccountOf' | 'envFilesFor' | 'launchContext'>;
   claudeAccounts: Pick<ClaudeAccounts, 'ids' | 'has' | 'configDir'>;
   /** The notification centre: `send` is what an agent's notify_user calls. */
   notifications: Pick<NotificationCenterLike, 'send'>;

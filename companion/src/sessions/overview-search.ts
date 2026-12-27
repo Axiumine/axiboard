@@ -39,9 +39,7 @@ export function titleOrFolderMatches(sessions: readonly Session[], query: string
  * searches all of every session's text, with no first or last messages.
  */
 export function messageSearchCall(query: string, search: SearchPrefs, windows: boolean, ids: readonly string[]): { method: RemoteMethod; params: unknown[] } {
-  return windows
-    ? { method: 'search-sessions', params: [query, { which: search.which, n: search.n }] }
-    : { method: 'search-session-ids', params: [query, ids.slice(0, MAX_IDS)] };
+  return windows ? { method: 'search-sessions', params: [query, { which: search.which, n: search.n }] } : { method: 'search-session-ids', params: [query, ids.slice(0, MAX_IDS)] };
 }
 
 /** The query, what it finds among `sessions` (null without one), and what was left out of it. */
@@ -69,15 +67,24 @@ export function useOverviewSearch({ scope, sessions, projects, search }: { scope
   }, [searching, sessions, asked, projects, inMessages, hits.data]);
 
   const { current, leaveOut, restore, queryChanged } = useLeftOut(asked, useShared(scope, 'left'));
-  const changeQuery = useCallback((text: string) => {
-    setQuery(text);
-    queryChanged(text);
-  }, [setQuery, queryChanged]);
+  const changeQuery = useCallback(
+    (text: string) => {
+      setQuery(text);
+      queryChanged(text);
+    },
+    [setQuery, queryChanged],
+  );
   const leaveOutSession = useCallback((sessionId: string) => leaveOut({ sessionId }), [leaveOut]);
 
   return {
-    query, setQuery: changeQuery, search: asked, searching, matchIds,
-    excluded: current.sessions, leaveOut: leaveOutSession, restore,
+    query,
+    setQuery: changeQuery,
+    search: asked,
+    searching,
+    matchIds,
+    excluded: current.sessions,
+    leaveOut: leaveOutSession,
+    restore,
     /** False while the computer is still searching the messages: more matches may come. */
     settled: !inMessages || hits.isFetched,
     /** Whether the computer can search the first or last messages alone. */

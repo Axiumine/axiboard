@@ -34,7 +34,13 @@ function askOrAct(action: NotificationAction, box: NotificationBox, count: numbe
   }
   Alert.alert('Are you sure?', deleteAllQuestion(box, count), [
     { text: 'Cancel', style: 'cancel' },
-    { text: action.label, style: 'destructive', onPress: () => { void actOnAll(action, box, upTo); } },
+    {
+      text: action.label,
+      style: 'destructive',
+      onPress: () => {
+        void actOnAll(action, box, upTo);
+      },
+    },
   ]);
 }
 
@@ -84,9 +90,20 @@ export function NotificationCenter({ fitted, onOpened }: { fitted?: boolean; onO
         data={items}
         keyExtractor={(item) => String(item.id)}
         refreshControl={pull}
-        onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
+        onEndReached={() => {
+          if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+        }}
         ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
-        renderItem={({ item }) => <NotificationRow item={item} now={now} onOpen={open} onAction={(action, id) => { void actOnOne(action, id); }} />}
+        renderItem={({ item }) => (
+          <NotificationRow
+            item={item}
+            now={now}
+            onOpen={open}
+            onAction={(action, id) => {
+              void actOnOne(action, id);
+            }}
+          />
+        )}
       />
     </View>
   );

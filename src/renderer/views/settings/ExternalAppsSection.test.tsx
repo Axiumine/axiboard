@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { ClientSpec, ExternalAppsState, ExternalClient, NewClient } from '../../../common/external-apps';
 
 const fns = vi.hoisted(() => ({ confirm: vi.fn<(text: string) => boolean>(), openRemoteAccess: vi.fn() }));
-vi.mock('../../ui/overlay-target', async original => ({ ...await original<object>(), confirmOnTarget: fns.confirm }));
+vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), confirmOnTarget: fns.confirm }));
 vi.mock('../remote-access/island', () => ({ openRemoteAccess: fns.openRemoteAccess }));
 
 import { ExternalAppsSection } from './ExternalAppsSection';
@@ -16,7 +16,16 @@ const PHONE: ExternalClient = { id: 'c1', name: 'Phone', level: 'read', readsCon
 const WEB: ExternalClient = { id: 'c2', name: 'Web', level: 'start', readsContent: true, everyProject: false, projectIds: ['p1'], createdAt: 0, lastUsedAt: Date.now() };
 const CLOUD = { tunnel: 'cloudflare', url: 'https://axiboard.example.com/mcp', isUp: true } as const;
 const NGROK = { tunnel: 'ngrok', url: 'https://demo.example.net/mcp', isUp: false } as const;
-const STATE: ExternalAppsState = { isOn: true, hasRemoteAccess: true, addresses: [CLOUD], clients: [], projects: [{ id: 'p1', name: 'Shop' }, { id: 'p2', name: 'Blog' }] };
+const STATE: ExternalAppsState = {
+  isOn: true,
+  hasRemoteAccess: true,
+  addresses: [CLOUD],
+  clients: [],
+  projects: [
+    { id: 'p1', name: 'Shop' },
+    { id: 'p2', name: 'Blog' },
+  ],
+};
 
 type Answer<T> = Promise<T | { error: string }>;
 const api = {
@@ -30,13 +39,19 @@ const api = {
   onExternalAppsChanged: vi.fn<(listener: () => void) => () => void>(() => () => undefined),
   onRemoteAccessStatus: vi.fn<(listener: () => void) => () => void>(() => () => undefined),
 };
-const settle = (): Promise<void> => act(async () => { for (let turn = 0; turn < 5; turn++) await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+  });
 const show = async (state: Partial<ExternalAppsState> = {}): Promise<void> => {
   api.getExternalApps.mockResolvedValue({ ...STATE, ...state });
   render(<ExternalAppsSection />);
   await settle();
 };
-const press = async (name: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name })); await settle(); };
+const press = async (name: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name }));
+  await settle();
+};
 const has = (text: string | RegExp): boolean => screen.queryByText(text) !== null;
 const dialog = (): HTMLElement | null => document.querySelector<HTMLElement>('.gg-dialog');
 
@@ -45,7 +60,10 @@ beforeEach(() => {
   fns.confirm.mockReturnValue(true);
   Reflect.set(window, 'api', api);
 });
-afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(window, 'api');
+});
 
 test('off, it is only the switch; turned on, it shows what the main process answers', async () => {
   await show({ isOn: false });
@@ -74,9 +92,14 @@ test('an answer that comes after the pane is closed changes nothing', async () =
 
 test('it is read again when the apps or the tunnels change', async () => {
   await show();
-  for (const [event, clients] of [[api.onExternalAppsChanged, [PHONE]], [api.onRemoteAccessStatus, [PHONE, WEB]]] as const) {
+  for (const [event, clients] of [
+    [api.onExternalAppsChanged, [PHONE]],
+    [api.onRemoteAccessStatus, [PHONE, WEB]],
+  ] as const) {
     api.getExternalApps.mockResolvedValue({ ...STATE, clients: [...clients] });
-    act(() => { event.mock.lastCall?.[0](); });
+    act(() => {
+      event.mock.lastCall?.[0]();
+    });
     await settle();
     expect(screen.getAllByRole('button', { name: /^Edit: / })).toHaveLength(clients.length);
   }
@@ -157,7 +180,10 @@ test('a new token is given only after a yes, and says why when it cannot be', as
 
 test('the token goes with an address that answers, else with the first one', async () => {
   api.renewExternalApp.mockResolvedValue({ client: WEB, token: 'axb_new' });
-  for (const [addresses, url] of [[[NGROK, CLOUD], CLOUD.url], [[NGROK], NGROK.url]] as const) {
+  for (const [addresses, url] of [
+    [[NGROK, CLOUD], CLOUD.url],
+    [[NGROK], NGROK.url],
+  ] as const) {
     await show({ clients: [WEB], addresses: [...addresses] });
     await press('New token: Web');
     await press('Copy: Address');

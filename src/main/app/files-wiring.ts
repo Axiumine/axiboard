@@ -48,10 +48,34 @@ export function createFilesIpc({ ipcMain, dataDir, log, emit, dialog, mainWindow
 
   // The diff answers, and files as the panels, the editor and the Files tab use them (ipc/files.ts).
   registerFiles(ipcMain, () => ({
-    resolvePendingDiff, resolveTerminalFiles, resolveDocumentLink, openFileExternally, shell, log, BrowserWindow, ShareMenu, shareFile,
-    readPreviewFile, stagedVersion, listProjectDirectory, manageProjectEntry, dialog, mainWindow: mainWindow(), path, drafts, trashProjectEntries,
-    FileSelection, createProjectEntry, duplicateProjectEntry, pasteProjectEntry, fileTimeline, resolveProjectEntry, fs, execFile,
-    projectSearch, readProjectFile,
+    resolvePendingDiff,
+    resolveTerminalFiles,
+    resolveDocumentLink,
+    openFileExternally,
+    shell,
+    log,
+    BrowserWindow,
+    ShareMenu,
+    shareFile,
+    readPreviewFile,
+    stagedVersion,
+    listProjectDirectory,
+    manageProjectEntry,
+    dialog,
+    mainWindow: mainWindow(),
+    path,
+    drafts,
+    trashProjectEntries,
+    FileSelection,
+    createProjectEntry,
+    duplicateProjectEntry,
+    pasteProjectEntry,
+    fileTimeline,
+    resolveProjectEntry,
+    fs,
+    execFile,
+    projectSearch,
+    readProjectFile,
   }));
 
   // What the editors keep unsaved, read, dropped and listed (ipc/drafts.ts).

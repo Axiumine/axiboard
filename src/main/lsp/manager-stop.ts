@@ -8,7 +8,11 @@ import { setState, write } from './manager-report';
 
 /** Run a step of ending a process: the process may be gone already. */
 export function attempt(step: () => unknown): void {
-  try { step(); } catch { /* nothing is left to end */ }
+  try {
+    step();
+  } catch {
+    /* nothing is left to end */
+  }
 }
 
 export function cancelIdle(ctx: LspContext, s: Session): void {
@@ -24,7 +28,9 @@ export function stopSession(ctx: LspContext, s: Session, reason = ''): Promise<v
   s.stopping = true;
   s.stopReason = reason;
   cancelIdle(ctx, s);
-  s.stopped = new Promise<void>((resolve) => { s.onStopped = resolve; });
+  s.stopped = new Promise<void>((resolve) => {
+    s.onStopped = resolve;
+  });
   const child = s.child;
   if (!child) {
     ctx.sessions.delete(s.id);
@@ -36,8 +42,12 @@ export function stopSession(ctx: LspContext, s: Session, reason = ''): Promise<v
   write(ctx, s, { jsonrpc: '2.0', method: 'exit', params: null });
   attempt(() => child.stdin.end());
   s.killTimers = [
-    setTimer(() => { attempt(() => child.kill('SIGTERM')); }, STOP_GRACE_MS),
-    setTimer(() => { attempt(() => child.kill('SIGKILL')); }, STOP_GRACE_MS * 2),
+    setTimer(() => {
+      attempt(() => child.kill('SIGTERM'));
+    }, STOP_GRACE_MS),
+    setTimer(() => {
+      attempt(() => child.kill('SIGKILL'));
+    }, STOP_GRACE_MS * 2),
   ];
   return s.stopped;
 }

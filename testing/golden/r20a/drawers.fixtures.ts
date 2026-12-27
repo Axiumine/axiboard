@@ -14,9 +14,13 @@ import { dataOf, element, jsonList, jsonOrNull } from '../read';
 
 type Json = Record<string, unknown>;
 const ui = (d: Driver): Json => d.world.projectsUi;
-const project = (d: Driver, id: string): Json => need(d.world.cachedProjectTreeAll.projects.find(p => p.id === id), `project ${id}`);
-const ids = (list: unknown): unknown => jsonList(list).map(s => s.sessionId);
-const groupsOf = (groups: unknown): unknown => jsonList(groups).map(g => ({ key: g.key, title: g.title, color: g.color, ids: ids(g.sessions), plus: g.plus, done: g.done, unlimited: g.unlimited, ordered: g.ordered, track: jsonOrNull(g.track)?.id }));
+const project = (d: Driver, id: string): Json =>
+  need(
+    d.world.cachedProjectTreeAll.projects.find((p) => p.id === id),
+    `project ${id}`,
+  );
+const ids = (list: unknown): unknown => jsonList(list).map((s) => s.sessionId);
+const groupsOf = (groups: unknown): unknown => jsonList(groups).map((g) => ({ key: g.key, title: g.title, color: g.color, ids: ids(g.sessions), plus: g.plus, done: g.done, unlimited: g.unlimited, ordered: g.ordered, track: jsonOrNull(g.track)?.id }));
 const launchers = (d: Driver): void => {
   const sessions = jsonList(project(d, 'p3').sessions);
   need(sessions[1]).launchedBy = 'alpha';
@@ -98,7 +102,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       ui(d).expandedProjects = { p3: true };
       await d.call('renderProjectList');
       await d.settle();
-      const rowIds = (value: unknown): unknown => jsonList(value).map(r => dataOf(r).sessionId);
+      const rowIds = (value: unknown): unknown => jsonList(value).map((r) => dataOf(r).sessionId);
       const page = d.world.projectViewer.ownerDocument.createElement('div');
       page.innerHTML = '<div class="pane-session" data-session-id="x1"></div><div class="tcard-session" data-session-id="x2"></div><div class="pane-session"></div>';
       d.world.projectViewer.appendChild(page);
@@ -125,13 +129,22 @@ export const SCENARIOS: Record<string, Scenario> = {
       const doc = d.world.projectsContent.ownerDocument;
       const el = doc.createElement('div');
       el.innerHTML = '<b>same</b>';
-      const next = (html: string): HTMLElement => { const n = doc.createElement('div'); n.innerHTML = html; return n; };
+      const next = (html: string): HTMLElement => {
+        const n = doc.createElement('div');
+        n.innerHTML = html;
+        return n;
+      };
       const same = await d.call('replaceDrawerContent', el, next('<b>same</b>'));
       d.snap('nothing changed', { same, html: el.innerHTML });
       const changed = await d.call('replaceDrawerContent', el, next('<i>other</i><u>two</u>'));
       d.snap('changed', { changed, html: el.innerHTML });
       const painted: string[] = [];
-      d.world.AppTheme = { paint: (target) => { painted.push(element(target).innerHTML); element(target).insertAdjacentHTML('beforeend', '<s>themed</s>'); } };
+      d.world.AppTheme = {
+        paint: (target) => {
+          painted.push(element(target).innerHTML);
+          element(target).insertAdjacentHTML('beforeend', '<s>themed</s>');
+        },
+      };
       const themed = await d.call('replaceDrawerContent', el, next('<i>other</i><u>two</u>'));
       d.snap('painted with the app theme before the two are compared', { themed, painted, html: el.innerHTML });
     },
@@ -141,7 +154,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       const shop = project(d, 'p1');
       const at = (days: number): Json => ({ sessionId: `t${days}`, event: NOW - days * 86_400_000 - 1000 });
       d.snap('time buckets', {
-        buckets: await Promise.all([0, 0.4, 1, 1.4, 2, 5, 6, 7, 28, 29, 30, 40].map(days => d.call('timeBucket', at(days), NOW))),
+        buckets: await Promise.all([0, 0.4, 1, 1.4, 2, 5, 6, 7, 28, 29, 30, 40].map((days) => d.call('timeBucket', at(days), NOW))),
         startOfDay: await d.call('startOfDay', NOW),
       });
       d.snap('track cwd labels', {

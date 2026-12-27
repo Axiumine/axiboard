@@ -23,8 +23,16 @@ const FROZEN = path.join(__dirname, 'fixtures', 'css-frozen');
 const GOLDEN = path.join(__dirname, 'fixtures', 'recolor-golden.json');
 
 function current() {
-  const sheets = fs.readdirSync(FROZEN).filter((f) => f.endsWith('.css')).sort();
-  const ids = [AppThemes.DEFAULT_THEME_ID, ...AppThemes.listAppThemes().map((t) => t.id).filter((id) => id !== AppThemes.DEFAULT_THEME_ID)];
+  const sheets = fs
+    .readdirSync(FROZEN)
+    .filter((f) => f.endsWith('.css'))
+    .sort();
+  const ids = [
+    AppThemes.DEFAULT_THEME_ID,
+    ...AppThemes.listAppThemes()
+      .map((t) => t.id)
+      .filter((id) => id !== AppThemes.DEFAULT_THEME_ID),
+  ];
   const out = {};
   for (const id of ids) {
     const recolor = AppThemes.createRecolor(AppThemes.getAppTheme(id));
@@ -54,8 +62,12 @@ if (process.env.RECOLOR_GOLDEN_UPDATE) {
 // The engine's parts, which CSS custom properties will stand on: every use
 // scanColors finds is its slot's text, and putting slotColor in each use is
 // what text() paints, for every theme.
-const sheets = () => fs.readdirSync(FROZEN).filter((f) => f.endsWith('.css')).sort()
-  .map((name) => [name, fs.readFileSync(path.join(FROZEN, name), 'utf8')]);
+const sheets = () =>
+  fs
+    .readdirSync(FROZEN)
+    .filter((f) => f.endsWith('.css'))
+    .sort()
+    .map((name) => [name, fs.readFileSync(path.join(FROZEN, name), 'utf8')]);
 const themes = () => [null, ...AppThemes.listAppThemes().map((t) => AppThemes.getAppTheme(t.id))];
 
 test('scanColors gives each colour of a sheet once, in order, as written', () => {
@@ -93,16 +105,26 @@ test('the default theme puts back what is written; paper fills and fonts have no
   const slot = { kind: 'plain', text: '#333' };
   assert.equal(AppThemes.slotColor(null, slot), '#333');
   assert.deepEqual(AppThemes.scanColors('.a { background: #fff; color: #333 } .b { font-family: black }'), []);
-  assert.deepEqual(AppThemes.scanColors('.a { border: 1px solid #333 }').map((u) => u.slot.kind), ['border']);
-  assert.deepEqual(AppThemes.scanColors('.a { background: #8088ff; color: #fff }').map((u) => u.slot.kind), ['plain', 'onFill']);
-  assert.deepEqual(AppThemes.scanColors(':root { --accent: #8088ff; color-scheme: dark }').map((u) => [u.slot.kind, u.slot.text]),
-    [['accentDecl', '#8088ff'], ['scheme', 'dark']]);
+  assert.deepEqual(
+    AppThemes.scanColors('.a { border: 1px solid #333 }').map((u) => u.slot.kind),
+    ['border'],
+  );
+  assert.deepEqual(
+    AppThemes.scanColors('.a { background: #8088ff; color: #fff }').map((u) => u.slot.kind),
+    ['plain', 'onFill'],
+  );
+  assert.deepEqual(
+    AppThemes.scanColors(':root { --accent: #8088ff; color-scheme: dark }').map((u) => [u.slot.kind, u.slot.text]),
+    [
+      ['accentDecl', '#8088ff'],
+      ['scheme', 'dark'],
+    ],
+  );
 });
 
-test('themeVariables declares each variable of the manifest with its slot\'s colour', () => {
+test("themeVariables declares each variable of the manifest with its slot's colour", () => {
   const manifest = { '--axc-a': { kind: 'plain', text: '#333' }, '--axc-b': { kind: 'scheme', text: 'dark' } };
   assert.equal(AppThemes.themeVariables(null, manifest), '--axc-a: #333;\n--axc-b: dark;');
   const light = AppThemes.getAppTheme('light-modern');
-  assert.equal(AppThemes.themeVariables(light, manifest),
-    `--axc-a: ${AppThemes.createRecolor(light).color('#333')};\n--axc-b: light;`);
+  assert.equal(AppThemes.themeVariables(light, manifest), `--axc-a: ${AppThemes.createRecolor(light).color('#333')};\n--axc-b: light;`);
 });

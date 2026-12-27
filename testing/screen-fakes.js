@@ -24,7 +24,7 @@ const windowOf = (of = {}) => ({ id: '7', app: 'Firefox', title: 'News', area: {
  * @param {Picture['encode']} encode
  * @returns {Picture}
  */
-const pictureWith = (size, encode) => ({ size, encode, pixels: part => encode(part, { width: part.width, height: part.height }) });
+const pictureWith = (size, encode) => ({ size, encode, pixels: (part) => encode(part, { width: part.width, height: part.height }) });
 
 /**
  * A picture that says what was asked of it in the bytes it gives.
@@ -35,7 +35,7 @@ const pictureWith = (size, encode) => ({ size, encode, pixels: part => encode(pa
 const pictureOf = (width, height) => pictureWith({ width, height }, (part, size) => Buffer.concat([PNG, Buffer.from(JSON.stringify({ part, size }))]));
 
 /** What pictureOf was asked for, out of the bytes. @param {Buffer} bytes */
-const askedOf = bytes => /** @type {{ part: object, size: object }} */ (JSON.parse(bytes.subarray(PNG.length).toString()));
+const askedOf = (bytes) => /** @type {{ part: object, size: object }} */ (JSON.parse(bytes.subarray(PNG.length).toString()));
 
 /**
  * Eyes over these windows, from the front to the back. `screen` can be changed while they look.
@@ -54,15 +54,34 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
   /** @type {Eyes} */
   const eyes = {
     sees,
-    unlockCode: (isToAct) => { acts.push(isToAct); return screen.code; },
-    open: (wanted, code, isToAct) => { opened.push(wanted); codes.push(code); acts.push(isToAct); return Promise.resolve(); },
-    close: () => { opened.length = 0; },
+    unlockCode: (isToAct) => {
+      acts.push(isToAct);
+      return screen.code;
+    },
+    open: (wanted, code, isToAct) => {
+      opened.push(wanted);
+      codes.push(code);
+      acts.push(isToAct);
+      return Promise.resolve();
+    },
+    close: () => {
+      opened.length = 0;
+    },
     lock: () => {},
     windows: () => Promise.resolve(screen.windows),
     windowAt: () => Promise.resolve(screen.windows[0] ?? null),
-    lookAt: ({ id }) => { looked.push(id); return Promise.resolve(screen.picture); },
-    lookAtDisplay: () => { looked.push('display'); return Promise.resolve(screen.picture && { picture: screen.picture, area: screen.display }); },
-    lookAtPicked: () => { looked.push('picked'); return Promise.resolve(screen.picture); },
+    lookAt: ({ id }) => {
+      looked.push(id);
+      return Promise.resolve(screen.picture);
+    },
+    lookAtDisplay: () => {
+      looked.push('display');
+      return Promise.resolve(screen.picture && { picture: screen.picture, area: screen.display });
+    },
+    lookAtPicked: () => {
+      looked.push('picked');
+      return Promise.resolve(screen.picture);
+    },
   };
   return { eyes, screen, looked, opened, codes, acts };
 }

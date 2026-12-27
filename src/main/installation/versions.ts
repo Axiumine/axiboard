@@ -19,11 +19,12 @@ export interface Said {
 
 export type ReadVersion = (file: string) => Promise<Said>;
 
-export const readVersion = (file: string, limitMs = VERSION_LIMIT_MS): Promise<Said> => new Promise((resolve) => {
-  execFile(file, ['--version'], { encoding: 'utf8', timeout: limitMs, killSignal: 'SIGKILL', windowsHide: true }, (error, stdout) => {
-    resolve(error ? { text: null, isLate: error.killed === true } : { text: stdout, isLate: false });
+export const readVersion = (file: string, limitMs = VERSION_LIMIT_MS): Promise<Said> =>
+  new Promise((resolve) => {
+    execFile(file, ['--version'], { encoding: 'utf8', timeout: limitMs, killSignal: 'SIGKILL', windowsHide: true }, (error, stdout) => {
+      resolve(error ? { text: null, isLate: error.killed === true } : { text: stdout, isLate: false });
+    });
   });
-});
 
 /** The last x.y.z of a text: what a shell's own files print comes before what the program says. */
 export function versionIn(text: string | null | undefined): string | undefined {
@@ -48,6 +49,10 @@ export async function locateAside<T>(locate: (exec: (file: string) => string) =>
       return answer.text;
     });
     if (missing.size === 0) return { found, said: [...said.values()] };
-    await Promise.all([...missing].map(async (file) => { said.set(file, await read(file)); }));
+    await Promise.all(
+      [...missing].map(async (file) => {
+        said.set(file, await read(file));
+      }),
+    );
   }
 }

@@ -22,9 +22,7 @@ function standIn({ apps = [], versions = [], status = 200, body } = {}) {
   const fetchFn = (url, { headers }) => {
     const { pathname, searchParams } = new URL(url);
     seen.push({ path: pathname, query: Object.fromEntries(searchParams), authorization: headers.authorization });
-    const data = pathname.endsWith('/apps')
-      ? apps.map(([id, bundleId]) => ({ id, attributes: { bundleId } }))
-      : versions.map((version) => ({ attributes: { version } }));
+    const data = pathname.endsWith('/apps') ? apps.map(([id, bundleId]) => ({ id, attributes: { bundleId } })) : versions.map((version) => ({ attributes: { version } }));
     const text = body ?? JSON.stringify({ data });
     return Promise.resolve({ ok: status < 400, status, text: () => Promise.resolve(text) });
   };

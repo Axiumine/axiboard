@@ -9,6 +9,12 @@ const { squadLaunchPlan } = require(srcPaths.file('src/common/squad-presets.ts')
 test('a choice of CLIs that is null or not an object leaves every member its own CLI', () => {
   const own = squadLaunchPlan('pair', 'Fix it').map((member) => member.runtime);
   assert.deepEqual(own, ['claude', 'codex']);
-  assert.deepEqual(squadLaunchPlan('pair', 'Fix it', null).map((member) => member.runtime), own);
-  assert.deepEqual(squadLaunchPlan('pair', 'Fix it', 'opencode').map((member) => member.runtime), own);
+  assert.deepEqual(
+    squadLaunchPlan('pair', 'Fix it', null).map((member) => member.runtime),
+    own,
+  );
+  assert.deepEqual(
+    squadLaunchPlan('pair', 'Fix it', 'opencode').map((member) => member.runtime),
+    own,
+  );
 });

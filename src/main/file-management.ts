@@ -128,7 +128,7 @@ export async function manageProjectEntry(projectPath: string, relativePath: stri
     result.newFilePath = newFilePath;
     result.newRelativePath = path.join(path.dirname(relativePath), newName);
   } else if (action === 'trash') {
-    if (!await confirmTrash(filePath, stat.isDirectory())) return { ...result, cancelled: true };
+    if (!(await confirmTrash(filePath, stat.isDirectory()))) return { ...result, cancelled: true };
     // A native confirmation is asynchronous. Recheck before acting in case
     // the item or one of its parents was replaced while the dialog was open.
     const current = resolveManagedEntry(projectPath, relativePath);
@@ -163,7 +163,7 @@ export async function trashProjectEntries(projectPath: string, relativePaths: st
     }
   }
   if (!entries.length) return result;
-  if (!await confirm(entries.map(({ rel, stat }) => ({ rel, isDir: stat.isDirectory() })))) return { ...result, cancelled: true };
+  if (!(await confirm(entries.map(({ rel, stat }) => ({ rel, isDir: stat.isDirectory() }))))) return { ...result, cancelled: true };
   for (const { rel, filePath, stat } of entries) {
     try {
       const current = resolveManagedEntry(projectPath, rel);
@@ -218,7 +218,13 @@ export function checkEntryName(name: unknown): void {
 
 export function entryExists(filePath: string): boolean {
   // lstat also catches dangling symlinks, which existsSync would miss.
-  try { fs.lstatSync(filePath); return true; } catch (err) { if (codeOf(err) === 'ENOENT') return false; throw err; }
+  try {
+    fs.lstatSync(filePath);
+    return true;
+  } catch (err) {
+    if (codeOf(err) === 'ENOENT') return false;
+    throw err;
+  }
 }
 
 /** The folder a new or pasted entry goes into: the root itself for ''. */
@@ -237,7 +243,10 @@ export function resolveTargetFolder(projectPath: string, folderRelative: string 
 export function createProjectEntry(projectPath: string, folderRelative: string, name: string, kind: string): { action: string; kind: string; projectPath: string; relativePath: string; filePath: string } {
   if (kind !== 'file' && kind !== 'folder') throw new Error('Unknown kind of entry');
   if (typeof name !== 'string') throw new Error('Enter a name');
-  const parts = name.split('/').map(part => part.trim()).filter(Boolean);
+  const parts = name
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean);
   if (!parts.length) throw new Error('Enter a name');
   parts.forEach(checkEntryName);
   const { root, folder } = resolveTargetFolder(projectPath, folderRelative);

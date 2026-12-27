@@ -29,12 +29,23 @@ export interface GgSvgLane {
   edges?: readonly GgEdge[];
 }
 
-export interface GgPoint { x: number; y: number }
+export interface GgPoint {
+  x: number;
+  y: number;
+}
 
-interface GgRoute { via: number; top: number; bottom: number }
+interface GgRoute {
+  via: number;
+  top: number;
+  bottom: number;
+}
 
 /** The node of one row: its index in the table, where it is drawn and in which color. */
-interface GgNodeAt { row: number; at: GgPoint; color: string }
+interface GgNodeAt {
+  row: number;
+  at: GgPoint;
+  color: string;
+}
 
 /** The measures every row is drawn by. */
 interface GgFrame {
@@ -66,8 +77,8 @@ function svgFrame(rows: readonly GgRow[], opts: GgSvgOptions): GgFrame {
     bendHeight: opts.bendHeight || rowHeight,
     count: rows.length,
     byHash: new Map(rows.map((r, i) => [r.hash, i])),
-    laneX: lane => laneWidth / 2 + lane * laneWidth,
-    yOf: row => rowY?.at(row) ?? rowHeight / 2 + row * rowHeight,
+    laneX: (lane) => laneWidth / 2 + lane * laneWidth,
+    yOf: (row) => rowY?.at(row) ?? rowHeight / 2 + row * rowHeight,
   };
 }
 

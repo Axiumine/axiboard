@@ -51,10 +51,17 @@ export async function launchFixer({ app, git, warn }: LaunchFixerDeps, asked: Fi
   // Claude's own Worktree option would make a second worktree inside this one.
   if (cli === 'claude') options.worktree = false;
   const { setup } = place;
-  const launched = await app.launcher.launch({
-    mode: 'new', projectPath: place.path, projectId, runtime: cli, options,
-    initialPrompt: startingPrompt(fixerPrompt(entry, card, place.made), setup),
-  }, { launch, ...(setup && { setup }) });
+  const launched = await app.launcher.launch(
+    {
+      mode: 'new',
+      projectPath: place.path,
+      projectId,
+      runtime: cli,
+      options,
+      initialPrompt: startingPrompt(fixerPrompt(entry, card, place.made), setup),
+    },
+    { launch, ...(setup && { setup }) },
+  );
   if (launched.error) throw new QueueError('failed', launched.error);
   return String(launched.sessionId);
 }

@@ -25,7 +25,9 @@ test('with nothing in the box there is nothing older to show and nothing to move
   await store.showMore();
   await store.actOnAll({ to: 'read', label: '' });
   store.start();
-  await vi.waitFor(() => { expect(store.state.get().items).toEqual([]); });
+  await vi.waitFor(() => {
+    expect(store.state.get().items).toEqual([]);
+  });
   await store.showMore();
   await store.actOnAll({ to: 'deleted', label: '' });
   expect(api.getNotifications).toHaveBeenCalledTimes(1);
@@ -37,9 +39,13 @@ test('older ones that arrive after the box was changed are dropped', async () =>
   api.getNotifications.mockResolvedValueOnce({ ...NOTHING, items: [one], more: true });
   const store = new NotificationsStore();
   store.start();
-  await vi.waitFor(() => { expect(store.state.get().items).toEqual([one]); });
+  await vi.waitFor(() => {
+    expect(store.state.get().items).toEqual([one]);
+  });
   const older = store.showMore();
   store.show('read');
   await older;
-  await vi.waitFor(() => { expect(store.state.get()).toMatchObject({ box: 'read', items: [] }); });
+  await vi.waitFor(() => {
+    expect(store.state.get()).toMatchObject({ box: 'read', items: [] });
+  });
 });

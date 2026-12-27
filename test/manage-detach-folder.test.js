@@ -13,22 +13,25 @@ const { presenceOf, SYSTEM_MOUNTS } = require(srcPaths.file('src/main/manage/fol
 
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-detach-')));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
-const at = name => path.join(base, name);
-const dir = name => { fs.mkdirSync(at(name), { recursive: true }); return at(name); };
+const at = (name) => path.join(base, name);
+const dir = (name) => {
+  fs.mkdirSync(at(name), { recursive: true });
+  return at(name);
+};
 
 /** An app where "Shop" has these folders, and detaching one takes it off. */
 function appWith(paths, mode = 'in-place') {
   const world = createWorld();
-  world.folders.shop = paths.map(folder => ({ path: folder, mode }));
+  world.folders.shop = paths.map((folder) => ({ path: folder, mode }));
   world.handlers['detach-project-folder'] = (id, folder) => {
-    world.folders[id] = world.folders[id].filter(row => row.path !== folder);
+    world.folders[id] = world.folders[id].filter((row) => row.path !== folder);
     return { ok: true };
   };
   world.reply = () => true;
   return { ...createManageApp(world), sent: () => world.asked.filter(([name]) => name === 'detach-project-folder') };
 }
 
-const rows = question => question.details.slice(0, -1).map(row => [row.label, row.value]);
+const rows = (question) => question.details.slice(0, -1).map((row) => [row.label, row.value]);
 const UNTOLD = 'cannot tell whether it is gone: its disk may not be mounted, or it cannot be read';
 
 test('the folders that are gone are detached after one yes, and the log keeps their paths', async () => {
@@ -67,7 +70,7 @@ test('a path that is not attached is said, and the others are still detached', a
   assert.deepEqual([none.detached, none.changeId, world.questions.length], [[], undefined, 1]);
 });
 
-test('the caller\'s own project when none is named, and nothing is asked when nothing is gone', async () => {
+test("the caller's own project when none is named, and nothing is asked when nothing is gone", async () => {
   const { use, world } = appWith([]);
   world.folders.app = [{ path: dir('own'), mode: 'in-place' }];
   const done = await use('detach_project_folder', { missing: true });
@@ -106,13 +109,29 @@ test('under a place where disks are mounted, a disk must be seen', () => {
   const volumes = dir('Volumes');
   const point = dir(path.join('Volumes', 'usb'));
   const inside = path.join(point, 'project');
-  const mounts = deviceOf => ({ roots: [volumes], deviceOf });
-  const mounted = mounts(folder => (folder === point ? 2 : 1));
+  const mounts = (deviceOf) => ({ roots: [volumes], deviceOf });
+  const mounted = mounts((folder) => (folder === point ? 2 : 1));
   assert.equal(presenceOf(inside, [], mounted), 'gone');
   // An empty mount point is on the disk of what holds it.
-  assert.equal(presenceOf(inside, [point], mounts(() => 1)), 'unknown');
+  assert.equal(
+    presenceOf(
+      inside,
+      [point],
+      mounts(() => 1),
+    ),
+    'unknown',
+  );
   assert.equal(presenceOf(path.join(volumes, 'other-disk'), [], mounted), 'unknown');
-  assert.equal(presenceOf(inside, [], mounts(() => { throw new Error('no access'); })), 'unknown');
+  assert.equal(
+    presenceOf(
+      inside,
+      [],
+      mounts(() => {
+        throw new Error('no access');
+      }),
+    ),
+    'unknown',
+  );
   assert.equal(SYSTEM_MOUNTS.deviceOf(base), fs.statSync(base).dev);
 });
 
@@ -132,12 +151,15 @@ test('fifty paths are listed in one question, and one more is refused', async ()
   const done = await use('detach_project_folder', { project: 'Shop', folders: paths });
   assert.deepEqual(done.detached, paths);
   assert.equal(world.questions.length, 1);
-  assert.deepEqual(rows(world.questions[0]).map(([, value]) => value), paths);
+  assert.deepEqual(
+    rows(world.questions[0]).map(([, value]) => value),
+    paths,
+  );
 });
 
 test('what is refused before the user is asked', async () => {
   const { refused, world } = appWith([]);
-  const detach = args => refused('detach_project_folder', args);
+  const detach = (args) => refused('detach_project_folder', args);
   const oneOfTwo = 'Give "folders" or "missing": true, one of the two.';
   assert.equal(await detach({ project: 'Shop' }), oneOfTwo);
   assert.equal(await detach({ project: 'Shop', missing: false }), oneOfTwo);
@@ -150,14 +172,14 @@ test('what is refused before the user is asked', async () => {
   assert.deepEqual(world.questions, []);
 });
 
-test('what changed while the user was asked is left, and the handler\'s error is said', async () => {
+test("what changed while the user was asked is left, and the handler's error is said", async () => {
   const back = at('back');
   const off = at('off');
   const bad = at('bad');
   const { use, world } = appWith([back, off, bad]);
   world.reply = () => {
     fs.mkdirSync(back);
-    world.folders.shop = world.folders.shop.filter(row => row.path !== off);
+    world.folders.shop = world.folders.shop.filter((row) => row.path !== off);
     return true;
   };
   world.handlers['detach-project-folder'] = () => ({ error: 'Project not found' });
@@ -169,8 +191,14 @@ test('what changed while the user was asked is left, and the handler\'s error is
 test('the mounts of the system are used when none are given', async () => {
   const gone = at('gone-default');
   const detach = createDetachProjectFolder({
-    app: { ask: () => ({ ok: true }) }, projects: { listProjects: () => [{ id: 'p', name: 'P' }], listProjectFolders: () => [{ path: gone }] },
-    reads: { projectOfSession: () => null }, askUser: async () => {}, record: () => 7, refuse: message => { throw new Error(message); },
+    app: { ask: () => ({ ok: true }) },
+    projects: { listProjects: () => [{ id: 'p', name: 'P' }], listProjectFolders: () => [{ path: gone }] },
+    reads: { projectOfSession: () => null },
+    askUser: async () => {},
+    record: () => 7,
+    refuse: (message) => {
+      throw new Error(message);
+    },
   });
   assert.equal((await detach({ id: 'lead' }, { project: 'p', missing: true })).changeId, 7);
 });

@@ -20,26 +20,31 @@ function tagNamed(name: string): Tag {
 /** The extensions of a palette: the editor's own pieces, then the code's colours. */
 export function themeLook(p: EditorPalette) {
   return [
-    Prec.highest(EditorView.theme({
-      // The sizes of page.js's own look.
-      '&': { height: '100%', backgroundColor: p.background, color: p.foreground },
-      '.cm-scroller': { fontFamily: 'ui-monospace, Menlo, monospace', lineHeight: '1.5', overscrollBehavior: 'contain' },
-      '.cm-content': { padding: '12px 0 40vh', caretColor: p.cursor },
-      '.cm-line': { padding: '0 16px 0 8px' },
-      '.cm-gutters': { backgroundColor: p.gutterBackground, color: p.lineNumber, border: 'none', borderRight: `1px solid ${p.border}` },
-      '.cm-lineNumbers .cm-gutterElement': { padding: '0 6px 0 10px', minWidth: '24px' },
-      '&.cm-focused': { outline: 'none' },
-      '.cm-cursor': { borderLeftColor: p.cursor },
-      '.cm-selectionBackground, ::selection': { backgroundColor: p.selectionInactive },
-      '&.cm-focused .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused ::selection': { backgroundColor: p.selection },
-      '.cm-selectionMatch': { backgroundColor: p.selectionMatch },
-      '&.cm-focused .cm-matchingBracket': { backgroundColor: p.matchingBracket },
-      '.cm-marked-line': { backgroundColor: p.markedLine },
-      // Over find.js's own two.
-      '.cm-find-match': { backgroundColor: p.searchMatch },
-      '.cm-find-match-active': { backgroundColor: p.searchMatchSelected, color: 'inherit' },
-      '.cm-panels, .cm-tooltip': { backgroundColor: p.widget.background, color: p.widget.foreground },
-    }, { dark: p.dark })),
+    Prec.highest(
+      EditorView.theme(
+        {
+          // The sizes of page.js's own look.
+          '&': { height: '100%', backgroundColor: p.background, color: p.foreground },
+          '.cm-scroller': { fontFamily: 'ui-monospace, Menlo, monospace', lineHeight: '1.5', overscrollBehavior: 'contain' },
+          '.cm-content': { padding: '12px 0 40vh', caretColor: p.cursor },
+          '.cm-line': { padding: '0 16px 0 8px' },
+          '.cm-gutters': { backgroundColor: p.gutterBackground, color: p.lineNumber, border: 'none', borderRight: `1px solid ${p.border}` },
+          '.cm-lineNumbers .cm-gutterElement': { padding: '0 6px 0 10px', minWidth: '24px' },
+          '&.cm-focused': { outline: 'none' },
+          '.cm-cursor': { borderLeftColor: p.cursor },
+          '.cm-selectionBackground, ::selection': { backgroundColor: p.selectionInactive },
+          '&.cm-focused .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, &.cm-focused ::selection': { backgroundColor: p.selection },
+          '.cm-selectionMatch': { backgroundColor: p.selectionMatch },
+          '&.cm-focused .cm-matchingBracket': { backgroundColor: p.matchingBracket },
+          '.cm-marked-line': { backgroundColor: p.markedLine },
+          // Over find.js's own two.
+          '.cm-find-match': { backgroundColor: p.searchMatch },
+          '.cm-find-match-active': { backgroundColor: p.searchMatchSelected, color: 'inherit' },
+          '.cm-panels, .cm-tooltip': { backgroundColor: p.widget.background, color: p.widget.foreground },
+        },
+        { dark: p.dark },
+      ),
+    ),
     syntaxHighlighting(HighlightStyle.define(p.rules.map(({ tags: names, style }) => ({ tag: names.map(tagNamed), ...style })))),
   ];
 }

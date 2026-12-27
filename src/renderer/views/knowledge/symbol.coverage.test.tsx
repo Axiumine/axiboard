@@ -16,12 +16,32 @@ const h = knowledgeHarness();
 const P = project();
 
 const snippet = (extra: Record<string, unknown> = {}) => ({
-  qn: 'x.a', name: 'a', label: 'Function', file: '/work/api/src/a.ts', start: 4, end: 9, source: 'one\ntwo\n', sourceMode: 'full',
-  callers: 2, callees: 0, callerNames: ['up', 'up2'], calleeNames: [], ...extra,
+  qn: 'x.a',
+  name: 'a',
+  label: 'Function',
+  file: '/work/api/src/a.ts',
+  start: 4,
+  end: 9,
+  source: 'one\ntwo\n',
+  sourceMode: 'full',
+  callers: 2,
+  callees: 0,
+  callerNames: ['up', 'up2'],
+  calleeNames: [],
+  ...extra,
 });
 const outline = (items: Outline['items']): Outline => ({ file: 'src/a.ts', items, total: items.length, hasMore: false, nextOffset: null, docs: [] });
 const d = (symbol: Partial<SymbolState> | null): SearchView => ({
-  kind: 'symbols', query: '', label: '', meaning: false, namePattern: '', filePattern: '', regex: false, results: null, loading: false, error: null,
+  kind: 'symbols',
+  query: '',
+  label: '',
+  meaning: false,
+  namePattern: '',
+  filePattern: '',
+  regex: false,
+  results: null,
+  loading: false,
+  error: null,
   symbol: symbol ? { qn: 'x.a', data: null, loading: false, error: null, outline: null, ...symbol } : null,
 });
 const panel = (view: SearchView) => render(<KnSymbolPanel project={P} folder="/work/api" d={view} />);
@@ -32,7 +52,7 @@ describe('the source and the names', () => {
     expect(empty.querySelectorAll('.kn-src-line')).toHaveLength(1);
     expect(empty.querySelector('.kn-src-no')?.textContent).toBe('1');
     const lines = render(<KnSource source={'a\n\nb\n'} start={7} />).container;
-    expect([...lines.querySelectorAll('.kn-src-line')].map(l => l.textContent)).toEqual(['7a', '8 ', '9b']);
+    expect([...lines.querySelectorAll('.kn-src-line')].map((l) => l.textContent)).toEqual(['7a', '8 ', '9b']);
     expect(render(<KnSource source="a" start={0} />).container.querySelector('.kn-src-no')?.textContent).toBe('1');
   });
 
@@ -62,7 +82,17 @@ describe('the panel', () => {
     const failed = d({ error: 'no such symbol' });
     expect(panel(failed).container.querySelector('.kn-notice-error')?.textContent).toBe('no such symbol');
     const open = vi.spyOn(ExploreState, 'knOpenSymbolPanel').mockImplementation(() => undefined);
-    const ambiguous = panel(d({ ambiguity: { message: 'Pick one', suggestions: [{ qn: 'x.a', name: 'a', label: null, file: null, start: null, end: null }, { qn: 'y.a', name: 'a', label: null, file: null, start: null, end: null }] } }));
+    const ambiguous = panel(
+      d({
+        ambiguity: {
+          message: 'Pick one',
+          suggestions: [
+            { qn: 'x.a', name: 'a', label: null, file: null, start: null, end: null },
+            { qn: 'y.a', name: 'a', label: null, file: null, start: null, end: null },
+          ],
+        },
+      }),
+    );
     expect(ambiguous.container.querySelector('.ws-help')?.textContent).toBe('Pick one');
     fireEvent.click(at(ambiguous.container.querySelectorAll('.kn-result'), 1));
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'y.a');
@@ -99,10 +129,13 @@ describe('the panel', () => {
   });
 
   test('the symbol: its kind, where it is (relative to the folder, a line or a stretch), its callers and callees, its source and its outline', () => {
-    const view = d({ data: snippet(), outline: outline([
-      { qn: 'x.a', name: 'a', label: 'Function', file: null, start: 4, end: null },
-      { qn: 'x.b', name: 'b', label: null, file: null, start: null, end: null },
-    ]) });
+    const view = d({
+      data: snippet(),
+      outline: outline([
+        { qn: 'x.a', name: 'a', label: 'Function', file: null, start: 4, end: null },
+        { qn: 'x.b', name: 'b', label: null, file: null, start: null, end: null },
+      ]),
+    });
     const { container } = panel(view);
     expect(container.querySelector('.kn-symbol-where')?.textContent).toBe('src/a.ts:4-9');
     expect(container.querySelector('.kn-label')?.textContent).toBe('Function');

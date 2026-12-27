@@ -108,7 +108,11 @@ export const STATUS_SCENARIOS: Record<string, Scenario> = {
     },
   },
   'hover-api-fails': {
-    results: { getSessionLastMessage: () => { throw new Error('ipc closed'); } },
+    results: {
+      getSessionLastMessage: () => {
+        throw new Error('ipc closed');
+      },
+    },
     async run(d) {
       const p1 = project('p1', d.world);
       const hover = { on: true };
@@ -125,7 +129,11 @@ export const STATUS_SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       const p1 = project('p1', d.world);
       const hover = { on: true };
-      d.world.sidebarBridge = { bringTo: (el: Element, anchor: Element) => { d.world.effects.push({ bringTo: [nodeName(el), nodeName(anchor)] }); } };
+      d.world.sidebarBridge = {
+        bringTo: (el: Element, anchor: Element) => {
+          d.world.effects.push({ bringTo: [nodeName(el), nodeName(anchor)] });
+        },
+      };
       const row = element(await d.call('buildSessionRow', p1, session(d.world, 's3'), { hoverPreview: true }));
       hoverable(d, row, hover);
       await d.fire(row, 'mouseenter');
@@ -236,7 +244,9 @@ export const STATUS_SCENARIOS: Record<string, Scenario> = {
       const body = d.document.createElement('div');
       body.id = 'roll';
       d.document.body.appendChild(body);
-      body.insertAdjacentHTML('beforeend', `
+      body.insertAdjacentHTML(
+        'beforeend',
+        `
         <div class="proj-row" data-project-id="p1"><span class="proj-status"><span class="proj-dot idle"></span></span></div>
         <div class="proj-row" data-project-id="p2"><span class="proj-dot"></span></div>
         <div class="proj-row" data-project-id="gone"><span class="proj-dot"></span></div>
@@ -245,7 +255,8 @@ export const STATUS_SCENARIOS: Record<string, Scenario> = {
         <div class="tcard" data-project-id="nope" data-track-key="t1"><div class="tcard-h"><span class="proj-dot"></span></div></div>
         <div class="pane-session" data-session-id="s3"><span class="session-status-dot"></span><button class="pane-pin" aria-pressed="false"></button></div>
         <div class="tcard-session" data-session-id="s1"><span class="session-status-dot running"></span></div>
-        <div class="pane-session" data-session-id="unknown"><span class="session-status-dot"></span></div>`);
+        <div class="pane-session" data-session-id="unknown"><span class="session-status-dot"></span></div>`,
+      );
       const shot = (label: string): void => d.snap(label, { html: d.html(body) });
       await d.call('updateProjectStatusDots');
       shot('quiet');

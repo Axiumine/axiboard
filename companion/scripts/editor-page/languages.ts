@@ -82,7 +82,9 @@ function ask(addon: string) {
 export function whenLoaded(addon: string): Promise<AddonExports> {
   if (loaded(addon)) return Promise.resolve(loaded(addon)!);
   ask(addon);
-  return new Promise<AddonExports>((resolve) => { waiting.set(addon, [...(waiting.get(addon) || []), resolve]); });
+  return new Promise<AddonExports>((resolve) => {
+    waiting.set(addon, [...(waiting.get(addon) || []), resolve]);
+  });
 }
 
 /** The script of `addon` ran: the waiting code blocks get it, the file shown is coloured. */
@@ -100,10 +102,13 @@ export function languageReady(addon: string) {
  */
 export function grammar(name: string, script: string = name) {
   const addon = `lang-${script}`;
-  return Object.assign((): Extension => {
-    const exports = loaded(addon);
-    if (exports) return exports.support(name) || [];
-    ask(addon);
-    return [];
-  }, { addon });
+  return Object.assign(
+    (): Extension => {
+      const exports = loaded(addon);
+      if (exports) return exports.support(name) || [];
+      ask(addon);
+      return [];
+    },
+    { addon },
+  );
 }

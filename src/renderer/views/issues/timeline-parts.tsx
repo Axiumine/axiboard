@@ -7,7 +7,11 @@ import { When } from '../pull-requests/commits-checks';
 import { Icon } from './parts';
 
 /** An event between the comments: its icon, its sentence and when it happened. */
-export function EventRow({ event, icon, children }: Readonly<{
+export function EventRow({
+  event,
+  icon,
+  children,
+}: Readonly<{
   event: { type: string; createdAt: string | null };
   icon: keyof typeof PICONS | undefined;
   children: ReactNode;

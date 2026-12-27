@@ -9,18 +9,36 @@ import type { WindowApi } from '../../../../common/ipc/types';
 import { ManageController, callApi } from './controller';
 import type { ManageHost, ManagePage, Notice } from './types';
 
-
 /** Lets what the controller started finish. */
-const settle = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
+const settle = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 function makeHost(remote: string | null = null) {
   const events: string[] = [];
   const notices: (Notice | null)[] = [];
   const rates: unknown[] = [];
   const host: ManageHost = {
-    projectId: 'p1', repoPath: '/repo', remote: () => remote, canWrite: () => true,
-    setNotice: (notice) => { notices.push(notice); }, setRate: (rate) => { rates.push(rate); }, loaded: () => { events.push('loaded'); },
-    setDialogOpen: () => {}, refreshSoon: () => {}, openRun: () => {}, retry: () => {}, openGitHubPage: () => {}, openLink: () => {},
+    projectId: 'p1',
+    repoPath: '/repo',
+    remote: () => remote,
+    canWrite: () => true,
+    setNotice: (notice) => {
+      notices.push(notice);
+    },
+    setRate: (rate) => {
+      rates.push(rate);
+    },
+    loaded: () => {
+      events.push('loaded');
+    },
+    setDialogOpen: () => {},
+    refreshSoon: () => {},
+    openRun: () => {},
+    retry: () => {},
+    openGitHubPage: () => {},
+    openLink: () => {},
   };
   return { host, events, notices, rates };
 }
@@ -33,7 +51,12 @@ beforeEach(() => {
   answers = {};
   window.api = new Proxy(partly<WindowApi>({}), {
     get: (_target, name: string) => {
-      return name in answers ? (...args: unknown[]) => { calls.push({ name, args }); return need(answers[name], 'answer')(...args); } : undefined;
+      return name in answers
+        ? (...args: unknown[]) => {
+            calls.push({ name, args });
+            return need(answers[name], 'answer')(...args);
+          }
+        : undefined;
     },
   });
 });
@@ -90,7 +113,7 @@ describe('the pages and their readings', () => {
     controller.load('deployments');
     controller.load(unchecked<ManagePage>('other'));
     await settle();
-    expect(calls.map(call => call.name)).toEqual(['getActionsRunners', 'getActionsCaches', 'getActionsDeployments']);
+    expect(calls.map((call) => call.name)).toEqual(['getActionsRunners', 'getActionsCaches', 'getActionsDeployments']);
   });
 
   test('a reading asks with the project, the repository and the remote when there is one', async () => {
@@ -147,7 +170,10 @@ describe('the pages and their readings', () => {
 
   test('an answer that arrives after a newer reading began is dropped', async () => {
     const resolvers: ((value: unknown) => void)[] = [];
-    answers.getActionsRunners = () => new Promise(resolve => { resolvers.push(resolve); });
+    answers.getActionsRunners = () =>
+      new Promise((resolve) => {
+        resolvers.push(resolve);
+      });
     const { host, events } = makeHost();
     const controller = new ManageController(host);
     const first = controller.loadRunners();
@@ -195,7 +221,7 @@ describe('the cache filters', () => {
     controller.cachePage(-5);
     expect(controller.getSnapshot().caches.opts.page).toBe(1);
     await settle();
-    expect(calls.map(call => call.name)).toEqual(Array(5).fill('getActionsCaches'));
+    expect(calls.map((call) => call.name)).toEqual(Array(5).fill('getActionsCaches'));
   });
 });
 
@@ -246,7 +272,10 @@ describe('the deployments', () => {
     await controller.loadMoreDeployments();
     answers.getActionsDeployments = () => ({ ok: false });
     await controller.loadMoreDeployments();
-    expect(notices).toEqual([{ kind: 'error', text: 'Rate limited' }, { kind: 'error', text: 'More deployments could not be read.' }]);
+    expect(notices).toEqual([
+      { kind: 'error', text: 'Rate limited' },
+      { kind: 'error', text: 'More deployments could not be read.' },
+    ]);
     expect(need(calls.at(-1), 'call').args[2]).toEqual({ remote: 'origin', environment: null, after: 'c1' });
   });
 });

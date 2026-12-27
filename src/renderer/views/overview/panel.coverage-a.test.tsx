@@ -25,10 +25,7 @@ vi.mock('../project-flows/island', async () => (await import('../../../../testin
 vi.mock('../projects/menus-items', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.menusItems());
 vi.mock('../projects/list-rows', async () => (await import('../../../../testing/overview-panel-world')).otherMocks.listRows());
 
-import {
-  getOverviewSearch, hideOverviewPanelIn, overviewLeftOut, overviewPanelPage,
-  overviewSearchKept, refreshOverviewPanel, refreshOverviewResults, refreshOverviewTab, setOverviewSearch, showOverviewPanelIn, showOverviewTab,
-} from './panel';
+import { getOverviewSearch, hideOverviewPanelIn, overviewLeftOut, overviewPanelPage, overviewSearchKept, refreshOverviewPanel, refreshOverviewResults, refreshOverviewTab, setOverviewSearch, showOverviewPanelIn, showOverviewTab } from './panel';
 
 const own = overviewPanelPage.functions;
 const state = ovPanelOf(overviewPanelPage.globals());
@@ -43,7 +40,10 @@ beforeEach(() => {
   setOverviewSearch(null);
   overviewLeftOut.clear();
   overviewSearchKept.clear();
-  api.getHarnesses.mockReset().mockResolvedValue([{ id: 'claude', enabled: true }, { id: 'codex', enabled: false }]);
+  api.getHarnesses.mockReset().mockResolvedValue([
+    { id: 'claude', enabled: true },
+    { id: 'codex', enabled: false },
+  ]);
   api.searchSessions.mockReset().mockResolvedValue(['m1']);
   window.api = partly<typeof window.api>(api);
 });
@@ -156,35 +156,35 @@ describe('the CLIs main reports', () => {
 describe('the search', () => {
   const deps = (over: Partial<Parameters<typeof own.overviewSearchIds>[1]> = {}): Parameters<typeof own.overviewSearchIds>[1] => ({
     sessions: [session('a', { name: 'Fix the parser' }), session('b', { projectPath: '/work/parser-lib' }), session('c')],
-    folderOf: s => ({ key: s.projectPath ?? '', label: (s.projectPath ?? '').split('/').pop() ?? '' }),
+    folderOf: (s) => ({ key: s.projectPath ?? '', label: (s.projectPath ?? '').split('/').pop() ?? '' }),
     search: { inMessages: false, which: 'first', n: 1 },
     searchMessages: null,
     ...over,
   });
 
   test('finds sessions by title and by folder name, from the first character', async () => {
-    expect([...await own.overviewSearchIds('parser', deps())].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
-    expect([...await own.overviewSearchIds('  ', deps())]).toEqual([]);
-    expect([...await own.overviewSearchIds(undefined, deps())]).toEqual([]);
-    expect([...await own.overviewSearchIds('c', deps({ folderOf: vi.fn() }))]).toEqual([]);
+    expect([...(await own.overviewSearchIds('parser', deps()))].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
+    expect([...(await own.overviewSearchIds('  ', deps()))]).toEqual([]);
+    expect([...(await own.overviewSearchIds(undefined, deps()))]).toEqual([]);
+    expect([...(await own.overviewSearchIds('c', deps({ folderOf: vi.fn() })))]).toEqual([]);
   });
 
   test('with Search in messages it adds what the messages say, from 3 characters, and keeps the titles when main fails', async () => {
     const searchMessages = vi.fn<NonNullable<Parameters<typeof own.overviewSearchIds>[1]['searchMessages']>>().mockResolvedValue(['m1', 'm2']);
     const messages = deps({ search: { inMessages: true, which: 'last', n: 2 }, searchMessages });
-    expect([...await own.overviewSearchIds('pars', messages)].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b', 'm1', 'm2']);
+    expect([...(await own.overviewSearchIds('pars', messages))].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b', 'm1', 'm2']);
     expect(searchMessages).toHaveBeenCalledWith('pars', { which: 'last', n: 2 });
     searchMessages.mockClear();
     expect((await own.overviewSearchIds('pa', messages)).has('m1')).toBe(false);
     expect(searchMessages).not.toHaveBeenCalled();
     searchMessages.mockRejectedValueOnce(new Error('index'));
-    expect([...await own.overviewSearchIds('parser', messages)].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
+    expect([...(await own.overviewSearchIds('parser', messages))].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
     searchMessages.mockResolvedValueOnce(null);
-    expect([...await own.overviewSearchIds('parser', messages)].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
-    expect([...await own.overviewSearchIds('parser', deps({ search: { inMessages: true, which: 'first', n: 1 } }))].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
+    expect([...(await own.overviewSearchIds('parser', messages))].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
+    expect([...(await own.overviewSearchIds('parser', deps({ search: { inMessages: true, which: 'first', n: 1 } })))].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
   });
 
-  test('runs the query over the page\'s sessions, ends on an empty one, and drops a search overtaken by a later one', async () => {
+  test("runs the query over the page's sessions, ends on an empty one, and drops a search overtaken by a later one", async () => {
     world.sessions = [session('a', { name: 'alpha' }), session('b', { name: 'beta' })];
     await own.runOverviewSearch('alpha');
     expect(getOverviewSearch()).toEqual({ query: 'alpha', ids: new Set(['a']) });

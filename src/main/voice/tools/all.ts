@@ -32,12 +32,12 @@ export function createVoiceTools(deps: VoiceToolsDeps): VoiceTool[] {
   const { sources, finder, inFront } = deps;
   const { host, core } = sources;
   const { db, projects } = host;
-  const projectWith = (id: string) => projects.listProjects().find(project => project.id === id) ?? refuse('That project is not there any more.');
+  const projectWith = (id: string) => projects.listProjects().find((project) => project.id === id) ?? refuse('That project is not there any more.');
   const projectOf = (sessionId: string) => core.placeOf(sessionId, db.getCachedSessionInfo(sessionId)?.projectPath).project ?? null;
   const titleOf = (id: string): string => db.getMeta(id)?.name ?? db.getCachedSessionInfo(id)?.aiTitle ?? 'the session in front';
   const nameOf = ({ kind, id }: Found): string => shortName(kind === 'project' ? projectWith(id).name : titleOf(id));
   const rootOf = (id: string): string => projectWith(id).root;
-  const foldersOf = (id: string | null): string[] => (id === null ? projects.listProjects().flatMap(project => foldersOf(project.id)) : [rootOf(id), ...projects.listProjectFolders(id).map(({ path }) => path)]);
+  const foldersOf = (id: string | null): string[] => (id === null ? projects.listProjects().flatMap((project) => foldersOf(project.id)) : [rootOf(id), ...projects.listProjectFolders(id).map(({ path }) => path)]);
   const record = recorder(() => host.app.changes(), projectOf);
   const named = new Named({ finder, inFront, nameOf });
   return [

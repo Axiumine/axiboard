@@ -45,9 +45,21 @@ describe('Project Files search goldens', () => {
     const items = () => [...container.querySelectorAll<HTMLElement>('.ws-search-results [tabindex="0"]')];
     log.push({ label: 'down-from-box', prevented: key(input, 'ArrowDown'), focus: focusOf() });
     const trail: unknown[] = [];
-    const press = (k: string, init: KeyboardEventInit = {}) => { const prevented = key(must(document.activeElement), k, init); trail.push({ k, init, prevented, focus: focusOf() }); };
-    press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown');
-    press('ArrowUp'); press('ArrowUp');
+    const press = (k: string, init: KeyboardEventInit = {}) => {
+      const prevented = key(must(document.activeElement), k, init);
+      trail.push({ k, init, prevented, focus: focusOf() });
+    };
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowDown');
+    press('ArrowUp');
+    press('ArrowUp');
     log.push({ label: 'arrows', trail, count: items().length });
     // Left/Right on a file row folds it.
     must(items()[0]).focus();
@@ -67,7 +79,13 @@ describe('Project Files search goldens', () => {
     // Space opens, other keys do nothing, Left/Right on a match do nothing.
     must(items()[1]).focus();
     const quiet: unknown[] = [];
-    for (const [k, init] of [['a', {}], ['ArrowLeft', {}], ['ArrowRight', {}], ['Backspace', {}], [' ', {}]] as [string, KeyboardEventInit][]) {
+    for (const [k, init] of [
+      ['a', {}],
+      ['ArrowLeft', {}],
+      ['ArrowRight', {}],
+      ['Backspace', {}],
+      [' ', {}],
+    ] as [string, KeyboardEventInit][]) {
       const prevented = key(must(document.activeElement), k, init);
       await flush();
       quiet.push({ k, prevented, calls: clone(world.calls) });
@@ -106,7 +124,7 @@ describe('Project Files search goldens', () => {
     log.push(snap('backspace-meta', container));
     const fileRow = first(container, '.ws-search-file');
     act(fileRow, 'dismiss-file');
-    log.push(snap('dismiss-file', container, { files: must(s.results?.files).map(f => f.path) }));
+    log.push(snap('dismiss-file', container, { files: must(s.results?.files).map((f) => f.path) }));
     key(must(rows()[1]), 'Backspace', { ctrlKey: true });
     log.push(snap('backspace-ctrl', container));
     key(first(container, '.ws-search-file'), 'Delete');
@@ -127,47 +145,55 @@ describe('Project Files search goldens', () => {
     return log;
   });
 
-  t('context-menus', async (m) => {
-    const { container, project, root, s } = open(m, { query: 'Hello', replace: 'Bye' });
-    const log: unknown[] = [];
-    call(m, 'renderFilesSearch', project, root, container);
-    await call(m, 'runFilesSearch', project, root, container);
-    await flush();
-    const menuOn = async (el: HTMLElement) => {
-      world.menus = [];
-      world.calls = [];
-      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 34 });
-      el.dispatchEvent(event);
-      const items = world.menus.at(0) || [];
-      const clicks: unknown[] = [];
-      const entry: Json = { prevented: event.defaultPrevented, calls: clone(world.calls), clicks };
-      for (const item of items) {
+  t(
+    'context-menus',
+    async (m) => {
+      const { container, project, root, s } = open(m, { query: 'Hello', replace: 'Bye' });
+      const log: unknown[] = [];
+      call(m, 'renderFilesSearch', project, root, container);
+      await call(m, 'runFilesSearch', project, root, container);
+      await flush();
+      const menuOn = async (el: HTMLElement) => {
+        world.menus = [];
         world.calls = [];
-        await item.onClick?.();
-        await flush();
-        clicks.push({ label: item.label, calls: clone(world.calls) });
-      }
-      return entry;
-    };
-    log.push({ label: 'file-menu', ...await menuOn(first(container, '.ws-search-file')) });
-    s.showReplace = true;
-    call(m, 'renderFilesSearch', project, root, container);
-    await flush();
-    log.push({ label: 'file-menu-with-replace', ...await menuOn(first(container, '.ws-search-file')) });
-    log.push(snap('after-menu', container));
-    // A match has no menu of its own.
-    world.menus = [];
-    container.querySelector('.ws-search-match')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-    log.push({ label: 'match-menu', menus: world.menus.length });
-    return log;
-  }, { platform: 'win32' });
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 34 });
+        el.dispatchEvent(event);
+        const items = world.menus.at(0) || [];
+        const clicks: unknown[] = [];
+        const entry: Json = { prevented: event.defaultPrevented, calls: clone(world.calls), clicks };
+        for (const item of items) {
+          world.calls = [];
+          await item.onClick?.();
+          await flush();
+          clicks.push({ label: item.label, calls: clone(world.calls) });
+        }
+        return entry;
+      };
+      log.push({ label: 'file-menu', ...(await menuOn(first(container, '.ws-search-file'))) });
+      s.showReplace = true;
+      call(m, 'renderFilesSearch', project, root, container);
+      await flush();
+      log.push({ label: 'file-menu-with-replace', ...(await menuOn(first(container, '.ws-search-file'))) });
+      log.push(snap('after-menu', container));
+      // A match has no menu of its own.
+      world.menus = [];
+      container.querySelector('.ws-search-match')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      log.push({ label: 'match-menu', menus: world.menus.length });
+      return log;
+    },
+    { platform: 'win32' },
+  );
 
   t('show-more', async (m) => {
     const { container, project, root, s } = open(m, { query: 'Hello' });
     const log: unknown[] = [];
     s.shown = 2;
     call(m, 'renderFilesSearch', project, root, container);
-    world.apiAnswers = { searchProjectFiles: () => { return { ok: true, files: SEARCH_RESULT().files }; } };
+    world.apiAnswers = {
+      searchProjectFiles: () => {
+        return { ok: true, files: SEARCH_RESULT().files };
+      },
+    };
     await call(m, 'runFilesSearch', project, root, container);
     await flush();
     log.push(snap('first-page', container, { shown: s.shown }));
@@ -178,7 +204,7 @@ describe('Project Files search goldens', () => {
     log.push({ label: 'more-button', text: more?.textContent || null });
     s.shown = 2;
     call(m, 'paintSearchResults', project, root, container);
-    (first(container, '.ws-search-more')).click();
+    first(container, '.ws-search-more').click();
     log.push(snap('clicked-more', container, { shown: s.shown }));
     // The focused row keeps the focus across a repaint.
     s.shown = 100;
@@ -210,16 +236,41 @@ describe('Project Files search goldens', () => {
     await flush();
     log.push(snap('click-no-editor', container));
     // The editor shows the file: its range is selected.
-    editors.set('p1', { root, rel: 'src/app.ts', panel: { selectRange: (...args: unknown[]) => { selectCalls.push(args); world.calls.push(['selectRange', ...args]); } } });
+    editors.set('p1', {
+      root,
+      rel: 'src/app.ts',
+      panel: {
+        selectRange: (...args: unknown[]) => {
+          selectCalls.push(args);
+          world.calls.push(['selectRange', ...args]);
+        },
+      },
+    });
     must(matches()[1]).click();
     await flush();
     log.push(snap('click-with-editor', container, { selectCalls: clone(selectCalls) }));
     // Another file in the editor: no selection.
-    editors.set('p1', { root, rel: 'other.ts', panel: { selectRange: (...args: unknown[]) => { world.calls.push(['selectRange-wrong-file', ...args]); } } });
+    editors.set('p1', {
+      root,
+      rel: 'other.ts',
+      panel: {
+        selectRange: (...args: unknown[]) => {
+          world.calls.push(['selectRange-wrong-file', ...args]);
+        },
+      },
+    });
     must(matches()[2]).click();
     await flush();
     log.push(snap('click-other-file', container));
-    editors.set('p1', { root: '/elsewhere', rel: 'README.md', panel: { selectRange: (...args: unknown[]) => { world.calls.push(['selectRange-wrong-root', ...args]); } } });
+    editors.set('p1', {
+      root: '/elsewhere',
+      rel: 'README.md',
+      panel: {
+        selectRange: (...args: unknown[]) => {
+          world.calls.push(['selectRange-wrong-root', ...args]);
+        },
+      },
+    });
     must(matches()[3]).click();
     await flush();
     log.push(snap('click-other-root', container));
@@ -227,10 +278,23 @@ describe('Project Files search goldens', () => {
     must(matches()[4]).focus();
     key(must(matches()[4]), 'Enter');
     await flush();
-    log.push(snap('enter-opens', container, { selectedKeys: matches().filter(el => el.classList.contains('selected')).map(el => el.dataset.key) }));
+    log.push(
+      snap('enter-opens', container, {
+        selectedKeys: matches()
+          .filter((el) => el.classList.contains('selected'))
+          .map((el) => el.dataset.key),
+      }),
+    );
     key(must(matches()[0]), ' ');
     await flush();
-    log.push(snap('space-opens', container, { selectedKeys: matches().filter(el => el.classList.contains('selected')).map(el => el.dataset.key), titles: matches().map(el => el.title) }));
+    log.push(
+      snap('space-opens', container, {
+        selectedKeys: matches()
+          .filter((el) => el.classList.contains('selected'))
+          .map((el) => el.dataset.key),
+        titles: matches().map((el) => el.title),
+      }),
+    );
     // A row not in a results list is still opened.
     const lone = document.createElement('div');
     await call(m, 'openSearchMatch', project, root, { file: { path: 'lone.ts' }, match: M(1, 0, 'Hello', '', '') }, lone);
@@ -249,7 +313,7 @@ describe('Project Files search goldens', () => {
     await flush();
     log.push(snap('plain', container));
     // Replace All shows the Replace field first.
-    (first(container, '.ws-replace-all')).click();
+    first(container, '.ws-replace-all').click();
     await flush();
     log.push(snap('replace-all-shows-field', container, { showReplace: s.showReplace, focus: focusOf() }));
     log.push(snap('replace-preview', container));
@@ -258,8 +322,20 @@ describe('Project Files search goldens', () => {
     first(must(container.querySelectorAll('.ws-search-match')[1]), '[data-act="replace"]').click();
     await flush();
     log.push(snap('replace-one', container, { notice: s.notice }));
-    world.apiAnswers = { replaceInProjectFiles: () => ({ ok: true, replaced: 3, files: 2, skipped: [{ path: 'a.txt', reason: 'changed' }, { path: 'b.txt', reason: 'binary' }, { path: 'c.txt', reason: 'x' }, { path: 'd.txt', reason: 'y' }] }) };
-    (first(container, '.ws-search-file [data-act="replace-file"]')).click();
+    world.apiAnswers = {
+      replaceInProjectFiles: () => ({
+        ok: true,
+        replaced: 3,
+        files: 2,
+        skipped: [
+          { path: 'a.txt', reason: 'changed' },
+          { path: 'b.txt', reason: 'binary' },
+          { path: 'c.txt', reason: 'x' },
+          { path: 'd.txt', reason: 'y' },
+        ],
+      }),
+    };
+    first(container, '.ws-search-file [data-act="replace-file"]').click();
     await flush();
     log.push(snap('replace-file', container, { notice: s.notice }));
     // Replace All: declined, accepted, failed.
@@ -302,59 +378,63 @@ describe('Project Files search goldens', () => {
 
   // ---------------------------------------------------------------- the global shortcut
 
-  t('global-shortcuts', async (m) => {
-    const { container, project, root, s, body } = open(m, { query: '' }, { platform: 'darwin' });
-    const log: unknown[] = [];
-    const mac = { metaKey: true, shiftKey: true };
-    const press = async (label: string, code: string, init: KeyboardEventInit, on: EventTarget = document) => {
-      world.calls = [];
-      const event = new KeyboardEvent('keydown', { code, key: code.slice(3).toLowerCase(), bubbles: true, cancelable: true, ...init });
-      on.dispatchEvent(event);
-      await flush();
-      log.push({ label, prevented: event.defaultPrevented, view: filesUi(project).view, side: world.sideViews.get(project.id) || null, showReplace: s.showReplace, query: s.query, pending: s.pending, focusOnRender: s.focusOnRender, calls: clone(world.calls) });
-    };
-    await press('cmd-shift-f-opens', 'KeyF', mac);
-    await press('cmd-shift-h-with-replace', 'KeyH', mac);
-    await press('cmd-shift-e-explorer', 'KeyE', mac);
-    // With the search view up, the view is drawn again.
-    world.sideViews.set(project.id, 'search');
-    call(m, 'renderFilesSearch', project, root, container);
-    await press('already-search', 'KeyF', mac);
-    log.push(snap('redrawn', container));
-    await press('ctrl-instead-of-meta', 'KeyF', { ctrlKey: true, shiftKey: true });
-    await press('no-shift', 'KeyF', { metaKey: true });
-    await press('with-alt', 'KeyF', { ...mac, altKey: true });
-    await press('other-key', 'KeyG', mac);
-    // The editor's one-line selection becomes the query.
-    const doc = 'one\ntwo';
-    const dom = document.createElement('div');
-    const inner = document.createElement('button');
-    dom.appendChild(inner);
-    document.body.appendChild(dom);
-    let range = { from: 0, to: 3 };
-    editors.set(project.id, { panel: { editorView: { dom, state: { selection: { main: range }, sliceDoc: (from: number, to: number) => doc.slice(from, to) } } } });
-    inner.focus();
-    await press('editor-selection', 'KeyF', mac);
-    range = { from: 0, to: 7 };
-    editors.set(project.id, { panel: { editorView: { dom, state: { selection: { main: range }, sliceDoc: (from: number, to: number) => doc.slice(from, to) } } } });
-    s.query = '';
-    s.pending = false;
-    await press('editor-selection-multiline', 'KeyF', mac);
-    range = { from: 2, to: 2 };
-    editors.set(project.id, { panel: { editorView: { dom, state: { selection: { main: range }, sliceDoc: (from: number, to: number) => doc.slice(from, to) } } } });
-    await press('editor-selection-empty', 'KeyF', mac);
-    // No Files tab on screen, or hidden: nothing happens.
-    Object.defineProperty(body, 'offsetParent', { value: null, configurable: true });
-    await press('hidden-tab', 'KeyF', mac);
-    body.remove();
-    await press('no-tab', 'KeyF', mac);
-    w.selectedProject = () => null;
-    mountView(project);
-    await press('no-project', 'KeyF', mac);
-    w.projectViewer = null;
-    await press('no-viewer', 'KeyF', mac);
-    return log;
-  }, { platform: 'darwin' });
+  t(
+    'global-shortcuts',
+    async (m) => {
+      const { container, project, root, s, body } = open(m, { query: '' }, { platform: 'darwin' });
+      const log: unknown[] = [];
+      const mac = { metaKey: true, shiftKey: true };
+      const press = async (label: string, code: string, init: KeyboardEventInit, on: EventTarget = document) => {
+        world.calls = [];
+        const event = new KeyboardEvent('keydown', { code, key: code.slice(3).toLowerCase(), bubbles: true, cancelable: true, ...init });
+        on.dispatchEvent(event);
+        await flush();
+        log.push({ label, prevented: event.defaultPrevented, view: filesUi(project).view, side: world.sideViews.get(project.id) || null, showReplace: s.showReplace, query: s.query, pending: s.pending, focusOnRender: s.focusOnRender, calls: clone(world.calls) });
+      };
+      await press('cmd-shift-f-opens', 'KeyF', mac);
+      await press('cmd-shift-h-with-replace', 'KeyH', mac);
+      await press('cmd-shift-e-explorer', 'KeyE', mac);
+      // With the search view up, the view is drawn again.
+      world.sideViews.set(project.id, 'search');
+      call(m, 'renderFilesSearch', project, root, container);
+      await press('already-search', 'KeyF', mac);
+      log.push(snap('redrawn', container));
+      await press('ctrl-instead-of-meta', 'KeyF', { ctrlKey: true, shiftKey: true });
+      await press('no-shift', 'KeyF', { metaKey: true });
+      await press('with-alt', 'KeyF', { ...mac, altKey: true });
+      await press('other-key', 'KeyG', mac);
+      // The editor's one-line selection becomes the query.
+      const doc = 'one\ntwo';
+      const dom = document.createElement('div');
+      const inner = document.createElement('button');
+      dom.appendChild(inner);
+      document.body.appendChild(dom);
+      let range = { from: 0, to: 3 };
+      editors.set(project.id, { panel: { editorView: { dom, state: { selection: { main: range }, sliceDoc: (from: number, to: number) => doc.slice(from, to) } } } });
+      inner.focus();
+      await press('editor-selection', 'KeyF', mac);
+      range = { from: 0, to: 7 };
+      editors.set(project.id, { panel: { editorView: { dom, state: { selection: { main: range }, sliceDoc: (from: number, to: number) => doc.slice(from, to) } } } });
+      s.query = '';
+      s.pending = false;
+      await press('editor-selection-multiline', 'KeyF', mac);
+      range = { from: 2, to: 2 };
+      editors.set(project.id, { panel: { editorView: { dom, state: { selection: { main: range }, sliceDoc: (from: number, to: number) => doc.slice(from, to) } } } });
+      await press('editor-selection-empty', 'KeyF', mac);
+      // No Files tab on screen, or hidden: nothing happens.
+      Object.defineProperty(body, 'offsetParent', { value: null, configurable: true });
+      await press('hidden-tab', 'KeyF', mac);
+      body.remove();
+      await press('no-tab', 'KeyF', mac);
+      w.selectedProject = () => null;
+      mountView(project);
+      await press('no-project', 'KeyF', mac);
+      w.projectViewer = null;
+      await press('no-viewer', 'KeyF', mac);
+      return log;
+    },
+    { platform: 'darwin' },
+  );
 
   t('global-shortcuts-linux', async (m) => {
     const { project, s } = open(m, { query: '' });

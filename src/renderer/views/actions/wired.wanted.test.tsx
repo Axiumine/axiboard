@@ -18,16 +18,32 @@ import { PROJECT, SCENARIOS } from './wired-scenarios';
 const REPO = must(PROJECT.folders[0]).path;
 let kit: Kit;
 const controller = React.createRef<ActionsTabController>();
-const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 8; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 
 async function open(results: Record<string, unknown> = {}): Promise<void> {
   kit = installKit(PROJECT, { ...must(SCENARIOS.flow).results, ...results });
-  render(<div id="host"><WiredActionsTab project={PROJECT} body={document.body} controllerRef={controller} /></div>);
+  render(
+    <div id="host">
+      <WiredActionsTab project={PROJECT} body={document.body} controllerRef={controller} />
+    </div>,
+  );
   await settle();
 }
 
-beforeEach(() => { resetActionsTabState(); });
-afterEach(() => { cleanup(); resetActionsTabState(); kit.restore(); });
+beforeEach(() => {
+  resetActionsTabState();
+});
+afterEach(() => {
+  cleanup();
+  resetActionsTabState();
+  kit.restore();
+});
 
 test.each<[string, Record<string, unknown>, number]>([
   ['that is there', {}, 0],

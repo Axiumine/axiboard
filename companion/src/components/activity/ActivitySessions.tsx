@@ -19,10 +19,14 @@ export function ActivitySessionsView({ project, overview, openId, onOpen }: { pr
   }
   return (
     <Section title="Sessions">
-      {overview.sessions.length ? overview.sessions.map((session) => {
-        const { key, title, detail, cost } = sessionRow(session, hasCost);
-        return <Line key={key} title={title} detail={detail} trailing={cost ?? undefined} onPress={() => onOpen(session.sessionId)} />;
-      }) : <Empty>No session did anything in this period.</Empty>}
+      {overview.sessions.length ? (
+        overview.sessions.map((session) => {
+          const { key, title, detail, cost } = sessionRow(session, hasCost);
+          return <Line key={key} title={title} detail={detail} trailing={cost ?? undefined} onPress={() => onOpen(session.sessionId)} />;
+        })
+      ) : (
+        <Empty>No session did anything in this period.</Empty>
+      )}
       {overview.sessions.length >= 100 ? <Note>The latest hundred sessions of the period.</Note> : null}
     </Section>
   );

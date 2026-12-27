@@ -14,7 +14,10 @@ const load = (name) => require(srcPaths.file(name));
 /** A method that records its calls and answers `answer` (a function or a value). */
 function spy(answer) {
   const calls = [];
-  const fn = (...args) => { calls.push(args); return typeof answer === 'function' ? answer(...args) : answer; };
+  const fn = (...args) => {
+    calls.push(args);
+    return typeof answer === 'function' ? answer(...args) : answer;
+  };
   fn.calls = calls;
   return fn;
 }
@@ -142,7 +145,15 @@ test('the task channels reach the task manager with the project and the label', 
 function managerRig(over = {}) {
   const rec = recorder();
   const log = [];
-  const session = { stopRequested: false, pty: { kill: () => { log.push('kill'); return 'killed'; } } };
+  const session = {
+    stopRequested: false,
+    pty: {
+      kill: () => {
+        log.push('kill');
+        return 'killed';
+      },
+    },
+  };
   const deps = {
     isProcessOwner: (owner) => !!owner && owner.kind !== 'bogus',
     mainWindow: null,
@@ -152,7 +163,12 @@ function managerRig(over = {}) {
       killInTree: (root, pid, signal) => ({ killInTree: [root, pid, signal] }),
       killTree: (root) => ({ killTree: root }),
     },
-    taskManager: { stopTask: (projectPath, label) => { log.push(['stopTask', projectPath, label]); return 'task-stopped'; } },
+    taskManager: {
+      stopTask: (projectPath, label) => {
+        log.push(['stopTask', projectPath, label]);
+        return 'task-stopped';
+      },
+    },
     ownedSession: (id) => (id === 'none' ? null : session),
     ...over,
   };
@@ -224,15 +240,44 @@ test('force-stop-owner marks a session stopped, or stops a task, then kills the 
 
 test('the worktree channels normalise the paths and the options before they reach worktrees.js', async () => {
   const rec = recorder();
-  const names = ['listProjectWorktrees', 'getSettings', 'setSettings', 'listRepoBranches', 'suggestWorktreePath', 'runPostCreate', 'removeWorktree', 'deleteBranch', 'mergedWorktrees', 'lockWorktree', 'unlockWorktree', 'moveWorktree', 'repairWorktrees', 'prunePreview', 'pruneWorktrees', 'attachToProject', 'detachFromProject', 'worktreeChanges', 'worktreeFileDiff'];
+  const names = [
+    'listProjectWorktrees',
+    'getSettings',
+    'setSettings',
+    'listRepoBranches',
+    'suggestWorktreePath',
+    'runPostCreate',
+    'removeWorktree',
+    'deleteBranch',
+    'mergedWorktrees',
+    'lockWorktree',
+    'unlockWorktree',
+    'moveWorktree',
+    'repairWorktrees',
+    'prunePreview',
+    'pruneWorktrees',
+    'attachToProject',
+    'detachFromProject',
+    'worktreeChanges',
+    'worktreeFileDiff',
+  ];
   const worktrees = Object.fromEntries(names.map((name) => [name, spy((...args) => [name, ...args])]));
   const trusted = [];
   const createProjectWorktree = (id, spec) => ['create', id, spec];
-  load('ipc/worktrees').register(rec.ipcMain, {
-    guarded: wrappers.guarded,
-    trustingNewFolders: (fn) => (id, ...rest) => { trusted.push(id); return fn(id, ...rest); },
-    createProjectWorktree,
-  }, () => ({ worktrees }));
+  load('ipc/worktrees').register(
+    rec.ipcMain,
+    {
+      guarded: wrappers.guarded,
+      trustingNewFolders:
+        (fn) =>
+        (id, ...rest) => {
+          trusted.push(id);
+          return fn(id, ...rest);
+        },
+      createProjectWorktree,
+    },
+    () => ({ worktrees }),
+  );
   const call = (channel, ...args) => rec.invoke(channel, ...args);
   assert.deepEqual(await call('get-project-worktrees', 'p'), ['listProjectWorktrees', 'p']);
   assert.deepEqual(await call('get-worktree-settings', 'p'), ['getSettings', 'p']);
@@ -276,7 +321,16 @@ function shellRig(over = {}) {
   const opened = [];
   const deps = {
     log: { info: (...args) => logged.push(args) },
-    shell: { openExternal: (url) => { opened.push(['external', url]); return 'opened'; }, openPath: async (target) => { opened.push(['path', target]); return ''; } },
+    shell: {
+      openExternal: (url) => {
+        opened.push(['external', url]);
+        return 'opened';
+      },
+      openPath: async (target) => {
+        opened.push(['path', target]);
+        return '';
+      },
+    },
     path: { resolve: (p) => `/abs/${p}` },
     fs: { existsSync: (p) => p !== '/abs/missing', statSync: (p) => ({ isDirectory: () => p !== '/abs/file' }) },
     revealFile: (filePath) => {
@@ -295,7 +349,10 @@ test('open-external logs the address and opens only http and https ones', () => 
   assert.equal(rec.invoke('open-external', 'HTTP://example.com'), 'opened');
   assert.equal(rec.invoke('open-external', 'file:///etc/passwd'), undefined);
   assert.equal(rec.invoke('open-external', 'javascript:alert(1)'), undefined);
-  assert.deepEqual(opened, [['external', 'https://example.com/a'], ['external', 'HTTP://example.com']]);
+  assert.deepEqual(opened, [
+    ['external', 'https://example.com/a'],
+    ['external', 'HTTP://example.com'],
+  ]);
   assert.equal(logged.length, 4);
   assert.deepEqual(logged[2], ['[open-external IPC]', 'file:///etc/passwd']);
 });
@@ -306,13 +363,22 @@ test('open-path reveals an existing folder and nothing else', async () => {
   assert.deepEqual(await rec.invoke('open-path', 'missing'), { error: 'Not a folder' });
   assert.deepEqual(await rec.invoke('open-path', 'file'), { error: 'Not a folder' });
   assert.deepEqual(await rec.invoke('open-path', undefined), { ok: true });
-  assert.deepEqual(opened, [['path', '/abs/dir'], ['path', '/abs/']]);
+  assert.deepEqual(opened, [
+    ['path', '/abs/dir'],
+    ['path', '/abs/'],
+  ]);
 });
 
 test('open-path answers the error the OS gives, or the one that was thrown', async () => {
   const refused = shellRig({ shell: { openPath: async () => 'no file manager', openExternal() {} } });
   assert.deepEqual(await refused.rec.invoke('open-path', 'dir'), { error: 'no file manager' });
-  const thrown = shellRig({ path: { resolve: () => { throw new Error('bad path'); } } });
+  const thrown = shellRig({
+    path: {
+      resolve: () => {
+        throw new Error('bad path');
+      },
+    },
+  });
   assert.deepEqual(await thrown.rec.invoke('open-path', 'x'), { error: 'bad path' });
 });
 

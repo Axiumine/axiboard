@@ -60,7 +60,18 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
       <Sheet
         visible={menu !== null}
         title={menu ? `#${menu.number} ${menu.title}` : ''}
-        options={buildKey && factory ? [{ label: BUILD_LABEL, onPress: () => { void send(buildRequest(buildKey, factory)); } }] : []}
+        options={
+          buildKey && factory
+            ? [
+                {
+                  label: BUILD_LABEL,
+                  onPress: () => {
+                    void send(buildRequest(buildKey, factory));
+                  },
+                },
+              ]
+            : []
+        }
         footer={buildKey ? undefined : 'The factory cannot build this one: a job already works on it, or it reads its issues from another folder.'}
         onClose={() => setMenu(null)}
       />

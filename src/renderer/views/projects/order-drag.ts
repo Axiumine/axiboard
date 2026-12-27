@@ -24,9 +24,12 @@ let orderDrag: OrderDrag | null = null;
 export const ORDER_DRAG_TYPE = 'application/x-axiboard-order';
 
 /** The row being dragged (one of the list's React rows or a row bound here), shared by both. */
-export function currentOrderDrag(): OrderDrag | null { return orderDrag; }
-export function setCurrentOrderDrag(drag: OrderDrag | null): void { orderDrag = drag; }
-
+export function currentOrderDrag(): OrderDrag | null {
+  return orderDrag;
+}
+export function setCurrentOrderDrag(drag: OrderDrag | null): void {
+  orderDrag = drag;
+}
 
 /** Make a row one of `group`'s, dragged among them by its `id` (bindOrderDrag). */
 export function markOrderRow(row: HTMLElement, group: string, id: string): void {
@@ -91,9 +94,7 @@ export function bindOrderDrag(row: HTMLElement, onOrder: (ids: string[], group: 
     const { group, id: fromId } = drag;
     const after = lowerHalf(e);
     clearOrderDropMarks();
-    const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')]
-      .filter(el => el.dataset.orderGroup === group)
-      .map(el => present(el.dataset.orderId, 'order id'));
+    const ids = [...queryAllInPage<HTMLElement>('[data-order-group]')].filter((el) => el.dataset.orderGroup === group).map((el) => present(el.dataset.orderId, 'order id'));
     const index = dropIndex(ids, fromId, present(row.dataset.orderId, 'order id'), after);
     if (index !== null) onOrder(moveId(ids, fromId, index), group);
   };
@@ -101,14 +102,14 @@ export function bindOrderDrag(row: HTMLElement, onOrder: (ids: string[], group: 
 
 /** Both trees' copies of a project: the sidebar's and the one with the archived. */
 export function treeCopiesOf(projectId: string): PProject[] {
-  return [E.cachedProjectTree, E.cachedProjectTreeAll]
-    .map(tree => (tree?.projects || []).find(p => p.id === projectId))
-    .filter((p): p is PProject => !!p);
+  return [E.cachedProjectTree, E.cachedProjectTreeAll].map((tree) => (tree?.projects || []).find((p) => p.id === projectId)).filter((p): p is PProject => !!p);
 }
 
 /** The Starred section in a new order: it shows at once, then main keeps it. */
 export async function setStarredOrder(ids: string[]): Promise<void> {
-  ids.forEach((id, rank) => { for (const project of treeCopiesOf(id)) project.starRank = rank; });
+  ids.forEach((id, rank) => {
+    for (const project of treeCopiesOf(id)) project.starRank = rank;
+  });
   standIn('renderProjectList', renderProjectList)();
   const result = await window.api.setStarredOrder(ids);
   if (result?.error) alertOnTarget(result.error);

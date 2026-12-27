@@ -30,11 +30,12 @@ const SETUP = `
   const triggers = () => database.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger' ORDER BY name").all().map(({ name }) => name);
   const datesSince = id => database.prepare('SELECT planDatesSince FROM projects WHERE id = ?').get(id).planDatesSince;
 `;
-const onDatabase = script => underElectron(`${SETUP}\n${script}`);
+const onDatabase = (script) => underElectron(`${SETUP}\n${script}`);
 
 test('on the database', { concurrency: 2 }, async (t) => {
   await Promise.all([
-    t.test('what is closed takes the time and who closed it; opened again it loses both, and other changes leave them', () => onDatabase(`
+    t.test('what is closed takes the time and who closed it; opened again it loses both, and other changes leave them', () =>
+      onDatabase(`
       const { a, one, two, todo } = apply('t1', 's1', { op: 'add_phase', text: 'A', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'One', ref: 'one' }, { op: 'add_item', phase: 'a', text: 'Two', done: true, ref: 'two' }, { op: 'add_todo', text: 'Later', ref: 'todo' });
       assert.deepEqual([a, one, two, todo].map(endOf), [[null, null], [null, null], ['t1', 's1'], [null, null]]);
       apply('t2', null, { op: 'set_done', id: one, done: true }, { op: 'set_done', id: todo, done: true });
@@ -52,8 +53,10 @@ test('on the database', { concurrency: 2 }, async (t) => {
       assert.deepEqual([a, one].map(endOf), [['t5', 'factory'], ['t5', 'factory']]);
       assert.equal(rekeyPlanMarks(database, 's1', 's9'), 1);
       assert.deepEqual(endOf(two), ['t1', 's9']);
-    `)),
-    t.test('an item that is deleted and comes back closes its phase with the last date of its items', () => onDatabase(`
+    `),
+    ),
+    t.test('an item that is deleted and comes back closes its phase with the last date of its items', () =>
+      onDatabase(`
       const { a, one, two } = apply('t1', 's1', { op: 'add_phase', text: 'A', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'One', done: true, ref: 'one' }, { op: 'add_item', phase: 'a', text: 'Two', ref: 'two' });
       apply('t2', 's2', { op: 'set_done', id: two, done: true });
       insert('undated', 'item', a, 1); // done before the dates were kept
@@ -64,8 +67,10 @@ test('on the database', { concurrency: 2 }, async (t) => {
       apply('t5', 's5', { op: 'delete', id: a });
       apply('t6', 's5', { op: 'restore', id: a });
       assert.deepEqual([a, one, two].map(endOf), [['t2', 's2'], ['t1', 's1'], ['t2', 's2']]);
-    `)),
-    t.test('a phase that stays done keeps its date when something is added, moved or restored in it', () => onDatabase(`
+    `),
+    ),
+    t.test('a phase that stays done keeps its date when something is added, moved or restored in it', () =>
+      onDatabase(`
       const { a, b, one, two, gone } = apply('t1', 's1', { op: 'add_phase', text: 'A', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'One', done: true, ref: 'one' }, { op: 'add_item', phase: 'a', text: 'Gone', done: true, ref: 'gone' },
         { op: 'add_phase', text: 'B', ref: 'b' }, { op: 'add_item', phase: 'b', text: 'Two', done: true, ref: 'two' }, { op: 'add_item', phase: 'b', text: 'Three' });
       apply('t2', 's2', { op: 'delete', id: gone });
@@ -74,15 +79,19 @@ test('on the database', { concurrency: 2 }, async (t) => {
       // An open item that is added and closed at once goes through the trigger: the date is written back.
       const { five } = apply('t4', 's2', { op: 'add_item', phase: a, text: 'Five', ref: 'five' }, { op: 'set_done', id: 'five', done: true });
       assert.deepEqual([a, five].map(endOf), [['t1', 's1'], ['t4', 's2']]);
-    `)),
-    t.test('what is read from a file that no session wrote was done nobody knows when', () => onDatabase(`
+    `),
+    ),
+    t.test('what is read from a file that no session wrote was done nobody knows when', () =>
+      onDatabase(`
       const read = by => store.importOps('p1', [{ op: 'add_todo', text: 'Old', done: true, ref: 'old' }], by).ids.old;
       const [old, written] = [read(null), read('s1')];
       assert.deepEqual([endOf(old), endOf(written)], [[null, null], ['t0', 's1']]);
       const told = new Map(store.snapshot('p1').todos.map(todo => [todo.id, todo]));
       assert.deepEqual([told.get(old).done, 'doneAt' in told.get(old), told.get(written).doneAt], [true, false, 't0']);
-    `)),
-    t.test('a database of an older version gets the columns and the rules, once; what was closed before has no date', () => onDatabase(`
+    `),
+    ),
+    t.test('a database of an older version gets the columns and the rules, once; what was closed before has no date', () =>
+      onDatabase(`
       const names = ['plan_entries_added', 'plan_entries_placed', 'plan_entries_reopened'];
       assert.deepEqual(triggers(), names);
       // Taken back to what it was before the dates.
@@ -109,8 +118,10 @@ test('on the database', { concurrency: 2 }, async (t) => {
       assert.match(since, /^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z$/);
       db.setProjectPlanStore('p2', 'db');
       assert.equal(datesSince('p2'), since);
-    `)),
-    t.test('two connections that start together both find it whole', () => onDatabase(`
+    `),
+    ),
+    t.test('two connections that start together both find it whole', () =>
+      onDatabase(`
       const Sqlite = require('better-sqlite3');
       const { Worker } = require('node:worker_threads');
       for (const name of triggers()) database.exec('DROP TRIGGER ' + name);
@@ -127,8 +138,10 @@ test('on the database', { concurrency: 2 }, async (t) => {
       keepPlanMarks(second);
       assert.equal(triggers().length, 3);
       second.close();
-    `)),
-    t.test('an older version that writes after: what it closes has no date, what it opens loses its own', () => onDatabase(`
+    `),
+    ),
+    t.test('an older version that writes after: what it closes has no date, what it opens loses its own', () =>
+      onDatabase(`
       const { a, one, two, ticked, only } = apply('t1', 's1', { op: 'add_phase', text: 'A', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'One', done: true, ref: 'one' }, { op: 'add_item', phase: 'a', text: 'Two', done: true, ref: 'two' },
         { op: 'add_phase', text: 'Ticked', done: true, ref: 'ticked' }, { op: 'add_item', phase: 'ticked', text: 'Only', done: true, ref: 'only' });
       const all = () => [a, one, ticked].map(id => endOf(id)[0]);
@@ -158,7 +171,8 @@ test('on the database', { concurrency: 2 }, async (t) => {
       assert.deepEqual(endOf(a), ['t8', 's8']);
       sql('UPDATE plan_entries SET done = 0 WHERE id = ?', ticked);
       assert.deepEqual([endOf(ticked), endOf(only)], [[null, null], ['t1', 's1']]);
-    `)),
+    `),
+    ),
   ]);
 });
 
@@ -170,7 +184,20 @@ test('what is told of an entry that is done; an app outside Axiboard is no sessi
 
 test('the entry a session is started on, by the text it has now: one still open before one that is done', () => {
   const shot = {
-    plan: { phases: [{ id: 'a', title: 'Build', done: true, items: [{ id: 'one', text: 'Test', done: true }, { id: 'two', text: 'Test', done: false }] }, { id: 'b', title: 'Ship', done: false }] },
+    plan: {
+      phases: [
+        {
+          id: 'a',
+          title: 'Build',
+          done: true,
+          items: [
+            { id: 'one', text: 'Test', done: true },
+            { id: 'two', text: 'Test', done: false },
+          ],
+        },
+        { id: 'b', title: 'Ship', done: false },
+      ],
+    },
     todos: [{ id: 'x', text: 'Test', done: true }],
   };
   const named = (from, text) => entryNamed(shot, from, text);

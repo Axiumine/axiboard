@@ -21,11 +21,17 @@ function setup({ settings, answers = {} }) {
   const clock = { t: NOW };
   const asked = [];
   const hold = createLimitHold(() => clock.t);
-  const quota = createOpenCodeQuota({
-    settings: () => settings,
-    pause: async (usesFree) => { asked.push(usesFree); return (usesFree ? answers.free : answers.paid) ?? null; },
-    now: () => clock.t,
-  }, hold);
+  const quota = createOpenCodeQuota(
+    {
+      settings: () => settings,
+      pause: async (usesFree) => {
+        asked.push(usesFree);
+        return (usesFree ? answers.free : answers.paid) ?? null;
+      },
+      now: () => clock.t,
+    },
+    hold,
+  );
   return { quota, hold, asked, clock };
 }
 

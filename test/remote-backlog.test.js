@@ -115,11 +115,19 @@ function connectPhone(port, auth) {
       if (message.event === 'remote-access-hello') resolve(phone);
       else phone.events.push([message.event, ...message.args]);
     });
-    ws.on('close', (code) => { phone.closeCode = code; phone.onClose?.(); });
+    ws.on('close', (code) => {
+      phone.closeCode = code;
+      phone.onClose?.();
+    });
   });
 }
 
-const closed = (phone) => (phone.closeCode ? Promise.resolve(phone.closeCode) : new Promise((resolve) => { phone.onClose = () => resolve(phone.closeCode); }));
+const closed = (phone) =>
+  phone.closeCode
+    ? Promise.resolve(phone.closeCode)
+    : new Promise((resolve) => {
+        phone.onClose = () => resolve(phone.closeCode);
+      });
 /** Waits until the phone has heard `count` events, however slow the computer is, and a moment more for one too many. */
 async function heard(phone, count) {
   for (let i = 0; i < 500 && phone.events.length < count; i++) await new Promise((resolve) => setTimeout(resolve, 10));
@@ -138,7 +146,10 @@ test('a phone that is behind is not sent task output, which it can read again, a
   server.eventSink('task-output', ['/p', 'build', 'two']);
   server.eventSink('cli-busy-state', ['s1', true]);
   await heard(phone, 2);
-  assert.deepEqual(phone.events, [['task-output', '/p', 'build', 'one'], ['cli-busy-state', 's1', true]]);
+  assert.deepEqual(phone.events, [
+    ['task-output', '/p', 'build', 'one'],
+    ['cli-busy-state', 's1', true],
+  ]);
   waiting.bytes = 0;
   server.eventSink('task-output', ['/p', 'build', 'three']);
   await heard(phone, 3);

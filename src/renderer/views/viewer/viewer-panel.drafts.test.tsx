@@ -107,7 +107,7 @@ describe('the draft while typing', () => {
     expect(panel.noticeEl.hidden).toBe(false);
   });
 
-  test('stops after Don\'t Save until something more is typed', () => {
+  test("stops after Don't Save until something more is typed", () => {
     const panel = opened();
     editorOf(panel).type('typed');
     panel._flushDraft();
@@ -258,7 +258,7 @@ describe('leaving a file', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  test('asks Save, Don\'t Save or Cancel, and goes on only with the first two', async () => {
+  test("asks Save, Don't Save or Cancel, and goes on only with the first two", async () => {
     const onSave = vi.fn().mockResolvedValue({ ok: true });
     const panel = opened({ onSave });
     editorOf(panel).type('one');
@@ -303,7 +303,9 @@ describe('saving', () => {
     expect(onSave).toHaveBeenCalledWith('/repo/a.txt', 'one');
     expect([panel._savedContent, panel._base, panel._savedMarkBase, panel.isDirty()]).toEqual(['one', 'one', 'one', false]);
     expect(panel.toolbar.saveBtn?.style.color).not.toBe('');
-    await vi.waitFor(() => { expect(world.baseCalls.at(-1)?.[1]).toBe('one'); });
+    await vi.waitFor(() => {
+      expect(world.baseCalls.at(-1)?.[1]).toBe('one');
+    });
   });
 
   test('writes the file again when it was gone, and then it is not gone', async () => {
@@ -342,7 +344,12 @@ describe('saving', () => {
 
   test('saves a file that was changed meanwhile without taking the new file for the saved one', async () => {
     let finish: (value: { ok: boolean }) => void = () => {};
-    const onSave = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    const onSave = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const panel = opened({ onSave });
     editorOf(panel).type('one');
     panel._flushDraft();
@@ -357,7 +364,12 @@ describe('saving', () => {
 
   test('keeps the text typed while saving as a draft, and does not save a panel without a file or a save', async () => {
     let finish: (value: { ok: boolean }) => void = () => {};
-    const onSave = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    const onSave = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const panel = opened({ onSave });
     editorOf(panel).type('one');
     panel._flushDraft();
@@ -378,7 +390,12 @@ describe('saving', () => {
 describe('a save that finishes after the panel moved on', () => {
   test('of a file the panel opened again does not take the new text for the saved one', async () => {
     let finish: (value: { ok: boolean }) => void = () => {};
-    const onSave = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    const onSave = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const panel = opened({ onSave });
     editorOf(panel).type('one');
     const saving = panel._save({ quiet: true });
@@ -390,7 +407,12 @@ describe('a save that finishes after the panel moved on', () => {
 
   test('of another file leaves no draft to remove when none was kept', async () => {
     let finish: (value: { ok: boolean }) => void = () => {};
-    const onSave = vi.fn(() => new Promise<{ ok: boolean }>((resolve) => { finish = resolve; }));
+    const onSave = vi.fn(
+      () =>
+        new Promise<{ ok: boolean }>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const panel = opened({ onSave });
     editorOf(panel).type('one');
     const saving = panel._save({ quiet: true });
@@ -412,10 +434,12 @@ describe('a draft with no base', () => {
 });
 
 describe('the marks of changed lines', () => {
-  test('are measured from git\'s staged copy, else from the text as opened, and only for a file that is saved', async () => {
+  test("are measured from git's staged copy, else from the text as opened, and only for a file that is saved", async () => {
     world.api.getFileChangeBase.mockResolvedValue({ base: 'staged text' });
     const panel = opened();
-    await vi.waitFor(() => { expect(world.baseCalls.at(-1)?.[1]).toBe('staged text'); });
+    await vi.waitFor(() => {
+      expect(world.baseCalls.at(-1)?.[1]).toBe('staged text');
+    });
     world.api.getFileChangeBase.mockResolvedValue({ base: null });
     await panel._refreshChangeBase();
     expect(world.baseCalls.at(-1)?.[1]).toBe('disk');
@@ -440,14 +464,20 @@ describe('the marks of changed lines', () => {
 
   test('ignore a read that came after another file or a later read', async () => {
     let answer: (value: unknown) => void = () => {};
-    world.api.getFileChangeBase.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    world.api.getFileChangeBase.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     const panel = makePanel();
     panel.open('a.txt', '/repo/a.txt', 'disk');
     const pending = panel._refreshChangeBase();
     panel.open('b.txt', '/repo/b.txt', 'other');
     answer({ base: 'stale' });
     await pending;
-    await vi.waitFor(() => { expect(world.baseCalls.some(([, base]) => base === 'stale')).toBe(false); });
+    await vi.waitFor(() => {
+      expect(world.baseCalls.some(([, base]) => base === 'stale')).toBe(false);
+    });
   });
 
   test('start again from the last save, without asking git', async () => {

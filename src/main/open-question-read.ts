@@ -78,7 +78,7 @@ async function readOpenQuestion(harness: TranscriptHarness, row: unknown, since:
     return items.some(decides) ? { question: questionIn(items, since) } : undefined;
   };
   const whole = (entries: unknown[]) => ({ question: openQuestionOf(harness.toViewerEntries(entries), since) });
-  return { stamp: now, ...await readFromEnd(file, enough, whole, false) };
+  return { stamp: now, ...(await readFromEnd(file, enough, whole, false)) };
 }
 
 export { openQuestionOf, readOpenQuestion };

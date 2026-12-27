@@ -11,7 +11,10 @@ vi.mock('./legacy', async () => {
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
 const revealed = vi.hoisted(() => ({ names: [] as string[] }));
 vi.mock('../sidebar/reveal', () => ({
-  withReveal: (name: string, fn: () => void) => () => { revealed.names.push(name); fn(); },
+  withReveal: (name: string, fn: () => void) => () => {
+    revealed.names.push(name);
+    fn();
+  },
 }));
 
 /** A fresh copy of the module: the viewer it keeps is state of the module. */
@@ -37,7 +40,7 @@ describe('the main window', () => {
     expect(island.processViewerMain()).toBeNull();
   });
 
-  test('the viewer opens with the sidebar\'s reveal, draws the measurement and closes', async () => {
+  test("the viewer opens with the sidebar's reveal, draws the measurement and closes", async () => {
     api.getProcessUsage.mockResolvedValue(usage([sessionOwner('a', { found: true })]));
     island.installProcessViewerIsland();
     const viewer = island.processViewerMain();
@@ -45,7 +48,9 @@ describe('the main window', () => {
     viewer?.open();
     expect(revealed.names).toEqual(['openProcessViewer']);
     expect(document.getElementById('process-viewer')?.style.display).toBe('flex');
-    await vi.waitFor(() => { expect(document.querySelector('.pm-owner')).not.toBeNull(); });
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pm-owner')).not.toBeNull();
+    });
     viewer?.close();
     expect(document.getElementById('process-viewer')?.style.display).toBe('none');
   });
@@ -54,7 +59,9 @@ describe('the main window', () => {
 describe('the window of its own', () => {
   test('it draws and measures at once', async () => {
     island.installTaskManagerWindow();
-    await vi.waitFor(() => { expect(api.getProcessUsage).toHaveBeenCalled(); });
+    await vi.waitFor(() => {
+      expect(api.getProcessUsage).toHaveBeenCalled();
+    });
     expect(document.querySelector('.pm-wrap')).not.toBeNull();
   });
 

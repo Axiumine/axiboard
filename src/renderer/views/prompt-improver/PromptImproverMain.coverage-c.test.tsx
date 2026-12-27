@@ -9,20 +9,24 @@ vi.mock('../commands/CommandPalette', async (original) => ({ ...(await original<
 
 import { paletteCalls } from './PromptImproverMain';
 
-afterEach(() => { stand.palette = null; });
+afterEach(() => {
+  stand.palette = null;
+});
 
 describe('with no palette', () => {
   test('there is no target, the CLI is idle, and focusing a terminal does nothing', () => {
     expect(paletteCalls.commandCatalogTarget()).toBeNull();
     expect(paletteCalls.commandCatalogState('s1')).toBe('idle');
-    expect(() => { paletteCalls.focusCommandTerminal('s1'); }).not.toThrow();
+    expect(() => {
+      paletteCalls.focusCommandTerminal('s1');
+    }).not.toThrow();
   });
 });
 
 describe('with a palette', () => {
   test('the target, the state of a session and the focus come from it', () => {
     const focusTerminal = vi.fn();
-    stand.palette = { target: () => ({ sessionId: 's1' }), state: id => (id === 's1' ? 'busy' : 'idle'), focusTerminal };
+    stand.palette = { target: () => ({ sessionId: 's1' }), state: (id) => (id === 's1' ? 'busy' : 'idle'), focusTerminal };
     expect(paletteCalls.commandCatalogTarget()).toEqual({ sessionId: 's1' });
     expect(paletteCalls.commandCatalogState('s1')).toBe('busy');
     paletteCalls.focusCommandTerminal('s1');

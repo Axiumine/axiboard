@@ -10,9 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const {
-  decideLicense, licenseTexts, bundledPackages, collectComponents, describePackages, buildNotices, renderNotices, renderSbom,
-} = require('../scripts/third-party-notices');
+const { decideLicense, licenseTexts, bundledPackages, collectComponents, describePackages, buildNotices, renderNotices, renderSbom } = require('../scripts/third-party-notices');
 const extra = require('../scripts/third-party-extra');
 const pkg = require('../package.json');
 
@@ -40,7 +38,7 @@ function fakeApp(t, packages) {
   return appDir;
 }
 
-const metafile = (output, ...inputs) => ({ outputs: { [output]: { inputs: Object.fromEntries(inputs.map(i => [i, { bytesInOutput: 1 }])) } } });
+const metafile = (output, ...inputs) => ({ outputs: { [output]: { inputs: Object.fromEntries(inputs.map((i) => [i, { bytesInOutput: 1 }])) } } });
 const noExtra = { choices: {}, texts: {}, copied: [] };
 
 test('a permissive licence is accepted, and each part of an AND has to be', () => {
@@ -68,14 +66,28 @@ test('the texts are the licences, notices and third-party notices, in folders to
     'node_modules/a': {
       license: 'MIT',
       files: {
-        'LICENSE.md': 'a', NOTICE: 'b', 'THIRD-PARTY-NOTICES.md': 'c', 'deps/lib/LICENSE': 'd', 'licenses/LICENSE-d3': 'e',
-        'lib/license_header.js': 'x', 'icons/license.svg': 'x', 'README.md': 'x', 'node_modules/b/LICENSE': 'x',
+        'LICENSE.md': 'a',
+        NOTICE: 'b',
+        'THIRD-PARTY-NOTICES.md': 'c',
+        'deps/lib/LICENSE': 'd',
+        'licenses/LICENSE-d3': 'e',
+        'lib/license_header.js': 'x',
+        'icons/license.svg': 'x',
+        'README.md': 'x',
+        'node_modules/b/LICENSE': 'x',
       },
     },
   });
-  assert.deepEqual(licenseTexts(path.join(appDir, 'node_modules/a')).map(f => [f.file, f.text]), [
-    ['LICENSE.md', 'a'], ['NOTICE', 'b'], ['THIRD-PARTY-NOTICES.md', 'c'], ['deps/lib/LICENSE', 'd'], ['licenses/LICENSE-d3', 'e'],
-  ]);
+  assert.deepEqual(
+    licenseTexts(path.join(appDir, 'node_modules/a')).map((f) => [f.file, f.text]),
+    [
+      ['LICENSE.md', 'a'],
+      ['NOTICE', 'b'],
+      ['THIRD-PARTY-NOTICES.md', 'c'],
+      ['deps/lib/LICENSE', 'd'],
+      ['licenses/LICENSE-d3', 'e'],
+    ],
+  );
 });
 
 test('the texts of a package are in the order of their names, whatever order the folder lists them in', (t) => {
@@ -84,7 +96,10 @@ test('the texts of a package are in the order of their names, whatever order the
   const expected = ['LICENSE', 'NOTICE', 'docs/LICENSE'];
   for (const order of [(a, b) => (a.name < b.name ? -1 : 1), (a, b) => (a.name < b.name ? 1 : -1)]) {
     const mocked = t.mock.method(fs, 'readdirSync', (dir, options) => list.call(fs, dir, options).sort(order));
-    assert.deepEqual(licenseTexts(path.join(appDir, 'node_modules/a')).map(f => f.file), expected);
+    assert.deepEqual(
+      licenseTexts(path.join(appDir, 'node_modules/a')).map((f) => f.file),
+      expected,
+    );
     mocked.mock.restore();
   }
 });
@@ -92,16 +107,21 @@ test('the texts of a package are in the order of their names, whatever order the
 test('the licence of a package may be written as an object with a type, or not at all', (t) => {
   const appDir = fakeApp(t, { 'node_modules/a': { license: { type: 'MIT', url: 'https://example.com/mit' } }, 'node_modules/b': { license: 'MIT' } });
   const components = describePackages({ appDir, places: ['node_modules/a'], extra: noExtra });
-  assert.deepEqual(components.map(c => [c.name, c.license, c.used]), [['a', 'MIT', 'MIT']]);
+  assert.deepEqual(
+    components.map((c) => [c.name, c.license, c.used]),
+    [['a', 'MIT', 'MIT']],
+  );
   fs.writeFileSync(path.join(appDir, 'node_modules/b/package.json'), JSON.stringify({ name: 'b', version: '1.0.0' }));
   assert.throws(() => describePackages({ appDir, places: ['node_modules/b'], extra: noExtra }), /b: /);
 });
 
 test('the packages of a bundle come from its metafile, nested, scoped and behind a linked node_modules', () => {
-  assert.deepEqual([...bundledPackages([metafile('public/a-bundle.js',
-    'public/a.js', 'node_modules/b/dist/i.js', 'node_modules/@s/c/i.js', 'node_modules/b/node_modules/d/i.js',
-    '../../../main/apps/desktop/node_modules/e/i.js')])].sort(),
-  ['node_modules/@s/c', 'node_modules/b', 'node_modules/b/node_modules/d', 'node_modules/e']);
+  assert.deepEqual([...bundledPackages([metafile('public/a-bundle.js', 'public/a.js', 'node_modules/b/dist/i.js', 'node_modules/@s/c/i.js', 'node_modules/b/node_modules/d/i.js', '../../../main/apps/desktop/node_modules/e/i.js')])].sort(), [
+    'node_modules/@s/c',
+    'node_modules/b',
+    'node_modules/b/node_modules/d',
+    'node_modules/e',
+  ]);
 });
 
 test('the app ships its production packages and the ones inside its bundles, not the other dev ones', (t) => {
@@ -111,22 +131,35 @@ test('the app ships its production packages and the ones inside its bundles, not
     'node_modules/tool': { license: 'GPL-3.0-only', dev: true },
   });
   const components = collectComponents({ appDir, metafiles: [metafile('public/a-bundle.js', 'node_modules/bundled/i.js')], extra: noExtra });
-  assert.deepEqual(components.map(c => [c.name, c.used, c.path]), [
-    ['bundled', 'ISC', 'node_modules/bundled'], ['prod', 'MIT', 'node_modules/prod'],
-  ]);
+  assert.deepEqual(
+    components.map((c) => [c.name, c.used, c.path]),
+    [
+      ['bundled', 'ISC', 'node_modules/bundled'],
+      ['prod', 'MIT', 'node_modules/prod'],
+    ],
+  );
 });
 
 test('the packages of any list of places can be described, as the phone app does with its own', (t) => {
   const appDir = fakeApp(t, { 'node_modules/a': { license: 'MIT' }, 'node_modules/b': { license: 'Beerware' }, 'node_modules/c': { license: 'GPL-3.0-only' } });
   const components = describePackages({ appDir, places: ['node_modules/a', 'node_modules/b'], extra: noExtra });
-  assert.deepEqual(components.map(c => [c.name, c.used, c.texts.length]), [['a', 'MIT', 1], ['b', 'Beerware', 1]]);
+  assert.deepEqual(
+    components.map((c) => [c.name, c.used, c.texts.length]),
+    [
+      ['a', 'MIT', 1],
+      ['b', 'Beerware', 1],
+    ],
+  );
   assert.throws(() => describePackages({ appDir, places: ['node_modules/c'], extra: noExtra }), /c: GPL-3\.0-only/);
 });
 
 test('a package the lockfile names but this computer does not install is not shipped', (t) => {
   const appDir = fakeApp(t, { 'node_modules/prod': { license: 'MIT' }, 'node_modules/other-os': { license: 'MIT' } });
   fs.rmSync(path.join(appDir, 'node_modules/other-os'), { recursive: true });
-  assert.deepEqual(collectComponents({ appDir, metafiles: [], extra: noExtra }).map(c => c.name), ['prod']);
+  assert.deepEqual(
+    collectComponents({ appDir, metafiles: [], extra: noExtra }).map((c) => c.name),
+    ['prod'],
+  );
 });
 
 test('every problem is told at once: a licence not accepted and a package without its text', (t) => {
@@ -134,18 +167,24 @@ test('every problem is told at once: a licence not accepted and a package withou
     'node_modules/copyleft': { license: 'GPL-3.0-only' },
     'node_modules/silent': { license: 'MIT', files: {} },
   });
-  assert.throws(() => collectComponents({ appDir, metafiles: [], extra: noExtra }), (err) => {
-    assert.match(err.message, /copyleft.*GPL-3\.0-only/);
-    assert.match(err.message, /silent.*no licence text/);
-    return true;
-  });
+  assert.throws(
+    () => collectComponents({ appDir, metafiles: [], extra: noExtra }),
+    (err) => {
+      assert.match(err.message, /copyleft.*GPL-3\.0-only/);
+      assert.match(err.message, /silent.*no licence text/);
+      return true;
+    },
+  );
 });
 
 test('a text written by hand is used only for the version it was checked for', (t) => {
   const appDir = fakeApp(t, { 'node_modules/silent': { license: 'MIT', files: {} } });
   const texts = { 'silent@1.0.0': 'Copyright (c) Someone' };
   const [component] = collectComponents({ appDir, metafiles: [], extra: { ...noExtra, texts } });
-  assert.deepEqual(component.texts.map(f => f.text), ['Copyright (c) Someone']);
+  assert.deepEqual(
+    component.texts.map((f) => f.text),
+    ['Copyright (c) Someone'],
+  );
   assert.throws(() => collectComponents({ appDir, metafiles: [], extra: { ...noExtra, texts: { 'silent@0.9.0': 'x' } } }), /silent.*no licence text/);
 });
 
@@ -153,15 +192,30 @@ test('work copied by hand is listed with its text', (t) => {
   const appDir = fakeApp(t, {});
   const copied = [{ name: 'Icons', license: 'ISC', url: 'https://example.com', text: 'Copyright (c) Icons' }];
   const components = collectComponents({ appDir, metafiles: [], extra: { ...noExtra, copied } });
-  assert.deepEqual(components.map(c => [c.name, c.used, c.texts[0].text]), [['Icons', 'ISC', 'Copyright (c) Icons']]);
+  assert.deepEqual(
+    components.map((c) => [c.name, c.used, c.texts[0].text]),
+    [['Icons', 'ISC', 'Copyright (c) Icons']],
+  );
   assert.throws(() => collectComponents({ appDir, metafiles: [], extra: { ...noExtra, copied: [{ name: 'Icons', license: 'ISC', text: '' }] } }), /Icons.*no licence text/);
 });
 
 test('the notices give each component its version, the licence it is used under and its whole text', () => {
-  const text = renderNotices([{
-    name: 'jszip', version: '3.10.2', license: '(MIT OR GPL-3.0-or-later)', used: 'MIT', url: 'https://example.com/jszip',
-    texts: [{ file: 'LICENSE', text: 'Line one\nLine two\n' }, { file: 'NOTICE', text: 'Notice' }],
-  }], { productName: 'App' });
+  const text = renderNotices(
+    [
+      {
+        name: 'jszip',
+        version: '3.10.2',
+        license: '(MIT OR GPL-3.0-or-later)',
+        used: 'MIT',
+        url: 'https://example.com/jszip',
+        texts: [
+          { file: 'LICENSE', text: 'Line one\nLine two\n' },
+          { file: 'NOTICE', text: 'Notice' },
+        ],
+      },
+    ],
+    { productName: 'App' },
+  );
   assert.match(text, /jszip 3\.10\.2/);
   assert.match(text, /License: MIT \(offered under MIT OR GPL-3\.0-or-later\)/);
   assert.match(text, /https:\/\/example\.com\/jszip/);
@@ -176,12 +230,12 @@ test('the SBOM is CycloneDX and lists the components and the programs in the app
   assert.equal(sbom.bomFormat, 'CycloneDX');
   assert.equal(sbom.specVersion, '1.5');
   assert.deepEqual([sbom.metadata.component.name, sbom.metadata.component.version], ['App', '1.2.3']);
-  const by = Object.fromEntries(sbom.components.map(c => [c.name, c]));
+  const by = Object.fromEntries(sbom.components.map((c) => [c.name, c]));
   assert.equal(by['@s/c'].purl, 'pkg:npm/%40s/c@1.0.0');
   assert.deepEqual(by['@s/c'].licenses, [{ expression: 'MIT AND Zlib' }]);
   assert.deepEqual(by.Icons.licenses, [{ license: { id: 'ISC' } }]);
   assert.equal(by.gh.purl, 'pkg:github/cli/cli@v2.0.0');
-  const refs = sbom.components.map(c => c['bom-ref']);
+  const refs = sbom.components.map((c) => c['bom-ref']);
   assert.equal(new Set(refs).size, refs.length);
 });
 
@@ -231,13 +285,13 @@ test('every production package of the app has an accepted licence and its text',
   // R24: DOMPurify is a devDependency the renderer build bundles: the notices find it in the build's metafile.
   const renderer = metafile('out/renderer/chunks/install.js', 'node_modules/dompurify/dist/purify.es.mjs');
   const components = collectComponents({ appDir: APP_DIR, metafiles: [renderer], extra });
-  const used = Object.fromEntries(components.map(c => [c.name, c.used]));
+  const used = Object.fromEntries(components.map((c) => [c.name, c.used]));
   assert.equal(used.jszip, 'MIT');
   assert.equal(used.dompurify, 'Apache-2.0');
   for (const name of ['isarray', 'lazy-val', 'qrcode-generator', 'crew', 'Freefall', 'koffi', 'transcribe-cpp', 'Colour themes', 'Lucide', 'Boxicons', 'Material Icons']) {
     assert.ok(used[name], `${name} is not in the notices`);
   }
-  assert.ok(components.every(c => c.texts.length && c.texts.every(f => f.text.trim())));
+  assert.ok(components.every((c) => c.texts.length && c.texts.every((f) => f.text.trim())));
 });
 
 test('npm run bundle writes every metafile and then the notices, as every build runs it', () => {

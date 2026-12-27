@@ -4,24 +4,61 @@ import { expect, test } from '@jest/globals';
 
 import type { Project, Schedule, Track } from '../model';
 import {
-  branchHelp, busyNote, cliChoices, detachQuestion, folderDetail, isRemoveProjectWord, listLines, markDoneQuestion, projectBranchName, projectCwdChoices, projectHue,
-  REMOVE_PROJECT_WORD, removeProjectQuestion, runningWorkLines, trackColor, trackCwdChoices, trackDoneQuestion, type RunningWork,
+  branchHelp,
+  busyNote,
+  cliChoices,
+  detachQuestion,
+  folderDetail,
+  isRemoveProjectWord,
+  listLines,
+  markDoneQuestion,
+  projectBranchName,
+  projectCwdChoices,
+  projectHue,
+  REMOVE_PROJECT_WORD,
+  removeProjectQuestion,
+  runningWorkLines,
+  trackColor,
+  trackCwdChoices,
+  trackDoneQuestion,
+  type RunningWork,
 } from '../settings';
 
 const track = (id: string, extra: Partial<Track> = {}): Track => ({ id, name: id, status: 'active', cwd: null, cli: null, sessions: [], ...extra });
 
 const project = (extra: Partial<Project> = {}): Project => ({
-  id: 'p1', name: 'Web', root: '/Users/alex/Axiboard/web', status: 'active', snoozedUntil: null, defaultCwd: null,
+  id: 'p1',
+  name: 'Web',
+  root: '/Users/alex/Axiboard/web',
+  status: 'active',
+  snoozedUntil: null,
+  defaultCwd: null,
   folders: [
     { path: '/code/app', mode: 'in-place' },
     { path: '/Users/alex/Axiboard/web/repos/api', mode: 'worktree', sourcePath: '/code/api', branch: 'web' },
   ],
-  tracks: [], schedules: [], sessions: [], ...extra,
+  tracks: [],
+  schedules: [],
+  sessions: [],
+  ...extra,
 });
 
 const schedule = (name: string, extra: Partial<Schedule> = {}): Schedule => ({
-  id: name, name, prompt: 'x', projectId: 'p1', trackId: null, cwd: null, every: 'day',
-  atHour: 9, atMinute: 0, weekday: null, cron: null, cli: null, enabled: true, lastRunAt: null, ...extra,
+  id: name,
+  name,
+  prompt: 'x',
+  projectId: 'p1',
+  trackId: null,
+  cwd: null,
+  every: 'day',
+  atHour: 9,
+  atMinute: 0,
+  weekday: null,
+  cron: null,
+  cli: null,
+  enabled: true,
+  lastRunAt: null,
+  ...extra,
 });
 
 const nothing: RunningWork = { sessions: [], tasks: [] };
@@ -47,14 +84,20 @@ test('a track starts where the project does, or in the project folder when the d
   ]);
 });
 
-test('a track\'s CLI: ask each time, the enabled ones, and one that is gone', () => {
-  const harnesses = [{ id: 'claude', label: 'Claude', enabled: true }, { id: 'codex', label: 'Codex', enabled: false }];
-  expect(cliChoices(harnesses, null)).toEqual([{ key: '', label: 'Ask each time' }, { key: 'claude', label: 'Claude' }]);
+test("a track's CLI: ask each time, the enabled ones, and one that is gone", () => {
+  const harnesses = [
+    { id: 'claude', label: 'Claude', enabled: true },
+    { id: 'codex', label: 'Codex', enabled: false },
+  ];
+  expect(cliChoices(harnesses, null)).toEqual([
+    { key: '', label: 'Ask each time' },
+    { key: 'claude', label: 'Claude' },
+  ]);
   expect(cliChoices(harnesses, 'codex').map((c) => c.key)).toEqual(['', 'claude', 'codex']);
   expect(cliChoices(undefined, null).map((c) => c.key)).toEqual(['', 'claude']);
 });
 
-test('tracks of a project get different colors, from the project\'s hue', () => {
+test("tracks of a project get different colors, from the project's hue", () => {
   const p = project({ tracks: [track('a'), track('b')] });
   expect(projectHue('p1')).toBe(projectHue('p1'));
   expect(trackColor(p, p.tracks[0])).not.toBe(trackColor(p, p.tracks[1]));
@@ -80,7 +123,13 @@ test('a folder says its branch and state, then where it lives or came from', () 
 test('marking done asks only when something stops, pauses or can be deleted', () => {
   expect(markDoneQuestion(project(), { running: nothing, schedules: [], worktrees: [] })).toBeNull();
 
-  const running: RunningWork = { sessions: [{ sessionId: 's1', title: 'Fix login', busy: true }, { sessionId: 's2', title: 'Docs', busy: false }], tasks: [{ projectPath: '/code/app', label: 'dev' }] };
+  const running: RunningWork = {
+    sessions: [
+      { sessionId: 's1', title: 'Fix login', busy: true },
+      { sessionId: 's2', title: 'Docs', busy: false },
+    ],
+    tasks: [{ projectPath: '/code/app', label: 'dev' }],
+  };
   expect(runningWorkLines(running)).toEqual(['Fix login · working', 'Docs', 'dev']);
   expect(busyNote(running)).toBe('1 session is mid-turn; stopping interrupts work in progress.');
 
@@ -97,7 +146,14 @@ test('marking done asks only when something stops, pauses or can be deleted', ()
   expect(q.message).toContain('Worktree:\n• api · web · uncommitted changes');
   expect(q.message).toContain('It has uncommitted changes. Deleting loses them.');
 
-  const two = markDoneQuestion(project(), { running: nothing, schedules: [], worktrees: [{ path: '/a', branch: '', dirty: false }, { path: '/b', branch: 'x', dirty: true }] })!;
+  const two = markDoneQuestion(project(), {
+    running: nothing,
+    schedules: [],
+    worktrees: [
+      { path: '/a', branch: '', dirty: false },
+      { path: '/b', branch: 'x', dirty: true },
+    ],
+  })!;
   expect(two.deleteLabel).toBe('Mark as done and delete worktrees');
   expect(two.message).toContain('1 of them has uncommitted changes.');
   expect(two.message).not.toContain('Stops now');
@@ -105,8 +161,7 @@ test('marking done asks only when something stops, pauses or can be deleted', ()
 
 test('long lists are cut, and the questions for tracks and folders say what stays', () => {
   expect(listLines(['a', 'b', 'c'], 2)).toBe('• a\n• b\n+ 1 more');
-  expect(trackDoneQuestion(track('t1', { name: 'API' }), [schedule('a', { trackId: 't1' }), schedule('b', { trackId: 't1', enabled: false }), schedule('c')]))
-    .toBe('1 scheduled task in it will pause until the track is reopened.');
+  expect(trackDoneQuestion(track('t1', { name: 'API' }), [schedule('a', { trackId: 't1' }), schedule('b', { trackId: 't1', enabled: false }), schedule('c')])).toBe('1 scheduled task in it will pause until the track is reopened.');
   expect(trackDoneQuestion(track('t2'), [schedule('a', { trackId: 't1' })])).toBeNull();
   const [inPlace, worktree] = project().folders;
   expect(detachQuestion(project(), inPlace)).toEqual({
@@ -116,14 +171,17 @@ test('long lists are cut, and the questions for tracks and folders say what stay
   expect(detachQuestion(project(), worktree).message).toContain('the branch web and its commits stay');
 });
 
-test('a track can name any of three CLIs, in the desktop\'s order', () => {
+test("a track can name any of three CLIs, in the desktop's order", () => {
   const harnesses = [
     { id: 'claude', label: 'Claude', enabled: true },
     { id: 'codex', label: 'Codex', enabled: true },
     { id: 'opencode', label: 'OpenCode', enabled: true },
   ];
   expect(cliChoices(harnesses, null)).toEqual([
-    { key: '', label: 'Ask each time' }, { key: 'claude', label: 'Claude' }, { key: 'codex', label: 'Codex' }, { key: 'opencode', label: 'OpenCode' },
+    { key: '', label: 'Ask each time' },
+    { key: 'claude', label: 'Claude' },
+    { key: 'codex', label: 'Codex' },
+    { key: 'opencode', label: 'OpenCode' },
   ]);
 });
 

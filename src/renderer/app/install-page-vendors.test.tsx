@@ -28,7 +28,7 @@ describe('installPageVendors', () => {
     expect(callArg(mocks.set, 0, 0)).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify });
   });
 
-  test("the main window also gives its project switch, a file window does not", () => {
+  test('the main window also gives its project switch, a file window does not', () => {
     const selectProject = () => {};
     installPageVendors({ selectProject });
     expect(callArg(mocks.set, 0, 0)).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify, selectProject });

@@ -31,14 +31,24 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const settle = (): Promise<void> => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 5); }); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+  });
 
 /** A form shell that keeps the options it is given and answers `answer`; `ui` is built over `dialog`. */
 function standIn(dialog: HTMLElement, answer: unknown = null): { env: Partial<WtActionDialogsEnv>; options(): WtFormDialogOptions; ui: WtDialogUi } {
   let seen: WtFormDialogOptions | null = null;
   const ui: WtDialogUi = { dialog, confirmBtn: document.createElement('button'), setError: vi.fn(), setConfirm: vi.fn() };
   return {
-    env: { formDialog: (options) => { seen = options; return Promise.resolve(answer); } },
+    env: {
+      formDialog: (options) => {
+        seen = options;
+        return Promise.resolve(answer);
+      },
+    },
     options: () => must(seen),
     ui,
   };
@@ -59,7 +69,7 @@ describe('the default environment', () => {
     expect(state.dialogOpen).toBe(false);
   });
 
-  test('the form dialog is the page\'s: it opens and Cancel answers null', async () => {
+  test("the form dialog is the page's: it opens and Cancel answers null", async () => {
     const answer = defaultDialogEnv.formDialog({ title: 'Hello', html: '<p>x</p>', submit: () => true });
     expect(pick('.wt-dialog h3').textContent).toBe('Hello');
     fireEvent.click(pickOf(HTMLButtonElement, '.add-project-cancel-btn'));
@@ -87,7 +97,13 @@ describe('the settings dialog', () => {
     fireEvent.click(pickOf(HTMLButtonElement, '.add-project-add-btn'));
     await answer;
     expect(setSettings).toHaveBeenCalledWith(project.id, {
-      pathTemplate: '$PROJECT_ROOT/wt', copyPatterns: '.env', copyIgnores: '.env.example', postCreateCmd: 'npm i', postCreateForAgents: true, preRemoveCmd: 'npm run bye', startAfterCreate: 'claude',
+      pathTemplate: '$PROJECT_ROOT/wt',
+      copyPatterns: '.env',
+      copyIgnores: '.env.example',
+      postCreateCmd: 'npm i',
+      postCreateForAgents: true,
+      preRemoveCmd: 'npm run bye',
+      startAfterCreate: 'claude',
     });
     expect(wtTabState(project.id).settings).toEqual({ pathTemplate: '/t' });
     expect(actions.setNotice).toHaveBeenCalledWith(project, { kind: 'ok', text: 'Saved the worktree settings' });
@@ -128,7 +144,9 @@ describe('the settings dialog', () => {
     const form = standIn(document.createElement('div'), true);
     const d = createWorktreeActionDialogs(actions, form.env);
     await d.settings(project);
-    expect(() => { must(form.options().onReady)(form.ui); }).not.toThrow();
+    expect(() => {
+      must(form.options().onReady)(form.ui);
+    }).not.toThrow();
     await form.options().submit(form.ui);
     expect(setSettings).toHaveBeenCalledWith(project.id, { pathTemplate: '', copyPatterns: '', copyIgnores: '', postCreateCmd: '', postCreateForAgents: false, preRemoveCmd: '', startAfterCreate: '' });
   });
@@ -140,14 +158,19 @@ describe('the settings dialog', () => {
     dialog.append(field);
     const form = standIn(dialog, null);
     await createWorktreeActionDialogs(actions, form.env).settings(project);
-    expect(() => { must(form.options().onReady)(form.ui); }).not.toThrow();
-    expect(() => { field.dispatchEvent(new Event('input')); }).not.toThrow();
+    expect(() => {
+      must(form.options().onReady)(form.ui);
+    }).not.toThrow();
+    expect(() => {
+      field.dispatchEvent(new Event('input'));
+    }).not.toThrow();
   });
 });
 
 describe('Remove merged', () => {
   const merged = {
-    ok: true, base: 'main',
+    ok: true,
+    base: 'main',
     worktrees: [
       { path: '/w/a', branch: 'a', eligible: true },
       { path: '/w/b', branch: 'b', eligible: true },
@@ -156,10 +179,7 @@ describe('Remove merged', () => {
   };
 
   test('failures are told with the removals that went through, and the list is reloaded', async () => {
-    const remove = vi.fn()
-      .mockResolvedValueOnce({ ok: false })
-      .mockResolvedValueOnce({ ok: false, error: 'locked' })
-      .mockResolvedValueOnce({ ok: true, branchError: 'not fully merged\nmore' });
+    const remove = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: false, error: 'locked' }).mockResolvedValueOnce({ ok: true, branchError: 'not fully merged\nmore' });
     win.api = {
       getMergedWorktrees: () => Promise.resolve(merged),
       listWorktreeBranches: () => Promise.resolve({ ok: true, local: [{ name: 'main' }], remote: [] }),
@@ -174,7 +194,8 @@ describe('Remove merged', () => {
     await answer;
     expect(remove).toHaveBeenCalledTimes(3);
     expect(actions.setNotice).toHaveBeenCalledWith(project, {
-      kind: 'error', text: 'Removed 1 merged worktree; 3 problems',
+      kind: 'error',
+      text: 'Removed 1 merged worktree; 3 problems',
       output: 'a: failed\nb: locked\nc: removed, but the branch stays: not fully merged',
     });
     expect(actions.reload).toHaveBeenCalledWith(project);
@@ -203,7 +224,9 @@ describe('Remove merged', () => {
     };
     const form = standIn(document.createElement('div'), null);
     await createWorktreeActionDialogs(actions, form.env).merged(project, repo);
-    expect(() => { must(form.options().onReady)(form.ui); }).not.toThrow();
+    expect(() => {
+      must(form.options().onReady)(form.ui);
+    }).not.toThrow();
     expect(form.ui.setConfirm).toHaveBeenCalledWith(null, false);
     expect(await form.options().submit(form.ui)).toEqual({ error: 'Tick at least one worktree.' });
   });

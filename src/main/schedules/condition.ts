@@ -36,8 +36,7 @@ type State = Record<string, FolderState>;
 /** How many times a day a task with a condition starts by itself. */
 const MAX_STARTS_PER_DAY = 8;
 
-const texts = (value: unknown): string[] | undefined =>
-  (isList(value) ? value.filter((item): item is string => typeof item === 'string') : undefined);
+const texts = (value: unknown): string[] | undefined => (isList(value) ? value.filter((item): item is string => typeof item === 'string') : undefined);
 const mark = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);
 
 function folderState(value: unknown): FolderState {
@@ -56,15 +55,15 @@ function parseState(json: string | null): State | null {
 /** The branch heads read that no saved head names, and those saved; only the sides that were read before count. */
 function freshHeads(saved: FolderState, read: FolderState): { fresh: string[]; known: string[] } {
   const known = new Set([...(saved.local ?? []), ...(saved.remote ?? [])]);
-  const heads = [...(saved.local ? read.local ?? [] : []), ...(saved.remote ? read.remote ?? [] : [])];
-  return { fresh: [...new Set(heads)].filter(head => !known.has(head)), known: [...known] };
+  const heads = [...(saved.local ? (read.local ?? []) : []), ...(saved.remote ? (read.remote ?? []) : [])];
+  return { fresh: [...new Set(heads)].filter((head) => !known.has(head)), known: [...known] };
 }
 
 const higher = (saved: number | undefined, read: number | undefined): boolean => saved !== undefined && read !== undefined && read > saved;
 
 function failedAnew(saved: FolderState, read: FolderState): boolean {
   const before = saved.failing;
-  return (!!before && !!read.failing?.some(sha => !before.includes(sha))) || higher(saved.pipelines, read.pipelines);
+  return (!!before && !!read.failing?.some((sha) => !before.includes(sha))) || higher(saved.pipelines, read.pipelines);
 }
 
 const changed = (saved: FolderState, read: FolderState): boolean => saved.command !== undefined && read.command !== undefined && saved.command !== read.command;
@@ -72,7 +71,7 @@ const changed = (saved: FolderState, read: FolderState): boolean => saved.comman
 const SIGNALS: [string, (saved: FolderState, read: FolderState) => boolean][] = [
   ['failed checks', failedAnew],
   ['updated pull requests', (saved, read) => higher(saved.pulls, read.pulls)],
-  ['the command\'s output changed', changed],
+  ["the command's output changed", changed],
 ];
 
 /** What is new in `read` since `saved`, in words; `commits` says whether git found a commit not seen before. */

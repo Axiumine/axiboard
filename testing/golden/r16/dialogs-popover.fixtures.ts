@@ -82,7 +82,12 @@ export const POPOVER_SCENARIOS: Record<string, Scenario> = {
     },
   },
   'popover-closed-before-answer': {
-    results: { getHarnesses: () => new Promise((resolve) => { releaseHarnesses = resolve; }) },
+    results: {
+      getHarnesses: () =>
+        new Promise((resolve) => {
+          releaseHarnesses = resolve;
+        }),
+    },
     async run(d) {
       await d.call({ op: 'popover', project: PROJECT });
       d.snap('open-claude-only');

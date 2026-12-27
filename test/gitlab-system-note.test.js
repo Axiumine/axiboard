@@ -22,7 +22,7 @@ test('a title change sent as HTML is the markdown older versions sent', () => {
 test('other notes are kept as they are, tags go and entities are read', () => {
   assert.equal(markdownOf('assigned to @root'), 'assigned to @root');
   assert.equal(markdownOf('marked this merge request as **draft**'), 'marked this merge request as **draft**');
-  assert.equal(markdownOf('<p>mentioned in <a href="/x">!2</a> &amp; &lt;b&gt; &quot;q&quot; &#39;s&#39; &#x27;t&#x27; &nbsp;</p>'), 'mentioned in !2 & <b> "q" \'s\' \'t\' &nbsp;');
+  assert.equal(markdownOf('<p>mentioned in <a href="/x">!2</a> &amp; &lt;b&gt; &quot;q&quot; &#39;s&#39; &#x27;t&#x27; &nbsp;</p>'), "mentioned in !2 & <b> \"q\" 's' 't' &nbsp;");
   assert.equal(markdownOf('<p>changed title from <code>a <b>big</b> one</code> to <code>b</code></p>'), 'changed title from **a big one** to **b**');
   assert.equal(markdownOf('<p>&amp;lt; stays</p>'), '&lt; stays');
   assert.equal(markdownOf('<p>1 < 2'), '1 < 2', 'a < with no > after it is text');

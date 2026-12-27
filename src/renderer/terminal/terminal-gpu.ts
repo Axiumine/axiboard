@@ -97,7 +97,11 @@ interface Budget extends Required<GpuBudgetOptions> {
 
 function disposeAddon(budget: Budget, addon: GpuAddon): void {
   const { warn } = budget;
-  try { addon.dispose(); } catch (e) { warn('[terminal] WebGL addon dispose failed', e); }
+  try {
+    addon.dispose();
+  } catch (e) {
+    warn('[terminal] WebGL addon dispose failed', e);
+  }
 }
 
 // Disposes the addon. A deliberate release also frees its WebGL context at
@@ -112,11 +116,19 @@ function release(budget: Budget, entry: GpuEntry, { free = true }: { free?: bool
   entry.addon = null;
   let freed: (() => void) | null | undefined = null;
   if (free) {
-    try { freed = freeContext(entry.element); } catch (e) { warn('[terminal] finding the WebGL context failed', e); }
+    try {
+      freed = freeContext(entry.element);
+    } catch (e) {
+      warn('[terminal] finding the WebGL context failed', e);
+    }
   }
   disposeAddon(budget, addon);
   if (freed) {
-    try { freed(); } catch (e) { warn('[terminal] freeing the WebGL context failed', e); }
+    try {
+      freed();
+    } catch (e) {
+      warn('[terminal] freeing the WebGL context failed', e);
+    }
   }
 }
 
@@ -143,7 +155,7 @@ function acquire(budget: Budget, entry: GpuEntry): void {
 function rebalance(budget: Budget): void {
   const wanted = new Set(
     [...budget.entries.values()]
-      .filter(entry => entry.visible && !entry.held && !entry.waiting && !entry.unsupported)
+      .filter((entry) => entry.visible && !entry.held && !entry.waiting && !entry.unsupported)
       .sort((a, b) => b.touched - a.touched)
       .slice(0, budget.max),
   );
@@ -172,7 +184,7 @@ function loseContext(budget: Budget, entry: GpuEntry, addon: GpuAddon): void {
 function entryOf(budget: Budget, id: string, terminal?: object): GpuEntry | undefined {
   const entry = budget.entries.get(id);
   if (!terminal || (entry && isTerminal(entry.terminal, terminal))) return entry;
-  return [...budget.entries.values()].find(candidate => isTerminal(candidate.terminal, terminal));
+  return [...budget.entries.values()].find((candidate) => isTerminal(candidate.terminal, terminal));
 }
 
 function touchEntry(budget: Budget, entry: GpuEntry): void {
@@ -219,21 +231,28 @@ function register(budget: Budget, id: string, terminal: GpuTerminal, element: HT
   if (budget.entries.has(id)) unregister(budget, id);
   const { observe } = budget;
   const entry: GpuEntry = {
-    id, terminal, element, visible: false, held: false, touched: ++budget.clock, addon: null,
-    waiting: false, unsupported: false, retryTimer: null, stopObserving: null, onFocus: () => touchEntry(budget, entry),
+    id,
+    terminal,
+    element,
+    visible: false,
+    held: false,
+    touched: ++budget.clock,
+    addon: null,
+    waiting: false,
+    unsupported: false,
+    retryTimer: null,
+    stopObserving: null,
+    onFocus: () => touchEntry(budget, entry),
   };
   budget.entries.set(id, entry);
   element.addEventListener('focusin', entry.onFocus);
-  entry.stopObserving = observe(element, visible => {
+  entry.stopObserving = observe(element, (visible) => {
     entry.visible = Boolean(visible);
     rebalance(budget);
   });
 }
 
-export function createGpuBudget({
-  max = TERMINAL_GPU_MAX, makeAddon, observe,
-  freeContext = () => null, setTimer = setTimeout, clearTimer = clearBrowserTimer, warn = console.warn,
-}: GpuBudgetOptions): GpuBudget {
+export function createGpuBudget({ max = TERMINAL_GPU_MAX, makeAddon, observe, freeContext = () => null, setTimer = setTimeout, clearTimer = clearBrowserTimer, warn = console.warn }: GpuBudgetOptions): GpuBudget {
   const budget: Budget = { max, makeAddon, observe, freeContext, setTimer, clearTimer, warn, entries: new Map(), clock: 0 };
   return {
     register: (id, terminal, element) => register(budget, id, terminal, element),
@@ -241,7 +260,7 @@ export function createGpuBudget({
     touch: (id, terminal) => touch(budget, id, terminal),
     rekey: (oldId, newId) => rekey(budget, oldId, newId),
     hold: (id, held, terminal) => hold(budget, id, held, terminal),
-    active: () => [...budget.entries.values()].filter(entry => entry.addon).map(entry => entry.id),
+    active: () => [...budget.entries.values()].filter((entry) => entry.addon).map((entry) => entry.id),
   };
 }
 
@@ -253,8 +272,7 @@ export function createGpuBudget({
 // layer is left alone, and so is a canvas that does not answer.
 export function findWebglContextLoser(element: HTMLElement): (() => void) | null {
   try {
-    const canvas = [...element.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')]
-      .find(candidate => !/-layer\b/.test(String(candidate.className)));
+    const canvas = [...element.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')].find((candidate) => !/-layer\b/.test(String(candidate.className)));
     const extension = (canvas?.getContext('webgl2') as WebGL2RenderingContext | null | undefined)?.getExtension('WEBGL_lose_context');
     return extension ? () => extension.loseContext() : null;
   } catch {
@@ -272,7 +290,7 @@ function makePageBudget(): GpuBudget | undefined {
     freeContext: findWebglContextLoser,
     // An element with display:none does not intersect, so a hidden terminal is not visible.
     observe: (element, cb) => {
-      const observer = new IntersectionObserver(records => {
+      const observer = new IntersectionObserver((records) => {
         const last = records[records.length - 1];
         if (last) cb(last.isIntersecting);
       });

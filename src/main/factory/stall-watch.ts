@@ -60,7 +60,10 @@ function opencodeCalls(event: Dict): Call[] {
   const part = isDict(event.part) ? event.part : {};
   const state = isDict(part.state) ? part.state : {};
   const id = textOf(part.id);
-  return [{ id, key: `${textOf(part.tool)} ${JSON.stringify(state.input)}` }, { id, failed: state.status === 'error' }];
+  return [
+    { id, key: `${textOf(part.tool)} ${JSON.stringify(state.input)}` },
+    { id, failed: state.status === 'error' },
+  ];
 }
 
 /** The calls a line of the stream starts or ends; none for a line that is not JSON. */
@@ -81,11 +84,20 @@ function createStallWatch({ ms, onStall, holdSteps = false }: WatchSpec): StallW
   let last = '';
   let repeats = 0;
   let stalled = false;
-  const stop = (): void => { clearTimeout(timer); };
-  const stall = (why: string): void => { stalled = true; stop(); onStall(why); };
+  const stop = (): void => {
+    clearTimeout(timer);
+  };
+  const stall = (why: string): void => {
+    stalled = true;
+    stop();
+    onStall(why);
+  };
   const arm = (): void => {
     stop();
-    if (!stalled && open.size === 0) timer = setTimeout(() => { stall(`said nothing for ${Math.round(ms / 60_000)} minutes`); }, ms);
+    if (!stalled && open.size === 0)
+      timer = setTimeout(() => {
+        stall(`said nothing for ${Math.round(ms / 60_000)} minutes`);
+      }, ms);
   };
   const ended = (key: string, failed: boolean): void => {
     repeats = failed && key === last ? repeats + 1 : Number(failed);
@@ -102,9 +114,17 @@ function createStallWatch({ ms, onStall, holdSteps = false }: WatchSpec): StallW
       open.delete(call.id);
     }
   };
-  const lines = createLineSplitter((line) => { callsOf(line).forEach(take); });
+  const lines = createLineSplitter((line) => {
+    callsOf(line).forEach(take);
+  });
   arm();
-  return { push: (chunk) => { lines.push(chunk); arm(); }, end: stop };
+  return {
+    push: (chunk) => {
+      lines.push(chunk);
+      arm();
+    },
+    end: stop,
+  };
 }
 
 export { MAX_REPEATS, createStallWatch };

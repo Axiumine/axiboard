@@ -13,9 +13,14 @@ const path = require('path');
 const config = require(srcPaths.file('task-config'));
 
 const workspaceFolder = path.resolve('/tmp/example-project');
-const load = (value, options = {}) => config.loadTasksFromText(typeof value === 'string' ? value : JSON.stringify(value), {
-  workspaceFolder, platform: 'linux', env: { HOME: '/home/tester' }, userHome: '/home/tester', ...options,
-});
+const load = (value, options = {}) =>
+  config.loadTasksFromText(typeof value === 'string' ? value : JSON.stringify(value), {
+    workspaceFolder,
+    platform: 'linux',
+    env: { HOME: '/home/tester' },
+    userHome: '/home/tester',
+    ...options,
+  });
 
 test('the tasks file is in .vscode', () => {
   assert.equal(config.TASKS_RELATIVE_PATH, path.join('.vscode', 'tasks.json'));
@@ -41,7 +46,9 @@ test('a task of a type that is not run yet is shown, and cannot be run; a shell 
 test('an env file that is not there is read from the parent of a worktree, and when the parent has none either it is the error', () => {
   const parent = path.resolve('/tmp/parent-project');
   const text = { version: '2.0.0', tasks: [{ label: 'Env', type: 'process', command: 'node', options: { envFile: '${workspaceFolder}/.env' } }] };
-  const missing = (file) => { throw Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' }); };
+  const missing = (file) => {
+    throw Object.assign(new Error(`ENOENT: ${file}`), { code: 'ENOENT' });
+  };
   const [task] = load(text, {
     fallbackWorkspaceFolder: parent,
     readFile: (file) => {
@@ -52,12 +59,28 @@ test('an env file that is not there is read from the parent of a worktree, and w
   assert.deepEqual(task.env, { FROM: 'parent' });
   assert.throws(() => load(text, { fallbackWorkspaceFolder: parent, readFile: missing }), /Could not read task env file .*\.env: ENOENT/);
   assert.throws(() => load(text, { readFile: missing }), /Could not read task env file/);
-  assert.throws(() => load(text, { readFile: () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); } }), /Could not read task env file .*EACCES/);
-  const [relative] = load({ ...text, tasks: [{ ...text.tasks[0], options: { envFile: 'rel.env' } }] }, { readFile: (file) => { assert.equal(file, path.join(workspaceFolder, 'rel.env')); return 'A=1\n'; } });
+  assert.throws(
+    () =>
+      load(text, {
+        readFile: () => {
+          throw Object.assign(new Error('EACCES'), { code: 'EACCES' });
+        },
+      }),
+    /Could not read task env file .*EACCES/,
+  );
+  const [relative] = load(
+    { ...text, tasks: [{ ...text.tasks[0], options: { envFile: 'rel.env' } }] },
+    {
+      readFile: (file) => {
+        assert.equal(file, path.join(workspaceFolder, 'rel.env'));
+        return 'A=1\n';
+      },
+    },
+  );
   assert.deepEqual(relative.env, { A: '1' });
 });
 
-test('a program the parent has and a worktree does not is the parent\'s', () => {
+test("a program the parent has and a worktree does not is the parent's", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-task-config-cov-'));
   try {
     const parent = path.join(root, 'parent');
@@ -69,7 +92,7 @@ test('a program the parent has and a worktree does not is the parent\'s', () => 
     const [task] = load(text, { workspaceFolder: worktree, fallbackWorkspaceFolder: parent });
     assert.equal(task.executable, path.join(parent, 'bin', 'tool'));
     const [other] = load(text, { workspaceFolder: worktree, fallbackWorkspaceFolder: path.join(root, 'nowhere') });
-    assert.equal(other.executable, path.join(worktree, 'bin', 'tool'), 'neither has it: the worktree\'s path stays');
+    assert.equal(other.executable, path.join(worktree, 'bin', 'tool'), "neither has it: the worktree's path stays");
     const [alone] = load(text, { workspaceFolder: worktree });
     assert.equal(alone.executable, path.join(worktree, 'bin', 'tool'));
   } finally {
@@ -86,8 +109,14 @@ test('the file of a workspace: where the Claude CLI puts a worktree, and the par
   assert.equal(config.worktreeParentPath(`${parent}${sep}.claude${sep}worktrees${sep}`), null);
   assert.equal(config.worktreeParentPath(parent), null);
   const there = path.join(parent, '.vscode', 'tasks.json');
-  assert.deepEqual(config.taskFileForWorkspace(worktree, (file) => file === there), { filePath: there, inherited: true, parentPath: parent });
-  assert.equal(config.taskFileForWorkspace(parent, () => false), null);
+  assert.deepEqual(
+    config.taskFileForWorkspace(worktree, (file) => file === there),
+    { filePath: there, inherited: true, parentPath: parent },
+  );
+  assert.equal(
+    config.taskFileForWorkspace(parent, () => false),
+    null,
+  );
   assert.equal(config.loadProjectTasks(path.join(os.tmpdir(), 'axiboard-no-such-folder-for-tasks')).length, 0);
   assert.equal(config.platformKey('darwin'), 'osx');
   assert.equal(config.platformKey('win32'), 'windows');
@@ -95,19 +124,31 @@ test('the file of a workspace: where the Claude CLI puts a worktree, and the par
 });
 
 test('a task that is missing, unsupported or part of a cycle cannot be resolved', () => {
-  const tasks = load({ version: '2.0.0', tasks: [
-    { label: 'a', dependsOn: ['b'] }, { label: 'b', dependsOn: ['a'] }, { label: 'g', type: 'gulp' },
-  ] });
+  const tasks = load({
+    version: '2.0.0',
+    tasks: [
+      { label: 'a', dependsOn: ['b'] },
+      { label: 'b', dependsOn: ['a'] },
+      { label: 'g', type: 'gulp' },
+    ],
+  });
   assert.throws(() => config.resolveTaskGraph(tasks, 'missing'), /Task "missing" was not found/);
   assert.throws(() => config.resolveTaskGraph(tasks, 'a'), /dependency cycle detected at "a"/);
   assert.throws(() => config.resolveTaskGraph(tasks, 'g'), /Task type "gulp" is not supported yet/);
 });
 
 test('values of the env of a task: nested ones are expanded, null removes a variable, and a detail with a variable is not shown for a disabled task', () => {
-  const [task] = load({ version: '2.0.0', tasks: [{
-    label: 'Env', type: 'process', command: 'node',
-    options: { env: { LIST: ['${workspaceFolder}/a', 'b'], MAP: { key: '${userHome}' }, GONE: null, PLAIN: 'x', NUM: 5 } },
-  }] });
+  const [task] = load({
+    version: '2.0.0',
+    tasks: [
+      {
+        label: 'Env',
+        type: 'process',
+        command: 'node',
+        options: { env: { LIST: ['${workspaceFolder}/a', 'b'], MAP: { key: '${userHome}' }, GONE: null, PLAIN: 'x', NUM: 5 } },
+      },
+    ],
+  });
   assert.deepEqual(task.env, { LIST: `${workspaceFolder}/a,b`, MAP: '[object Object]', GONE: null, PLAIN: 'x', NUM: '5' });
   const [disabled] = load({ version: '2.0.0', tasks: [{ label: 'File', detail: 'Runs ${relativeFile}', type: 'shell', command: 'x', args: ['${relativeFile}'] }] });
   assert.equal(disabled.supported, false);
@@ -130,16 +171,21 @@ test('a parent whose env file has a relative path is read there, and the functio
   assert.equal(config.normalizeTask({ label: 'x', command: 'y' }, {}, { workspaceFolder: '/w', env: {} }, 'linux').executable, 'y');
 });
 
-test('options and presentation are merged from the file, its platform, the task and the task\'s platform, the env of each over the one before', () => {
+test("options and presentation are merged from the file, its platform, the task and the task's platform, the env of each over the one before", () => {
   const [task] = load({
     version: '2.0.0',
     options: { env: { A: 'root', B: 'root' } },
     presentation: { reveal: 'always', panel: 'shared' },
     linux: { options: { env: { B: 'linux', C: 'linux' } }, presentation: { panel: 'new' } },
-    tasks: [{
-      label: 'Merged', command: 'x', options: { env: { C: 'task', D: 'task' } }, presentation: { echo: false },
-      linux: { options: { env: { D: 'task-linux' } }, presentation: { focus: true } },
-    }],
+    tasks: [
+      {
+        label: 'Merged',
+        command: 'x',
+        options: { env: { C: 'task', D: 'task' } },
+        presentation: { echo: false },
+        linux: { options: { env: { D: 'task-linux' } }, presentation: { focus: true } },
+      },
+    ],
   });
   assert.deepEqual(task.env, { A: 'root', B: 'linux', C: 'task', D: 'task-linux' });
   assert.deepEqual(task.presentation, { reveal: 'always', panel: 'new', echo: false, focus: true });
@@ -159,7 +205,9 @@ test('an env variable that is not set is empty, with or without an env given to 
 
 test('without an env of its own a task reads the one of the process, and without a platform it takes the one it runs on', (t) => {
   process.env.AXI_TASK_CONFIG_FROM = 'process';
-  t.after(() => { delete process.env.AXI_TASK_CONFIG_FROM; });
+  t.after(() => {
+    delete process.env.AXI_TASK_CONFIG_FROM;
+  });
   const task = config.normalizeTask({ label: 'Env', command: 'echo', args: ['${env:AXI_TASK_CONFIG_FROM}'] }, {}, { workspaceFolder: '/w' });
   assert.deepEqual(task.args, ['process']);
   assert.throws(() => config.normalizeTask(null, {}, { workspaceFolder: '/w', env: {} }), /Every task must have a string label/);
@@ -167,15 +215,34 @@ test('without an env of its own a task reads the one of the process, and without
 });
 
 test('a task with a sequence of dependencies, one with dependencies and its own npm script, and two with the same label', () => {
-  const tasks = load({ version: '2.0.0', tasks: [
-    { label: 'seq', dependsOn: 'one', dependsOrder: 'sequence' },
-    { label: 'one', type: 'npm', script: 'build', dependsOn: ['seq'] },
-  ] });
-  assert.deepEqual(tasks.map((task) => [task.label, task.type, task.dependsOrder, task.dependsOn]), [
-    ['seq', 'compound', 'sequence', ['one']], ['one', 'npm', 'parallel', ['seq']],
-  ]);
-  assert.throws(() => load({ version: '2.0.0', tasks: [{ label: 'twice', command: 'a' }, { label: 'twice', command: 'b' }] }, { filePath: 'x/tasks.json' }),
-    /x\/tasks\.json: duplicate task label "twice"/);
+  const tasks = load({
+    version: '2.0.0',
+    tasks: [
+      { label: 'seq', dependsOn: 'one', dependsOrder: 'sequence' },
+      { label: 'one', type: 'npm', script: 'build', dependsOn: ['seq'] },
+    ],
+  });
+  assert.deepEqual(
+    tasks.map((task) => [task.label, task.type, task.dependsOrder, task.dependsOn]),
+    [
+      ['seq', 'compound', 'sequence', ['one']],
+      ['one', 'npm', 'parallel', ['seq']],
+    ],
+  );
+  assert.throws(
+    () =>
+      load(
+        {
+          version: '2.0.0',
+          tasks: [
+            { label: 'twice', command: 'a' },
+            { label: 'twice', command: 'b' },
+          ],
+        },
+        { filePath: 'x/tasks.json' },
+      ),
+    /x\/tasks\.json: duplicate task label "twice"/,
+  );
 });
 
 test('an npm task runs npm.cmd on Windows and npm elsewhere', (t) => {
@@ -189,7 +256,12 @@ test('an npm task runs npm.cmd on Windows and npm elsewhere', (t) => {
 });
 
 test('a type that is no text names no type that runs, and a presentation that is no object is none', () => {
-  const [number, list] = load({ tasks: [{ label: 'n', type: 5, command: 'a' }, { label: 'l', type: ['shell'], command: 'a' }] });
+  const [number, list] = load({
+    tasks: [
+      { label: 'n', type: 5, command: 'a' },
+      { label: 'l', type: ['shell'], command: 'a' },
+    ],
+  });
   assert.deepEqual([number.type, number.supported, number.error], ['5', false, 'Task type "5" is not supported yet']);
   assert.deepEqual([list.type, list.supported], ['["shell"]', false]);
   const [unsupported] = load({ tasks: [{ label: 'u', command: '${file}', presentation: 'shared' }] });

@@ -50,15 +50,28 @@ function lspServerRowHtml(row: ServerRow, esc: Esc): string {
 
 /** The section's body as HTML text: the servers found in the project, then the others folded away (LspSection draws the same markup; the tests read this one). */
 function lspServersHtml(rows: ServerRow[], esc: Esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')) {
-  const found = rows.filter(r => r.found || r.enabled);
-  const others = rows.filter(r => !(r.found || r.enabled));
-  const head = found.length
-    ? found.map(r => lspServerRowHtml(r, esc)).join('')
-    : '<div class="ws-item ws-item--empty">No language found in the project\'s folders yet.</div>';
-  const rest = others.length
-    ? `<details class="ws-lsp-others"><summary>Other languages (${others.length})</summary>${others.map(r => lspServerRowHtml(r, esc)).join('')}</details>`
-    : '';
+  const found = rows.filter((r) => r.found || r.enabled);
+  const others = rows.filter((r) => !(r.found || r.enabled));
+  const head = found.length ? found.map((r) => lspServerRowHtml(r, esc)).join('') : '<div class="ws-item ws-item--empty">No language found in the project\'s folders yet.</div>';
+  const rest = others.length ? `<details class="ws-lsp-others"><summary>Other languages (${others.length})</summary>${others.map((r) => lspServerRowHtml(r, esc)).join('')}</details>` : '';
   return head + rest;
+}
+
+type DrawLsp = (state: LspSectionState, off?: boolean) => void;
+type DrawRows = (rows: ServerRow[] | { error?: string } | null | undefined, off?: boolean) => void;
+
+/** "Detect again": look at the project's folders again, and draw what is found. */
+function wireDetect(detectBtn: HTMLButtonElement, project: { id: string }, draw: DrawLsp, drawRows: DrawRows): void {
+  detectBtn.onclick = async () => {
+    detectBtn.disabled = true;
+    draw({ kind: 'loading' });
+    drawRows(
+      await api()
+        .lspDetect(project.id)
+        .catch((err: Error) => ({ error: err.message })),
+    );
+    detectBtn.disabled = false;
+  };
 }
 
 /** Fill `el` with the project's servers (a live React root: LspServers.tsx) and wire `detectBtn`. */
@@ -66,21 +79,30 @@ async function renderProjectLanguageServers(project: { id: string }, el: HTMLEle
   const list = el && api().lspProjectServers;
   if (!el || !list) return;
   const draw = (state: LspSectionState, off = false) => {
-    mountLspSection(el, {
-      state,
-      off,
-      onSwitchOn: async () => {
-        await api().setLanguageServers(true);
-        await renderProjectLanguageServers(project, el, detectBtn);
+    mountLspSection(
+      el,
+      {
+        state,
+        off,
+        onSwitchOn: async () => {
+          await api().setLanguageServers(true);
+          await renderProjectLanguageServers(project, el, detectBtn);
+        },
+        onToggle: async (serverId, on) => {
+          const result = await api().setProjectLspServer(project.id, serverId, on);
+          if (result?.error) {
+            alertOnTarget(result.error);
+            return true;
+          }
+          return false;
+        },
+        onCopy: (install) => {
+          void api().writeClipboard(install);
+        },
+        foundText: lspFoundText,
       },
-      onToggle: async (serverId, on) => {
-        const result = await api().setProjectLspServer(project.id, serverId, on);
-        if (result?.error) { alertOnTarget(result.error); return true; }
-        return false;
-      },
-      onCopy: install => { void api().writeClipboard(install); },
-      foundText: lspFoundText,
-    }, ++draws);
+      ++draws,
+    );
   };
   const drawRows = (rows: ServerRow[] | { error?: string } | null | undefined, off = false) => {
     if (!Array.isArray(rows)) draw({ kind: 'error', message: rows?.error || 'Could not read the language servers.' }, off);
@@ -91,14 +113,7 @@ async function renderProjectLanguageServers(project: { id: string }, el: HTMLEle
   const on = switched ? await switched().catch(() => true) : true;
   // Switched off for the whole app: say so above the list, which still shows the choices.
   drawRows(await list(project.id).catch((err: Error) => ({ error: err.message })), !on);
-  if (detectBtn) {
-    detectBtn.onclick = async () => {
-      detectBtn.disabled = true;
-      draw({ kind: 'loading' });
-      drawRows(await api().lspDetect(project.id).catch((err: Error) => ({ error: err.message })));
-      detectBtn.disabled = false;
-    };
-  }
+  if (detectBtn) wireDetect(detectBtn, project, draw, drawRows);
 }
 
 /** Each draw remounts the section (fresh switches, as the legacy innerHTML gave). */

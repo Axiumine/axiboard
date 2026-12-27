@@ -18,19 +18,14 @@ function ChangeField({ onSend, onCancel }: Readonly<{ onSend: (text: string) => 
   };
   return (
     <>
-      <textarea
-        autoFocus
-        rows={3}
-        className="chat-answer-field"
-        placeholder="Tell Claude what to change"
-        aria-label="What to change in the plan"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={onKeyDown}
-      />
+      <textarea autoFocus rows={3} className="chat-answer-field" placeholder="Tell Claude what to change" aria-label="What to change in the plan" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} />
       <div className="chat-plan-actions">
-        <button type="button" className="chat-btn chat-btn-primary" disabled={!ready} onClick={() => onSend(text)}>Send changes</button>
-        <button type="button" className="chat-btn" onClick={onCancel}>Cancel</button>
+        <button type="button" className="chat-btn chat-btn-primary" disabled={!ready} onClick={() => onSend(text)}>
+          Send changes
+        </button>
+        <button type="button" className="chat-btn" onClick={onCancel}>
+          Cancel
+        </button>
       </div>
     </>
   );
@@ -49,7 +44,11 @@ export function PlanAnswer({ type }: Readonly<{ type: TypeAnswer }>) {
       <button type="button" className="chat-btn chat-btn-primary" disabled={sent} title="The first choice in the terminal: Claude starts and does not ask for each edit" onClick={() => send(APPROVE_PLAN_KEYS)}>
         {sent ? 'Sent' : 'Approve'}
       </button>
-      {sent ? null : <button type="button" className="chat-btn" onClick={() => setStep('change')}>Change plan</button>}
+      {sent ? null : (
+        <button type="button" className="chat-btn" onClick={() => setStep('change')}>
+          Change plan
+        </button>
+      )}
     </div>
   );
 }

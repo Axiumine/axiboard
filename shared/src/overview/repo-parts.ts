@@ -41,7 +41,11 @@ function troubleText(failed: readonly FailedPart<unknown>[], parts: readonly Rep
 /** Why, once for the parts that say the same: “shop, shop-api: GitHub's limit of requests is used up.” */
 function reasonsOf(failed: readonly FailedPart<unknown>[]): string {
   const byReason = new Map<string, string[]>();
-  for (const { name, failed: { message } } of failed) byReason.set(message, [...byReason.get(message) ?? [], name]);
+  for (const {
+    name,
+    failed: { message },
+  } of failed)
+    byReason.set(message, [...(byReason.get(message) ?? []), name]);
   return [...byReason].map(([message, names]) => `${names.join(', ')}: ${message}`).join('\n');
 }
 

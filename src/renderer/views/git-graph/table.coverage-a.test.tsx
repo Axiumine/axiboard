@@ -18,11 +18,7 @@ import * as Details from './details';
 import * as Data from './data';
 import { gitGraphNotify } from './root';
 import { pageDeps } from './page-deps';
-import {
-  GG_COLUMNS, GitGraphHeader, GitGraphRows, GitGraphTBody, GitGraphCompareSlot,
-  GitGraphSelectedCount, GitGraphNoRows, GitGraphClip, gitGraphDraggedColumns, gitGraphFindMarks, gitGraphFlashRow, gitGraphNoteColumnDrag,
-  gitGraphScrollAutoLoad, gitGraphSetGraphClip, gitGraphStartColumnResize,
-} from './table';
+import { GG_COLUMNS, GitGraphHeader, GitGraphRows, GitGraphTBody, GitGraphCompareSlot, GitGraphSelectedCount, GitGraphNoRows, GitGraphClip, gitGraphDraggedColumns, gitGraphFindMarks, gitGraphFlashRow, gitGraphNoteColumnDrag, gitGraphScrollAutoLoad, gitGraphSetGraphClip, gitGraphStartColumnResize } from './table';
 import type { GgRow } from './types';
 import { REPOS, makeState, project, row, wrap } from './table.scenarios';
 import { callArg, first as firstMatch, must } from '../../../../testing/must';
@@ -33,7 +29,16 @@ beforeEach(() => {
   vi.useFakeTimers();
   Reflect.set(window, 'api', {});
   // details.tsx and data.ts import this module in a cycle: spies on them, not module mocks, reach its calls.
-  vi.spyOn(Details, 'GgInlineDetails').mockImplementation(() => <div id="gg-details-inline"><span data-gg-kind="file" id="inline-file">f</span><span data-gg-kind="link" data-gg-hash="x1" id="inline-link">l</span></div>);
+  vi.spyOn(Details, 'GgInlineDetails').mockImplementation(() => (
+    <div id="gg-details-inline">
+      <span data-gg-kind="file" id="inline-file">
+        f
+      </span>
+      <span data-gg-kind="link" data-gg-hash="x1" id="inline-link">
+        l
+      </span>
+    </div>
+  ));
   vi.spyOn(Details, 'gitGraphCloseDetails').mockImplementation(mocks.closeDetails);
   vi.spyOn(Details, 'gitGraphOpenDetails').mockImplementation(mocks.openDetails);
   vi.spyOn(Data, 'gitGraphLoadGraph').mockImplementation(mocks.loadGraph);
@@ -51,10 +56,10 @@ describe('the header', () => {
     state.columns.author = false;
     state.columnWidths.date = 140;
     const { container } = render(<GitGraphHeader state={state} />);
-    expect([...container.querySelectorAll('.gg-th')].map(c => c.getAttribute('data-col'))).toEqual(['select', 'graph', 'description', 'date', 'commit']);
+    expect([...container.querySelectorAll('.gg-th')].map((c) => c.getAttribute('data-col'))).toEqual(['select', 'graph', 'description', 'date', 'commit']);
     expect(container.querySelector<HTMLElement>('[data-col="date"]')?.style.width).toBe('140px');
     expect(container.querySelector<HTMLElement>('[data-col="graph"]')?.getAttribute('style')).toBeNull();
-    expect(GG_COLUMNS.map(c => c.key)).toContain('repo');
+    expect(GG_COLUMNS.map((c) => c.key)).toContain('repo');
   });
 
   test('with several repositories the Repository column comes first', () => {
@@ -130,7 +135,7 @@ describe('the rows and the table body', () => {
     const state = makeState(rows());
     state.detailsLocation = 'inline';
     state.detailsData = { mode: 'single', hash: 'r2' };
-    const order = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(':scope > *')].map(c => c.id || c.dataset.ggHash);
+    const order = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(':scope > *')].map((c) => c.id || c.dataset.ggHash);
     let { container } = render(<GitGraphRows project={project} state={state} />);
     expect(order(container)).toEqual(['r1', 'r2', 'gg-details-inline', 'r3']);
     state.detailsData = { mode: 'compare', hash: 'r1' };
@@ -150,7 +155,7 @@ describe('the rows and the table body', () => {
     state.checkedHashes = new Set(['r2']);
     gitGraphFindMarks(state).set(0, 'match');
     const { container } = render(wrap(<GitGraphTBody project={project} state={state} />, state, document.createElement('div'), 7));
-    const classes = () => [...container.querySelectorAll('.gg-row')].map(r => r.className);
+    const classes = () => [...container.querySelectorAll('.gg-row')].map((r) => r.className);
     expect(classes()[0]).toContain('gg-find-match');
     expect(classes()[1]).toContain('gg-row-checked');
     state.checkedHashes.add('r3');
@@ -158,23 +163,31 @@ describe('the rows and the table body', () => {
     expect(classes()[2]).toContain('gg-row-checked');
   });
 
-  test('a row flashes for 900 ms; a second flash takes over, and the first one\'s end leaves it alone', () => {
+  test("a row flashes for 900 ms; a second flash takes over, and the first one's end leaves it alone", () => {
     const state = makeState(rows());
     const body = document.createElement('div');
     const { container } = render(wrap(<GitGraphTBody project={project} state={state} />, state, body, 0));
-    const flashing = () => [...container.querySelectorAll('.gg-row')].map(r => r.classList.contains('gg-flash'));
+    const flashing = () => [...container.querySelectorAll('.gg-row')].map((r) => r.classList.contains('gg-flash'));
     gitGraphFlashRow(state, body, 99);
     expect(flashing()).toEqual([false, false, false]);
     act(() => gitGraphFlashRow(state, body, 2));
     expect(flashing()).toEqual([false, false, true]);
-    act(() => { vi.advanceTimersByTime(900); });
+    act(() => {
+      vi.advanceTimersByTime(900);
+    });
     expect(flashing()).toEqual([false, false, false]);
     act(() => gitGraphFlashRow(state, body, 1));
-    act(() => { vi.advanceTimersByTime(10); });
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
     act(() => gitGraphFlashRow(state, body, 0));
-    act(() => { vi.advanceTimersByTime(890); });
+    act(() => {
+      vi.advanceTimersByTime(890);
+    });
     expect(flashing()).toEqual([true, false, false]);
-    act(() => { vi.advanceTimersByTime(20); });
+    act(() => {
+      vi.advanceTimersByTime(20);
+    });
     expect(flashing()).toEqual([false, false, false]);
   });
 
@@ -186,15 +199,15 @@ describe('the rows and the table body', () => {
     expect(container.querySelectorAll('.gg-row')).toHaveLength(3);
   });
 
-  test('a History of several repositories draws the name of each row\'s repository', () => {
+  test("a History of several repositories draws the name of each row's repository", () => {
     const state = makeState([row('r0:a', { repoPath: '/w/a' }), row('r1:b', { repoPath: '/w/b' })]);
     state.repositories = REPOS;
     state.selectedRepos = ['/w/a', '/w/b'];
     vi.spyOn(pageDeps, 'gitRepoSelectionOf').mockReturnValue({ primary: '/w/a', paths: ['/w/a', '/w/b'] });
     vi.spyOn(pageDeps, 'gitRepoColors').mockReturnValue({});
-    vi.spyOn(pageDeps, 'gitRepoTabLabel').mockImplementation(repo => String(fieldsIn(repo).path).slice(-1));
+    vi.spyOn(pageDeps, 'gitRepoTabLabel').mockImplementation((repo) => String(fieldsIn(repo).path).slice(-1));
     const { container } = render(<GitGraphRows project={project} state={state} />);
-    expect([...container.querySelectorAll('.gg-cell-repo')].map(c => c.textContent)).toEqual(['a', 'b']);
+    expect([...container.querySelectorAll('.gg-cell-repo')].map((c) => c.textContent)).toEqual(['a', 'b']);
   });
 
   test('the graph clip is drawn over the rows for its draw, and taken away', () => {
@@ -239,7 +252,7 @@ describe('the rows and the table body', () => {
       expect(mocks.contextMenu).not.toHaveBeenCalled();
     });
 
-    test('a double click is given to the menus\' handler with the repository, but not from the tick box', () => {
+    test("a double click is given to the menus' handler with the repository, but not from the tick box", () => {
       const state = makeState(rows());
       state.refs = { heads: [{ name: 'main' }] };
       const body = document.createElement('div');
@@ -255,7 +268,7 @@ describe('the rows and the table body', () => {
       expect(mocks.doubleClick).toHaveBeenCalledTimes(1);
     });
 
-    test('a right click opens the menu of the element, and one outside any row leaves the browser\'s menu', () => {
+    test("a right click opens the menu of the element, and one outside any row leaves the browser's menu", () => {
       const state = makeState(rows());
       const { container } = render(wrap(<GitGraphTBody project={project} state={state} />, state, document.body));
       fireEvent.contextMenu(rowEl(container, 'r3'), { clientX: 8, clientY: 9 });

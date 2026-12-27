@@ -12,7 +12,7 @@ import { callable } from './must';
 export const asked: unknown[][] = [];
 
 /** The recorded calls of `name`, each as its arguments. */
-export const askedOf = (name: string): unknown[][] => asked.filter(entry => entry[0] === name).map(entry => entry.slice(1));
+export const askedOf = (name: string): unknown[][] => asked.filter((entry) => entry[0] === name).map((entry) => entry.slice(1));
 
 /** A function that records its calls under `name` and answers what `answer` says (a function is called with the arguments). */
 export function recorder(name: string, answer?: unknown) {
@@ -75,6 +75,8 @@ export const improver = () => ({ improverMain: () => ({ isPromptImproverKey: () 
 export const helpers = () => ({
   projectHelpers: () => ({
     projectForSession: recorder('projectForSession', () => state.project),
-    forgetProjectSessionState: (id: string) => { state.forgot.push(id); },
+    forgetProjectSessionState: (id: string) => {
+      state.forgot.push(id);
+    },
   }),
 });

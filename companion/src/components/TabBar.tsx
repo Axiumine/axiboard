@@ -18,15 +18,7 @@ const FADE = 28;
  * With `onPopOut`, the tabs it takes (`popOut`) have the desktop's button
  * that opens them in a window of their own.
  */
-export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, onPopOut, popOut }: {
-  tabs: readonly { key: K; label: string }[];
-  active: K;
-  onChange: (tab: K) => void;
-  meta?: Partial<Record<K, string>>;
-  dots?: Partial<Record<K, string>>;
-  onPopOut?: (tab: K) => void;
-  popOut?: readonly K[];
-}) {
+export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, onPopOut, popOut }: { tabs: readonly { key: K; label: string }[]; active: K; onChange: (tab: K) => void; meta?: Partial<Record<K, string>>; dots?: Partial<Record<K, string>>; onPopOut?: (tab: K) => void; popOut?: readonly K[] }) {
   const { more, onBarLayout, onTabLayout, scroll } = useRevealActive(active, FADE);
 
   return (
@@ -35,15 +27,7 @@ export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, o
         {tabs.map(({ key, label }) => {
           const selected = key === active;
           return (
-            <Pressable
-              key={key}
-              onPress={() => onChange(key)}
-              onLayout={onTabLayout(key)}
-              style={styles.tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={meta?.[key] ? `${label}, ${meta[key]}` : label}
-            >
+            <Pressable key={key} onPress={() => onChange(key)} onLayout={onTabLayout(key)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={meta?.[key] ? `${label}, ${meta[key]}` : label}>
               <Text style={[styles.label, selected && styles.labelActive]}>{label}</Text>
               {meta?.[key] ? <Text style={styles.meta}>{meta[key]}</Text> : null}
               {dots?.[key] ? <View style={[styles.dot, { backgroundColor: dots[key] }]} /> : null}

@@ -11,10 +11,11 @@ import type { SidebarFolder, SidebarSession } from './types';
  * transcript yet, which are often the ones still running.
  */
 export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown): boolean {
-  const q = String(query || '').trim().toLowerCase();
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
   if (!q || !session) return false;
-  return [session.name, session.aiTitle, session.summary]
-    .some(text => typeof text === 'string' && text.toLowerCase().includes(q));
+  return [session.name, session.aiTitle, session.summary].some((text) => typeof text === 'string' && text.toLowerCase().includes(q));
 }
 
 /** The search's matches: the index's hits, plus every session whose title matches. */
@@ -36,7 +37,7 @@ export function searchMatchesWithTitles(hitIds: Iterable<string, unknown, unknow
 export function filterFoldersForSearch<F extends SidebarFolder>(folders: F[], { matchIds, projectPaths = null, excluded = new Set<string>() }: { matchIds: Set<string>; projectPaths?: Set<string> | null; excluded?: Set<string> }): F[] {
   const out: F[] = [];
   for (const folder of folders) {
-    const sessions = folder.sessions.filter(s => matchIds.has(s.sessionId) && !excluded.has(s.sessionId));
+    const sessions = folder.sessions.filter((s) => matchIds.has(s.sessionId) && !excluded.has(s.sessionId));
     const projectMatched = !!projectPaths && projectPaths.has(folder.projectPath);
     if (!sessions.length && !projectMatched) continue;
     out.push({ ...folder, sessions, _projectMatchedOnly: projectMatched && !sessions.length });
@@ -57,23 +58,38 @@ export interface SearchProject {
  * left out of this search are gone. A project whose sessions were all left
  * out still shows, as it was found.
  */
-export function projectSearchResults<P extends SearchProject, S extends { sessionId: string }>(projects: P[], { query, matchIds, excludedProjects = new Set<string>(), excludedSessions = new Set<string>(), sessionsOf, isRunning }: {
-  query: unknown;
-  matchIds: Set<string>;
-  excludedProjects?: Set<string>;
-  excludedSessions?: Set<string>;
-  sessionsOf: (project: P) => S[];
-  isRunning: (id: string) => boolean;
-}): { project: P; sessions: S[] }[] {
-  const q = String(query || '').trim().toLowerCase();
+export function projectSearchResults<P extends SearchProject, S extends { sessionId: string }>(
+  projects: P[],
+  {
+    query,
+    matchIds,
+    excludedProjects = new Set<string>(),
+    excludedSessions = new Set<string>(),
+    sessionsOf,
+    isRunning,
+  }: {
+    query: unknown;
+    matchIds: Set<string>;
+    excludedProjects?: Set<string>;
+    excludedSessions?: Set<string>;
+    sessionsOf: (project: P) => S[];
+    isRunning: (id: string) => boolean;
+  },
+): { project: P; sessions: S[] }[] {
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
   const results: { project: P; sessions: S[] }[] = [];
   for (const project of projects) {
     if (excludedProjects.has(project.id)) continue;
-    const nameMatched = !!q && String(project.name || '').toLowerCase().includes(q);
+    const nameMatched =
+      !!q &&
+      String(project.name || '')
+        .toLowerCase()
+        .includes(q);
     const all = sessionsOf(project);
-    if (!nameMatched && !all.some(s => matchIds.has(s.sessionId))) continue;
-    const sessions = all.filter(s => !excludedSessions.has(s.sessionId) &&
-      (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));
+    if (!nameMatched && !all.some((s) => matchIds.has(s.sessionId))) continue;
+    const sessions = all.filter((s) => !excludedSessions.has(s.sessionId) && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));
     results.push({ project, sessions });
   }
   return results;
@@ -82,7 +98,7 @@ export function projectSearchResults<P extends SearchProject, S extends { sessio
 /** The running sessions among those shown, once each: what "Stop" ends. */
 export function runningAmong<S extends { sessionId: string }>(sessions: S[], isRunning: (id: string) => boolean): S[] {
   const seen = new Set<string>();
-  return sessions.filter(s => {
+  return sessions.filter((s) => {
     if (seen.has(s.sessionId) || !isRunning(s.sessionId)) return false;
     seen.add(s.sessionId);
     return true;
@@ -92,5 +108,5 @@ export function runningAmong<S extends { sessionId: string }>(sessions: S[], isR
 /** The sessions shown, once each, in order. */
 export function uniqueSessions<S extends { sessionId: string }>(sessions: S[]): S[] {
   const seen = new Set<string>();
-  return sessions.filter(s => !seen.has(s.sessionId) && seen.add(s.sessionId));
+  return sessions.filter((s) => !seen.has(s.sessionId) && seen.add(s.sessionId));
 }

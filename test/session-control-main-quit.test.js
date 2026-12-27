@@ -28,8 +28,10 @@ test("a start removes the old launch folders of OpenCode's sessions, and a quit 
 
 test('neither a quit nor the promise waits for a server that never closes', async (t) => {
   const never = new Promise(() => {});
-  const fail = () => { throw new Error('database is locked'); };
-  const serverThat = start => () => ({ start, stop: () => never, url: () => '' });
+  const fail = () => {
+    throw new Error('database is locked');
+  };
+  const serverThat = (start) => () => ({ start, stop: () => never, url: () => '' });
 
   const running = await loadApp(t, { makeServer: serverThat(async () => 50_000) }).launch();
   assert.equal(running.quit(), false);
@@ -60,7 +62,11 @@ test('after a quit, a server that was waiting for the kept sessions never starts
     await app.ready();
     await soon();
     assert.equal(app.url(), '');
-    assert.equal(app.steps.some(([step]) => step === 'start'), false, settle);
+    assert.equal(
+      app.steps.some(([step]) => step === 'start'),
+      false,
+      settle,
+    );
     assert.deepEqual(app.errors, [], settle);
   }
 });
@@ -70,8 +76,13 @@ test('a quit while the server starts stops it, saves nothing and deletes nothing
     const starting = Promise.withResolvers();
     let port = null;
     const makeServer = () => ({
-      start: async () => { port = await starting.promise; return port; },
-      stop: async () => { port = null; }, // too early for a server that does not know its port yet
+      start: async () => {
+        port = await starting.promise;
+        return port;
+      },
+      stop: async () => {
+        port = null;
+      }, // too early for a server that does not know its port yet
       url: () => (port ? `http://127.0.0.1:${port}/mcp` : ''),
     });
     const store = createStore(47_000);
@@ -101,7 +112,14 @@ test('a quit right after the real server was told to start keeps it from listeni
       ...server,
       start(port) {
         const started = server.start(port);
-        started.then(() => { outcome = 'started'; }, () => { outcome = 'stopped'; });
+        started.then(
+          () => {
+            outcome = 'started';
+          },
+          () => {
+            outcome = 'stopped';
+          },
+        );
         app.quit();
         return started;
       },
@@ -137,8 +155,12 @@ test('a quit that the user cancels leaves the server as it was', async (t) => {
 });
 
 test('only one place starts the server, and the events are connected while main.js loads', () => {
-  const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map(name => srcPaths.read(`src/main/app/${name}.ts`));
-  assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('const sessionTools = new SessionControlWiring(')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made once');
+  const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map((name) => srcPaths.read(`src/main/app/${name}.ts`));
+  assert.deepEqual(
+    [server.split('server.start('), main.split('sessionTools.server.start()'), main.split('const sessionTools = new SessionControlWiring(')].map((parts) => parts.length),
+    [2, 2, 2],
+    'called when Electron is ready; made once',
+  );
   assert.ok(srcPaths.code('main.ts').includes('\nconst tools = bootSessionTools('), 'made while main.ts loads');
   const tools = cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {') + wiring + server;
   assert.doesNotMatch(tools, /remoteLocalMethods|webContents/, 'nothing for a phone; the window has the changes of sessions and what open_in_axiboard shows');
@@ -149,25 +171,80 @@ test("what the user types reaches the terminal and holds a squad's wake; the win
   const written = [];
   const typed = [];
   const context = vm.createContext({
-    ipcMain: { on: (name, fn) => { handlers[name] = fn; }, handle: (name, fn) => { handlers[name] = fn; } },
+    ipcMain: {
+      on: (name, fn) => {
+        handlers[name] = fn;
+      },
+      handle: (name, fn) => {
+        handlers[name] = fn;
+      },
+    },
     activeSessions: new Map([
-      ['temp', { realSessionId: 'real', exited: false, pty: { write: (data) => { written.push(['temp', data]); } } }],
-      ['plain', { exited: false, pty: { write: (data) => { written.push(['plain', data]); } } }],
-      ['ended', { exited: true, pty: { write: () => { throw new Error('it has ended'); } } }],
+      [
+        'temp',
+        {
+          realSessionId: 'real',
+          exited: false,
+          pty: {
+            write: (data) => {
+              written.push(['temp', data]);
+            },
+          },
+        },
+      ],
+      [
+        'plain',
+        {
+          exited: false,
+          pty: {
+            write: (data) => {
+              written.push(['plain', data]);
+            },
+          },
+        },
+      ],
+      [
+        'ended',
+        {
+          exited: true,
+          pty: {
+            write: () => {
+              throw new Error('it has ended');
+            },
+          },
+        },
+      ],
     ]),
-    squadDelivery: { onUserInput: (id, data) => { typed.push([id, data]); } },
-    sessionControl: { squadStory: id => (id === 's1' ? { file: '/Users/demo/data/squads/sq/story.md' } : { error: 'This session is not in a squad.' }) },
+    squadDelivery: {
+      onUserInput: (id, data) => {
+        typed.push([id, data]);
+      },
+    },
+    sessionControl: { squadStory: (id) => (id === 's1' ? { file: '/Users/demo/data/squads/sq/story.md' } : { error: 'This session is not in a squad.' }) },
     // start-squad, between them, is registered by app/squad-start.ts.
-    require: name => require(srcPaths.fromMain(name)),
+    require: (name) => require(srcPaths.fromMain(name)),
   });
   // terminal-input is registered by main.js's register call for ipc/terminals.ts; get-squad-story follows open-terminal.
-  vm.runInContext([
-    cut("require('./ipc/terminals').register(ipcMain, {", '\n});\n') + '\n});\n',
-    cut('// "Squad messages" in a session\'s menu', '// --- IPC: terminal-resize'),
-  ].join('\n'), context);
-  for (const [id, data] of [['temp', 'ab'], ['plain', '\r'], ['ended', 'x'], ['nobody', 'x']]) handlers['terminal-input'](null, id, data);
-  assert.deepEqual(written, [['temp', 'ab'], ['plain', '\r']]);
-  assert.deepEqual(typed, [['real', 'ab'], ['plain', '\r']], 'under the id each session has now');
+  vm.runInContext([cut("require('./ipc/terminals').register(ipcMain, {", '\n});\n') + '\n});\n', cut('// "Squad messages" in a session\'s menu', '// --- IPC: terminal-resize')].join('\n'), context);
+  for (const [id, data] of [
+    ['temp', 'ab'],
+    ['plain', '\r'],
+    ['ended', 'x'],
+    ['nobody', 'x'],
+  ])
+    handlers['terminal-input'](null, id, data);
+  assert.deepEqual(written, [
+    ['temp', 'ab'],
+    ['plain', '\r'],
+  ]);
+  assert.deepEqual(
+    typed,
+    [
+      ['real', 'ab'],
+      ['plain', '\r'],
+    ],
+    'under the id each session has now',
+  );
   assert.deepEqual(handlers['get-squad-story'](null, 's1'), { file: '/Users/demo/data/squads/sq/story.md' });
   for (const id of [42, null, undefined]) assert.deepEqual(handlers['get-squad-story'](null, id), { error: 'This session is not in a squad.' }, String(id));
 });

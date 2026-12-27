@@ -65,14 +65,13 @@ test('a secret with no name of its own is masked where programs take it', () => 
     [`openssl enc -aes-256-cbc -k ${word} -in a`, 'openssl enc -aes-256-cbc -k *** -in a'],
     [`openssl rsa -passin pass:${word}`, 'openssl rsa -passin pass:***'],
     [`gh secret set NAME --body ${word}`, 'gh secret set NAME --body ***'],
-  ]) assert.equal(redact(text), masked);
+  ])
+    assert.equal(redact(text), masked);
 });
 
 test('what looks like the place of a secret and is not one stays', () => {
-  for (const text of [
-    'PWD=/Users/demo ls', 'mysql -h db -p shop', 'mkdir -p a/b', 'docker run -p 80:80 image', 'curl -H "Authorization: $TOKEN"', 'curl https://example.com/a?page=2',
-    'https://example.com:8080/path', 'sshpass -p "$PASS" ssh host', 'ls --color=auto', 'echo the token expired', 'git log --author=demo',
-  ]) assert.equal(redact(text), text);
+  for (const text of ['PWD=/Users/demo ls', 'mysql -h db -p shop', 'mkdir -p a/b', 'docker run -p 80:80 image', 'curl -H "Authorization: $TOKEN"', 'curl https://example.com/a?page=2', 'https://example.com:8080/path', 'sshpass -p "$PASS" ssh host', 'ls --color=auto', 'echo the token expired', 'git log --author=demo'])
+    assert.equal(redact(text), text);
 });
 
 test('a secret in a quoted value of a name that is no secret is masked too: a command in a JSON object', () => {
@@ -197,14 +196,21 @@ test('formatting: durations, tokens and costs', () => {
 });
 
 test('formatting: the cost of several models, partial when one has no price', () => {
-  const usage = costUsd => ({ model: 'm', input: 0, output: 0, cacheRead: 0, cacheWrite: 0, responses: 1, costUsd });
+  const usage = (costUsd) => ({ model: 'm', input: 0, output: 0, cacheRead: 0, cacheWrite: 0, responses: 1, costUsd });
   assert.deepEqual(text.costTotal([]), { usd: null, isPartial: false });
   assert.deepEqual(text.costTotal([usage(null)]), { usd: null, isPartial: false });
   assert.deepEqual(text.costTotal([usage(1), usage(2)]), { usd: 3, isPartial: false });
   assert.deepEqual(text.costTotal([usage(1), usage(null)]), { usd: 1, isPartial: true });
   assert.equal(text.costText([usage(1), usage(null)]), '$1.00 and more');
   assert.equal(text.costText([usage(2)]), '$2.00');
-  assert.deepEqual([{ costUsd: 2, unpriced: 0 }, { costUsd: 2, unpriced: 1 }, { costUsd: 0, unpriced: 1 }].map(text.weekCost), ['$2.00', '$2.00 and more', 'not known']);
+  assert.deepEqual(
+    [
+      { costUsd: 2, unpriced: 0 },
+      { costUsd: 2, unpriced: 1 },
+      { costUsd: 0, unpriced: 1 },
+    ].map(text.weekCost),
+    ['$2.00', '$2.00 and more', 'not known'],
+  );
 });
 
 test('names: a CLI, a tool of an MCP server and the settings', () => {
@@ -217,13 +223,16 @@ test('names: a CLI, a tool of an MCP server and the settings', () => {
   assert.equal(text.toolLabel('mcp__plugin_foo_bar__a__b'), 'bar: a__b');
   assert.equal(text.toolLabel('mcp__plugin_x__a'), 'plugin_x: a');
   assert.equal(text.toolLabel('mcp__server'), 'mcp__server');
-  assert.deepEqual(text.ACTIVITY_USES.map(({ use }) => use), ['index', 'cost', 'output', 'view', 'review', 'memory']);
+  assert.deepEqual(
+    text.ACTIVITY_USES.map(({ use }) => use),
+    ['index', 'cost', 'output', 'view', 'review', 'memory'],
+  );
   assert.equal(text.HISTORY_SECTIONS.at(-1).id, 'legend');
 });
 
 test('a signal is told in a line, whatever its kind', () => {
   const base = { subject: 'npm test', count: 4, sessions: 3, errors: 2, actions: [] };
-  const told = kind => text.signalText({ ...base, kind });
+  const told = (kind) => text.signalText({ ...base, kind });
   assert.deepEqual(told('repeated-command'), { subject: 'npm test', detail: 'run 4 times in 3 sessions: a script or a tool could do it' });
   assert.equal(told('throwaway-script').subject, 'Scripts in npm test, written in the command');
   assert.match(told('throwaway-script').detail, /^4 times in 3 sessions/);
@@ -259,10 +268,10 @@ test('prices: over the size of the window the long rates are used', () => {
   const big = { ...small, input: 300_000 };
   // gpt-5.4 is flat for the cache and has a long tier over 272,000 tokens: input x2, output x1.5.
   assert.equal(costOf('gpt-6.2-sol', small), 0.2 + 10);
-  assert.equal(costOf('gpt-6.2-sol', big), 300_000 * 4 / 1e6 + 15);
+  assert.equal(costOf('gpt-6.2-sol', big), (300_000 * 4) / 1e6 + 15);
   // haiku 5.5 changes its rates over 100,000 tokens.
   assert.equal(costOf('claude-haiku-5-5', { ...small, input: 100_000 }), 0.01 + 0.5);
-  assert.equal(costOf('claude-haiku-5-5', { ...small, input: 100_001 }), 100_001 * 0.5 / 1e6 + 2.5);
+  assert.equal(costOf('claude-haiku-5-5', { ...small, input: 100_001 }), (100_001 * 0.5) / 1e6 + 2.5);
 });
 
 test('a signal is named by what it is about', () => {
@@ -272,10 +281,15 @@ test('a signal is named by what it is about', () => {
 });
 
 test('the agents to choose from are named with their actions and failures, and there are none without a subagent', () => {
-  const agents = [{ type: 'Explore', count: 40, errors: 2 }, { type: null, count: 3, errors: 0 }];
+  const agents = [
+    { type: 'Explore', count: 40, errors: 2 },
+    { type: null, count: 3, errors: 0 },
+  ];
   assert.deepEqual(text.agentChoices(agents, ''), [
-    { id: '', label: 'All' }, { id: text.MAIN_AGENT, label: 'Main agent' },
-    { id: 'Explore', label: 'Explore (40, 2 errors)' }, { id: text.UNTYPED_AGENT, label: `${text.UNTYPED_NAME} (3)` },
+    { id: '', label: 'All' },
+    { id: text.MAIN_AGENT, label: 'Main agent' },
+    { id: 'Explore', label: 'Explore (40, 2 errors)' },
+    { id: text.UNTYPED_AGENT, label: `${text.UNTYPED_NAME} (3)` },
   ]);
   assert.deepEqual(text.agentChoices([], ''), []);
   assert.deepEqual(text.agentChoices([], 'Plan').at(-1), { id: 'Plan', label: 'Plan (0)' });

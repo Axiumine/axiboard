@@ -65,7 +65,9 @@ const clone = (value: unknown): unknown => JSON.parse(JSON.stringify(value === u
 
 export function createWorld(): World {
   const effects: unknown[] = [];
-  const rec = (fn: string, ...args: unknown[]) => { effects.push({ fn, args: clone(args) }); };
+  const rec = (fn: string, ...args: unknown[]) => {
+    effects.push({ fn, args: clone(args) });
+  };
   const entries: Entry[] = [];
   const world: World = {
     effects,
@@ -78,7 +80,15 @@ export function createWorld(): World {
     entries,
     makeEntry(sessionId) {
       const writes: string[] = [];
-      const entry: Entry = { sessionId, writes, terminal: { write: text => { writes.push(text); } } };
+      const entry: Entry = {
+        sessionId,
+        writes,
+        terminal: {
+          write: (text) => {
+            writes.push(text);
+          },
+        },
+      };
       entries.push(entry);
       return entry;
     },
@@ -91,16 +101,38 @@ export function createWorld(): World {
         cachedProjects: world.cachedProjects,
         cachedAllProjects: world.cachedAllProjects,
         crypto: { randomUUID: () => `term-${++n}` },
-        launchNewSession: (project: unknown, options: unknown) => { rec('launchNewSession', project, options); },
-        openSession: (session: unknown, options: unknown) => { rec('openSession', session, options); },
-        loadProjects: () => { rec('loadProjects'); return Promise.resolve(); },
-        refreshSidebar: (...args: unknown[]) => { rec('refreshSidebar', ...args); },
-        pollActiveSessions: () => { rec('pollActiveSessions'); },
-        injectPendingIntoTree: (session: unknown) => { rec('injectPendingIntoTree', session); },
-        showSession: (sessionId: string) => { rec('showSession', sessionId); },
-        persistTerminalSession: (session: unknown) => { rec('persistTerminalSession', session); },
-        createTerminalEntry: (session: { sessionId: string }) => { rec('createTerminalEntry', session); return world.makeEntry(session.sessionId); },
-        endTerminalReplay: (entry: Entry, result: unknown) => { rec('endTerminalReplay', { sessionId: entry.sessionId, closed: entry.closed }, result); },
+        launchNewSession: (project: unknown, options: unknown) => {
+          rec('launchNewSession', project, options);
+        },
+        openSession: (session: unknown, options: unknown) => {
+          rec('openSession', session, options);
+        },
+        loadProjects: () => {
+          rec('loadProjects');
+          return Promise.resolve();
+        },
+        refreshSidebar: (...args: unknown[]) => {
+          rec('refreshSidebar', ...args);
+        },
+        pollActiveSessions: () => {
+          rec('pollActiveSessions');
+        },
+        injectPendingIntoTree: (session: unknown) => {
+          rec('injectPendingIntoTree', session);
+        },
+        showSession: (sessionId: string) => {
+          rec('showSession', sessionId);
+        },
+        persistTerminalSession: (session: unknown) => {
+          rec('persistTerminalSession', session);
+        },
+        createTerminalEntry: (session: { sessionId: string }) => {
+          rec('createTerminalEntry', session);
+          return world.makeEntry(session.sessionId);
+        },
+        endTerminalReplay: (entry: Entry, result: unknown) => {
+          rec('endTerminalReplay', { sessionId: entry.sessionId, closed: entry.closed }, result);
+        },
         rec,
       };
     },
@@ -111,7 +143,7 @@ export function createWorld(): World {
         sessionMap: [...world.sessionMap.entries()],
         cachedProjects: world.cachedProjects,
         cachedAllProjects: world.cachedAllProjects,
-        entries: entries.map(e => ({ sessionId: e.sessionId, closed: e.closed ?? null, writes: e.writes })),
+        entries: entries.map((e) => ({ sessionId: e.sessionId, closed: e.closed ?? null, writes: e.writes })),
       });
     },
   };
@@ -146,10 +178,18 @@ export interface Scenario {
 }
 
 /** The step record both sides build. */
-export function stepOf(label: string, parts: {
-  overlayHtml: string[]; addProjectHtml: string[]; popoverHtml: string[];
-  calls: unknown[]; effects: unknown[]; world: unknown; focus: string | null;
-}) {
+export function stepOf(
+  label: string,
+  parts: {
+    overlayHtml: string[];
+    addProjectHtml: string[];
+    popoverHtml: string[];
+    calls: unknown[];
+    effects: unknown[];
+    world: unknown;
+    focus: string | null;
+  },
+) {
   const [formHtml] = normalizeIds(parts.overlayHtml.join('\n'));
   return {
     label,
@@ -169,10 +209,12 @@ export function stepOf(label: string, parts: {
 /** Numbers the uid of the form's field ids by first appearance. */
 function normalizeIds(...texts: string[]): string[] {
   const seen = new Map<string, number>();
-  return texts.map(text => text.replace(/session-config-(\d+)-/g, (_all, uid: string) => {
-    if (!seen.has(uid)) seen.set(uid, seen.size + 1);
-    return `session-config-#${seen.get(uid)}-`;
-  }));
+  return texts.map((text) =>
+    text.replace(/session-config-(\d+)-/g, (_all, uid: string) => {
+      if (!seen.has(uid)) seen.set(uid, seen.size + 1);
+      return `session-config-#${seen.get(uid)}-`;
+    }),
+  );
 }
 
 export const PROJECT: DemoProject = { projectPath: '/work/demo/shop' };
@@ -207,5 +249,9 @@ export const BODY = 'body';
 
 /** An outcome as the scenario's result list keeps it. */
 export async function outcomeOf(run: () => unknown): Promise<unknown> {
-  try { return { value: clone(await run()) }; } catch (error) { return { rejected: fieldOf(error, 'message') }; }
+  try {
+    return { value: clone(await run()) };
+  } catch (error) {
+    return { rejected: fieldOf(error, 'message') };
+  }
 }

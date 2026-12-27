@@ -24,7 +24,12 @@ function pause(ms: number): void {
 /** Rename, and try again after a short wait while the file is in use; the error of the last try is thrown. */
 function renameWhenFree(from: string, to: string): void {
   for (const wait of RETRY_WAITS_MS) {
-    try { fs.renameSync(from, to); return; } catch (err) { if (!isInUse(err)) throw err; }
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      if (!isInUse(err)) throw err;
+    }
     pause(wait);
   }
   fs.renameSync(from, to);
@@ -32,10 +37,18 @@ function renameWhenFree(from: string, to: string): void {
 
 /** The file a write to `file` lands in: where a symbolic link ends, or `file` itself while it is not there. */
 function targetOf(file: string, hops = 0): string {
-  try { return fs.realpathSync(file); } catch { /* not there, or a link to nothing: the next lines look */ }
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    /* not there, or a link to nothing: the next lines look */
+  }
   if (hops >= MAX_LINKS) return file;
   // A link that leads nowhere yet: writing makes the file it points at, as writing in place did.
-  try { return targetOf(path.resolve(path.dirname(file), fs.readlinkSync(file)), hops + 1); } catch { return file; }
+  try {
+    return targetOf(path.resolve(path.dirname(file), fs.readlinkSync(file)), hops + 1);
+  } catch {
+    return file;
+  }
 }
 
 /**
@@ -51,7 +64,11 @@ function targetOf(file: string, hops = 0): string {
 export function writeFileThrough(file: string, data: string | Buffer, mode = 0o666): void {
   const target = targetOf(file);
   let current: fs.Stats | null = null;
-  try { current = fs.statSync(target); } catch { /* a new file */ }
+  try {
+    current = fs.statSync(target);
+  } catch {
+    /* a new file */
+  }
   // Renaming over a file needs only its folder to be writable, so ask about the file itself.
   if (current) fs.accessSync(target, fs.constants.W_OK);
   const kept = current ? current.mode & 0o777 : mode;
@@ -62,7 +79,11 @@ export function writeFileThrough(file: string, data: string | Buffer, mode = 0o6
     if (current) fs.chmodSync(temporary, kept);
     renameWhenFree(temporary, target);
   } catch (err) {
-    try { fs.rmSync(temporary, { force: true }); } catch { /* the first error is the one to report */ }
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {
+      /* the first error is the one to report */
+    }
     if (!isInUse(err)) throw err;
     console.warn(`[files] could not replace ${target} by a new file (${String(fieldOf(err, 'code'))}): written where it is`);
     fs.writeFileSync(target, data, { mode: kept });

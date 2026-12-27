@@ -15,12 +15,7 @@ import { colors, spacing } from '@/theme';
  * field, ready for its arguments. Nothing in a plain terminal, or for a
  * computer without the catalog.
  */
-export function CommandSuggestions({ sessionId, session, text, onPick }: {
-  sessionId: string;
-  session: Pick<Session, 'type' | 'runtime'> | null | undefined;
-  text: string;
-  onPick: (text: string) => void;
-}) {
+export function CommandSuggestions({ sessionId, session, text, onPick }: { sessionId: string; session: Pick<Session, 'type' | 'runtime'> | null | undefined; text: string; onPick: (text: string) => void }) {
   const clis = useCommandCatalogClis();
   const typing = hasCommandCatalog(clis, session) && session?.type !== 'terminal' && !!typedCommand(text);
   // Asked once, when a command is first typed; kept half a minute.
@@ -34,16 +29,26 @@ export function CommandSuggestions({ sessionId, session, text, onPick }: {
         return (
           <Pressable
             key={entry.id}
-            onPress={() => { if (pick) onPick(pick.text); }}
+            onPress={() => {
+              if (pick) onPick(pick.text);
+            }}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole="menuitem"
             accessibilityLabel={`${entry.command}${entry.inputArgs ? ` ${entry.inputArgs}` : ''}. ${entry.description}`}
           >
             <View style={styles.top}>
-              <Text style={styles.command} numberOfLines={1}>{entry.command}</Text>
-              {entry.inputArgs ? <Text style={styles.args} numberOfLines={1}>{entry.inputArgs}</Text> : null}
+              <Text style={styles.command} numberOfLines={1}>
+                {entry.command}
+              </Text>
+              {entry.inputArgs ? (
+                <Text style={styles.args} numberOfLines={1}>
+                  {entry.inputArgs}
+                </Text>
+              ) : null}
             </View>
-            <Text style={styles.desc} numberOfLines={1}>{entry.description}</Text>
+            <Text style={styles.desc} numberOfLines={1}>
+              {entry.description}
+            </Text>
           </Pressable>
         );
       })}

@@ -60,7 +60,10 @@ test('what is not of now is told with its time, and only some of it when a part 
 
 test('under the content there is what failed, then why, then the note, while a row and the count of the others have room', () => {
   const view = errorOver({ ...list, note: 'Counting since Dec 1' }, { why: 'No network.' });
-  const under = (room) => { const { height, note, trouble: failure, saysWhy } = Card.underOf(fit, view, { room, grows: false }); return [height, Boolean(failure), saysWhy, Boolean(note)]; };
+  const under = (room) => {
+    const { height, note, trouble: failure, saysWhy } = Card.underOf(fit, view, { room, grows: false });
+    return [height, Boolean(failure), saysWhy, Boolean(note)];
+  };
   assert.deepEqual(under(52 + 24 + 18 + 24), [66, true, true, true]);
   assert.deepEqual(under(52 + 24 + 18), [42, true, true, false]);
   assert.deepEqual(under(52 + 24), [24, true, false, false]);
@@ -111,7 +114,10 @@ const placed = (figures, width, lines = 1) => Figures.placeFigures(figures, { wi
 const keys = (figures) => figures.map(({ key }) => key).join(' ');
 
 test('a long value is written smaller, and a figure is as wide as its value or its word', () => {
-  assert.deepEqual(['12', '$1.20', '$12.40', '($39.30)', '($139.30)'].map((value) => Figures.lengthOf(figure('a', value))), ['short', 'short', 'long', 'long', 'longest']);
+  assert.deepEqual(
+    ['12', '$1.20', '$12.40', '($39.30)', '($139.30)'].map((value) => Figures.lengthOf(figure('a', value))),
+    ['short', 'short', 'long', 'long', 'longest'],
+  );
   assert.equal(widthOf(figure('a', '7', 'open todos')), 72);
   assert.equal(widthOf(figure('a', '12345', 'x')), 72);
   assert.equal(Figures.widthOfFigure(figure('a', '7', 'open todos'), { ...LOOK, beside: 6 }), 93);
@@ -148,7 +154,7 @@ test('two columns are the least, and then the widest gives the room that is miss
 test('whatever the figures and the width, each is shown or counted and the columns fit', () => {
   const words = ['open', 'phases', 'pull requests', 'checks failed', 'cost · week'];
   for (let count = 1; count <= 9; count++) {
-    const figures = Array.from({ length: count }, (_, i) => figure(String(i), '9'.repeat(1 + (i * 3) % 9), words[i % words.length], i % 4 === 3 ? { isFirst: true } : {}));
+    const figures = Array.from({ length: count }, (_, i) => figure(String(i), '9'.repeat(1 + ((i * 3) % 9)), words[i % words.length], i % 4 === 3 ? { isFirst: true } : {}));
     for (let width = 60; width < 900; width += 35) {
       for (const lines of [1, 2, 3]) {
         const { shown, rest, columns } = placed(figures, width, lines);

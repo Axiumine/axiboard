@@ -16,11 +16,7 @@ import { present } from '../../../common/present';
 import { Fragment, createContext, useContext, type ReactElement, type ReactNode, type Ref } from 'react';
 import type { Icons } from './commits-checks-helpers';
 import type { Search as SearchLike, WhereLike } from './search';
-import {
-  PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE,
-  plural, prEmptyText, prMergeLists, prPageStates, prPagedWords,
-  type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry,
-} from './list-helpers';
+import { PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, plural, prEmptyText, prMergeLists, prPageStates, prPagedWords, type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry } from './list-helpers';
 import { PrRepoTag, PrRow } from './list-row';
 
 export type { SearchLike, WhereLike };
@@ -119,15 +115,35 @@ export function PrFooter({ data, filter, narrowed = false }: { data: { page: Pag
   // With the search or People on, the footer counts what was looked through, not what shows.
   const size = narrowed ? PR_NARROWED_PAGE_SIZE : PR_PAGE_SIZE;
   if (page.error) {
-    return <div className="pr-footer is-error"><span>{page.error}</span><button type="button" className="ws-btn ws-btn--sm" data-act="page-retry" onClick={live ? () => live.pageRetry(null) : undefined}>Retry</button></div>;
+    return (
+      <div className="pr-footer is-error">
+        <span>{page.error}</span>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="page-retry" onClick={live ? () => live.pageRetry(null) : undefined}>
+          Retry
+        </button>
+      </div>
+    );
   }
-  if (!page.loaded) return <div className="pr-footer"><span className="git-loading-dot"></span><span>{`Reading ${words} pull requests…`}</span></div>;
+  if (!page.loaded)
+    return (
+      <div className="pr-footer">
+        <span className="git-loading-dot"></span>
+        <span>{`Reading ${words} pull requests…`}</span>
+      </div>
+    );
   const shown = `${page.items.length} of ${page.totalCount} ${words} ${narrowed ? 'read' : 'shown'}`;
-  if (!page.hasNextPage) return page.totalCount ? <div className="pr-footer"><span>{shown}</span></div> : null;
+  if (!page.hasNextPage)
+    return page.totalCount ? (
+      <div className="pr-footer">
+        <span>{shown}</span>
+      </div>
+    ) : null;
   return (
     <div className="pr-footer">
       <span>{shown}</span>
-      <button type="button" className="ws-btn ws-btn--sm pr-more-btn" data-act="page-more" disabled={!!page.loading} onClick={live ? () => live.pageMore() : undefined}>{page.loading ? 'Loading…' : `Load ${size} more`}</button>
+      <button type="button" className="ws-btn ws-btn--sm pr-more-btn" data-act="page-more" disabled={!!page.loading} onClick={live ? () => live.pageMore() : undefined}>
+        {page.loading ? 'Loading…' : `Load ${size} more`}
+      </button>
     </div>
   );
 }
@@ -157,7 +173,7 @@ export function PrSearchStatusLine({ view, parts }: { view: StatusView; parts: r
   let failed = 0;
   let error = '';
   for (const { texts, candidates } of parts) {
-    const count = candidates.filter(pr => present(texts, 'texts').failed.has(pr.number) && !texts?.map?.has(pr.number)).length;
+    const count = candidates.filter((pr) => present(texts, 'texts').failed.has(pr.number) && !texts?.map?.has(pr.number)).length;
     failed += count;
     if (count && texts?.error && !error) error = texts.error;
   }
@@ -166,15 +182,26 @@ export function PrSearchStatusLine({ view, parts }: { view: StatusView; parts: r
     inner = (
       <>
         <span>{`${plural(failed, 'pull request')} could not be searched: ${error}`}</span>
-        <button type="button" className="ws-btn ws-btn--sm" data-act="texts-retry" onClick={live ? () => live.textsRetry() : undefined}>Retry</button>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="texts-retry" onClick={live ? () => live.textsRetry() : undefined}>
+          Retry
+        </button>
       </>
     );
   } else if (view.unread) {
-    inner = <><span className="git-loading-dot"></span><span>{`Searching descriptions, comments and files: ${view.read} of ${total} read`}</span></>;
+    inner = (
+      <>
+        <span className="git-loading-dot"></span>
+        <span>{`Searching descriptions, comments and files: ${view.read} of ${total} read`}</span>
+      </>
+    );
   } else {
     inner = <span>{`${view.items.length} of ${plural(total, 'pull request')} match`}</span>;
   }
-  return <div className={`pr-search-status${failed && error ? ' is-error' : ''}`} id="pr-search-status" role="status">{inner}</div>;
+  return (
+    <div className={`pr-search-status${failed && error ? ' is-error' : ''}`} id="pr-search-status" role="status">
+      {inner}
+    </div>
+  );
 }
 
 /** The search's line over one repository's rows (prSearchStatusHtml). */
@@ -202,21 +229,29 @@ const ERROR_TITLES: Record<string, string> = {
 export function PrError({ data, entry = null }: { data: Pick<RepoData, 'error' | 'errorCode'>; entry?: Pick<MultiEntry, 'tag' | 'index'> | null }): ReactElement {
   const live = useListLive();
   const title = ERROR_TITLES[data.errorCode || ''] || 'The pull requests could not be read';
-  const text = data.errorCode === 'no-github-remote'
-    ? 'Pull requests are listed for repositories on GitHub, and this one has no GitHub remote.'
-    : data.error;
+  const text = data.errorCode === 'no-github-remote' ? 'Pull requests are listed for repositories on GitHub, and this one has no GitHub remote.' : data.error;
   return (
     <div className="git-empty-state">
-      {entry ? <div className="pr-error-repo"><PrRepoTag tag={entry.tag} /></div> : null}
+      {entry ? (
+        <div className="pr-error-repo">
+          <PrRepoTag tag={entry.tag} />
+        </div>
+      ) : null}
       <div className="git-empty-title">{title}</div>
       <div>{text || ''}</div>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" data-repo={entry ? entry.index : undefined} onClick={live ? () => live.retry(entry ? entry.index : null) : undefined}>Try again</button>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" data-repo={entry ? entry.index : undefined} onClick={live ? () => live.retry(entry ? entry.index : null) : undefined}>
+        Try again
+      </button>
     </div>
   );
 }
 
 function EmptyState({ text }: { text: string }): ReactElement {
-  return <div className="git-empty-state"><div className="git-empty-title">{text}</div></div>;
+  return (
+    <div className="git-empty-state">
+      <div className="git-empty-title">{text}</div>
+    </div>
+  );
 }
 
 /**
@@ -267,6 +302,23 @@ export type MergedViews = {
   unread?: number;
 };
 
+/** A line, with Retry, for each repository whose page could not be read. */
+function pageErrorLines(read: readonly MultiEntry[], live: ListLive | null): ReactElement[] {
+  return read
+    .filter((entry) => entry.data.page.error)
+    .map((entry) => (
+      <div key={entry.path} className="pr-footer is-error">
+        <span>
+          <PrRepoTag tag={entry.tag} />
+          {` ${entry.data.page.error}`}
+        </span>
+        <button type="button" className="ws-btn ws-btn--sm" data-act="page-retry" data-repo={entry.index} onClick={live ? () => live.pageRetry(entry.index) : undefined}>
+          Retry
+        </button>
+      </div>
+    ));
+}
+
 /** Pages' footers of several repositories: a line per failed page, then one count with one Load more for all (prMultiFooterHtml). */
 export function PrMultiFooter({ entries, merged, filter, narrowed = false }: { entries: readonly MultiEntry[]; merged: Pick<MergedViews, 'rows'>; filter: PrFilter; narrowed?: boolean }): ReactElement | null {
   const live = useListLive();
@@ -274,32 +326,46 @@ export function PrMultiFooter({ entries, merged, filter, narrowed = false }: { e
   if (!states.length) return null;
   const words = prPagedWords(states);
   const size = narrowed ? PR_NARROWED_PAGE_SIZE : PR_PAGE_SIZE;
-  const read = entries.filter(entry => entry.data.open);
-  const errors = read.filter(entry => entry.data.page.error).map(entry => (
-    <div key={entry.path} className="pr-footer is-error">
-      <span><PrRepoTag tag={entry.tag} />{` ${entry.data.page.error}`}</span>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="page-retry" data-repo={entry.index} onClick={live ? () => live.pageRetry(entry.index) : undefined}>Retry</button>
-    </div>
-  ));
-  if (read.some(entry => !entry.data.page.loaded && !entry.data.page.error)) {
-    return <>{errors}<div className="pr-footer"><span className="git-loading-dot"></span><span>{`Reading ${words} pull requests…`}</span></div></>;
+  const read = entries.filter((entry) => entry.data.open);
+  const errors = pageErrorLines(read, live);
+  if (read.some((entry) => !entry.data.page.loaded && !entry.data.page.error)) {
+    return (
+      <>
+        {errors}
+        <div className="pr-footer">
+          <span className="git-loading-dot"></span>
+          <span>{`Reading ${words} pull requests…`}</span>
+        </div>
+      </>
+    );
   }
-  const pages = read.filter(entry => entry.data.page.loaded).map(entry => entry.data.page);
+  const pages = read.filter((entry) => entry.data.page.loaded).map((entry) => entry.data.page);
   if (!pages.length) return errors.length ? <>{errors}</> : null;
   const total = pages.reduce((n, page) => n + page.totalCount, 0);
   // Not the pull requests read but those shown: the merge may hold some back until the others catch up.
-  const count = narrowed ? pages.reduce((n, page) => n + page.items.length, 0) : merged.rows.filter(row => row.pr.state !== 'OPEN').length;
+  const count = narrowed ? pages.reduce((n, page) => n + page.items.length, 0) : merged.rows.filter((row) => row.pr.state !== 'OPEN').length;
   const shown = `${count} of ${total} ${words} ${narrowed ? 'read' : 'shown'}`;
-  if (!pages.some(page => page.hasNextPage)) {
-    return <>{errors}{total ? <div className="pr-footer"><span>{shown}</span></div> : null}</>;
+  if (!pages.some((page) => page.hasNextPage)) {
+    return (
+      <>
+        {errors}
+        {total ? (
+          <div className="pr-footer">
+            <span>{shown}</span>
+          </div>
+        ) : null}
+      </>
+    );
   }
-  const loading = pages.some(page => page.loading);
+  const loading = pages.some((page) => page.loading);
   return (
     <>
       {errors}
       <div className="pr-footer">
         <span>{shown}</span>
-        <button type="button" className="ws-btn ws-btn--sm pr-more-btn" data-act="page-more" disabled={loading} onClick={live ? () => live.pageMore() : undefined}>{loading ? 'Loading…' : `Load ${size} more`}</button>
+        <button type="button" className="ws-btn ws-btn--sm pr-more-btn" data-act="page-more" disabled={loading} onClick={live ? () => live.pageMore() : undefined}>
+          {loading ? 'Loading…' : `Load ${size} more`}
+        </button>
       </div>
     </>
   );
@@ -310,10 +376,51 @@ export function PrMultiErrorLine({ entry }: { entry: Pick<MultiEntry, 'tag' | 'd
   const live = useListLive();
   return (
     <div className="pr-footer is-error">
-      <span><PrRepoTag tag={entry.tag} />{` ${entry.data.error || 'The pull requests could not be read.'}`}</span>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" data-repo={entry.index} onClick={live ? () => live.retry(entry.index) : undefined}>Try again</button>
+      <span>
+        <PrRepoTag tag={entry.tag} />
+        {` ${entry.data.error || 'The pull requests could not be read.'}`}
+      </span>
+      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" data-repo={entry.index} onClick={live ? () => live.retry(entry.index) : undefined}>
+        Try again
+      </button>
     </div>
   );
+}
+
+/** No repository is read: what each one says when all of them failed, else that they are being read. */
+function nothingRead(entries: readonly MultiEntry[], allFailed: boolean, renderError: (data: RepoData, entry: MultiEntry) => ReactNode): ReactElement {
+  if (allFailed)
+    return (
+      <>
+        {entries.map((entry) => (
+          <Fragment key={entry.path}>{renderError(entry.data, entry)}</Fragment>
+        ))}
+      </>
+    );
+  return (
+    <div className="git-loading">
+      <span className="git-loading-dot"></span>Reading pull requests…
+    </div>
+  );
+}
+
+type RowDraw = Readonly<{ deps: ListDeps; now: Date; search: SearchLike | null; live: ListLive | null }>;
+
+/** A row of the merged list, naming its repository; the view draws it when it is live. */
+function mergedRow({ entry, pr, where }: MergedViews['rows'][number], { deps, now, search, live }: RowDraw): ReactNode {
+  const spec: RowProps = {
+    pr,
+    deps,
+    expanded: entry.data.expanded.has(pr.number),
+    repo: entry.data.open?.repo || null,
+    now,
+    titleEdit: titleEditOf(entry.data, pr),
+    search,
+    where,
+    repoTag: entry.tag,
+    repoIndex: entry.index,
+  };
+  return live ? live.renderRow(spec, entry.path) : <PrRow key={`${entry.path}#${pr.number}`} {...spec} />;
 }
 
 /**
@@ -322,7 +429,14 @@ export function PrMultiErrorLine({ entry }: { entry: Pick<MultiEntry, 'tag' | 'd
  * the footer (prMultiListHtml). `renderError` (PrError by default), for the case
  * where every repository failed.
  */
-export function PrMultiList({ entries, merged, state, now = new Date(), deps, renderError = (data, entry) => <PrError data={data} entry={entry} /> }: {
+export function PrMultiList({
+  entries,
+  merged,
+  state,
+  now = new Date(),
+  deps,
+  renderError = (data, entry) => <PrError data={data} entry={entry} />,
+}: {
   entries: readonly MultiEntry[];
   merged: MergedViews;
   state: { filter: PrFilter };
@@ -333,38 +447,30 @@ export function PrMultiList({ entries, merged, state, now = new Date(), deps, re
   const live = useListLive();
   const { filter } = state;
   const search = merged.search.terms.length ? merged.search : null;
-  const read = entries.filter(entry => entry.data.open);
-  const failed = entries.filter(entry => !entry.data.open && entry.data.error && !entry.data.loading);
-  const reading = entries.some(entry => !entry.data.open && !failed.includes(entry));
-  if (!read.length) {
-    if (failed.length === entries.length) return <>{entries.map(entry => <Fragment key={entry.path}>{renderError(entry.data, entry)}</Fragment>)}</>;
-    return <div className="git-loading"><span className="git-loading-dot"></span>Reading pull requests…</div>;
-  }
-  const parts: SearchPart[] = read.map(entry => ({ texts: entry.data.texts, candidates: merged.views.get(entry.path)?.candidates ?? [] }));
-  const waitingForPage = prPageStates(filter).length > 0 && read.some(entry => !entry.data.page.loaded);
+  const read = entries.filter((entry) => entry.data.open);
+  const failed = entries.filter((entry) => !entry.data.open && entry.data.error && !entry.data.loading);
+  const reading = entries.some((entry) => !entry.data.open && !failed.includes(entry));
+  if (!read.length) return nothingRead(entries, failed.length === entries.length, renderError);
+  const parts: SearchPart[] = read.map((entry) => ({ texts: entry.data.texts, candidates: merged.views.get(entry.path)?.candidates ?? [] }));
+  const waitingForPage = prPageStates(filter).length > 0 && read.some((entry) => !entry.data.page.loaded);
   const empty = prEmptyText(filter, { people: merged.people, search: search ? search.raw : '' });
   let rows: ReactNode = null;
   if (merged.rows.length) {
-    rows = (
-      <div className="pr-rows">
-        {merged.rows.map(({ entry, pr, where }) => {
-          const spec: RowProps = {
-            pr, deps, expanded: entry.data.expanded.has(pr.number), repo: entry.data.open?.repo || null, now,
-            titleEdit: titleEditOf(entry.data, pr), search, where, repoTag: entry.tag, repoIndex: entry.index,
-          };
-          return live ? live.renderRow(spec, entry.path) : <PrRow key={`${entry.path}#${pr.number}`} {...spec} />;
-        })}
-      </div>
-    );
+    const draw: RowDraw = { deps, now, search, live };
+    rows = <div className="pr-rows">{merged.rows.map((row) => mergedRow(row, draw))}</div>;
   } else if (!(waitingForPage || merged.unread || reading)) rows = <EmptyState text={empty} />;
   return (
     <>
       <PrSearchStatusFor view={merged} parts={parts} />
-      {failed.map(entry => <PrMultiErrorLine key={entry.path} entry={entry} />)}
-      {rows}
-      {read.filter(entry => entry.data.open?.truncated).map(entry => (
-        <div key={entry.path} className="pr-footer">{`Only the newest 1000 open pull requests of ${entry.tag?.name} are listed.`}</div>
+      {failed.map((entry) => (
+        <PrMultiErrorLine key={entry.path} entry={entry} />
       ))}
+      {rows}
+      {read
+        .filter((entry) => entry.data.open?.truncated)
+        .map((entry) => (
+          <div key={entry.path} className="pr-footer">{`Only the newest 1000 open pull requests of ${entry.tag?.name} are listed.`}</div>
+        ))}
       <PrMultiFooter entries={entries} merged={merged} filter={filter} narrowed={merged.narrowed} />
     </>
   );

@@ -42,9 +42,14 @@ beforeAll(() => {
     bindPageDeps(deps: object, source?: () => unknown): () => void;
     pageLacking(holder: () => unknown, fallbacks: Record<string, unknown>): () => unknown;
   };
-  bindPageDeps(pageDeps, pageLacking(() => G, {
-    PICONS: {}, escapeAttr: (text: unknown) => String(text == null ? '' : text), computeGitGraphLayout: R.gitGraphFallbackLayout,
-  }));
+  bindPageDeps(
+    pageDeps,
+    pageLacking(() => G, {
+      PICONS: {},
+      escapeAttr: (text: unknown) => String(text == null ? '' : text),
+      computeGitGraphLayout: R.gitGraphFallbackLayout,
+    }),
+  );
   if (eq.capturing) L = require(LEGACY) as Mod;
 });
 afterAll(() => {
@@ -56,8 +61,7 @@ const T: Record<string, unknown> = R;
 const same = (name: string, ...args: unknown[]) => eq.check(invoke(T, name, ...args), () => invoke(L, name, ...args));
 
 const NOW = new Date(Date.UTC(2026, 0, 1, 15, 30));
-const commit = (hash: string, parents: string[], date: string, extra: Record<string, unknown> = {}) =>
-  ({ hash, shortHash: hash.slice(0, 7), parents, subject: `Commit ${hash}`, authorName: 'Ada', authorEmail: 'ada@example.com', authorDate: date, commitDate: date, refs: { heads: [], remotes: [], tags: [] }, ...extra });
+const commit = (hash: string, parents: string[], date: string, extra: Record<string, unknown> = {}) => ({ hash, shortHash: hash.slice(0, 7), parents, subject: `Commit ${hash}`, authorName: 'Ada', authorEmail: 'ada@example.com', authorDate: date, commitDate: date, refs: { heads: [], remotes: [], tags: [] }, ...extra });
 const COMMITS = [
   commit('m1', ['c2', 'f1'], '2025-12-31T10:00:00Z', { isHead: true, refs: { heads: ['main'], remotes: [{ remote: 'origin', name: 'main' }], tags: ['v1.0'] } }),
   commit('f1', ['c1'], '2025-12-30T10:00:00Z', { refs: { heads: ['feature/x'], remotes: [{ remote: 'origin', name: 'feature/y' }], tags: [] } }),
@@ -87,7 +91,9 @@ test('layout input: stashes, orphan stash, uncommitted on top, keys and merges o
     same('gitGraphBuildLayoutInput', COMMITS, STASHES, { changeCount: 3 }, 'm1');
     same('gitGraphBuildLayoutInput', COMMITS, [], null, null);
     same('gitGraphBuildLayoutInput', null, null, {}, null);
-  } finally { vi.useRealTimers(); }
+  } finally {
+    vi.useRealTimers();
+  }
   same('gitGraphRepoKey', 'r1', 'abc');
   for (const key of ['r0:abc', 'r12:#uncommitted', 'abc', '', null, undefined, 'x0:abc']) {
     same('gitGraphSplitKey', key);
@@ -116,38 +122,61 @@ test('layout resolution: fallback without the page global, the global with it', 
   try {
     expect(R.gitGraphResolveLayoutFn()).toBe(computeGitGraphLayout);
     if (eq.capturing) expect(L.gitGraphResolveLayoutFn()).toBe(computeGitGraphLayout);
-  } finally { delete G.computeGitGraphLayout; }
+  } finally {
+    delete G.computeGitGraphLayout;
+  }
 });
 
 test('graph SVG: styles, palettes, measured rows, stash/uncommitted/head/merge nodes, unloaded parents', { skip }, () => {
   const rows = [{ hash: '#uncommitted', kind: 'uncommitted', parents: ['m1'] }, ...COMMITS.slice(0, 3), { hash: 's1', kind: 'stash', parents: ['c2'] }];
   const layout = computeGitGraphLayout(rows, 'date');
-  for (const opts of [
-    {}, { style: 'angular' }, { palette: ['#111', 'red"<x>'] }, { uncommittedChangesStyle: 'closed' },
-    { rowHeight: 30, laneWidth: 20 }, { rowY: [10, 40, 90, 120, 150], height: 200, bendHeight: 30 }, { rowY: [1, 2] },
-  ]) same('gitGraphRenderGraphSvg', rows, layout, opts);
+  for (const opts of [{}, { style: 'angular' }, { palette: ['#111', 'red"<x>'] }, { uncommittedChangesStyle: 'closed' }, { rowHeight: 30, laneWidth: 20 }, { rowY: [10, 40, 90, 120, 150], height: 200, bendHeight: 30 }, { rowY: [1, 2] }]) same('gitGraphRenderGraphSvg', rows, layout, opts);
   same('gitGraphRenderGraphSvg', rows, [], undefined);
   same('gitGraphRenderGraphSvg', [], [], {});
-  for (const [palette, index] of [[null, 0], [[], 5], [['#a', '#b'], -3], [['x"y'], 7]] as const) same('gitGraphPaletteColor', palette, index);
+  for (const [palette, index] of [
+    [null, 0],
+    [[], 5],
+    [['#a', '#b'], -3],
+    [['x"y'], 7],
+  ] as const)
+    same('gitGraphPaletteColor', palette, index);
 });
 
 test('pills, icons, row classes, diff stats, badges, avatars, signatures, markdown', { skip }, () => {
   for (const c of COMMITS) {
     for (const opts of [{}, { combineLocalAndRemote: false }, { headBranchName: 'main' }, { headBranchName: 'other' }]) same('gitGraphRenderRefPills', c, opts);
   }
-  same('gitGraphRenderRefPills', { hash: 'h"<', isHead: true, refs: { heads: ['a"b<c>', null, { name: 'n' }], remotes: [{ remote: 'o<', name: 'a"b<c>' }, { remote: 'up', name: 'z' }], tags: ['t&1', { name: '' }] } }, {});
+  same(
+    'gitGraphRenderRefPills',
+    {
+      hash: 'h"<',
+      isHead: true,
+      refs: {
+        heads: ['a"b<c>', null, { name: 'n' }],
+        remotes: [
+          { remote: 'o<', name: 'a"b<c>' },
+          { remote: 'up', name: 'z' },
+        ],
+        tags: ['t&1', { name: '' }],
+      },
+    },
+    {},
+  );
   same('gitGraphRenderRefPills', { hash: 'x' });
   for (const name of ['branch', 'tag', 'selectAll', 'selectNone', 'more', 'compare', 'popOut', 'maximize', 'nope']) {
     same('gitGraphIcon', name);
     same('gitGraphIcon', name, 20);
   }
   G.PICONS = { branch: (s: number) => `<i data-size="${s}"></i>` };
-  try { same('gitGraphIcon', 'branch', 9); same('gitGraphIcon', 'tag', 9); } finally { delete G.PICONS; }
+  try {
+    same('gitGraphIcon', 'branch', 9);
+    same('gitGraphIcon', 'tag', 9);
+  } finally {
+    delete G.PICONS;
+  }
   for (const entry of ['main', { name: 'x' }, null, undefined]) same('gitGraphRefName', entry);
-  for (const row of [
-    { parents: ['a', 'b'] }, { parents: ['a', 'b'], kind: 'stash' }, { kind: 'uncommitted' }, { parents: ['a'], isAncestorOfHead: false },
-    { selected: true, compareSelected: true },
-  ]) for (const opts of [{}, { muteMergeCommits: false }, { muteNonAncestors: true }, undefined]) same('gitGraphRowClasses', row, opts);
+  for (const row of [{ parents: ['a', 'b'] }, { parents: ['a', 'b'], kind: 'stash' }, { kind: 'uncommitted' }, { parents: ['a'], isAncestorOfHead: false }, { selected: true, compareSelected: true }])
+    for (const opts of [{}, { muteMergeCommits: false }, { muteNonAncestors: true }, undefined]) same('gitGraphRowClasses', row, opts);
   for (const file of [{ insertions: 3, deletions: 1 }, { insertions: 0, deletions: 0 }, { insertions: 2 }, { deletions: 4 }]) same('gitGraphDiffStatHtml', file);
   for (const status of ['added', 'modified', 'deleted', 'renamed', 'untracked', 'conflicted', 'other', '']) {
     same('gitGraphAccessibilityBadge', status);
@@ -155,8 +184,12 @@ test('pills, icons, row classes, diff stats, badges, avatars, signatures, markdo
     same('gitGraphFileStatusGlyph', status);
   }
   for (const [email, url, opts] of [
-    ['Ada@Example.com ', null, {}], ['', '', { size: 24 }], [null, 'https://example.com/a?b="c"', { size: 20 }], ['zed@x', 'u', undefined],
-  ] as const) same('gitGraphAvatarHtml', email, url, opts);
+    ['Ada@Example.com ', null, {}],
+    ['', '', { size: 24 }],
+    [null, 'https://example.com/a?b="c"', { size: 20 }],
+    ['zed@x', 'u', undefined],
+  ] as const)
+    same('gitGraphAvatarHtml', email, url, opts);
   for (const status of ['G', 'U', 'B', 'X', 'Y', 'R', 'E', 'N', 'Q']) {
     same('gitGraphSignatureStatusBucket', status);
     same('gitGraphSignatureBadgeHtml', { status });
@@ -173,13 +206,19 @@ test('without escapeAttr on the page, pills/avatars/badges keep the text as it i
     same('gitGraphRenderRefPills', COMMITS[0], {});
     same('gitGraphAvatarHtml', 'a"b', 'u"v', {});
     same('gitGraphSignatureBadgeHtml', { status: 'G', signer: '<x>' });
-  } finally { G.escapeAttr = escapeAttr; }
+  } finally {
+    G.escapeAttr = escapeAttr;
+  }
 });
 
 test('the constants', { skip }, () => {
   for (const name of ['GG_DEFAULT_PALETTE', 'GG_ROW_HEIGHT', 'GG_LANE_WIDTH', 'GG_UNCOMMITTED_COLOR']) {
     eq.check(T[name], () => Reflect.get(L, name));
   }
-  const legacyNames = narrowed(eq.next(() => Object.keys(L)), isList, 'the names the legacy file had').map(String);
-  expect(legacyNames.filter(name => !(name in R))).toEqual([]);
+  const legacyNames = narrowed(
+    eq.next(() => Object.keys(L)),
+    isList,
+    'the names the legacy file had',
+  ).map(String);
+  expect(legacyNames.filter((name) => !(name in R))).toEqual([]);
 });

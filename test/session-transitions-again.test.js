@@ -34,7 +34,10 @@ test('a second /branch in the same session is followed too', (t) => {
 
   assert.equal(session.realSessionId, 'second');
   assert.deepEqual([...activeSessions.keys()], ['second']);
-  assert.deepEqual(events, [['session-forked', 'source', 'first'], ['session-forked', 'first', 'second']]);
+  assert.deepEqual(events, [
+    ['session-forked', 'source', 'first'],
+    ['session-forked', 'first', 'second'],
+  ]);
 });
 
 test('a session the launch matcher gave its id keeps its launch key, and is left alone', (t) => {

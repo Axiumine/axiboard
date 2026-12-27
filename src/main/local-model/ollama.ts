@@ -14,11 +14,24 @@ import { isCloudName, isModelName, isRemote, isSameModel, staysInMemory } from '
 import { ModelProblem, problem } from './problem';
 import { ask, askOnce } from './wire';
 
-export interface InstalledModel { name: string; bytes: number }
+export interface InstalledModel {
+  name: string;
+  bytes: number;
+}
 /** What a model can do besides writing. */
-export interface Abilities { callsTools: boolean; sees: boolean; reasons: boolean }
-export interface Running { version: string; models: InstalledModel[] }
-export interface DownloadStep { done: number; total: number }
+export interface Abilities {
+  callsTools: boolean;
+  sees: boolean;
+  reasons: boolean;
+}
+export interface Running {
+  version: string;
+  models: InstalledModel[];
+}
+export interface DownloadStep {
+  done: number;
+  total: number;
+}
 
 export interface OllamaDeps {
   /** As OLLAMA_HOST is written; none for where Ollama is by itself. */
@@ -27,7 +40,10 @@ export interface OllamaDeps {
 }
 
 /** What is kept of a model once it was asked for. */
-interface About { abilities: Abilities; files: string[] }
+interface About {
+  abilities: Abilities;
+  files: string[];
+}
 
 /** A line of a Modelfile that names a file of the model. */
 const FROM = /^FROM (.+)$/gm;
@@ -35,7 +51,7 @@ const FROM = /^FROM (.+)$/gm;
 /** For what Ollama answers at once. */
 const SOON_MS = 5000;
 
-const lookupAll: Lookup = hostname => dns.lookup(hostname, { all: true });
+const lookupAll: Lookup = (hostname) => dns.lookup(hostname, { all: true });
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const has = (capabilities: unknown, name: string): boolean => isList(capabilities) && capabilities.includes(name);
 
@@ -84,7 +100,7 @@ export class Ollama {
     try {
       const endpoint = await this.#endpoint();
       const { models } = await askOnce(endpoint, { path: '/api/ps', signal: AbortSignal.timeout(SOON_MS) });
-      const isLoaded = isList(models) && models.some(model => isSameModel(text(fieldsOf(model).name), name));
+      const isLoaded = isList(models) && models.some((model) => isSameModel(text(fieldsOf(model).name), name));
       if (isLoaded) await askOnce(endpoint, { path: '/api/generate', body: { model: name, keep_alive: 0, stream: false }, signal: AbortSignal.timeout(SOON_MS) });
     } catch (err) {
       if (!(err instanceof ModelProblem)) throw err;
@@ -121,7 +137,7 @@ export class Ollama {
   async #checked(name: string): Promise<About & { endpoint: Endpoint }> {
     const endpoint = await this.#endpoint();
     if (isCloudName(name) || !isModelName(name)) return problem('cloud', 'The model runs on a server');
-    const model = (await this.#listed(endpoint)).find(listed => isSameModel(listed.name, name)) ?? problem('missing', 'Ollama does not have the model');
+    const model = (await this.#listed(endpoint)).find((listed) => isSameModel(listed.name, name)) ?? problem('missing', 'Ollama does not have the model');
     if (isRemote(model.said)) return problem('cloud', 'The model stands for one on a server');
     if (!staysInMemory(model.said)) return problem('on-disk', 'Its format is not GGUF');
     const known = this.#known.get(model.digest);
@@ -130,7 +146,7 @@ export class Ollama {
     if (isRemote(shown)) return problem('cloud', 'The model stands for one on a server');
     const { capabilities, modelfile } = shown;
     const abilities = { callsTools: has(capabilities, 'tools'), sees: has(capabilities, 'vision'), reasons: has(capabilities, 'thinking') };
-    const files = [...text(modelfile).matchAll(FROM)].map(([, from = '']) => from.trim()).filter(from => path.isAbsolute(from));
+    const files = [...text(modelfile).matchAll(FROM)].map(([, from = '']) => from.trim()).filter((from) => path.isAbsolute(from));
     this.#known.set(model.digest, { abilities, files });
     return { endpoint, abilities, files };
   }

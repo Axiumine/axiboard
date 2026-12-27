@@ -17,14 +17,10 @@ import type { ThemeWindow } from './types';
 import { must } from '../../../testing/must';
 
 /** The elements whose colours scripts set (the INLINE observer's selector until R23). */
-export const INLINE = [
-  '.session-pin', '.pane-pin', '.proj-mark', '.pane-tag', '.pane-sec', '.tcard-name', '.ws-trow-dot', '.jsonl-tool-bullet',
-  '.pm-dot', '.pm-slice', '.pr-label', '.fp-toolbar-btn', '[style*="--repo-color"]', '[style*="--kn-risk"]',
-  '.gg-graph-svg [fill]', '.gg-graph-svg [stroke]',
-].join(', ');
+export const INLINE = ['.session-pin', '.pane-pin', '.proj-mark', '.pane-tag', '.pane-sec', '.tcard-name', '.ws-trow-dot', '.jsonl-tool-bullet', '.pm-dot', '.pm-slice', '.pr-label', '.fp-toolbar-btn', '[style*="--repo-color"]', '[style*="--kn-risk"]', '.gg-graph-svg [fill]', '.gg-graph-svg [stroke]'].join(', ');
 
 /** Every theme: '' for the app's own look, then the 41 of app-themes. */
-export const THEMES: string[] = ['', ...AppThemes.listAppThemes().map(t => t.id)];
+export const THEMES: string[] = ['', ...AppThemes.listAppThemes().map((t) => t.id)];
 
 let installed = false;
 
@@ -46,7 +42,7 @@ export function installThemeRuntime(): ThemeWindow {
 export function inlineColors(container: ParentNode): string[] {
   return Array.from(container.querySelectorAll<HTMLElement | SVGElement>(INLINE)).map((el) => {
     const where = `${el.tagName.toLowerCase()}${el.getAttribute('class') ? `.${must(el.getAttribute('class')).trim().split(/\s+/).join('.')}` : ''}`;
-    const parts = [where, `style=${el.style ? el.style.cssText : el.getAttribute('style') ?? ''}`];
+    const parts = [where, `style=${el.style ? el.style.cssText : (el.getAttribute('style') ?? '')}`];
     for (const name of ['fill', 'stroke']) if (el.hasAttribute(name)) parts.push(`${name}=${el.getAttribute(name)}`);
     return parts.join(' | ');
   });

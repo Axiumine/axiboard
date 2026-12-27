@@ -9,8 +9,16 @@ import type { FileMenuItem } from './file-actions';
 const ui = vi.hoisted(() => ({ alerts: [] as string[], menus: [] as { items: FileMenuItem[]; position: object }[] }));
 
 vi.mock('../../ui/scrolling-tabs', () => ({ bindScrollingTabs: () => {} }));
-vi.mock('../../ui/context-menu', () => ({ showContextMenu: (items: FileMenuItem[], position: object) => { ui.menus.push({ items, position }); } }));
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { ui.alerts.push(message); } }));
+vi.mock('../../ui/context-menu', () => ({
+  showContextMenu: (items: FileMenuItem[], position: object) => {
+    ui.menus.push({ items, position });
+  },
+}));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: string) => {
+    ui.alerts.push(message);
+  },
+}));
 
 import { app } from '../../app/shell/state';
 import { clearViewerHooks, makeTabsWorld } from './editor-tabs.scenarios';
@@ -26,7 +34,11 @@ let world: TabsWorld;
 const make = (extra: EditorTabsOptions = {}): EditorTabs => new EditorTabs(world.host, { ...world.options, ...extra });
 const paths = (tabs: EditorTabs): string[] => tabs.tabs.map((tab) => tab.path);
 const labelsOf = (tabs: EditorTabs, tab: EditorTab): (string | undefined)[] => tabs.menuItems(tab).map((item) => item.label);
-const item = (tabs: EditorTabs, tab: EditorTab, label: string) => must(tabs.menuItems(tab).find((one) => one.label === label), label);
+const item = (tabs: EditorTabs, tab: EditorTab, label: string) =>
+  must(
+    tabs.menuItems(tab).find((one) => one.label === label),
+    label,
+  );
 
 beforeEach(() => {
   localStorage.clear();
@@ -46,10 +58,7 @@ describe('the menu of a tab', () => {
   test('lists what can be done with it, the reveal named for the platform', () => {
     const tabs = make();
     const a = tabs.add('/repo/src/a.ts');
-    expect(labelsOf(tabs, a)).toEqual([
-      'Close', 'Close Others', 'Close to the Right', 'Close Saved', 'Close All…', undefined, 'Copy Path', 'Copy Relative Path', undefined,
-      'Open Containing Folder', 'Reveal in Explorer View', undefined, 'Pin', 'Open in New Window',
-    ]);
+    expect(labelsOf(tabs, a)).toEqual(['Close', 'Close Others', 'Close to the Right', 'Close Saved', 'Close All…', undefined, 'Copy Path', 'Copy Relative Path', undefined, 'Open Containing Folder', 'Reveal in Explorer View', undefined, 'Pin', 'Open in New Window']);
     world.api.platform = 'darwin';
     expect(labelsOf(tabs, a)).toContain('Reveal in Finder');
     world.api.platform = 'win32';
@@ -60,7 +69,10 @@ describe('the menu of a tab', () => {
 
   test('closes the tab, those to the right and the saved ones, and disables what has nothing to close', async () => {
     const tabs = make();
-    const [a, b, c, d] = exactly(4, ['/a', '/b', '/c', '/d'].map((path) => tabs.add(path)));
+    const [a, b, c, d] = exactly(
+      4,
+      ['/a', '/b', '/c', '/d'].map((path) => tabs.add(path)),
+    );
     expect(item(tabs, b, 'Close Others').disabled).toBe(false);
     const solo = make();
     const only = solo.add('/only');
@@ -81,7 +93,10 @@ describe('the menu of a tab', () => {
 
   test('closes the others and shows the one it was opened on', async () => {
     const tabs = make();
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     tabs.activate(a);
     await item(tabs, b, 'Close Others').onClick?.();
     expect(paths(tabs)).toEqual(['/b']);
@@ -143,7 +158,10 @@ describe('the menu of a tab', () => {
 
   test('pins and unpins, and opens the file in a window', async () => {
     const tabs = make();
-    const [a, b] = exactly(2, ['/a', '/b'].map((path) => tabs.add(path)));
+    const [a, b] = exactly(
+      2,
+      ['/a', '/b'].map((path) => tabs.add(path)),
+    );
     item(tabs, b, 'Pin').onClick?.();
     expect(paths(tabs)).toEqual(['/b', '/a']);
     item(tabs, b, 'Unpin').onClick?.();
@@ -201,10 +219,7 @@ describe('revealing and opening in a window', () => {
     expect(await tabs.openInWindow(a)).toBe(false);
     world.api.openFileWindow.mockRejectedValueOnce(new Error(''));
     expect(await tabs.openInWindow(a)).toBe(false);
-    expect(ui.alerts).toEqual([
-      'a.md was not opened in a new window: a copy of the unsaved changes could not be kept. Save the file first.',
-      'Could not open a.md in a window: it is no longer there.', 'No window', 'Could not open the window.',
-    ]);
+    expect(ui.alerts).toEqual(['a.md was not opened in a new window: a copy of the unsaved changes could not be kept. Save the file first.', 'Could not open a.md in a window: it is no longer there.', 'No window', 'Could not open the window.']);
   });
 });
 

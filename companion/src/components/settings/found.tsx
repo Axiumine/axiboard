@@ -42,7 +42,14 @@ export function SettingRow({ id, style, children }: { id: string; style?: StyleP
   const row = useRef<ViewInstance>(null);
   return (
     // Kept as a view of its own on Android, to be measured.
-    <View ref={row} collapsable={false} style={style} onLayout={() => { if (found && row.current) reveal(row.current); }}>
+    <View
+      ref={row}
+      collapsable={false}
+      style={style}
+      onLayout={() => {
+        if (found && row.current) reveal(row.current);
+      }}
+    >
       {children}
       {found ? <View pointerEvents="none" style={styles.mark} /> : null}
     </View>

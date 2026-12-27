@@ -27,8 +27,12 @@ export function ThemeSync() {
   const mounted = routes.length > 0;
   const next = useThemeChange((s) => (s.waiting?.auto ? s.waiting.look : null));
 
-  useEffect(() => { setPlace(routes, path); });
-  useEffect(() => { showSystemColors(); }, []);
+  useEffect(() => {
+    setPlace(routes, path);
+  });
+  useEffect(() => {
+    showSystemColors();
+  }, []);
   useEffect(() => {
     if (theme !== null) follow({ theme });
   }, [theme]);

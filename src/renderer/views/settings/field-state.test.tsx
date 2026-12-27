@@ -5,8 +5,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FieldState, NOTICE_MS, SAVED_NOTE_MS } from './field-state';
 import { unchecked } from '../../../../testing/stand-in';
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 test('"Saved" shows at once, empties after its time and keeps its element', () => {
   const state = new FieldState();

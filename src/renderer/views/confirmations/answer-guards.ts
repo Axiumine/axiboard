@@ -17,8 +17,12 @@ export function useSettled(layout: string): boolean {
   if (state.layout !== layout) setState({ layout, settled: false });
   useLayoutEffect(() => {
     if (!layout) return undefined; // No question is open.
-    const timer = setTimeout(() => { setState({ layout, settled: true }); }, SETTLE_MS);
-    return () => { clearTimeout(timer); };
+    const timer = setTimeout(() => {
+      setState({ layout, settled: true });
+    }, SETTLE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [layout]);
   return state.layout === layout && state.settled;
 }
@@ -46,7 +50,7 @@ const POINTS = [0.03, 0.25, 0.5, 0.75, 0.97];
 /** Whether nothing is over a card, no dialog and no menu, and none of it is outside the window. */
 function isUncovered(card: HTMLElement): boolean {
   const { left, top, width, height } = card.getBoundingClientRect();
-  return POINTS.every(across => POINTS.every(down => card.contains(card.ownerDocument.elementFromPoint(left + width * across, top + height * down))));
+  return POINTS.every((across) => POINTS.every((down) => card.contains(card.ownerDocument.elementFromPoint(left + width * across, top + height * down))));
 }
 
 /**
@@ -63,7 +67,9 @@ export function useInSight(card: RefObject<HTMLElement | null>, { read, say }: {
       if (is || was) say(is);
       was = is;
     };
-    const look = (): void => { tell(read.current && document.visibilityState === 'visible' && !!card.current && isUncovered(card.current)); };
+    const look = (): void => {
+      tell(read.current && document.visibilityState === 'visible' && !!card.current && isUncovered(card.current));
+    };
     look();
     const timer = setInterval(look, LOOK_MS);
     return () => {
@@ -77,8 +83,12 @@ export function useInSight(card: RefObject<HTMLElement | null>, { read, say }: {
 export function useTimeLeft(expiresAt: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = setInterval(() => { setNow(Date.now()); }, 1000);
-    return () => { clearInterval(timer); };
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
   }, []);
   return Math.max(0, expiresAt - now);
 }

@@ -23,7 +23,10 @@ import { renderFileTree, rerenderFilesTree } from './files-tree';
 type Answer = ActionResult | null | undefined;
 
 export async function explorerResult(project: Project, result: Answer, fallback: string): Promise<ActionResult | null> {
-  if (!result?.ok) { alertOnTarget(result?.error || fallback); return null; }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || fallback);
+    return null;
+  }
   if (result.cancelled) return null;
   await applyProjectFileAction(result);
   // A session's file browser follows renames and moves the same way.
@@ -52,7 +55,10 @@ export async function explorerManage(project: Project, root: string, entry: DirE
     if (!name || name === entry.name) return;
   }
   const result = await asked(() => window.api.manageProjectEntry(root, entry.relativePath, action, name));
-  if (action === 'reveal' || action === 'open-folder') { sayFailure(result, 'Could not show the item.'); return; }
+  if (action === 'reveal' || action === 'open-folder') {
+    sayFailure(result, 'Could not show the item.');
+    return;
+  }
   await explorerResult(project, result, 'Could not complete the file action.');
 }
 
@@ -60,7 +66,9 @@ function askEntryName(root: string, folderRel: string, kind: 'file' | 'folder'):
   const base = env.pathBasename(root);
   const where = folderRel ? `${base}/${folderRel}` : base;
   return showPromptDialog({
-    title: kind === 'file' ? 'New File' : 'New Folder', label: 'Name', confirm: 'Create',
+    title: kind === 'file' ? 'New File' : 'New Folder',
+    label: 'Name',
+    confirm: 'Create',
     placeholder: kind === 'file' ? 'notes.md' : 'docs',
     help: `In ${where}. Use / to create folders on the way, as in docs/notes.md.`,
   });
@@ -99,7 +107,7 @@ export async function explorerPaste(project: Project, root: string, entry: DirEn
   const folderRel = targetFolder(entry);
   const result = await asked(() => window.api.pasteProjectEntry(clip.root, clip.rel, root, folderRel, clip.mode === 'cut' ? 'move' : 'copy'));
   if (!dropped && clip.mode === 'cut' && result?.ok) kept.clipboard = null;
-  if (!await explorerResult(project, result, 'Could not paste.')) return;
+  if (!(await explorerResult(project, result, 'Could not paste.'))) return;
   if (folderRel) filesState(project, root).expanded.add(folderRel);
   await rerenderFilesTree();
 }
@@ -111,12 +119,15 @@ export async function explorerDuplicate(project: Project, root: string, entry: D
 
 /** After a delete of the ticked entries: what could not go stays ticked. */
 async function afterTrash(project: Project, result: ActionResult, state: FilesState, list: () => HTMLElement | null): Promise<void> {
-  const failed = new Set((result.failed || []).map(item => item.rel));
-  state.picked = new Set([...state.picked].filter(rel => failed.has(rel)));
+  const failed = new Set((result.failed || []).map((item) => item.rel));
+  state.picked = new Set([...state.picked].filter((rel) => failed.has(rel)));
   // When everything went, selection ends.
   if (!failed.size) state.selecting = false;
   if (result.removed?.length) await explorerResult(project, result, 'Could not move the items to the Trash.');
-  else { const el = list(); if (el) await renderFileTree(project, el, state); }
+  else {
+    const el = list();
+    if (el) await renderFileTree(project, el, state);
+  }
   if (failed.size) alertOnTarget(FileSelection.failuresText(result.failed));
 }
 
@@ -124,21 +135,30 @@ async function afterTrash(project: Project, result: ActionResult, state: FilesSt
 export async function explorerTrashPicked(project: Project, root: string, state: FilesState, list: () => HTMLElement | null): Promise<void> {
   const rels = FileSelection.topLevelPicks([...state.picked]);
   if (!rels.length) return;
-  const blocked = rels.filter(rel => !env.canManageBrowserEntry(root, rel));
+  const blocked = rels.filter((rel) => !env.canManageBrowserEntry(root, rel));
   if (blocked.length) {
     alertOnTarget(`Resolve or close the open diff before deleting:\n${blocked.join('\n')}`);
     return;
   }
   const result = await asked(() => window.api.trashProjectEntries(root, rels));
-  if (!result?.ok) { alertOnTarget(result?.error || 'Could not move the items to the Trash.'); return; }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not move the items to the Trash.');
+    return;
+  }
   if (result.cancelled) return;
   await afterTrash(project, result, state, list);
 }
 
 /** The text of a file read to be compared; null, having said why, when it has none. */
 function comparedText(side: CompareSource, result: ReadResult | null | undefined): string | null {
-  if (!result?.ok) { alertOnTarget(`${side.name}: ${result?.error || 'Could not read the file.'}`); return null; }
-  if (typeof result.content !== 'string') { alertOnTarget(`${side.name} is not a text file, so it cannot be compared.`); return null; }
+  if (!result?.ok) {
+    alertOnTarget(`${side.name}: ${result?.error || 'Could not read the file.'}`);
+    return null;
+  }
+  if (typeof result.content !== 'string') {
+    alertOnTarget(`${side.name} is not a text file, so it cannot be compared.`);
+    return null;
+  }
   return result.content;
 }
 
@@ -154,7 +174,10 @@ export async function compareProjectFiles(project: Project, left: CompareSource,
 
 export async function openWithApp(root: string, rel: string, appPath: string | null): Promise<void> {
   const result = await asked(() => window.api.openFileWithApp(projectEntryPath(root, rel), root, appPath));
-  if (!result?.ok) { alertOnTarget(result?.error || 'Could not open the file.'); return; }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not open the file.');
+    return;
+  }
   if (result.appPath) rememberOpenWithApp({ path: result.appPath, name: result.appName });
 }
 

@@ -8,10 +8,26 @@ import { FILES_SEARCH_DEBOUNCE_MS, PRESERVE_CASE_ICON, SICONS, searchResultKey }
 
 /** Every top-level function project-files-search.js declared, under its old global name. */
 export const PROJECT_FILES_SEARCH_GLOBALS = [
-  'filesSearchState', 'searchOptionsOf', 'rememberSearch', 'openFilesSearch', 'focusFilesSearch', 'filesSearchHeadHandlers',
-  'searchToggleHtml', 'renderFilesSearch', 'runFilesSearch', 'searchCounts', 'paintSearchSummary', 'searchMatchHtml',
-  'searchActionButton', 'paintSearchResults', 'searchResultKey', 'openSearchMatch', 'dismissSearchMatch', 'dismissSearchFile',
-  'replaceSearchMatches', 'replaceAllResults',
+  'filesSearchState',
+  'searchOptionsOf',
+  'rememberSearch',
+  'openFilesSearch',
+  'focusFilesSearch',
+  'filesSearchHeadHandlers',
+  'searchToggleHtml',
+  'renderFilesSearch',
+  'runFilesSearch',
+  'searchCounts',
+  'paintSearchSummary',
+  'searchMatchHtml',
+  'searchActionButton',
+  'paintSearchResults',
+  'searchResultKey',
+  'openSearchMatch',
+  'dismissSearchMatch',
+  'dismissSearchFile',
+  'replaceSearchMatches',
+  'replaceAllResults',
 ] as const;
 
 /** The constants project-files-search.js declared (window values, read by bare name). */

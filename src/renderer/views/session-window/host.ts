@@ -65,49 +65,9 @@ import { newTileLayoutId, refreshTileHeaderButtons, refreshTileView, syncTileLay
 import { PopOutPlaceholder } from './PopOutPlaceholder';
 import { dropClosedWindowLayouts } from './restored-window';
 import { dropStaleWindowLayouts, endTerminalReplay, holdTerminalReplies, muteTerminalInput, rememberSessionRekey } from './session-window';
-import type { ReplayEntry } from './session-window';
 import type { OpenTerminalAnswer, SessionWindowArgs } from '../../../common/ipc/types';
 import { present } from '../../../common/present';
-import type { TerminalEntry } from '../../terminal/terminal-manager';
-import type { Terminal } from '@xterm/xterm';
-
-// ---- Types ----
-
-interface HostSession {
-  sessionId: string;
-  archived?: number | boolean;
-  type?: string;
-  projectPath?: string;
-  projectId?: string | null;
-  trackId?: string | null;
-  [key: string]: unknown;
-}
-
-interface Disposable { dispose?: () => void }
-
-/** An openSessions entry, the fields this file reads and sets. */
-interface HostEntry extends ReplayEntry {
-  session: HostSession;
-  element: HTMLElement;
-  fitAddon: TerminalEntry['fitAddon'];
-  terminal: ReplayEntry['terminal'] & {
-    reset(): void;
-    cols: number;
-    rows: number;
-    resize(cols: number, rows: number): void;
-    onResize?: (listener: () => void) => Disposable | undefined;
-  } & Partial<Pick<Terminal, 'textarea'>>;
-  popOutPlaceholder?: HTMLElement | null;
-  popOutFocusGuard?: () => void;
-  unfitted?: boolean;
-  reattaching?: boolean;
-}
-
-interface MenuItem {
-  label: string;
-  icon?: string;
-  onClick: () => unknown;
-}
+import type { HostEntry, HostSession, MenuItem } from './session-window-types';
 
 // launchNewSession and openRawTerminalSession run their chains (their owners' hooks: a session window relays
 // them to the main window).
@@ -116,16 +76,15 @@ interface MenuItem {
 const hostEntries = (): Map<string, HostEntry> => openSessions;
 const hostSessions = (): Map<string, HostSession> => sessionMap();
 
-
 export function sessionWindowsHere(): boolean {
   // A real window difference: only the main window moves sessions into windows of their own.
-  return typeof window !== 'undefined' && !!window.api?.openSessionWindow
-    && !projectWindow()
-    && !sessionWindow();
+  return typeof window !== 'undefined' && !!window.api?.openSessionWindow && !projectWindow() && !sessionWindow();
 }
 
 export function runSessionWindowAction(label: string, action: () => unknown): Promise<unknown> {
-  return Promise.resolve().then(action).catch((err: unknown) => console.warn(`[session window] ${label} failed:`, err));
+  return Promise.resolve()
+    .then(action)
+    .catch((err: unknown) => console.warn(`[session window] ${label} failed:`, err));
 }
 
 /** Open in new window: the session moves to a window of its own; the window it is in already comes forward. */
@@ -171,7 +130,7 @@ export function popOutButton(className: string, label: string, onClick: () => vo
   button.type = 'button';
   button.className = `${className} tile-resume-btn`;
   mountIsland(button, label, { sync: true });
-  button.addEventListener('click', e => {
+  button.addEventListener('click', (e) => {
     e.stopPropagation();
     onClick();
   });
@@ -184,13 +143,21 @@ export function buildPopOutPlaceholder(entry: HostEntry): HTMLElement {
   // The root's container: React draws its children.
   const placeholder = document.createElement('div');
   placeholder.className = 'session-popout-placeholder';
-  mountIsland(placeholder, createElement(PopOutPlaceholder, {
-    onBringBack: () => { void own.bringBackSession(id()); },
-    onShowWindow: () => { void own.showSessionWindow(id()); },
-  }), { sync: true });
+  mountIsland(
+    placeholder,
+    createElement(PopOutPlaceholder, {
+      onBringBack: () => {
+        void own.bringBackSession(id());
+      },
+      onShowWindow: () => {
+        void own.showSessionWindow(id());
+      },
+    }),
+    { sync: true },
+  );
   // A file dropped on it would be typed into the session, which is elsewhere.
   for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
-    placeholder.addEventListener(type, e => e.stopPropagation());
+    placeholder.addEventListener(type, (e) => e.stopPropagation());
   }
   return placeholder;
 }
@@ -221,8 +188,9 @@ export function markPoppedOut(entry: HostEntry): void {
   if (!entry.popOutFocusGuard) {
     // The keys go to the placeholder, not to the terminal under it (showSession focuses the terminal).
     entry.popOutFocusGuard = () => {
-      if (entry.shadow) // Show window, not Bring back: an Enter meant for the terminal must not close the session's window.
-      entry.popOutPlaceholder?.querySelector<HTMLElement>('.session-popout-show')?.focus();
+      if (entry.shadow)
+        // Show window, not Bring back: an Enter meant for the terminal must not close the session's window.
+        entry.popOutPlaceholder?.querySelector<HTMLElement>('.session-popout-show')?.focus();
     };
     entry.terminal.textarea?.addEventListener('focus', entry.popOutFocusGuard);
   }
@@ -304,8 +272,7 @@ export async function reattachHere(id: string): Promise<OpenTerminalAnswer | nul
     holdTerminalReplies(entry);
     const s = entry.session;
     const plain = s.type === 'terminal';
-    const result = maybe(await answerOfStart(() => window.api.openTerminal(s.sessionId, s.projectPath, plain,
-      plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null)));
+    const result = maybe(await answerOfStart(() => window.api.openTerminal(s.sessionId, s.projectPath, plain, plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null)));
     endTerminalReplay(entry, result);
     if (!result?.ok) {
       const reason = result?.error || 'it could not be reattached';
@@ -352,7 +319,7 @@ export async function shadowSessionsInWindows<S extends HostSession>(sessions: S
     own.markUnfitted(made);
     own.markPoppedOut(made);
   }
-  return sessions.filter(session => !owned.has(session.sessionId));
+  return sessions.filter((session) => !owned.has(session.sessionId));
 }
 
 // ---- A closed window's panes ----
@@ -370,13 +337,13 @@ export function graftSessionWindowLayout(id: string): string[] | null {
   if (typeof tiles.tileStore !== 'function' || typeof tiles.graftTile !== 'function') return null;
   const store = tiles.tileStore();
   const layouts = store.all();
-  const away = layouts.find(l => l.scope.startsWith('window:') && tileIds(l.tree).includes(id));
+  const away = layouts.find((l) => l.scope.startsWith('window:') && tileIds(l.tree).includes(id));
   if (!away) return null;
   const ids = tileIds(away.tree);
   store.drop(away.id);
-  const anchorIn = (tree: Parameters<typeof tileIds>[0]) => ids.find(sid => tileIds(tree).includes(sid));
+  const anchorIn = (tree: Parameters<typeof tileIds>[0]) => ids.find((sid) => tileIds(tree).includes(sid));
   const graftNodes = tiles.graftTile;
-  const home = layouts.find(l => l.scope === 'main' && anchorIn(l.tree));
+  const home = layouts.find((l) => l.scope === 'main' && anchorIn(l.tree));
   const dock = overviewDock();
   if (home) store.set(home.id, graftNodes(home.tree, anchorIn(home.tree), away.tree), 'main');
   else if (dock && anchorIn(dock)) saveOverviewDock(graftNodes(dock, anchorIn(dock), away.tree));
@@ -388,7 +355,7 @@ export function graftSessionWindowLayout(id: string): string[] | null {
 export function showReturnedPanes(ids: string[]): void {
   if (isSessionOverviewOpen()) {
     refreshSessionOverview();
-  } else if (tileState.tree && ids.some(id => tileIds(tileState.tree).includes(id))) {
+  } else if (tileState.tree && ids.some((id) => tileIds(tileState.tree).includes(id))) {
     refreshTileView();
   } else {
     const active = app.activeSessionId;
@@ -435,7 +402,7 @@ export async function runForSessionWindow(name: string, args: SessionWindowArgs 
     // by the token (relayId) it sent with the start: it may have asked for another one meanwhile.
     const { relayId, ...options } = opts || {};
     token = typeof relayId === 'string' ? relayId : null;
-    id = await launchNewSession(present(project, 'folder to start in'), sessionOptions, { ...options, focus: false, onFailed: error => tellStartFailed(windowId, token, error) });
+    id = await launchNewSession(present(project, 'folder to start in'), sessionOptions, { ...options, focus: false, onFailed: (error) => tellStartFailed(windowId, token, error) });
   } else if (name === 'openRawTerminalSession') {
     const [session] = args;
     const known = isSessionRow(session) ? session : null;
@@ -458,9 +425,23 @@ export async function runForSessionWindow(name: string, args: SessionWindowArgs 
 
 /** Every function the classic script declared, as the page global it was. */
 const functions = {
-  sessionWindowsHere, runSessionWindowAction, popOutSession, showSessionWindow, bringBackSession,
-  sessionWindowMenuItems, popOutButton, buildPopOutPlaceholder, markPoppedOut, clearPoppedOut, terminalHere, markUnfitted,
-  reattachHere, graftSessionWindowLayout, showReturnedPanes, onSessionReturning, onSessionOwnerChangedHere,
+  sessionWindowsHere,
+  runSessionWindowAction,
+  popOutSession,
+  showSessionWindow,
+  bringBackSession,
+  sessionWindowMenuItems,
+  popOutButton,
+  buildPopOutPlaceholder,
+  markPoppedOut,
+  clearPoppedOut,
+  terminalHere,
+  markUnfitted,
+  reattachHere,
+  graftSessionWindowLayout,
+  showReturnedPanes,
+  onSessionReturning,
+  onSessionOwnerChangedHere,
   runForSessionWindow,
 };
 
@@ -477,12 +458,10 @@ export function installSessionWindowHost(): void {
   if (!own.sessionWindowsHere()) return;
   // The layouts of the session windows that do not come back with this main window are left from before.
   void dropClosedWindowLayouts(dropStaleWindowLayouts);
-  window.api.onSessionOwnerChanged((id, ownerKind) => Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind))
-    .catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err)));
-  window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name, args, windowId)
-    .catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err)));
+  window.api.onSessionOwnerChanged((id, ownerKind) => Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind)).catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err)));
+  window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name, args, windowId).catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err)));
   // A session that ended is in no window: its terminal here shows how it ended.
-  window.api.onProcessExited(id => {
+  window.api.onProcessExited((id) => {
     const entry = hostEntries().get(id);
     if (entry?.shadow) own.clearPoppedOut(entry);
   });

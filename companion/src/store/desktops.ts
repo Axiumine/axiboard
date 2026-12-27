@@ -148,13 +148,7 @@ export function placeOf(desktop: Pick<SavedDesktop, 'addresses' | 'port' | 'last
   return address ? `${address}:${desktop.port}` : `port ${desktop.port}`;
 }
 
-export function desktopFromPairing(
-  pairing: { desktopName: string; addresses: string[]; port: number; desktopKey: Uint8Array; accessKey?: string; routes?: InternetRoutes },
-  device: KeyPair,
-  hello: Hello,
-  address: string,
-  route: RouteName = 'lan',
-): SavedDesktop {
+export function desktopFromPairing(pairing: { desktopName: string; addresses: string[]; port: number; desktopKey: Uint8Array; accessKey?: string; routes?: InternetRoutes }, device: KeyPair, hello: Hello, address: string, route: RouteName = 'lan'): SavedDesktop {
   return {
     deviceId: hello.device.id,
     name: hello.desktop || pairing.desktopName,
@@ -186,12 +180,14 @@ export function withHello(desktop: SavedDesktop, hello: Hello): SavedDesktop | n
 
 export function linkOf(desktop: SavedDesktop): DesktopLink {
   // The address that worked last goes first.
-  const addresses = desktop.lastAddress && desktop.addresses.includes(desktop.lastAddress)
-    ? [desktop.lastAddress, ...desktop.addresses.filter((a) => a !== desktop.lastAddress)]
-    : desktop.addresses;
+  const addresses = desktop.lastAddress && desktop.addresses.includes(desktop.lastAddress) ? [desktop.lastAddress, ...desktop.addresses.filter((a) => a !== desktop.lastAddress)] : desktop.addresses;
   return {
-    addresses, port: desktop.port, desktopKey: fromBase64(desktop.desktopKey),
-    accessKey: desktop.accessKey, internet: desktop.internet, route: desktop.route,
+    addresses,
+    port: desktop.port,
+    desktopKey: fromBase64(desktop.desktopKey),
+    accessKey: desktop.accessKey,
+    internet: desktop.internet,
+    route: desktop.route,
   };
 }
 

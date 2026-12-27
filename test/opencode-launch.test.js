@@ -10,11 +10,9 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const {
-  SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, NOT_STARTED, onPosix, tempDir, fakeOpencode, setUp, runScript,
-} = require('./helpers/opencode-launch-rig');
+const { SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, NOT_STARTED, onPosix, tempDir, fakeOpencode, setUp, runScript } = require('./helpers/opencode-launch-rig');
 
-const SHELLS = ['/bin/sh', '/bin/dash'].filter(shell => fs.existsSync(shell));
+const SHELLS = ['/bin/sh', '/bin/dash'].filter((shell) => fs.existsSync(shell));
 
 // The shells and the fake program may be slow when the computer is busy. The
 // waits are measured from what the script did (its `state`), and this much
@@ -23,13 +21,13 @@ const LOAD_SLACK_MS = 3000;
 const REQUIRED_WAIT_MS = 10_000;
 
 /** The script did not wait for `ready`: a required start ended long before its 10 s. */
-const didNotWait = result => result.ended - (result.stateAt ?? result.started) < REQUIRED_WAIT_MS - 1000;
+const didNotWait = (result) => result.ended - (result.stateAt ?? result.started) < REQUIRED_WAIT_MS - 1000;
 
 const waitFor = async (condition, what, ms = 10_000) => {
   const deadline = Date.now() + ms;
   while (!condition()) {
     if (Date.now() > deadline) throw new Error(`not in time: ${what}`);
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
 };
 
@@ -98,12 +96,19 @@ for (const shell of SHELLS) {
     const done = runScript(shell, setup, { mode: 'required' });
     await waitFor(() => fs.existsSync(path.join(setup.folder, 'state')), 'the state');
     assert.equal(fs.readFileSync(path.join(setup.folder, 'state'), 'utf8'), '/Users/demo/state\nrecent\n');
-    assert.deepEqual(setup.log().map(({ service, mark, stdin }) => [service, mark, stdin]), [
-      [['get', 'disabled'], 'from the session', ''],
-      [['start'], 'from the session', ''],
-    ]);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    assert.equal(setup.log().some(entry => entry.tui), false, 'OpenCode waits for the app');
+    assert.deepEqual(
+      setup.log().map(({ service, mark, stdin }) => [service, mark, stdin]),
+      [
+        [['get', 'disabled'], 'from the session', ''],
+        [['start'], 'from the session', ''],
+      ],
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(
+      setup.log().some((entry) => entry.tui),
+      false,
+      'OpenCode waits for the app',
+    );
     fs.writeFileSync(path.join(setup.folder, 'ready'), '');
     const result = await done;
     assert.deepEqual([result.code, result.stdout, result.stderr], [0, '', '']);
@@ -121,7 +126,7 @@ for (const shell of SHELLS) {
   test(`${shell}: spaces, quotes, new lines, an empty prompt and odd words reach OpenCode as they were`, onPosix, async (t) => {
     const setup = setUp(t);
     fs.writeFileSync(path.join(setup.folder, 'ready'), '');
-    const args = ['--session', 'ses_a', '--prompt', "Task:\nit's a \"test\" with  spaces\n\n$HOME `ls` \\ *", '', '-x', '--', '$(echo no)'];
+    const args = ['--session', 'ses_a', '--prompt', 'Task:\nit\'s a "test" with  spaces\n\n$HOME `ls` \\ *', '', '-x', '--', '$(echo no)'];
     const result = await runScript(shell, setup, { args });
     assert.equal(result.code, 0, result.stderr);
     assert.deepEqual(setup.log().at(-1).tui, args);
@@ -150,7 +155,10 @@ for (const shell of SHELLS) {
     assert.equal(result.code, 1);
     assert.equal(result.stderr, `${NOT_STARTED}\n`);
     assert.equal(NOT_STARTED, 'Axiboard could not set the model for this session, so OpenCode was not started.');
-    assert.equal(setup.log().some(entry => entry.tui), false);
+    assert.equal(
+      setup.log().some((entry) => entry.tui),
+      false,
+    );
     const waited = result.ended - result.stateAt;
     assert.ok(waited >= 9900 && waited < REQUIRED_WAIT_MS + LOAD_SLACK_MS, `waited ${waited} ms`);
   });
@@ -165,13 +173,22 @@ for (const shell of SHELLS) {
 
   test(`${shell}: the service is started only when OpenCode answers that it is not turned off; else OpenCode starts at once`, onPosix, async (t) => {
     for (const [answer, env] of [
-      ['turned off', { FAKE_DISABLED: 'true' }], ['another word', { FAKE_DISABLED: 'maybe' }], ['nothing', { FAKE_DISABLED: '' }],
+      ['turned off', { FAKE_DISABLED: 'true' }],
+      ['another word', { FAKE_DISABLED: 'maybe' }],
+      ['nothing', { FAKE_DISABLED: '' }],
       ['"false" with an error', { FAKE_GET_STATUS: '2' }],
     ]) {
       const setup = setUp(t, { env });
       const result = await runScript(shell, setup);
       assert.equal(result.code, 0, answer);
-      assert.deepEqual(setup.log().filter(entry => entry.service).map(entry => entry.service), [['get', 'disabled']], answer);
+      assert.deepEqual(
+        setup
+          .log()
+          .filter((entry) => entry.service)
+          .map((entry) => entry.service),
+        [['get', 'disabled']],
+        answer,
+      );
       assert.equal(fs.readFileSync(path.join(setup.folder, 'state'), 'utf8').split('\n')[1], 'unstarted', answer);
       const required = await runScript(shell, setup, { mode: 'required' });
       assert.deepEqual([required.code, required.stderr], [1, `${NOT_STARTED}\n`], answer);
@@ -189,11 +206,21 @@ for (const shell of SHELLS) {
   });
 
   test(`${shell}: OpenCode older than 2.4.1, or not OpenCode, starts at once and its service is left alone`, onPosix, async (t) => {
-    for (const [version, kind] of [['2.4.0', 'old'], ['1.19.6', 'old'], ['opencode 2.3.9', 'old'], ['nonsense', 'unknown'], ['', 'unknown']]) {
+    for (const [version, kind] of [
+      ['2.4.0', 'old'],
+      ['1.19.6', 'old'],
+      ['opencode 2.3.9', 'old'],
+      ['nonsense', 'unknown'],
+      ['', 'unknown'],
+    ]) {
       const setup = setUp(t, { env: { FAKE_VERSION: version } });
       const result = await runScript(shell, setup);
       assert.equal(result.code, 0, version);
-      assert.deepEqual(setup.log().filter(entry => entry.service), [], version);
+      assert.deepEqual(
+        setup.log().filter((entry) => entry.service),
+        [],
+        version,
+      );
       assert.equal(fs.readFileSync(path.join(setup.folder, 'state'), 'utf8').split('\n')[1], kind, version);
       const required = await runScript(shell, setup, { mode: 'required' });
       assert.deepEqual([required.code, required.stderr], [1, `${NOT_STARTED}\n`], version);
@@ -203,7 +230,7 @@ for (const shell of SHELLS) {
       const setup = setUp(t, { env: { FAKE_VERSION: version } });
       fs.writeFileSync(path.join(setup.folder, 'ready'), '');
       await runScript(shell, setup);
-      assert.equal(setup.log().filter(entry => entry.service).length, 2, version);
+      assert.equal(setup.log().filter((entry) => entry.service).length, 2, version);
     }
   });
 
@@ -218,7 +245,7 @@ for (const shell of SHELLS) {
   });
 }
 
-for (const shell of ['/bin/sh', '/bin/dash', '/bin/bash', '/bin/zsh'].filter(file => fs.existsSync(file))) {
+for (const shell of ['/bin/sh', '/bin/dash', '/bin/bash', '/bin/zsh'].filter((file) => fs.existsSync(file))) {
   test(`${shell}: OpenCode's answers in colour, as with the terminal's FORCE_COLOR, are read as the plain ones`, onPosix, async (t) => {
     // Exactly what OpenCode 2.4.1 printed, and the plain text.
     const fake = fakeOpencode(tempDir(t));
@@ -231,9 +258,16 @@ for (const shell of ['/bin/sh', '/bin/dash', '/bin/bash', '/bin/zsh'].filter(fil
       const what = `${shell}, ${JSON.stringify(env)}`;
       assert.equal(result.code, 0, what);
       assert.equal(fs.readFileSync(path.join(setup.folder, 'state'), 'utf8').split('\n')[1], 'recent', what);
-      assert.deepEqual(setup.log().filter(entry => entry.service).map(entry => entry.service), [['get', 'disabled'], ['start']], what);
+      assert.deepEqual(
+        setup
+          .log()
+          .filter((entry) => entry.service)
+          .map((entry) => entry.service),
+        [['get', 'disabled'], ['start']],
+        what,
+      );
       // The service gets the session's own environment, colour included, as when the TUI starts it.
-      assert.deepEqual(setup.log().find(entry => entry.service?.[0] === 'start').colourEnv, [env.FORCE_COLOR ?? null, null], what);
+      assert.deepEqual(setup.log().find((entry) => entry.service?.[0] === 'start').colourEnv, [env.FORCE_COLOR ?? null, null], what);
       assert.deepEqual(setup.log().at(-1).tui, ['--session', 'ses_a'], what);
     }
   });
@@ -243,11 +277,21 @@ test('a version or an answer about the service that does not come in 3 s is not 
   const slowVersion = setUp(t, { env: { FAKE_VERSION_HANGS: '1' } });
   assert.equal((await runScript('/bin/sh', slowVersion)).code, 0);
   assert.equal(fs.readFileSync(path.join(slowVersion.folder, 'state'), 'utf8').split('\n')[1], 'unknown', 'not "old": no message about the version');
-  assert.deepEqual(slowVersion.log().filter(entry => entry.service), []);
+  assert.deepEqual(
+    slowVersion.log().filter((entry) => entry.service),
+    [],
+  );
   const slowAnswer = setUp(t, { env: { FAKE_GET_HANGS: '1' } });
   assert.equal((await runScript('/bin/sh', slowAnswer)).code, 0);
   assert.equal(fs.readFileSync(path.join(slowAnswer.folder, 'state'), 'utf8').split('\n')[1], 'unstarted');
-  assert.deepEqual(slowAnswer.log().filter(entry => entry.service).map(entry => entry.service), [['get', 'disabled']], 'not started');
+  assert.deepEqual(
+    slowAnswer
+      .log()
+      .filter((entry) => entry.service)
+      .map((entry) => entry.service),
+    [['get', 'disabled']],
+    'not started',
+  );
   for (const setup of [slowVersion, slowAnswer]) {
     assert.equal(spawnSync('pgrep', ['-f', setup.opencode], { encoding: 'utf8' }).stdout.trim(), '', 'nothing of it is left');
   }
@@ -274,23 +318,32 @@ test('the script never echoes, never reads or runs a file of the launch folder, 
 const SCRIPT_PATH = '/Users/demo/data/opencode-launch/opencode-launch.sh';
 const FOLDER = '/Users/demo/data/opencode-launch/8f1c2c4e-1d3a-4c55-9a77-0d6f3b2a9e10';
 
-const command = (options) => launchCommand({
-  shell: '/bin/zsh', binary: 'opencode', args: ['--session', 'ses_a', '--prompt', "it's"], script: SCRIPT_PATH, launchFolder: FOLDER, mode: 'optional', ...options,
-});
+const command = (options) =>
+  launchCommand({
+    shell: '/bin/zsh',
+    binary: 'opencode',
+    args: ['--session', 'ses_a', '--prompt', "it's"],
+    script: SCRIPT_PATH,
+    launchFolder: FOLDER,
+    mode: 'optional',
+    ...options,
+  });
 
 test('the command: through preLaunchCmd, the script runs inside it, so the service starts under it too', () => {
-  assert.equal(command({ preLaunchCmd: 'aws-vault exec profile --', customArgs: '--model x' }),
-    `aws-vault exec profile -- /bin/sh '${SCRIPT_PATH}' '${FOLDER}' optional opencode '--session' 'ses_a' '--prompt' 'it'\\''s' --model x`);
+  assert.equal(command({ preLaunchCmd: 'aws-vault exec profile --', customArgs: '--model x' }), `aws-vault exec profile -- /bin/sh '${SCRIPT_PATH}' '${FOLDER}' optional opencode '--session' 'ses_a' '--prompt' 'it'\\''s' --model x`);
 });
 
 test("the command: without preLaunchCmd, the script only when the shell's opencode is a program, not an alias or a function", () => {
-  assert.equal(command({}), [
-    `{ set -- '--session' 'ses_a' '--prompt' 'it'\\''s'`,
-    `case "$(command -v 'opencode')" in /*) /bin/sh '${SCRIPT_PATH}' '${FOLDER}' optional opencode "$@"`,
-    `;; *) { command printf '%s\\n%s\\n' "\${XDG_STATE_HOME:-\$HOME/.local/state}" plain >'${FOLDER}/state.plain' && command mv -f '${FOLDER}/state.plain' '${FOLDER}/state'; } 2>/dev/null; opencode "$@"`,
-    ';; esac',
-    '}',
-  ].join('\n'));
+  assert.equal(
+    command({}),
+    [
+      `{ set -- '--session' 'ses_a' '--prompt' 'it'\\''s'`,
+      `case "$(command -v 'opencode')" in /*) /bin/sh '${SCRIPT_PATH}' '${FOLDER}' optional opencode "$@"`,
+      `;; *) { command printf '%s\\n%s\\n' "\${XDG_STATE_HOME:-\$HOME/.local/state}" plain >'${FOLDER}/state.plain' && command mv -f '${FOLDER}/state.plain' '${FOLDER}/state'; } 2>/dev/null; opencode "$@"`,
+      ';; esac',
+      '}',
+    ].join('\n'),
+  );
   assert.equal(command({ mode: 'required', customArgs: '--model x' }).split('\n')[2], `;; *) printf '%s\\n' '${NOT_STARTED}' >&2; exit 1`);
 });
 
@@ -304,31 +357,38 @@ async function throughShell(t, shell, { startup = '', mode = 'optional', preLaun
   if (ready) fs.writeFileSync(path.join(setup.folder, 'ready'), '');
   fs.mkdirSync(setup.env.HOME, { recursive: true });
   for (const name of ['.zshrc', '.bashrc']) fs.writeFileSync(path.join(setup.env.HOME, name), startup);
-  const args = ['--session', 'ses_a', '--prompt', "Task:\nit's \"done\"", ''];
+  const args = ['--session', 'ses_a', '--prompt', 'Task:\nit\'s "done"', ''];
   const text = launchCommand({ shell, binary: 'opencode', args, customArgs, preLaunchCmd, script: setup.script, launchFolder: setup.folder, mode });
   const run = spawnSync(shell, ['-i', '-c', text], {
-    env: { ...setup.env, ZDOTDIR: setup.env.HOME }, encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL', input: '',
+    env: { ...setup.env, ZDOTDIR: setup.env.HOME },
+    encoding: 'utf8',
+    timeout: 20_000,
+    killSignal: 'SIGKILL',
+    input: '',
   });
   const stateFile = path.join(setup.folder, 'state');
   return { run, log: setup.log(), args, state: fs.existsSync(stateFile) ? fs.readFileSync(stateFile, 'utf8') : null, setup };
 }
 
-for (const shell of ['/bin/zsh', '/bin/bash', '/bin/sh'].filter(file => fs.existsSync(file))) {
+for (const shell of ['/bin/zsh', '/bin/bash', '/bin/sh'].filter((file) => fs.existsSync(file))) {
   test(`${shell}: the command runs the script, and OpenCode gets every argument and the custom ones`, onPosix, async (t) => {
     const { run, log, args } = await throughShell(t, shell, { customArgs: "--extra 'a b'" });
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(log.filter(entry => entry.service).length, 2);
+    assert.equal(log.filter((entry) => entry.service).length, 2);
     assert.deepEqual(log.at(-1).tui, [...args, '--extra', 'a b']);
   });
 
   test(`${shell}: preLaunchCmd wraps the script, so the service starts under it`, onPosix, async (t) => {
     const { run, log } = await throughShell(t, shell, { preLaunchCmd: 'env MARK=wrapped' });
     assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(log.map(entry => entry.mark), ['wrapped', 'wrapped', 'wrapped']);
+    assert.deepEqual(
+      log.map((entry) => entry.mark),
+      ['wrapped', 'wrapped', 'wrapped'],
+    );
   });
 }
 
-for (const shell of ['/bin/zsh', '/bin/bash'].filter(file => fs.existsSync(file))) {
+for (const shell of ['/bin/zsh', '/bin/bash'].filter((file) => fs.existsSync(file))) {
   test(`${shell}: with an alias or a function called opencode, OpenCode starts as before, through it, and the script is not used`, onPosix, async (t) => {
     for (const [what, startup] of [
       ['alias', "alias opencode='opencode --from-alias'\n"],
@@ -336,7 +396,11 @@ for (const shell of ['/bin/zsh', '/bin/bash'].filter(file => fs.existsSync(file)
     ]) {
       const { run, log, args, state, setup } = await throughShell(t, shell, { startup });
       assert.equal(run.status, 0, `${what}: ${run.stderr}`);
-      assert.deepEqual(log.filter(entry => entry.service), [], what);
+      assert.deepEqual(
+        log.filter((entry) => entry.service),
+        [],
+        what,
+      );
       assert.deepEqual(log.at(-1).tui, [`--from-${what}`, ...args], what);
       assert.equal(state, `${setup.env.HOME}/.local/state\nplain\n`, `${what}: the app is told at once that the script is not used`);
       const required = await throughShell(t, shell, { startup, mode: 'required' });

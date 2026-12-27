@@ -40,7 +40,6 @@ import { openConversation, openStartedSession } from '../../views/activity/opene
 import { pageEditor } from '../page-vendors';
 import { step, stepAsync } from '../step';
 
-
 type Rec = Record<string, unknown>;
 
 /** What the head's theme scripts put on window (other bundles: read when used). */
@@ -64,7 +63,10 @@ export function revealActiveSessionInSidebar(): void {
   const header = list?.previousElementSibling;
   if (header?.classList.contains('collapsed')) header.classList.remove('collapsed');
   const slug = item.closest('.slug-group.collapsed');
-  if (slug) { slug.classList.remove('collapsed'); saveExpandedSlugs(); }
+  if (slug) {
+    slug.classList.remove('collapsed');
+    saveExpandedSlugs();
+  }
   item.scrollIntoView({ block: 'nearest' });
 }
 
@@ -83,8 +85,7 @@ function restoreActiveSession(): void {
     if (openSessions.has(app.activeSessionId)) showSession(app.activeSessionId);
     else void selectSession(session);
     revealActiveSessionInSidebar();
-  }
-  else setActiveSession(null);
+  } else setActiveSession(null);
 }
 
 /**
@@ -97,8 +98,14 @@ function restoreActiveSession(): void {
  */
 async function restoreWorkspace(): Promise<void> {
   const loaded = await stepAsync('load the projects', () => loadProjects());
-  if (projectWindow()) { step('project window', showProjectWindow); return; }
-  if (sessionWindow()) { await stepAsync('session window', startSessionWindow); return; }
+  if (projectWindow()) {
+    step('project window', showProjectWindow);
+    return;
+  }
+  if (sessionWindow()) {
+    await stepAsync('session window', startSessionWindow);
+    return;
+  }
   step('last tab', () => {
     const lastTab = rememberedTab();
     if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
@@ -110,9 +117,13 @@ async function restoreWorkspace(): Promise<void> {
   if (loaded) {
     // The sessions herdr-core kept running, and the ones main started: a terminal each, hidden, before the grid is built.
     await stepAsync('running sessions', () => attachRunningSessions());
-    afterActiveSessionsPoll(ids => { void attachRunningSessions(ids); });
+    afterActiveSessionsPoll((ids) => {
+      void attachRunningSessions(ids);
+    });
     // Restore grid view preference before opening sessions so they enter grid mode
-    step('grid view', () => { if (!activeTaskView() && app.gridViewActive) showGridView(); });
+    step('grid view', () => {
+      if (!activeTaskView() && app.gridViewActive) showGridView();
+    });
     step('active session', restoreActiveSession);
   }
   step('overview', onAppRestored);
@@ -123,8 +134,7 @@ let projectsChangedTimer: ReturnType<typeof setTimeout> | null = null;
 // The strongest reason seen while the debounce window is open: projectsChangedReason (state.ts).
 // projectsChangedWhileAway is projectsChangedWhileAway.
 
-const isSessionRef = (value: unknown): value is { sessionId?: string } =>
-  isRecord(value) && (value.sessionId === undefined || typeof value.sessionId === 'string');
+const isSessionRef = (value: unknown): value is { sessionId?: string } => isRecord(value) && (value.sessionId === undefined || typeof value.sessionId === 'string');
 
 /** The saved settings, null when there are none. */
 async function savedSettings(): Promise<Rec | null> {
@@ -138,24 +148,27 @@ async function savedSettings(): Promise<Rec | null> {
  * to be shown (the default) is shown with its failure here, where this window came forward: that window hears no reason.
  */
 function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): void {
-  const run: unknown = Reflect.get({
-    openSession,
-    selectSession,
-    showSession,
-    launchNewSession,
-    openRawTerminalSession,
-    openConversation,
-    openStartedSession,
-    restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
-    runSessionsAction,
-  }, String(name));
+  const run: unknown = Reflect.get(
+    {
+      openSession,
+      selectSession,
+      showSession,
+      launchNewSession,
+      openRawTerminalSession,
+      openConversation,
+      openStartedSession,
+      restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
+      runSessionsAction,
+    },
+    String(name),
+  );
   if (typeof run !== 'function' || !Array.isArray(args)) return;
   const list: unknown[] = args;
   const started: unknown = run(...list);
   if (name !== 'openRawTerminalSession') return;
   const session = isSessionRef(list[0]) ? list[0] : undefined;
   const shownHere = fieldsOf(list[1]).show !== false;
-  void Promise.resolve(started).then(result => tellTerminalFailed(windowId, session, startAnswerIn(result), shownHere));
+  void Promise.resolve(started).then((result) => tellTerminalFailed(windowId, session, startAnswerIn(result), shownHere));
 }
 
 /** The saved settings applied at start: theme, accent, fonts, editor, sidebar width, how many sessions show. */
@@ -186,7 +199,7 @@ function followListSettings(global: Rec, touched: Set<string>): void {
   if (touched.has('visibleSessionCount') && global.visibleSessionCount) app.visibleSessionCount = Number(global.visibleSessionCount);
   if (touched.has('sessionMaxAgeDays') && global.sessionMaxAgeDays) app.sessionMaxAgeDays = Number(global.sessionMaxAgeDays);
   if (touched.has('sidebarMessageCount')) app.hideSidebarMessageCount = global.sidebarMessageCount === false;
-  if (['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount', 'disabledHarnesses'].some(k => touched.has(k))) refreshSidebar();
+  if (['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount', 'disabledHarnesses'].some((k) => touched.has(k))) refreshSidebar();
 }
 
 /** A setting changed elsewhere (Settings here, the phone): follow it. `changed` names what the patch touched. */

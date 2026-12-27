@@ -30,9 +30,18 @@ test('on a Mac the free memory is the free, inactive and speculative pages of vm
   assert.ok(Math.round(EXPECTED_MB) > 9000);
 });
 
-test('on a Mac that vm_stat cannot be read on, or reads in a way that is not known, the kernel\'s own figure stands', () => {
+test("on a Mac that vm_stat cannot be read on, or reads in a way that is not known, the kernel's own figure stands", () => {
   const kernel = { load: 2.5, cpus: 8, freeMb: 312 };
-  assert.deepEqual(createMachineReader(io({ vmStat: () => { throw new Error('ENOENT'); } }))(), kernel);
+  assert.deepEqual(
+    createMachineReader(
+      io({
+        vmStat: () => {
+          throw new Error('ENOENT');
+        },
+      }),
+    )(),
+    kernel,
+  );
   assert.deepEqual(createMachineReader(io({ vmStat: () => 'nothing useful' }))(), kernel);
   assert.deepEqual(createMachineReader(io({ vmStat: () => VM_STAT.replace('Pages speculative', 'Pages other') }))(), kernel);
 });
@@ -40,7 +49,15 @@ test('on a Mac that vm_stat cannot be read on, or reads in a way that is not kno
 test('elsewhere os.freemem() is the figure and vm_stat is not run', () => {
   const asked = [];
   for (const platform of ['linux', 'win32']) {
-    const reader = createMachineReader(io({ platform, vmStat: () => { asked.push(platform); return VM_STAT; } }));
+    const reader = createMachineReader(
+      io({
+        platform,
+        vmStat: () => {
+          asked.push(platform);
+          return VM_STAT;
+        },
+      }),
+    );
     assert.equal(reader().freeMb, 312);
   }
   assert.deepEqual(asked, []);

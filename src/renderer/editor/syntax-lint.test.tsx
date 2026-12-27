@@ -12,9 +12,7 @@ import { yaml } from '@codemirror/lang-yaml';
 import { languageNameField, setLanguageName } from './languages';
 import { editorContext } from './prefs';
 import type { EditorContext } from './prefs';
-import {
-  JSONC_FILE, jsonDiagnostics, syntaxCheck, syntaxLint, syntaxLintCompartment, yamlDiagnostics,
-} from './syntax-lint';
+import { JSONC_FILE, jsonDiagnostics, syntaxCheck, syntaxLint, syntaxLintCompartment, yamlDiagnostics } from './syntax-lint';
 import { nth } from '../../../testing/nth';
 import { partly } from '../../../testing/stand-in';
 
@@ -25,7 +23,9 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 /** An editor holding `doc` as a file of `language`, with the syntax linter; its diagnostics once the linter ran. */
 async function lintedBy(language: string, doc: string, context: EditorContext = {}): Promise<Diagnostic[]> {
@@ -40,7 +40,7 @@ async function lintedBy(language: string, doc: string, context: EditorContext = 
   forceLinting(view);
   await settle();
   const found: Diagnostic[] = [];
-  forEachDiagnostic(view.state, diagnostic => found.push(diagnostic));
+  forEachDiagnostic(view.state, (diagnostic) => found.push(diagnostic));
   return found;
 }
 
@@ -53,7 +53,7 @@ describe('jsonDiagnostics', () => {
     expect(jsonDiagnostics('{"a": }', { parser: null })).toEqual([]);
   });
 
-  test('an error is a diagnostic with the parser\'s message in words, over the text it points at', () => {
+  test("an error is a diagnostic with the parser's message in words, over the text it points at", () => {
     const text = '{"a": 1 "b": 2}';
     const found = jsonDiagnostics(text);
     expect(found.length).toBeGreaterThan(0);
@@ -63,7 +63,7 @@ describe('jsonDiagnostics', () => {
 
   test('comments and trailing commas are errors in JSON and fine in JSON with comments', () => {
     const text = '// note\n{"a": [1, 2,],}';
-    expect(jsonDiagnostics(text).map(d => d.message)).toEqual(expect.arrayContaining(['Invalid comment token', 'Value expected']));
+    expect(jsonDiagnostics(text).map((d) => d.message)).toEqual(expect.arrayContaining(['Invalid comment token', 'Value expected']));
     expect(jsonDiagnostics(text, { jsonc: true })).toEqual([]);
   });
 
@@ -77,7 +77,11 @@ describe('jsonDiagnostics', () => {
   });
 
   test('a parser without printParseErrorCode gives the error code as text', () => {
-    const parser = partly<Reader>({ parse: (_text: string, errors: { error: number; offset: number; length: number }[] = []) => { errors.push({ error: 4, offset: 99, length: 0 }); } });
+    const parser = partly<Reader>({
+      parse: (_text: string, errors: { error: number; offset: number; length: number }[] = []) => {
+        errors.push({ error: 4, offset: 99, length: 0 });
+      },
+    });
     const [only] = jsonDiagnostics('{ }', { parser });
     expect(only).toMatchObject({ from: 3, to: 3, message: '4', severity: 'error' });
   });
@@ -129,7 +133,7 @@ describe('yamlDiagnostics', () => {
 describe('the linter of an editor', () => {
   test('reads a JSON file strictly, and a JSON-with-comments file by its path', async () => {
     const text = '// c\n{"a": 1}';
-    expect((await lintedBy('JSON', text, { file: '/p/data.json' })).map(d => d.message)).toContain('Invalid comment token');
+    expect((await lintedBy('JSON', text, { file: '/p/data.json' })).map((d) => d.message)).toContain('Invalid comment token');
     expect(await lintedBy('JSON', text, { file: '/p/tsconfig.json' })).toEqual([]);
     expect(await lintedBy('JSON', text, { filename: '.vscode/settings.json' })).toEqual([]);
     expect((await lintedBy('JSON', text)).length).toBeGreaterThan(0);
@@ -138,9 +142,9 @@ describe('the linter of an editor', () => {
   test('reads YAML and dotenv files with their own readers', async () => {
     const yamlErrors = await lintedBy('YAML', 'a: [1, 2\nb: 3\n');
     expect(yamlErrors.length).toBeGreaterThan(0);
-    expect(yamlErrors.every(d => d.source === 'YAML')).toBe(true);
+    expect(yamlErrors.every((d) => d.source === 'YAML')).toBe(true);
     const envErrors = await lintedBy('Env', 'GOOD=1\nnot a pair\n');
-    expect(envErrors.map(d => d.message)).toEqual(['Expected KEY=value']);
+    expect(envErrors.map((d) => d.message)).toEqual(['Expected KEY=value']);
     expect(nth(envErrors, 0).source).toBe('Env');
   });
 

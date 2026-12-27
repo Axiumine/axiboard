@@ -19,7 +19,7 @@ const MAX_NAME = 255;
 /** More devices than anyone pairs. */
 const MAX_DEVICES = 200;
 /** What a piece may hold: the desktop's frames stop at 16 MB. */
-const MAX_PIECE_BASE64 = Math.ceil(8 * 1024 * 1024 / 3) * 4;
+const MAX_PIECE_BASE64 = Math.ceil((8 * 1024 * 1024) / 3) * 4;
 
 type Fields = Record<string, unknown>;
 
@@ -34,14 +34,17 @@ const isFlag = (v: unknown): boolean => isNone(v) || typeof v === 'boolean';
 const isBytes = (v: unknown): boolean => isNone(v) || (isText(v, MAX_PIECE_BASE64) && /^[A-Za-z0-9+/]*={0,2}$/.test(v));
 
 const PIECE = new Map<string, (v: unknown) => boolean>([
-  ['upload', v => typeof v === 'string' && UPLOAD_ID.test(v)], ['offset', isCount], ['size', v => isNone(v) || isCount(v)],
-  ['base64', isBytes], ['last', isFlag], ['abort', isFlag],
+  ['upload', (v) => typeof v === 'string' && UPLOAD_ID.test(v)],
+  ['offset', isCount],
+  ['size', (v) => isNone(v) || isCount(v)],
+  ['base64', isBytes],
+  ['last', isFlag],
+  ['abort', isFlag],
 ]);
 
 const isObject = (v: unknown): v is Fields => typeof v === 'object' && v !== null;
 const isPiece = (v: unknown): boolean => isObject(v) && 'upload' in v && 'offset' in v && Object.entries(v).every(([key, value]) => PIECE.get(key)?.(value));
-const isOutgoing = (v: unknown): boolean => isObject(v) && Object.keys(v).length === 3
-  && (v['to'] === 'all' || isList(v['to'], MAX_DEVICES)) && isText(v['text'], MAX_SENT_TEXT) && isList(v['files'], MAX_SENT_FILES);
+const isOutgoing = (v: unknown): boolean => isObject(v) && Object.keys(v).length === 3 && (v['to'] === 'all' || isList(v['to'], MAX_DEVICES)) && isText(v['text'], MAX_SENT_TEXT) && isList(v['files'], MAX_SENT_FILES);
 
 allow('get-send-targets', [], { local: true });
 allow('upload-sent-file-chunk', [isName, isPiece], { local: true });
@@ -49,7 +52,9 @@ allow('send-notification', [isOutgoing], { local: true });
 allow('read-sent-file-chunk', [isId, isCount], { local: true });
 allowEvent('notification-sent');
 
-interface Caller { device: RemoteDevice }
+interface Caller {
+  device: RemoteDevice;
+}
 
 export interface PhoneSentDeps {
   sent: Pick<SentCenter, 'targets' | 'send'>;

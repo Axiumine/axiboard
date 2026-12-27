@@ -18,13 +18,18 @@ test('a one-shot schedule is made for a time to come, comes due once, and a late
     const made = projects.createSchedule({ name: 'Once', prompt: 'x', projectId: project.id, every: 'once', runAt: runAt.toISOString(), catchUp: true });
     assert.equal(made.error, undefined);
     const { schedule } = made;
-    const minute = new Date(runAt); minute.setSeconds(0, 0);
+    const minute = new Date(runAt);
+    minute.setSeconds(0, 0);
     assert.deepEqual([schedule.every, schedule.runAt, schedule.atHour, schedule.cron], ['once', minute.toISOString(), null, null]);
     assert.deepEqual(projects.dueSchedules(minute), [schedule.id], 'in its minute');
     assert.deepEqual(projects.dueSchedules(new Date(minute.getTime() + 60000)), [], 'not in the next');
     projects.recordScheduleRun(schedule.id, 'by-hand');
     assert.deepEqual(projects.dueSchedules(minute), [schedule.id], 'a run by hand before its time does not use it up');
-    assert.deepEqual(projects.dueSchedules(minute, () => true), [schedule.id], 'a hand-made run that is still going does not take its only run');
+    assert.deepEqual(
+      projects.dueSchedules(minute, () => true),
+      [schedule.id],
+      'a hand-made run that is still going does not take its only run',
+    );
     // It ran at its time: it is not due again, and its next run is none.
     t.db.updateSchedule(schedule.id, { lastRunAt: minute.toISOString() });
     assert.deepEqual(projects.dueSchedules(minute), []);
@@ -36,15 +41,20 @@ test('a one-shot schedule is made for a time to come, comes due once, and a late
     assert.deepEqual(projects.dueSchedules(later), [schedule.id]);
     assert.equal(projects.updateSchedule(schedule.id, { name: 'Renamed' }).schedule.runAt, later.toISOString());
     // Missed with the app closed: due at its time, asked to catch up, never run.
-    t.db.rows.schedules.find(row => row.id === schedule.id).created = new Date(Date.now() - DAY).toISOString();
+    t.db.rows.schedules.find((row) => row.id === schedule.id).created = new Date(Date.now() - DAY).toISOString();
     assert.deepEqual(projects.missedSchedules(new Date(later.getTime() + 60000)), [schedule.id]);
-    assert.deepEqual(projects.missedSchedules(new Date(later.getTime() + 60000), () => true), [schedule.id], 'also with a run still going');
+    assert.deepEqual(
+      projects.missedSchedules(new Date(later.getTime() + 60000), () => true),
+      [schedule.id],
+      'also with a run still going',
+    );
     // A repeating schedule can become a one-shot and back.
     const daily = projects.createSchedule({ name: 'Daily', prompt: 'x', projectId: project.id, every: 'day', atHour: 9 }).schedule;
     assert.equal(projects.updateSchedule(daily.id, { every: 'once' }).error, 'Pick the date and time of the run');
     assert.equal(projects.updateSchedule(daily.id, { every: 'once', runAt: later.toISOString() }).schedule.atHour, null);
     assert.deepEqual(projects.updateSchedule(daily.id, { every: 'week', weekday: 2 }).schedule.runAt, null);
     assert.equal(projects.createSchedule({ name: 'Past', prompt: 'x', projectId: project.id, every: 'once', runAt: new Date(Date.now() - DAY).toISOString() }).error, 'Pick a time that is still to come');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
-

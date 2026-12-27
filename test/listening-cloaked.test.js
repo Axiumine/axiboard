@@ -16,13 +16,32 @@ function setUp({ answer = 0, result = 0, broken = false } = {}) {
   let loads = 0;
   const windows = { answer, result };
   const koffi = {
-    out: (type) => type, pointer: (type) => type,
+    out: (type) => type,
+    pointer: (type) => type,
     load: (name) => {
       if (broken) throw new Error(`${name} is not there`);
-      return { func: (...how) => (window, what, cloaked, size) => { asked.push([how[1], window, what, size]); cloaked[0] = windows.answer; return windows.result; } };
+      return {
+        func:
+          (...how) =>
+          (window, what, cloaked, size) => {
+            asked.push([how[1], window, what, size]);
+            cloaked[0] = windows.answer;
+            return windows.result;
+          },
+      };
     },
   };
-  const isCloaked = cloakReader(() => { loads += 1; return koffi; }, { error: (...args) => { logged.push(args); } });
+  const isCloaked = cloakReader(
+    () => {
+      loads += 1;
+      return koffi;
+    },
+    {
+      error: (...args) => {
+        logged.push(args);
+      },
+    },
+  );
   return { isCloaked, windows, asked, logged, loads: () => loads };
 }
 

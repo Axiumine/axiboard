@@ -43,12 +43,15 @@ type Question = (folder: string, opts: Record<string, unknown> & { remote: strin
 /** The repositories of one server. */
 function reposIn({ host, slugs }: Record<string, unknown>): ManyRepos {
   if (typeof host !== 'string' || !isList(slugs)) throw new Error('No repositories were named.');
-  return { host, slugs: slugs.filter(slug => typeof slug === 'string') };
+  return { host, slugs: slugs.filter((slug) => typeof slug === 'string') };
 }
 
 const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
-const filesOf = (forge: ForgeName): Question => (folder, { remote, maxAge }) => openPullFiles(folder, { forge, remote, maxAge: numberOf(maxAge) });
+const filesOf =
+  (forge: ForgeName): Question =>
+  (folder, { remote, maxAge }) =>
+    openPullFiles(folder, { forge, remote, maxAge: numberOf(maxAge) });
 
 const QUESTIONS: Readonly<Record<string, Question>> = {
   'get-pull-requests-mine': (_, opts) => pullsForMe(reposIn(opts)),

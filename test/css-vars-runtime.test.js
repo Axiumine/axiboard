@@ -18,12 +18,15 @@ const PAGES = ['index.html', 'commands.html', 'file-window.html', 'prompt-improv
 
 /** index.html's head: palette.css first, the app's sheets, then theme-boot.js. */
 function openPage() {
-  const dom = new JSDOM('<!DOCTYPE html><html><head>'
-    + ['palette.css', 'style.css', 'pull-requests.css', 'app-theme.css'].map((name) => `<link rel="stylesheet" href="${name}">`).join('')
-    + '</head><body></body></html>', { url: 'http://app.test/index.html', runScripts: 'outside-only' });
+  const dom = new JSDOM('<!DOCTYPE html><html><head>' + ['palette.css', 'style.css', 'pull-requests.css', 'app-theme.css'].map((name) => `<link rel="stylesheet" href="${name}">`).join('') + '</head><body></body></html>', { url: 'http://app.test/index.html', runScripts: 'outside-only' });
   const { window } = dom;
   const reads = [];
-  window.XMLHttpRequest = class { open(method, url) { reads.push(url); } send() {} };
+  window.XMLHttpRequest = class {
+    open(method, url) {
+      reads.push(url);
+    }
+    send() {}
+  };
   loadThemeScripts(window);
   return { window, head: window.document.head, links: [...window.document.querySelectorAll('link')], reads, theme: window.AppTheme, themes: window.AppThemes };
 }
@@ -38,8 +41,13 @@ function injected(head) {
 }
 
 test('every sheet of the pages is converted: each page loads palette.css first and theme-boot.js after its sheets', () => {
-  assert.deepEqual([...MANIFEST.sheets].sort(), fs.readdirSync(srcPaths.file('public'))
-    .filter((f) => f.endsWith('.css') && !['palette.css', 'app-theme.css', 'app-font.css'].includes(f)).sort());
+  assert.deepEqual(
+    [...MANIFEST.sheets].sort(),
+    fs
+      .readdirSync(srcPaths.file('public'))
+      .filter((f) => f.endsWith('.css') && !['palette.css', 'app-theme.css', 'app-font.css'].includes(f))
+      .sort(),
+  );
   for (const page of PAGES) {
     const html = read(page);
     const head = html.slice(0, html.indexOf('</head>'));
@@ -52,21 +60,25 @@ test('every sheet of the pages is converted: each page loads palette.css first a
   assert.ok(frame.indexOf('href="palette.css"') >= 0 && frame.indexOf('href="palette.css"') < frame.indexOf('href="pptx-preview.css"'));
 });
 
-test('the app\'s own look leaves palette.css to give the colours', () => {
+test("the app's own look leaves palette.css to give the colours", () => {
   const page = openPage();
   assert.equal(page.theme.current(), null);
   assert.deepEqual(injected(page.head), {});
   assert.deepEqual(page.reads, []);
 });
 
-test('a theme gives the converted sheets\' variables its colours, and reads or switches off no sheet', () => {
+test("a theme gives the converted sheets' variables its colours, and reads or switches off no sheet", () => {
   for (const id of ['light-modern', 'dark-modern', 'hc-black', 'solarized-light', 'dracula']) {
     const page = openPage();
     const theme = page.themes.getAppTheme(id);
     assert.ok(theme, id);
     page.theme.apply(id);
     assert.deepEqual(page.reads, [], id);
-    assert.deepEqual(page.links.map((l) => !!(l.sheet && l.sheet.disabled)), [false, false, false, false], id);
+    assert.deepEqual(
+      page.links.map((l) => !!(l.sheet && l.sheet.disabled)),
+      [false, false, false, false],
+      id,
+    );
     const values = injected(page.head);
     const recolor = page.themes.createRecolor(theme);
     const { variables } = MANIFEST;

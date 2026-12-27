@@ -32,7 +32,9 @@ const log = {
   debug: (message) => calls.push(message),
 };
 const events = [];
-addSink((channel, args) => { if (channel.startsWith('mcp-')) events.push([channel, ...args]); });
+addSink((channel, args) => {
+  if (channel.startsWith('mcp-')) events.push([channel, ...args]);
+});
 
 const setup = { dataDir, version: 'test', spawnBridge, log, basePort: () => 0 };
 let ideBridge = null;
@@ -50,8 +52,12 @@ function takeBridge() {
   const socket = net.connect(controlAddress(dataDir));
   clients.add(socket);
   socket.on('error', () => {});
-  socket.on('data', () => { state.welcomed = true; });
-  socket.on('close', () => { state.dropped = true; });
+  socket.on('data', () => {
+    state.welcomed = true;
+  });
+  socket.on('close', () => {
+    state.dropped = true;
+  });
   socket.write(line({ t: 'hello', secret, protocol: BRIDGE_PROTOCOL, version: 'test' }));
   return state;
 }
@@ -68,7 +74,10 @@ const tokenOf = (port) => JSON.parse(fs.readFileSync(path.join(ideDir, `${port}.
 async function connect(server) {
   const ws = new WebSocket(`ws://127.0.0.1:${server.port}`, 'mcp', { headers: { 'x-claude-code-ide-authorization': tokenOf(server.port) } });
   clients.add(ws);
-  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+  await new Promise((resolve, reject) => {
+    ws.once('open', resolve);
+    ws.once('error', reject);
+  });
   const replies = new Map();
   ws.on('message', (data) => {
     const message = JSON.parse(data.toString());
@@ -130,7 +139,10 @@ test('an unknown tool is answered with an error, a diff answered edited or as it
   const edited = claude.call('openDiff', args);
   await until(() => events.length === 1);
   assert.equal(bridge.resolvePendingDiff('s-tools', events[0][2], 'accept-edited', 'mine\n'), true);
-  assert.deepEqual((await edited).result.content, [{ type: 'text', text: 'FILE_SAVED' }, { type: 'text', text: 'mine\n' }]);
+  assert.deepEqual((await edited).result.content, [
+    { type: 'text', text: 'FILE_SAVED' },
+    { type: 'text', text: 'mine\n' },
+  ]);
 
   events.length = 0;
   const accepted = claude.call('openDiff', args);
@@ -181,7 +193,10 @@ test('a diff whose session ends while its file is read is not shown: nobody coul
   bridge.shutdownMcpServer('s-ending');
   held[0]();
   await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.equal(events.some(([channel]) => channel === 'mcp-open-diff'), false);
+  assert.equal(
+    events.some(([channel]) => channel === 'mcp-open-diff'),
+    false,
+  );
   assert.equal(bridge.listPendingDiffs().length, 0);
 });
 

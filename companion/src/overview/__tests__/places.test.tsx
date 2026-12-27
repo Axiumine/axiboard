@@ -63,7 +63,11 @@ describe('where each card is drawn', () => {
 
 describe('the room of a card', () => {
   it('is for as many lines with a larger text, and what is pressed is never under 48', () => {
-    const rowsIn = (scale: ReturnType<typeof cardScaleFor>, h: number) => rowsThatFit(scale.fit.roomOf(h), Array.from({ length: 20 }, () => scale.fit.heights.row));
+    const rowsIn = (scale: ReturnType<typeof cardScaleFor>, h: number) =>
+      rowsThatFit(
+        scale.fit.roomOf(h),
+        Array.from({ length: 20 }, () => scale.fit.heights.row),
+      );
     for (const size of [0.8, 1, 1.3, 1.6, 2, 3]) {
       const scale = cardScaleFor(size);
       for (const h of [2, 3, 4, 6, 8]) expect(rowsIn(scale, h)).toBeGreaterThanOrEqual(rowsIn(cardScaleFor(1), h));
@@ -113,15 +117,24 @@ describe('the cards on screen', () => {
     [seen, sight] = useOnScreen(frames, fit);
     return null;
   }
-  const does = (what: () => void) => act(async () => { what(); });
+  const does = (what: () => void) =>
+    act(async () => {
+      what();
+    });
   const names = () => [...seen].join(' ');
 
   beforeEach(async () => {
     root = createRoot();
     const frames = framesOf(cells, 360, fit);
-    await act(async () => { root.render(<Page frames={frames} />); });
+    await act(async () => {
+      root.render(<Page frames={frames} />);
+    });
   });
-  afterEach(async () => { await act(async () => { root.unmount(); }); });
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+  });
 
   it('are none until the page is measured, then those in sight and close to it', async () => {
     expect(names()).toBe('');
@@ -139,7 +152,9 @@ describe('the cards on screen', () => {
 
   it('are more when they come out lower, and the same when a tab out of view says 0', async () => {
     await does(() => sight.sized(400));
-    await does(() => { for (const { id } of cells) sight.measured(id, 88); });
+    await does(() => {
+      for (const { id } of cells) sight.measured(id, 88);
+    });
     expect(names()).toBe('w0 w1 w2 w3 w4 w5 w6');
     const before = seen;
     await does(() => {
@@ -152,7 +167,9 @@ describe('the cards on screen', () => {
   it('are looked at again when the widgets change', async () => {
     await does(() => sight.sized(400));
     const frames = framesOf([...cells].reverse(), 360, fit);
-    await act(async () => { root.render(<Page frames={frames} />); });
+    await act(async () => {
+      root.render(<Page frames={frames} />);
+    });
     expect(names()).toBe('w9 w8 w7');
   });
 });
@@ -175,7 +192,10 @@ describe('the tracks there is room for', () => {
 
   it('come General first and the finished ones last, the latest session first and those for later after the others', () => {
     expect(trackGroups(project, { d: {} }).map(({ track, sessions }) => [track?.name ?? null, sessions.map(({ sessionId }) => sessionId).join(' ')])).toEqual([
-      [null, 'b e a d'], ['Cart', 'c5 c4 c3 c2 c1'], ['Empty', ''], ['Done', 'x'],
+      [null, 'b e a d'],
+      ['Cart', 'c5 c4 c3 c2 c1'],
+      ['Empty', ''],
+      ['Done', 'x'],
     ]);
   });
 

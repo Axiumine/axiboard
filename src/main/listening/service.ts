@@ -80,17 +80,46 @@ export class ListeningService {
 
   constructor(deps: ListeningServiceDeps) {
     this.deps = deps;
-    this.window = new ListeningWindow({ ...deps, onGone: () => { this.listener.lost('The page of the microphone stopped.'); } });
-    this.listener = new Listener({
-      microphone: { open: () => { void this.openMicrophone(); }, close: () => { this.closeMicrophone(); } },
-      open: (request) => deps.speech.open(request),
-      onCommand: (command) => { this.carryOut(command); },
-      onState: () => { this.tell(); },
-      onLevel: () => { this.tellLevel(); },
+    this.window = new ListeningWindow({
+      ...deps,
+      onGone: () => {
+        this.listener.lost('The page of the microphone stopped.');
+      },
     });
-    this.shortcut = new VoiceShortcut({ system: deps.globalShortcut, isWayland: deps.isWayland, platform: deps.platform, onPress: () => { this.openCommand(); } });
+    this.listener = new Listener({
+      microphone: {
+        open: () => {
+          void this.openMicrophone();
+        },
+        close: () => {
+          this.closeMicrophone();
+        },
+      },
+      open: (request) => deps.speech.open(request),
+      onCommand: (command) => {
+        this.carryOut(command);
+      },
+      onState: () => {
+        this.tell();
+      },
+      onLevel: () => {
+        this.tellLevel();
+      },
+    });
+    this.shortcut = new VoiceShortcut({
+      system: deps.globalShortcut,
+      isWayland: deps.isWayland,
+      platform: deps.platform,
+      onPress: () => {
+        this.openCommand();
+      },
+    });
     this.dictations = new Dictations({ listener: this.listener, inSession: deps.inSession });
-    const away = (why: Away) => (isAway: boolean): void => { this.listener.setAway(why, isAway); };
+    const away =
+      (why: Away) =>
+      (isAway: boolean): void => {
+        this.listener.setAway(why, isAway);
+      };
     const sign = new AwayWatch({ everyMs: SIGN_EVERY_MS, isAway: () => Promise.resolve(this.window.isUnseen()), onChange: away('unseen') });
     this.awayWatches = deps.isLocked ? [sign, new LockWatch({ isLocked: deps.isLocked, onChange: away('locked') })] : [sign];
   }
@@ -106,8 +135,12 @@ export class ListeningService {
   /** Once Electron is ready. */
   start(): void {
     for (const { why, from, to } of AWAY) {
-      this.deps.powerMonitor.on(from, () => { this.listener.setAway(why, true); });
-      this.deps.powerMonitor.on(to, () => { this.listener.setAway(why, false); });
+      this.deps.powerMonitor.on(from, () => {
+        this.listener.setAway(why, true);
+      });
+      this.deps.powerMonitor.on(to, () => {
+        this.listener.setAway(why, false);
+      });
     }
     void this.settle();
   }
@@ -124,7 +157,9 @@ export class ListeningService {
 
   onChange(watcher: (now: ListeningNow) => void): () => void {
     this.watchers.add(watcher);
-    return () => { this.watchers.delete(watcher); };
+    return () => {
+      this.watchers.delete(watcher);
+    };
   }
 
   /** What the global shortcut does: open for a command, or end the one that is being said. */
@@ -152,7 +187,7 @@ export class ListeningService {
   async keepClosed(): Promise<void> {
     if (!this.deps.choices().isAlwaysListening) return;
     // As the app starts nobody has looked yet.
-    const engine = this.engine ?? await this.deps.speech.engineState();
+    const engine = this.engine ?? (await this.deps.speech.engineState());
     if (engine !== 'ready') await this.giveUpAlways();
   }
 

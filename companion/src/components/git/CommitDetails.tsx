@@ -37,13 +37,35 @@ const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
  * UncommittedPanel instead.
  */
 export function CommitDetails({
-  projectId, folder, row, below, place, shift, leading = 0, colour,
-  fileView, onFileView, compact, lastViewed, onViewed, isLoaded, onOpenCommit, onClose, onShown,
+  projectId,
+  folder,
+  row,
+  below,
+  place,
+  shift,
+  leading = 0,
+  colour,
+  fileView,
+  onFileView,
+  compact,
+  lastViewed,
+  onViewed,
+  isLoaded,
+  onOpenCommit,
+  onClose,
+  onShown,
 }: FrameGeometry & {
-  projectId: string; folder: string; row: HistoryRow;
-  fileView: FileView; onFileView: (view: FileView) => void; compact: boolean;
-  lastViewed: string | null; onViewed: (path: string) => void;
-  isLoaded: (hash: string) => boolean; onOpenCommit: (hash: string) => void; onClose: () => void;
+  projectId: string;
+  folder: string;
+  row: HistoryRow;
+  fileView: FileView;
+  onFileView: (view: FileView) => void;
+  compact: boolean;
+  lastViewed: string | null;
+  onViewed: (path: string) => void;
+  isLoaded: (hash: string) => boolean;
+  onOpenCommit: (hash: string) => void;
+  onClose: () => void;
   /** Once, when the details are laid out in full: the list can now scroll to show all of them. */
   onShown?: () => void;
 }) {
@@ -69,15 +91,15 @@ export function CommitDetails({
     onViewed(file.path);
     router.push({ pathname: '/diff', params: { projectId, folder, path: file.path, ...range } });
   };
-  const toggleFolder = (key: string) => setCollapsed((previous) => {
-    const next = new Set(previous);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+  const toggleFolder = (key: string) =>
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
-  const rows: TreeRow<FileChange>[] = fileView === 'tree'
-    ? treeRows(files, { collapsed, compact })
-    : files.map((file) => ({ kind: 'file', key: file.path, depth: 0, name: file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path, item: file }));
+  const rows: TreeRow<FileChange>[] = fileView === 'tree' ? treeRows(files, { collapsed, compact }) : files.map((file) => ({ kind: 'file', key: file.path, depth: 0, name: file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path, item: file }));
   const shown = all ? rows : rows.slice(0, MAX_ROWS);
 
   let content: ReactNode;
@@ -86,43 +108,38 @@ export function CommitDetails({
   else {
     content = (
       <View style={width >= TWO_COLUMNS ? styles.columns : styles.stack}>
-        <View style={width >= TWO_COLUMNS ? styles.column : undefined}>
-          {commit ? <CommitFields commit={commit} isLoaded={isLoaded} onOpenCommit={onOpenCommit} /> : null}
-        </View>
+        <View style={width >= TWO_COLUMNS ? styles.column : undefined}>{commit ? <CommitFields commit={commit} isLoaded={isLoaded} onOpenCommit={onOpenCommit} /> : null}</View>
         <View style={width >= TWO_COLUMNS ? styles.column : styles.filesBelow}>
           <View style={styles.filesHeader}>
             <Text style={styles.heading}>{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} changed` : 'No files changed'}</Text>
             {files.length ? <FileViewToggle view={fileView} onChange={onFileView} /> : null}
           </View>
-          {shown.map((item) => (item.kind === 'folder' ? (
-            <Pressable
-              key={`d:${item.key}`}
-              onPress={() => toggleFolder(item.key)}
-              style={({ pressed }) => [styles.treeRow, { paddingLeft: item.depth * INDENT }, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !item.collapsed }}
-            >
-              <Ionicons name={item.collapsed ? 'chevron-forward' : 'chevron-down'} size={12} color={colors.textFaint} />
-              <Ionicons name={item.collapsed ? 'folder-outline' : 'folder-open-outline'} size={14} color={colors.textDim} />
-              {/* A compacted chain loses its start first: the deepest folder says the most. */}
-              <Text style={styles.folderName} numberOfLines={1} ellipsizeMode="head">{item.name}</Text>
-              <Text style={styles.count}>{item.count}</Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              key={`f:${item.key}`}
-              onPress={() => open(item.item)}
-              disabled={!range}
-              style={({ pressed }) => [styles.treeRow, { paddingLeft: fileView === 'tree' ? item.depth * INDENT + 16 : 0 }, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityHint="Opens the diff"
-            >
-              <Text style={[styles.letter, { color: STATUS_COLORS[item.item.status] }]}>{statusLetter(item.item)}</Text>
-              <Text style={styles.fileName} numberOfLines={1} ellipsizeMode="middle">{item.name}</Text>
-              {lastViewed === item.item.path ? <Text style={styles.eye} accessibilityLabel="Viewed last">◉</Text> : null}
-              <DiffStat file={item.item} />
-            </Pressable>
-          )))}
+          {shown.map((item) =>
+            item.kind === 'folder' ? (
+              <Pressable key={`d:${item.key}`} onPress={() => toggleFolder(item.key)} style={({ pressed }) => [styles.treeRow, { paddingLeft: item.depth * INDENT }, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: !item.collapsed }}>
+                <Ionicons name={item.collapsed ? 'chevron-forward' : 'chevron-down'} size={12} color={colors.textFaint} />
+                <Ionicons name={item.collapsed ? 'folder-outline' : 'folder-open-outline'} size={14} color={colors.textDim} />
+                {/* A compacted chain loses its start first: the deepest folder says the most. */}
+                <Text style={styles.folderName} numberOfLines={1} ellipsizeMode="head">
+                  {item.name}
+                </Text>
+                <Text style={styles.count}>{item.count}</Text>
+              </Pressable>
+            ) : (
+              <Pressable key={`f:${item.key}`} onPress={() => open(item.item)} disabled={!range} style={({ pressed }) => [styles.treeRow, { paddingLeft: fileView === 'tree' ? item.depth * INDENT + 16 : 0 }, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint="Opens the diff">
+                <Text style={[styles.letter, { color: STATUS_COLORS[item.item.status] }]}>{statusLetter(item.item)}</Text>
+                <Text style={styles.fileName} numberOfLines={1} ellipsizeMode="middle">
+                  {item.name}
+                </Text>
+                {lastViewed === item.item.path ? (
+                  <Text style={styles.eye} accessibilityLabel="Viewed last">
+                    ◉
+                  </Text>
+                ) : null}
+                <DiffStat file={item.item} />
+              </Pressable>
+            ),
+          )}
           {shown.length < rows.length ? (
             <Pressable onPress={() => setAll(true)} style={styles.linkRow} accessibilityRole="button">
               <Text style={styles.link}>Show all {files.length} files</Text>
@@ -140,7 +157,9 @@ export function CommitDetails({
       <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityRole="button" accessibilityLabel="Close the details">
         <Ionicons name="close" size={18} color={colors.textDim} />
       </Pressable>
-      <ScrollView nestedScrollEnabled style={{ maxHeight: scrollHeight }}>{content}</ScrollView>
+      <ScrollView nestedScrollEnabled style={{ maxHeight: scrollHeight }}>
+        {content}
+      </ScrollView>
     </DetailsFrame>
   );
 }
@@ -150,32 +169,54 @@ function CommitFields({ commit, isLoaded, onOpenCommit }: { commit: CommitInfo; 
   const committed = new Date(commit.commitDate).toLocaleString();
   return (
     <View style={styles.fields}>
-      <Field label="Commit"><Text style={styles.mono} selectable>{commit.hash}</Text></Field>
-      <Field label="Parents">
-        {commit.parents.length ? commit.parents.map((parent, i) => (
-          <Text key={parent}>
-            {i ? ', ' : ''}
-            <Text
-              style={[styles.mono, isLoaded(parent) && styles.link]}
-              onPress={isLoaded(parent) ? () => onOpenCommit(parent) : undefined}
-              accessibilityRole={isLoaded(parent) ? 'link' : undefined}
-            >
-              {parent.slice(0, 10)}
-            </Text>
-          </Text>
-        )) : 'none (root commit)'}
+      <Field label="Commit">
+        <Text style={styles.mono} selectable>
+          {commit.hash}
+        </Text>
       </Field>
-      <Field label="Author"><Text selectable>{commit.authorName} &lt;{commit.authorEmail}&gt;</Text></Field>
-      <Field label="Committer"><Text selectable>{commit.committerName}</Text></Field>
-      <Field label="Date">{authored}{commit.commitDate && commit.commitDate !== commit.authorDate ? <Text style={styles.dim}> (committed {committed})</Text> : null}</Field>
-      <Text style={styles.subject} selectable>{commit.subject}</Text>
-      {commit.body.trim() ? <Text style={styles.body} selectable>{commit.body.trim()}</Text> : null}
+      <Field label="Parents">
+        {commit.parents.length
+          ? commit.parents.map((parent, i) => (
+              <Text key={parent}>
+                {i ? ', ' : ''}
+                <Text style={[styles.mono, isLoaded(parent) && styles.link]} onPress={isLoaded(parent) ? () => onOpenCommit(parent) : undefined} accessibilityRole={isLoaded(parent) ? 'link' : undefined}>
+                  {parent.slice(0, 10)}
+                </Text>
+              </Text>
+            ))
+          : 'none (root commit)'}
+      </Field>
+      <Field label="Author">
+        <Text selectable>
+          {commit.authorName} &lt;{commit.authorEmail}&gt;
+        </Text>
+      </Field>
+      <Field label="Committer">
+        <Text selectable>{commit.committerName}</Text>
+      </Field>
+      <Field label="Date">
+        {authored}
+        {commit.commitDate && commit.commitDate !== commit.authorDate ? <Text style={styles.dim}> (committed {committed})</Text> : null}
+      </Field>
+      <Text style={styles.subject} selectable>
+        {commit.subject}
+      </Text>
+      {commit.body.trim() ? (
+        <Text style={styles.body} selectable>
+          {commit.body.trim()}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <Text style={styles.field}><Text style={styles.label}>{label}: </Text>{children}</Text>;
+  return (
+    <Text style={styles.field}>
+      <Text style={styles.label}>{label}: </Text>
+      {children}
+    </Text>
+  );
 }
 
 /** "+N −M", each part only when it is not zero, as the desktop's gitGraphDiffStatHtml. */

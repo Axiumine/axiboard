@@ -33,7 +33,10 @@ const NAMES: Record<Vcs, { tool: string; ignore: string; restored: string }> = {
 // Git's for anything else, so a caller that passes on an argument of its own (map's index) is asked as before.
 const namesOf = (vcs: unknown) => NAMES[vcs === 'hg' ? 'hg' : 'git'];
 
-const norm = (p: string | null | undefined): string => String(p || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+const norm = (p: string | null | undefined): string =>
+  String(p || '')
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '');
 const baseName = (p: string): string => norm(p).split('/').pop() || norm(p);
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -58,7 +61,7 @@ function hasWorktreeChange(change: PorcelainChange): boolean {
 
 /** The "Changes" side of `target` (null: all): what a Discard may reach. */
 function discardReach<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null): T[] {
-  return (changes || []).filter(change => hasWorktreeChange(change) && inTarget(change.path, target));
+  return (changes || []).filter((change) => hasWorktreeChange(change) && inTarget(change.path, target));
 }
 
 /**
@@ -69,19 +72,17 @@ const isLeftFolder = (change: PorcelainChange, folded: boolean | undefined): boo
 
 /** The changes a Discard of `target` (null: all) reaches: the "Changes" side only, less the folders a `folded` list cannot name the files of. */
 function discardTargets<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null, folded?: boolean): T[] {
-  return discardReach(changes, target).filter(change => !isLeftFolder(change, folded));
+  return discardReach(changes, target).filter((change) => !isLeftFolder(change, folded));
 }
 
 /** The folders a Discard of `target` leaves as they are, because the list is `folded`. */
 function discardLeft<T extends PorcelainChange>(changes: T[] | null | undefined, target: ChangeTarget | null, folded?: boolean): T[] {
-  return discardReach(changes, target).filter(change => isLeftFolder(change, folded));
+  return discardReach(changes, target).filter((change) => isLeftFolder(change, folded));
 }
 
 /** What a Discard says about the folders it leaves, in plain words. */
 function leftNote(count: number): string {
-  return count === 1
-    ? '1 folder with too many new files to list is left as it is.'
-    : `${count} folders with too many new files to list are left as they are.`;
+  return count === 1 ? '1 folder with too many new files to list is left as it is.' : `${count} folders with too many new files to list are left as they are.`;
 }
 
 /**
@@ -93,18 +94,18 @@ function leftNote(count: number): string {
 function ignoreOptions(changes: PorcelainChange[] | null | undefined, target: ChangeTarget | null): { ignore: boolean; untrack: boolean } {
   const none = { ignore: false, untrack: false };
   if (!target || norm(target.path) === '.gitignore') return none;
-  const inside = (changes || []).filter(change => inTarget(change.path, target) && !isConflicted(change));
+  const inside = (changes || []).filter((change) => inTarget(change.path, target) && !isConflicted(change));
   if (!inside.length) return none;
   if (!target.dir) {
     const untracked = inside.some(isUntracked);
     return { ignore: untracked, untrack: !untracked };
   }
-  return { ignore: true, untrack: inside.some(change => !isUntracked(change)) };
+  return { ignore: true, untrack: inside.some((change) => !isUntracked(change)) };
 }
 
 /** gitignore's own pattern characters, and a trailing space it would trim. */
 function escapeSegment(segment: string): string {
-  return segment.replace(/[\\*?[]/g, ch => `\\${ch}`).replace(/ $/, '\\ ');
+  return segment.replace(/[\\*?[]/g, (ch) => `\\${ch}`).replace(/ $/, '\\ ');
 }
 
 /**
@@ -115,7 +116,7 @@ function escapeSegment(segment: string): string {
 function ignorePattern(path: string, isDir: boolean): string {
   const parts = norm(path).split('/').filter(Boolean);
   const last = parts.length - 1;
-  const line = parts.map((part, i) => (i === last ? escapeSegment(part) : part.replace(/[\\*?[]/g, ch => `\\${ch}`))).join('/');
+  const line = parts.map((part, i) => (i === last ? escapeSegment(part) : part.replace(/[\\*?[]/g, (ch) => `\\${ch}`))).join('/');
   return `/${line}${isDir ? '/' : ''}`;
 }
 
@@ -170,7 +171,7 @@ function discardPlan(changes: PorcelainChange[] | null | undefined, target: Chan
   const left = discardLeft(changes, target, folded).length;
   return {
     // The files the question counted, not whatever the folder holds by the time main runs.
-    paths: targets.map(change => change.path),
+    paths: targets.map((change) => change.path),
     left,
     question: discardQuestion(targets, target?.dir ? baseName(target.path) : null, { ...wording, left }),
   };
@@ -181,9 +182,7 @@ function untrackQuestion(name: string, isDir: boolean, vcs: Vcs = 'git'): Questi
   const { tool, ignore } = namesOf(vcs);
   return {
     title: `Add “${name}” to ${ignore} and remove it from ${tool}?`,
-    detail: isDir
-      ? `The files in it stay on disk. ${tool} stops tracking them: the removal is staged and goes into your next commit.`
-      : `The file stays on disk. ${tool} stops tracking it: the removal is staged and goes into your next commit.`,
+    detail: isDir ? `The files in it stay on disk. ${tool} stops tracking them: the removal is staged and goes into your next commit.` : `The file stays on disk. ${tool} stops tracking it: the removal is staged and goes into your next commit.`,
     confirm: `Add and Remove from ${tool}`,
   };
 }
@@ -197,8 +196,8 @@ const quoted = (folder: IgnoredFolder): string => `“${folder.path}”`;
 /** What ignoring these whole folders does, in words. */
 function folderReach(folders: IgnoredFolder[]): string {
   const later = 'and every file put there later.';
-  if (folders.length === 1) return folders.map(folder => `${quoted(folder)} is a whole folder: ignoring it hides everything in it${counted(folder.files)} ${later}`).join('');
-  return `${folders.map(folder => quoted(folder) + counted(folder.files)).join(', ')} are whole folders: ignoring them hides everything in them ${later}`;
+  if (folders.length === 1) return folders.map((folder) => `${quoted(folder)} is a whole folder: ignoring it hides everything in it${counted(folder.files)} ${later}`).join('');
+  return `${folders.map((folder) => quoted(folder) + counted(folder.files)).join(', ')} are whole folders: ignoring them hides everything in them ${later}`;
 }
 
 /** The question before whole folders go into .gitignore (the FOLDER answer of ignore-project-git-paths). */
@@ -238,18 +237,4 @@ function editNote(change: PorcelainChange | null | undefined, vcs: Vcs = 'git'):
 
 export type { PorcelainChange, ChangeTarget, Question, IgnoredFolder, DiscardPlan };
 
-export {
-  discardTargets,
-  discardLeft,
-  discardPlan,
-  leftNote,
-  ignoreOptions,
-  ignorePattern,
-  discardQuestion,
-  untrackQuestion,
-  ignoreFolderQuestion,
-  ignoreFolderError,
-  inTarget,
-  canEdit,
-  editNote,
-};
+export { discardTargets, discardLeft, discardPlan, leftNote, ignoreOptions, ignorePattern, discardQuestion, untrackQuestion, ignoreFolderQuestion, ignoreFolderError, inTarget, canEdit, editNote };

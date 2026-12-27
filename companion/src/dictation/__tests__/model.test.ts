@@ -10,8 +10,7 @@ const counted = (from: number, length: number) => Int16Array.from({ length }, (_
 describe('the pieces', () => {
   it('hold every sample once and in order, whatever the microphone gives', () => {
     const pieces = new Pieces();
-    const got = [1600, 1, 0, 9000, 1600].reduce<{ from: number; full: Int16Array[] }>(({ from, full }, length) => (
-      { from: from + length, full: [...full, ...pieces.add(counted(from, length))] }), { from: 0, full: [] });
+    const got = [1600, 1, 0, 9000, 1600].reduce<{ from: number; full: Int16Array[] }>(({ from, full }, length) => ({ from: from + length, full: [...full, ...pieces.add(counted(from, length))] }), { from: 0, full: [] });
     expect(got.full.map(({ length }) => length)).toEqual([DICTATION_PIECE_SAMPLES, DICTATION_PIECE_SAMPLES, DICTATION_PIECE_SAMPLES]);
     const all = [...got.full, pieces.rest()].flatMap((piece) => [...piece]);
     expect(all).toEqual([...counted(0, got.from)]);

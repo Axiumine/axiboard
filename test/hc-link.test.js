@@ -15,21 +15,37 @@ const { createHcEngine } = require(srcPaths.file('hc-engine'));
 
 /** A connection that never says a word, and whether it was ended. */
 function silentConnection() {
-  const conn = { input: new PassThrough().resume(), output: new PassThrough(), killed: false, kill() { conn.killed = true; } };
+  const conn = {
+    input: new PassThrough().resume(),
+    output: new PassThrough(),
+    killed: false,
+    kill() {
+      conn.killed = true;
+    },
+  };
   return conn;
 }
 
 /** Every timer the engine asks for is held, so nothing waits and nothing fires on its own. */
 function holdTimers(t) {
   const delays = [];
-  t.mock.method(globalThis, 'setTimeout', (fn, ms) => { delays.push(ms); return fn; });
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+    delays.push(ms);
+    return fn;
+  });
   return delays;
 }
 
 test('a first connection that fails leaves nothing behind: its process is ended, and no tries begin', async (t) => {
   const delays = holdTimers(t);
   const core = fakeCore({ generation: 2 });
-  const conn = { ...core.connect(), killed: false, kill() { conn.killed = true; } };
+  const conn = {
+    ...core.connect(),
+    killed: false,
+    kill() {
+      conn.killed = true;
+    },
+  };
   await assert.rejects(createHcEngine({ connect: () => conn, log: quiet }), /generation 2/);
   await turns();
   assert.equal(conn.killed, true);
@@ -39,27 +55,27 @@ test('a first connection that fails leaves nothing behind: its process is ended,
 test('a first connection whose core says no hello fails after the limit of a dial, and is ended', async (t) => {
   const delays = holdTimers(t);
   const conn = silentConnection();
-  await assert.rejects(
-    createHcEngine({ connect: () => conn, log: quiet, timing: { dialLimit: 30, callLimit: 60000 } }),
-    error => error.kind === 'timeout' && error.sent === true && /did not answer hello in time/.test(error.message),
-  );
+  await assert.rejects(createHcEngine({ connect: () => conn, log: quiet, timing: { dialLimit: 30, callLimit: 60000 } }), (error) => error.kind === 'timeout' && error.sent === true && /did not answer hello in time/.test(error.message));
   assert.equal(conn.killed, true);
   assert.deepEqual(delays, [], 'a connection that was never made is not made again');
 });
 
 test('a subscription that is never answered fails the dial too', async (t) => {
   holdTimers(t);
-  const core = fakeCore({ onCall: msg => msg.method === 'events.subscribe' });
-  const conn = { ...core.connect(), killed: false, kill() { conn.killed = true; } };
-  await assert.rejects(
-    createHcEngine({ connect: () => conn, log: quiet, timing: { dialLimit: 30, callLimit: 60000 } }),
-    /did not answer events.subscribe in time/,
-  );
+  const core = fakeCore({ onCall: (msg) => msg.method === 'events.subscribe' });
+  const conn = {
+    ...core.connect(),
+    killed: false,
+    kill() {
+      conn.killed = true;
+    },
+  };
+  await assert.rejects(createHcEngine({ connect: () => conn, log: quiet, timing: { dialLimit: 30, callLimit: 60000 } }), /did not answer events.subscribe in time/);
   assert.equal(conn.killed, true);
 });
 
 test('a call that gets no answer fails with a kind of its own, and the connection is made again', async (t) => {
-  const w = await reconnectingEngine(t, [{ onCall: msg => msg.method === 'probe' }], { timing: { callLimit: 30 } });
+  const w = await reconnectingEngine(t, [{ onCall: (msg) => msg.method === 'probe' }], { timing: { callLimit: 30 } });
   const stuck = await follow(w.engine._call('probe'), 'the call')();
   assert.deepEqual([stuck.error.kind, stuck.error.sent], ['timeout', true]);
   assert.match(stuck.error.message, /did not answer probe in time/);
@@ -73,7 +89,7 @@ test('a call that gets no answer fails with a kind of its own, and the connectio
 });
 
 test('the calls pending on a connection that hangs fail with it, and one made later waits for the new connection', async (t) => {
-  const w = await reconnectingEngine(t, [{ onCall: msg => msg.method === 'probe' || msg.method === 'other' }], { timing: { callLimit: 30 } });
+  const w = await reconnectingEngine(t, [{ onCall: (msg) => msg.method === 'probe' || msg.method === 'other' }], { timing: { callLimit: 30 } });
   const first = follow(w.engine._call('probe'), 'the first call');
   const second = follow(w.engine._call('other'), 'the second call');
   assert.equal((await first()).error.kind, 'timeout');
@@ -87,10 +103,10 @@ test('the calls pending on a connection that hangs fail with it, and one made la
 });
 
 test('a start that gets no answer is looked for when the connection is back: not there, its program may be running and the session ends lost; a start that is answered is not held back', async (t) => {
-  const w = await reconnectingEngine(t, [{ onCall: msg => msg.method === 'terminal.run' }], { timing: { callLimit: 40 } });
+  const w = await reconnectingEngine(t, [{ onCall: (msg) => msg.method === 'terminal.run' }], { timing: { callLimit: 40 } });
   const pty = w.engine.spawn('/bin/sh', [], { cwd: '/' });
   const exits = [];
-  pty.onExit(info => exits.push(info));
+  pty.onExit((info) => exits.push(info));
   await soon(() => w.timers.length === 1, 'the tries begin');
   assert.deepEqual(exits, [], 'the start is not ended before the core has been asked');
   await w.fireTimer();
@@ -158,9 +174,15 @@ test('the connection that is replaced is ended with its process, and the one in 
   await w.drop();
   await w.fireTimer();
   await w.reconnected();
-  assert.deepEqual(w.connections.map(connection => connection.killed), [true, false]);
+  assert.deepEqual(
+    w.connections.map((connection) => connection.killed),
+    [true, false],
+  );
   w.engine.close();
-  assert.deepEqual(w.connections.map(connection => connection.killed), [true, true]);
+  assert.deepEqual(
+    w.connections.map((connection) => connection.killed),
+    [true, true],
+  );
 });
 
 test('a connection that fails during the tries is ended with its process at once', async (t) => {
@@ -174,7 +196,10 @@ test('a connection that fails during the tries is ended with its process at once
   assert.equal(w.connections[2].killed, true, 'one that never says hello');
   await w.fireTimer();
   await w.reconnected();
-  assert.deepEqual(w.connections.map(connection => connection.killed), [true, true, true, false]);
+  assert.deepEqual(
+    w.connections.map((connection) => connection.killed),
+    [true, true, true, false],
+  );
   w.engine.close();
 });
 
@@ -197,7 +222,7 @@ test('a connection that drops as soon as the terminals are attached does not sta
 
 test('a connection that lasted starts the waits over when it drops', async (t) => {
   const held = [];
-  const w = await reconnectingEngine(t, [{}, { onCall: msg => msg.method === 'terminal.attach' && held.push(msg) > 0 }], { timing: { stableAfter: 0 } });
+  const w = await reconnectingEngine(t, [{}, { onCall: (msg) => msg.method === 'terminal.attach' && held.push(msg) > 0 }], { timing: { stableAfter: 0 } });
   await w.open();
   await w.drop();
   await w.fireTimer();
@@ -259,9 +284,20 @@ test('a terminal that was closed, or has ended, while an attach waits to be trie
 test('the process of the core: a stream that fails is logged and thrown nowhere, and closing ends the process', async (t) => {
   const core = fakeCore();
   const conn = core.connect();
-  const child = Object.assign(new EventEmitter(), { stdin: conn.input, stdout: conn.output, stderr: new PassThrough(), killed: false, kill() { child.killed = true; } });
+  const child = Object.assign(new EventEmitter(), {
+    stdin: conn.input,
+    stdout: conn.output,
+    stderr: new PassThrough(),
+    killed: false,
+    kill() {
+      child.killed = true;
+    },
+  });
   const spawned = [];
-  t.mock.method(childProcess, 'spawn', (...args) => { spawned.push(args); return child; });
+  t.mock.method(childProcess, 'spawn', (...args) => {
+    spawned.push(args);
+    return child;
+  });
   const logged = [];
   const log = { ...quiet, warn: (...args) => logged.push(['warn', ...args.map(String)]), error: (...args) => logged.push(['error', ...args.map(String)]) };
   const engine = await createHcEngine({ binary: '/opt/hc/herdr-core', env: { HC_SESSION: 'test' }, log });

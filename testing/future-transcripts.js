@@ -15,16 +15,16 @@ const BLOCKS = new Set(['content', 'output', 'summary']);
  * @param {unknown} value
  * @returns {value is Record<string, unknown>}
  */
-const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * @param {unknown} value
  * @returns {value is unknown[]}
  */
-const isList = value => Array.isArray(value);
+const isList = (value) => Array.isArray(value);
 
 /** @param {Record<string, unknown>} value */
-const withFields = value => ({
+const withFields = (value) => ({
   x_future_first: 'first of the object',
   ...Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, DATA.has(key) ? inner : addFields(inner)])),
   x_future_number: 7,
@@ -43,13 +43,18 @@ function addFields(value) {
 
 /** A block of a later version, with the fields the known ones have: only its type says it is not one of them. */
 const block = () => ({
-  type: 'future_block', id: 'future-id', tool_use_id: 'future-id', name: 'Future',
-  text: 'Exit code: 1 [Request interrupted by user]', thinking: 'future thought', content: 'future content',
+  type: 'future_block',
+  id: 'future-id',
+  tool_use_id: 'future-id',
+  name: 'Future',
+  text: 'Exit code: 1 [Request interrupted by user]',
+  thinking: 'future thought',
+  content: 'future content',
   source: { type: 'base64', data: 'QUJD', media_type: 'image/png' },
 });
 
 /** @param {unknown[]} list */
-const between = list => [...list.flatMap(part => [block(), part]), block()];
+const between = (list) => [...list.flatMap((part) => [block(), part]), block()];
 
 /**
  * Codex says who wrote each part of a message: a part of a later version comes with its kind.
@@ -58,7 +63,7 @@ const between = list => [...list.flatMap(part => [block(), part]), block()];
 function withKinds(object) {
   const passed = object.internal_chat_message_metadata_passthrough;
   if (!isObject(passed) || !isList(passed.content_item_kinds)) return object;
-  const content_item_kinds = between(passed.content_item_kinds).map(kind => (typeof kind === 'string' ? kind : 'future.kind'));
+  const content_item_kinds = between(passed.content_item_kinds).map((kind) => (typeof kind === 'string' ? kind : 'future.kind'));
   return { ...object, internal_chat_message_metadata_passthrough: { ...passed, content_item_kinds } };
 }
 
@@ -70,11 +75,13 @@ function withKinds(object) {
 function addBlocks(value) {
   if (isList(value)) return value.map(addBlocks);
   if (!isObject(value)) return value;
-  const object = Object.fromEntries(Object.entries(value).map(([key, inner]) => {
-    if (DATA.has(key)) return [key, inner];
-    const done = addBlocks(inner);
-    return [key, BLOCKS.has(key) && isList(done) ? between(done) : done];
-  }));
+  const object = Object.fromEntries(
+    Object.entries(value).map(([key, inner]) => {
+      if (DATA.has(key)) return [key, inner];
+      const done = addBlocks(inner);
+      return [key, BLOCKS.has(key) && isList(done) ? between(done) : done];
+    }),
+  );
   return withKinds(object);
 }
 
@@ -89,13 +96,13 @@ function addBlocks(value) {
  * @param {((near: Near) => object)[]} unknown
  */
 function addRecords(records, unknown) {
-  const between = records.flatMap((record, place) => [...unknown.filter((_one, i) => i === place % unknown.length).map(one => one(record)), record]);
-  return [...between, ...records.slice(-1).flatMap(last => unknown.map(one => one(last)))];
+  const between = records.flatMap((record, place) => [...unknown.filter((_one, i) => i === place % unknown.length).map((one) => one(record)), record]);
+  return [...between, ...records.slice(-1).flatMap((last) => unknown.map((one) => one(last)))];
 }
 
 const START = Date.parse('2026-12-01T10:00:00.000Z');
 /** @param {number} seconds */
-const at = seconds => new Date(START + seconds * 1000).toISOString();
+const at = (seconds) => new Date(START + seconds * 1000).toISOString();
 
 // --- Claude Code ---
 
@@ -107,7 +114,10 @@ const usage = { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 3
  * @param {object} [more]
  */
 const answered = (n, id, content, more) => ({
-  type: 'assistant', uuid: `a${n}`, timestamp: at(n), message: { id, role: 'assistant', model: 'claude-opus-4-5', usage, content: [content], ...more },
+  type: 'assistant',
+  uuid: `a${n}`,
+  timestamp: at(n),
+  message: { id, role: 'assistant', model: 'claude-opus-4-5', usage, content: [content], ...more },
 });
 /**
  * @param {number} n
@@ -116,7 +126,10 @@ const answered = (n, id, content, more) => ({
  * @param {object} [more]
  */
 const returned = (n, id, content, more) => ({
-  type: 'user', uuid: `r${n}`, timestamp: at(n), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, ...more }] },
+  type: 'user',
+  uuid: `r${n}`,
+  timestamp: at(n),
+  message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, ...more }] },
 });
 /**
  * @param {string} id
@@ -132,7 +145,10 @@ const claude = [
   answered(3, 'm1', used('t1', 'Bash', { command: 'ls' })),
   returned(4, 't1', 'parser.ts'),
   answered(5, 'm2', used('t2', 'Read', { file_path: '/Users/demo/app/parser.ts' })),
-  returned(6, 't2', [{ type: 'text', text: 'export {}' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'QUJD' } }]),
+  returned(6, 't2', [
+    { type: 'text', text: 'export {}' },
+    { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'QUJD' } },
+  ]),
   answered(7, 'm3', used('t3', 'Edit', { file_path: '/Users/demo/app/parser.ts', old_string: 'a', new_string: 'b' })),
   returned(8, 't3', [{ type: 'text', text: "The user doesn't want to proceed with this tool use." }], { is_error: true }),
   { type: 'attachment', timestamp: at(9), attachment: { type: 'queued_command', prompt: 'Run the tests too', origin: { kind: 'human' }, source_uuid: 'q1' } },
@@ -142,12 +158,10 @@ const claude = [
 
 /** @type {((near: Near) => object)[]} */
 const claudeUnknown = [
-  near => ({ type: 'future-record', uuid: 'f1', timestamp: near.timestamp, data: { type: 'tool_use', text: 'future', usage: { input_tokens: 9 } } }),
-  near => ({ type: 'system', subtype: 'future_subtype', uuid: 'f2', timestamp: near.timestamp, content: 'future notice' }),
+  (near) => ({ type: 'future-record', uuid: 'f1', timestamp: near.timestamp, data: { type: 'tool_use', text: 'future', usage: { input_tokens: 9 } } }),
+  (near) => ({ type: 'system', subtype: 'future_subtype', uuid: 'f2', timestamp: near.timestamp, content: 'future notice' }),
   // Claude Code writes a line for each block of an answer, each with the answer's id and tokens.
-  near => (near.type === 'assistant' && isObject(near.message)
-    ? { ...near, uuid: `${String(near.uuid)}-future`, message: { ...near.message, content: [block()] } }
-    : { type: 'future-answer', timestamp: near.timestamp }),
+  (near) => (near.type === 'assistant' && isObject(near.message) ? { ...near, uuid: `${String(near.uuid)}-future`, message: { ...near.message, content: [block()] } } : { type: 'future-answer', timestamp: near.timestamp }),
 ];
 
 // --- Codex ---
@@ -208,9 +222,9 @@ const codex = [
 
 /** @type {((near: Near) => object)[]} */
 const codexUnknown = [
-  near => ({ timestamp: near.timestamp, type: 'future_record', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'future' }] } }),
-  near => ({ timestamp: near.timestamp, type: 'response_item', payload: { type: 'future_call_output', call_id: 'c1', output: 'Exit code: 1', content: 'future' } }),
-  near => ({ timestamp: near.timestamp, type: 'event_msg', payload: { type: 'future_event', info: { total_token_usage: { input_tokens: 9 } } } }),
+  (near) => ({ timestamp: near.timestamp, type: 'future_record', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'future' }] } }),
+  (near) => ({ timestamp: near.timestamp, type: 'response_item', payload: { type: 'future_call_output', call_id: 'c1', output: 'Exit code: 1', content: 'future' } }),
+  (near) => ({ timestamp: near.timestamp, type: 'event_msg', payload: { type: 'future_event', info: { total_token_usage: { input_tokens: 9 } } } }),
 ];
 
 // --- OpenCode ---
@@ -231,7 +245,10 @@ const tool = (id, name, state) => ({ type: 'tool', id, name, state, time: { crea
 const opencode = [
   row(0, 'user', { text: 'Fix the parser' }),
   row(1, 'assistant', {
-    model: { id: 'gpt-5.4' }, cost: 0.02, tokens: { input: 500, output: 40, reasoning: 5, cache: { read: 30, write: 10 } }, time: { created: START + 1000, completed: START + 4000 },
+    model: { id: 'gpt-5.4' },
+    cost: 0.02,
+    tokens: { input: 500, output: 40, reasoning: 5, cache: { read: 30, write: 10 } },
+    time: { created: START + 1000, completed: START + 4000 },
     content: [
       { type: 'reasoning', text: 'Look first' },
       { type: 'text', text: 'Let me look' },
@@ -244,9 +261,7 @@ const opencode = [
 ];
 
 /** @type {((near: Near) => object)[]} */
-const opencodeUnknown = [
-  near => ({ ...near, id: 'future-row', type: 'future_row', data: { text: 'future', content: [{ type: 'text', text: 'future' }] } }),
-];
+const opencodeUnknown = [(near) => ({ ...near, id: 'future-row', type: 'future_row', data: { text: 'future', content: [{ type: 'text', text: 'future' }] } })];
 
 module.exports = {
   START,

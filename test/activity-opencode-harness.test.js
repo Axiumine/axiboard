@@ -52,19 +52,23 @@ afterEach(() => {
 });
 
 function addSession({ id, parent = null, created = T0 }) {
-  db.prepare(`INSERT INTO session_v2 (id, project_id, parent_id, slug, directory, title, version, time_created, time_updated)
-    VALUES (?, 'p1', ?, 'calm-otter', '/work/app', null, '2.3.2', ?, ?)`).run(id, parent, created, created);
+  db.prepare(
+    `INSERT INTO session_v2 (id, project_id, parent_id, slug, directory, title, version, time_created, time_updated)
+    VALUES (?, 'p1', ?, 'calm-otter', '/work/app', null, '2.3.2', ?, ?)`,
+  ).run(id, parent, created, created);
 }
 
 let counter = 0;
 function addMessage(sessionId, type, seq, data) {
-  db.prepare('INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(`msg_${++counter}`, sessionId, type, seq, T0 + seq, T0 + seq, JSON.stringify(data));
+  db.prepare('INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES (?, ?, ?, ?, ?, ?, ?)').run(`msg_${++counter}`, sessionId, type, seq, T0 + seq, T0 + seq, JSON.stringify(data));
 }
 
-const user = text => ({ time: { created: T0 }, text, files: [] });
+const user = (text) => ({ time: { created: T0 }, text, files: [] });
 const assistant = (content, completed = true) => ({
-  time: completed ? { created: T0, completed: T0 + 1 } : { created: T0 }, agent: 'build', model: { id: 'm', providerID: 'p' }, content,
+  time: completed ? { created: T0, completed: T0 + 1 } : { created: T0 },
+  agent: 'build',
+  model: { id: 'm', providerID: 'p' },
+  content,
 });
 
 test('readMessagesSince gives the messages themselves, which the activity index reads', () => {
@@ -73,7 +77,13 @@ test('readMessagesSince gives the messages themselves, which the activity index 
   addMessage('ses_a', 'assistant', 2, assistant([{ type: 'text', text: 'done' }]));
   addMessage('ses_a', 'assistant', 3, assistant([{ type: 'text', text: 'partial' }], false));
   const first = opencode.readMessagesSince('ses_a', 0);
-  assert.deepEqual(first.messages.map(({ type, seq }) => [type, seq]), [['user', 1], ['assistant', 2]]);
+  assert.deepEqual(
+    first.messages.map(({ type, seq }) => [type, seq]),
+    [
+      ['user', 1],
+      ['assistant', 2],
+    ],
+  );
   assert.deepEqual([first.cursor, first.reset], [2, false]);
   assert.equal(first.messages[1].data.content[0].text, 'done');
   assert.deepEqual(opencode.readMessagesSince('ses_a', 2).messages, []);

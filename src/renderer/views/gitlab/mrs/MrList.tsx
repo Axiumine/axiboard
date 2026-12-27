@@ -21,10 +21,20 @@ interface ViewProps {
 function Toolbar({ ctl, data, source }: Readonly<ViewProps>): ReactElement {
   return (
     <div className="git-tab-top">
-      <div className="pr-heading"><div className="git-tab-title">Merge requests</div><div className="git-tab-path" id="mr-summary" title={source.repoPath}>{source.fullPath}</div></div>
+      <div className="pr-heading">
+        <div className="git-tab-title">Merge requests</div>
+        <div className="git-tab-path" id="mr-summary" title={source.repoPath}>
+          {source.fullPath}
+        </div>
+      </div>
       <div className="pr-top-actions">
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="mr-refresh" title="Refresh" disabled={data.loading} onClick={() => ctl.refresh()}><Icon name="refresh" /></button>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="mr-new" onClick={() => ctl.go({ kind: 'new' })}><Icon name="plus" size={12} />New merge request</button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="mr-refresh" title="Refresh" disabled={data.loading} onClick={() => ctl.refresh()}>
+          <Icon name="refresh" />
+        </button>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="mr-new" onClick={() => ctl.go({ kind: 'new' })}>
+          <Icon name="plus" size={12} />
+          New merge request
+        </button>
       </div>
     </div>
   );
@@ -34,7 +44,18 @@ function Failure({ ctl, data }: Readonly<Omit<ViewProps, 'source'>>): ReactEleme
   return (
     <Empty title="Could not read the merge requests">
       {data.error}
-      <div><button type="button" className="ws-btn ws-btn--sm" id="mr-retry" onClick={() => { void ctl.load(); }}>Try again</button></div>
+      <div>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm"
+          id="mr-retry"
+          onClick={() => {
+            void ctl.load();
+          }}
+        >
+          Try again
+        </button>
+      </div>
     </Empty>
   );
 }
@@ -43,18 +64,28 @@ function Rows({ ctl, data, source }: Readonly<ViewProps>): ReactElement {
   if (!data.items.length) {
     if (data.error) return <Failure ctl={ctl} data={data} />;
     if (data.loading || !data.loadedAt) return <Reading what="merge requests" />;
-    return anyOn(data.filters) || data.filters.state !== 'opened'
-      ? <Empty title="No merge requests match">Change the search or the filters, or clear them.</Empty>
-      : <Empty title="No open merge requests">{source.fullPath}</Empty>;
+    return anyOn(data.filters) || data.filters.state !== 'opened' ? <Empty title="No merge requests match">Change the search or the filters, or clear them.</Empty> : <Empty title="No open merge requests">{source.fullPath}</Empty>;
   }
   return (
     <>
       <div className="pr-rows">
-        {data.items.map(mr => <MrRow key={mr.iid} source={source} mr={mr} links={data.links} onOpen={() => ctl.go({ kind: 'mr', iid: mr.iid })} />)}
+        {data.items.map((mr) => (
+          <MrRow key={mr.iid} source={source} mr={mr} links={data.links} onOpen={() => ctl.go({ kind: 'mr', iid: mr.iid })} />
+        ))}
       </div>
       {data.error ? <Failure ctl={ctl} data={data} /> : null}
       {data.nextPage === null ? null : (
-        <button type="button" className="ws-btn ws-btn--sm iss-more" id="mr-more" disabled={data.loading} onClick={() => { void ctl.load({ more: true }); }}>{data.loading ? 'Reading…' : 'Load more'}</button>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm iss-more"
+          id="mr-more"
+          disabled={data.loading}
+          onClick={() => {
+            void ctl.load({ more: true });
+          }}
+        >
+          {data.loading ? 'Reading…' : 'Load more'}
+        </button>
       )}
     </>
   );
@@ -66,7 +97,9 @@ export function MrList({ ctl, data, source }: Readonly<ViewProps>): ReactElement
       <Toolbar ctl={ctl} data={data} source={source} />
       <FilterBar ctl={ctl} data={data} />
       <NoticeLine notice={data.notice} onClose={() => ctl.notice(null)} />
-      <div className="pr-list" id="mr-list"><Rows ctl={ctl} data={data} source={source} /></div>
+      <div className="pr-list" id="mr-list">
+        <Rows ctl={ctl} data={data} source={source} />
+      </div>
     </div>
   );
 }

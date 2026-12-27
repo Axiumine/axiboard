@@ -29,19 +29,19 @@ test('Claude: a box whose first row has no prompt mark, and no scrolling, is not
   assert.deepEqual(T.readTuiPrompt([rule(), plain('  just a line'), rule()], 'claude', { cols: 100 }), NOT_FOUND);
 });
 
-test('Claude: a box with a lot written under it is an old one, and no width given is the first row\'s', () => {
+test("Claude: a box with a lot written under it is an old one, and no width given is the first row's", () => {
   const below = Array.from({ length: 13 }, (_, i) => plain(`  later output ${i}`));
   assert.deepEqual(T.readTuiPrompt([rule(), plain('❯ old'), rule(), ...below], 'claude', { cols: 100 }), NOT_FOUND);
   assert.deepEqual(T.readTuiPrompt([rule(), plain('❯ new prompt'), rule()], 'claude'), { text: 'new prompt', confident: true, reason: null });
 });
 
-test('Codex: a composer far above the end is an old one, and no width given is the row\'s', () => {
+test("Codex: a composer far above the end is an old one, and no width given is the row's", () => {
   const below = Array.from({ length: 31 }, (_, i) => plain(`  later output ${i}`));
   assert.deepEqual(T.readTuiPrompt([bold('› old'), ...below], 'codex', { cols: 100 }), NOT_FOUND);
   assert.deepEqual(T.readTuiPrompt([bold('› fix it'), plain(''), plain('  gpt-5')], 'codex'), { text: 'fix it', confident: true, reason: null });
 });
 
-test('OpenCode: no closing row, or no box above it, is no prompt; no width given is the status row\'s', () => {
+test("OpenCode: no closing row, or no box above it, is no prompt; no width given is the status row's", () => {
   assert.deepEqual(T.readTuiPrompt([plain('nothing here')], 'opencode', { cols: 100 }), NOT_FOUND);
   assert.deepEqual(T.readTuiPrompt([plain('  no bar'), plain(`  ╹${'▀'.repeat(20)}`)], 'opencode', { cols: 100 }), NOT_FOUND);
   const bar = (t, style) => R(`  ┃${t}`, style);
@@ -73,9 +73,18 @@ test('rows from a terminal: none without a buffer, a blank cell for an empty one
   assert.deepEqual(T.rowsFromXterm({ rows: 1, buffer: {} }), []);
   const handed = [];
   const cell = { getChars: () => '', getWidth: () => 1, isDim: () => 0, isBold: () => 0, isInverse: () => 0, isFgDefault: () => true, getFgColor: () => 0 };
-  const line = { length: 2, getCell: (x, given) => { handed.push(given); return x === 0 ? cell : { ...cell, getChars: () => 'a' }; } };
+  const line = {
+    length: 2,
+    getCell: (x, given) => {
+      handed.push(given);
+      return x === 0 ? cell : { ...cell, getChars: () => 'a' };
+    },
+  };
   const terminal = { rows: 2, buffer: { active: { baseY: 0, getNullCell: () => 'null cell', getLine: (y) => (y === 0 ? line : undefined) } } };
   const rows = T.rowsFromXterm(terminal);
-  assert.deepEqual(rows.map((row) => row.chars), [[' ', 'a'], []]);
+  assert.deepEqual(
+    rows.map((row) => row.chars),
+    [[' ', 'a'], []],
+  );
   assert.deepEqual(handed, ['null cell', 'null cell']);
 });

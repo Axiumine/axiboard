@@ -28,14 +28,19 @@ export function WtTopActions({ projectId, hasRepos, picking, onNew, onMerged, on
   return (
     <div className="wt-top-actions">
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="wt-new" disabled={!hasRepos} onClick={onNew}>
-        <SvgIcon html={PICONS.plus(11)} /><span>New worktree</span>
+        <SvgIcon html={PICONS.plus(11)} />
+        <span>New worktree</span>
       </button>
       <button type="button" className="ws-btn ws-btn--sm" id="wt-merged" disabled={!hasRepos} title={`Remove the worktrees whose ${wtBranchWord(projectId)} is already merged`} onClick={onMerged}>
-        <SvgIcon html={WT_ICONS.merge(12)} /><span>Remove merged</span>
+        <SvgIcon html={WT_ICONS.merge(12)} />
+        <span>Remove merged</span>
       </button>
-      {wtIsHg(projectId) ? null : <button type="button" className="ws-btn ws-btn--sm" id="wt-prune" disabled={!hasRepos} title="Drop git's records of worktrees whose folder is gone" onClick={onPrune}>
-        <SvgIcon html={WT_ICONS.prune(12)} /><span>Prune</span>
-      </button>}
+      {wtIsHg(projectId) ? null : (
+        <button type="button" className="ws-btn ws-btn--sm" id="wt-prune" disabled={!hasRepos} title="Drop git's records of worktrees whose folder is gone" onClick={onPrune}>
+          <SvgIcon html={WT_ICONS.prune(12)} />
+          <span>Prune</span>
+        </button>
+      )}
       <button type="button" className="ws-btn ws-btn--sm" id="wt-select" disabled={!hasRepos} aria-pressed={picking} title="Tick several worktrees to remove them together" onClick={onSelect}>
         <span>Select</span>
       </button>
@@ -63,10 +68,18 @@ export function WtSelectionBar({ state, onAll, onClear, onRemove, onCancel }: Re
   return (
     <div className="wt-select-bar" role="toolbar" aria-label="Selected worktrees">
       <span className="wt-select-count">{`${count} selected`}</span>
-      <button type="button" className="ws-btn ws-btn--sm" id="wt-pick-all" onClick={onAll}>Select all shown</button>
-      <button type="button" className="ws-btn ws-btn--sm" id="wt-pick-none" disabled={!count} onClick={onClear}>Clear</button>
-      <button type="button" className="ws-btn ws-btn--sm wt-danger" id="wt-pick-remove" disabled={!count} onClick={onRemove}>{count ? `Remove ${count}…` : 'Remove…'}</button>
-      <button type="button" className="ws-btn ws-btn--sm" id="wt-pick-cancel" onClick={onCancel}>Cancel</button>
+      <button type="button" className="ws-btn ws-btn--sm" id="wt-pick-all" onClick={onAll}>
+        Select all shown
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" id="wt-pick-none" disabled={!count} onClick={onClear}>
+        Clear
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm wt-danger" id="wt-pick-remove" disabled={!count} onClick={onRemove}>
+        {count ? `Remove ${count}…` : 'Remove…'}
+      </button>
+      <button type="button" className="ws-btn ws-btn--sm" id="wt-pick-cancel" onClick={onCancel}>
+        Cancel
+      </button>
     </div>
   );
 }

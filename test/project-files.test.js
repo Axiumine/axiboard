@@ -7,13 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const {
-  MAX_PREVIEW_BYTES,
-  MAX_MEDIA_PREVIEW_BYTES,
-  listProjectDirectory,
-  readProjectFile,
-  resolveProjectEntry,
-} = require(srcPaths.file('project-files'));
+const { MAX_PREVIEW_BYTES, MAX_MEDIA_PREVIEW_BYTES, listProjectDirectory, readProjectFile, resolveProjectEntry } = require(srcPaths.file('project-files'));
 
 test('project directory listing sorts folders first and marks previewable files', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-files-'));
@@ -23,10 +17,13 @@ test('project directory listing sorts folders first and marks previewable files'
     fs.writeFileSync(path.join(root, 'image.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
 
     const entries = await listProjectDirectory(root);
-    assert.deepEqual(entries.map(entry => entry.name), ['src', 'image.png', 'notes.md']);
-    assert.equal(entries.find(entry => entry.name === 'notes.md').viewable, true);
-    assert.equal(entries.find(entry => entry.name === 'image.png').viewable, true);
-    assert.equal(entries.find(entry => entry.name === 'image.png').previewType, 'image');
+    assert.deepEqual(
+      entries.map((entry) => entry.name),
+      ['src', 'image.png', 'notes.md'],
+    );
+    assert.equal(entries.find((entry) => entry.name === 'notes.md').viewable, true);
+    assert.equal(entries.find((entry) => entry.name === 'image.png').viewable, true);
+    assert.equal(entries.find((entry) => entry.name === 'image.png').previewType, 'image');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -36,9 +33,12 @@ test('image, PDF and PowerPoint previews preserve bytes and HTML preserves edita
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-files-'));
   try {
     const media = [
-      ['photo.PNG', 'image/png', 'image'], ['photo.jpeg', 'image/jpeg', 'image'],
-      ['animated.gif', 'image/gif', 'image'], ['icon.svg', 'image/svg+xml', 'image'],
-      ['photo.webp', 'image/webp', 'image'], ['photo.avif', 'image/avif', 'image'],
+      ['photo.PNG', 'image/png', 'image'],
+      ['photo.jpeg', 'image/jpeg', 'image'],
+      ['animated.gif', 'image/gif', 'image'],
+      ['icon.svg', 'image/svg+xml', 'image'],
+      ['photo.webp', 'image/webp', 'image'],
+      ['photo.avif', 'image/avif', 'image'],
       ['report.PDF', 'application/pdf', 'pdf'],
       ['deck.PPTX', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'pptx'],
     ];
@@ -72,7 +72,7 @@ test('media previews have a separate size limit and stay confined to the project
     fs.writeFileSync(path.join(root, 'oversized.png'), '');
     fs.truncateSync(path.join(root, 'oversized.png'), MAX_MEDIA_PREVIEW_BYTES + 1);
     assert.throws(() => readProjectFile(root, 'oversized.png'), /too large/);
-    assert.equal((await listProjectDirectory(root)).find(entry => entry.name === 'oversized.png').viewable, false);
+    assert.equal((await listProjectDirectory(root)).find((entry) => entry.name === 'oversized.png').viewable, false);
     fs.writeFileSync(path.join(outside, 'private.pdf'), '%PDF');
     fs.symlinkSync(path.join(outside, 'private.pdf'), path.join(root, 'escape.pdf'));
     assert.throws(() => readProjectFile(root, 'escape.pdf'), /outside/);
@@ -103,7 +103,7 @@ test('project file reads are confined to the project and reject binary or oversi
   }
 });
 
-test('PPTX files are selectable in the file browser with bounded binary reads', async t => {
+test('PPTX files are selectable in the file browser with bounded binary reads', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-pptx-files-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const file = path.join(root, 'slides.PPTX');
@@ -117,7 +117,7 @@ test('PPTX files are selectable in the file browser with bounded binary reads', 
   assert.throws(() => readProjectFile(root, 'slides.PPTX'), /too large/);
 });
 
-test('unavailable preview errors are distinct from missing files and directories', t => {
+test('unavailable preview errors are distinct from missing files and directories', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-external-file-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(path.join(root, 'report.docx'), 'document');
@@ -127,17 +127,25 @@ test('unavailable preview errors are distinct from missing files and directories
     assert.throws(() => readProjectFile(root, name), { code: 'PREVIEW_UNAVAILABLE' });
   }
   assert.throws(() => readProjectFile(root, 'missing.docx'), { code: 'ENOENT' });
-  assert.throws(() => readProjectFile(root, '.'), error => error.code !== 'PREVIEW_UNAVAILABLE');
+  assert.throws(
+    () => readProjectFile(root, '.'),
+    (error) => error.code !== 'PREVIEW_UNAVAILABLE',
+  );
 });
 
-test('OS file opening passes the exact local path and reports launch failures', async t => {
+test('OS file opening passes the exact local path and reports launch failures', async (t) => {
   const { openFileExternally } = require(srcPaths.file('project-files'));
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-external-file-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const file = path.join(root, 'My report & notes.docx');
   fs.writeFileSync(file, 'document');
   const calls = [];
-  const shell = { openPath: async value => { calls.push(value); return ''; } };
+  const shell = {
+    openPath: async (value) => {
+      calls.push(value);
+      return '';
+    },
+  };
   assert.equal((await openFileExternally(file, root, shell)).filePath, fs.realpathSync(file));
   assert.deepEqual(calls, [fs.realpathSync(file)]);
   await assert.rejects(openFileExternally('report.docx', null, shell), /absolute/);
@@ -148,7 +156,7 @@ test('OS file opening passes the exact local path and reports launch failures', 
   await assert.rejects(openFileExternally(file, null, { openPath: async () => 'No default application' }), /No default application/);
 });
 
-test('project-scoped OS opening rechecks containment including symlink targets', async t => {
+test('project-scoped OS opening rechecks containment including symlink targets', async (t) => {
   const { openFileExternally } = require(srcPaths.file('project-files'));
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-external-file-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -158,13 +166,18 @@ test('project-scoped OS opening rechecks containment including symlink targets',
   fs.writeFileSync(outside, 'document');
   fs.symlinkSync(outside, path.join(project, 'escape.docx'));
   const calls = [];
-  const shell = { openPath: async file => { calls.push(file); return ''; } };
+  const shell = {
+    openPath: async (file) => {
+      calls.push(file);
+      return '';
+    },
+  };
   await assert.rejects(openFileExternally(outside, project, shell), /outside/);
   await assert.rejects(openFileExternally(path.join(project, 'escape.docx'), project, shell), /outside/);
   assert.deepEqual(calls, []);
 });
 
-test('a big folder is listed without stopping the app, a few entries at a time, and the answer is the same in the same order', async t => {
+test('a big folder is listed without stopping the app, a few entries at a time, and the answer is the same in the same order', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-list-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (let n = 0; n < 300; n += 1) fs.writeFileSync(path.join(root, `file ${n}.txt`), `text ${n}`);
@@ -176,21 +189,37 @@ test('a big folder is listed without stopping the app, a few entries at a time, 
     t.mock.method(fs.promises, name, async (...args) => {
       busy += 1;
       most = Math.max(most, busy);
-      try { return await real.apply(fs.promises, args); } finally { busy -= 1; }
+      try {
+        return await real.apply(fs.promises, args);
+      } finally {
+        busy -= 1;
+      }
     });
   }
   let ticks = 0;
-  const timer = setInterval(() => { ticks += 1; }, 0);
+  const timer = setInterval(() => {
+    ticks += 1;
+  }, 0);
   let entries;
-  try { entries = await listProjectDirectory(root); } finally { clearInterval(timer); }
+  try {
+    entries = await listProjectDirectory(root);
+  } finally {
+    clearInterval(timer);
+  }
   assert.equal(entries.length, 301);
-  assert.deepEqual(entries.slice(0, 4).map(entry => entry.name), ['folder', 'file 0.txt', 'file 1.txt', 'file 2.txt']);
-  assert.equal(entries.every(entry => entry.type === 'directory' || entry.viewable), true);
+  assert.deepEqual(
+    entries.slice(0, 4).map((entry) => entry.name),
+    ['folder', 'file 0.txt', 'file 1.txt', 'file 2.txt'],
+  );
+  assert.equal(
+    entries.every((entry) => entry.type === 'directory' || entry.viewable),
+    true,
+  );
   assert.ok(ticks > 2, `the loop of the thread ran ${ticks} times while the folder was listed`);
   assert.ok(most > 1 && most <= 8, `${most} entries were looked at at once`);
 });
 
-test('an entry that cannot be looked at stops the listing with its error, and a text that cannot be read is only not viewable', { skip: process.platform === 'win32' }, async t => {
+test('an entry that cannot be looked at stops the listing with its error, and a text that cannot be read is only not viewable', { skip: process.platform === 'win32' }, async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-project-list-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.writeFileSync(path.join(root, 'a.txt'), 'text');
@@ -200,7 +229,13 @@ test('an entry that cannot be looked at stops the listing with its error, and a 
     if (String(file).endsWith('b.txt')) throw new Error('EIO');
     return open.call(fs.promises, file, ...rest);
   });
-  assert.deepEqual((await listProjectDirectory(root)).map(entry => [entry.name, entry.viewable]), [['a.txt', true], ['b.txt', false]]);
+  assert.deepEqual(
+    (await listProjectDirectory(root)).map((entry) => [entry.name, entry.viewable]),
+    [
+      ['a.txt', true],
+      ['b.txt', false],
+    ],
+  );
   t.mock.restoreAll();
   const lstat = fs.promises.lstat;
   t.mock.method(fs.promises, 'lstat', async (file, ...rest) => {
@@ -210,5 +245,9 @@ test('an entry that cannot be looked at stops the listing with its error, and a 
   let code = 'EACCES';
   await assert.rejects(listProjectDirectory(root), { code: 'EACCES' });
   code = 'ENOENT';
-  assert.deepEqual((await listProjectDirectory(root)).map(entry => entry.name), ['a.txt'], 'one that went away since the folder was read is left out');
+  assert.deepEqual(
+    (await listProjectDirectory(root)).map((entry) => entry.name),
+    ['a.txt'],
+    'one that went away since the folder was read is left out',
+  );
 });

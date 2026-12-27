@@ -23,7 +23,10 @@ function write(file, text) {
   fs.writeFileSync(file, text);
 }
 
-const skill = (fields, body = 'Do the thing.') => `---\n${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n\n${body}\n`;
+const skill = (fields, body = 'Do the thing.') =>
+  `---\n${Object.entries(fields)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n')}\n---\n\n${body}\n`;
 const byName = (entries) => Object.fromEntries(entries.map((e) => [e.name, e]));
 
 /** A home with ~/.claude, and a repository with the session's folder two levels down. */
@@ -90,7 +93,7 @@ test('command files: a subfolder is a prefix, a skill wins over a file of the sa
   assert.equal(Object.keys(e).length, 3);
 });
 
-test('a linked worktree without skills uses the main checkout\'s; with its own it does not', (t) => {
+test("a linked worktree without skills uses the main checkout's; with its own it does not", (t) => {
   const { root, home } = layout(t);
   const main = path.join(root, 'main');
   const wt = path.join(root, 'main.worktrees', 'feature');
@@ -105,7 +108,7 @@ test('a linked worktree without skills uses the main checkout\'s; with its own i
   assert.equal(e['ship-it'], undefined);
 });
 
-test('an added folder\'s skill takes the folder name as a prefix when its name is taken', (t) => {
+test("an added folder's skill takes the folder name as a prefix when its name is taken", (t) => {
   const { root, home, cwd, repo } = layout(t);
   const cli = path.join(root, 'cli');
   write(path.join(repo, '.claude', 'skills', 'verify', 'SKILL.md'), skill({ description: 'Project verify' }));
@@ -129,16 +132,19 @@ test('plugins: installed and on, namespaced, with manifest paths, a root skill a
   write(path.join(off, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'off' }));
   write(path.join(off, 'SKILL.md'), skill({ name: 'solo', description: 'Off plugin' }));
   write(path.join(other, 'SKILL.md'), skill({ name: 'solo', description: 'Root skill' }));
-  write(path.join(config, 'plugins', 'installed_plugins.json'), JSON.stringify({
-    version: 2,
-    plugins: {
-      'tools@mkt': [{ scope: 'user', installPath: tools }],
-      'off@mkt': [{ scope: 'user', installPath: off }],
-      'other@mkt': [{ scope: 'user', installPath: other }],
-      'gone@mkt': [{ scope: 'user', installPath: path.join(root, 'cache', 'gone') }],
-      'elsewhere@mkt': [{ scope: 'project', projectPath: path.join(root, 'elsewhere'), installPath: tools }],
-    },
-  }));
+  write(
+    path.join(config, 'plugins', 'installed_plugins.json'),
+    JSON.stringify({
+      version: 2,
+      plugins: {
+        'tools@mkt': [{ scope: 'user', installPath: tools }],
+        'off@mkt': [{ scope: 'user', installPath: off }],
+        'other@mkt': [{ scope: 'user', installPath: other }],
+        'gone@mkt': [{ scope: 'user', installPath: path.join(root, 'cache', 'gone') }],
+        'elsewhere@mkt': [{ scope: 'project', projectPath: path.join(root, 'elsewhere'), installPath: tools }],
+      },
+    }),
+  );
   write(path.join(config, 'settings.json'), JSON.stringify({ enabledPlugins: { 'off@mkt': true, 'other@mkt': false } }));
   // The project's settings win over the user's; local ones over the project's.
   write(path.join(cwd, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'other@mkt': true, 'off@mkt': false } }));
@@ -172,19 +178,28 @@ test('synced skills and plugins: a short name only while free, a plugin switched
   assert.equal(e.xlsx.origin, 'claude.ai');
   assert.equal(e['design:critique'].description, 'Critique');
   assert.equal(e['legal:brief'], undefined);
-  assert.equal(Object.keys(e).some((n) => n.endsWith(':x')), false);
+  assert.equal(
+    Object.keys(e).some((n) => n.endsWith(':x')),
+    false,
+  );
 });
 
 test('MCP servers: local over project over user, each a /mcp reconnect entry', (t) => {
   const { home, cwd } = layout(t);
-  write(path.join(home, '.claude.json'), JSON.stringify({
-    mcpServers: { github: { type: 'http', url: 'https://mcp.example.com/github' }, shared: { command: 'user-shared' } },
-    projects: { [cwd]: { mcpServers: { shared: { command: 'local-shared' } } } },
-  }));
+  write(
+    path.join(home, '.claude.json'),
+    JSON.stringify({
+      mcpServers: { github: { type: 'http', url: 'https://mcp.example.com/github' }, shared: { command: 'user-shared' } },
+      projects: { [cwd]: { mcpServers: { shared: { command: 'local-shared' } } } },
+    }),
+  );
   write(path.join(cwd, '.mcp.json'), JSON.stringify({ mcpServers: { db: { command: 'db-server' }, 'bad name': { command: 'x' } } }));
   const servers = scanClaudeLocal({ cwd, home, env: {} }).filter((x) => x.kind === 'mcp');
   const e = byName(servers);
-  assert.deepEqual(servers.map((x) => x.name), ['shared', 'db', 'github']);
+  assert.deepEqual(
+    servers.map((x) => x.name),
+    ['shared', 'db', 'github'],
+  );
   assert.match(e.shared.description, /local.*local-shared/);
   assert.equal(e.db.source, 'project');
   assert.equal(e.github.command, '/mcp reconnect github');
@@ -220,19 +235,27 @@ test('a skill named like a built-in command runs instead of it, and both say so'
   ];
   const local = [{ id: 'claude:skill:project:usage', kind: 'skill', command: '/usage', name: 'usage', description: 'Mine', source: 'project' }];
   const merged = mergeEntries(builtIn, local);
-  assert.deepEqual(merged.map((e) => e.id), ['claude:slash:usage', 'claude:slash:clear', 'claude:skill:project:usage', 'claude:flag:model']);
+  assert.deepEqual(
+    merged.map((e) => e.id),
+    ['claude:slash:usage', 'claude:slash:clear', 'claude:skill:project:usage', 'claude:flag:model'],
+  );
   assert.match(merged[0].outputBehavior, /runs your skill/);
   assert.match(merged[2].outputBehavior, /instead of the built-in \/usage/);
   assert.equal(merged[1].outputBehavior, undefined);
   assert.equal(mergeEntries(builtIn, []), builtIn);
 });
 
-test('the catalog reads a folder\'s own commands at most every ten seconds, and only for a CLI session', () => {
+test("the catalog reads a folder's own commands at most every ten seconds, and only for a CLI session", () => {
   let scans = 0;
   let clock = 0;
   const catalog = createCommandCatalog({
     loadSnapshot: () => ({ clis: { claude: { entries: [] } } }),
-    localScanners: { claude: () => { scans++; return [{ id: 'claude:skill:user:x', kind: 'skill', command: '/x', name: 'x', description: 'X', source: 'user' }]; } },
+    localScanners: {
+      claude: () => {
+        scans++;
+        return [{ id: 'claude:skill:user:x', kind: 'skill', command: '/x', name: 'x', description: 'X', source: 'user' }];
+      },
+    },
     now: () => clock,
   });
   const ctx = { runtime: 'claude', projectPath: '/work/shop', addDirs: [] };
@@ -243,6 +266,13 @@ test('the catalog reads a folder\'s own commands at most every ten seconds, and 
   catalog.forSession(ctx);
   assert.equal(scans, 2);
   assert.equal(catalog.forSession({ ...ctx, isPlainTerminal: true }).entries.length, 0);
-  const failing = createCommandCatalog({ loadSnapshot: () => ({ clis: { claude: { entries: [] } } }), localScanners: { claude: () => { throw new Error('denied'); } } });
+  const failing = createCommandCatalog({
+    loadSnapshot: () => ({ clis: { claude: { entries: [] } } }),
+    localScanners: {
+      claude: () => {
+        throw new Error('denied');
+      },
+    },
+  });
   assert.match(failing.forSession(ctx).notes[0], /could not be read: denied/);
 });

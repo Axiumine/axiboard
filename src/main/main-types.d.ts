@@ -107,23 +107,21 @@ interface MainDb {
 }
 
 /** db.ts: what main.ts calls, and what every module main.ts hands it to declares it needs. */
-export type DbModule = MainDb & { database: import('better-sqlite3').Database }
-  & DbOf<typeof SessionCache.init>
-  & DbOf<typeof Projects.init>
-  & DbOf<typeof GitGraphService.init>
-  & DbOf<typeof Worktrees.init>
-  & DbOf<typeof LspProjectServers.createProjectServers>
-  & DbOf<typeof SessionControl.createSessionControl>
-  & DbOf<typeof SessionControlTokens.createControlTokens>
-  & GotFrom<typeof OpenWindows.createOpenWindows>['dbModule']
-  & GotFrom<typeof PendingLaunch.createPendingLaunch>['dbModule']
-  & ReturnType<Parameters<typeof SquadStart.register>[1]>['dbModule']
-  & Parameters<typeof import('./ipc/app').register>[1]['dbModule']
-  & Parameters<typeof import('./ipc/sessions').register>[1]['dbModule'];
+export type DbModule = MainDb & { database: import('better-sqlite3').Database } & DbOf<typeof SessionCache.init> &
+  DbOf<typeof Projects.init> &
+  DbOf<typeof GitGraphService.init> &
+  DbOf<typeof Worktrees.init> &
+  DbOf<typeof LspProjectServers.createProjectServers> &
+  DbOf<typeof SessionControl.createSessionControl> &
+  DbOf<typeof SessionControlTokens.createControlTokens> &
+  GotFrom<typeof OpenWindows.createOpenWindows>['dbModule'] &
+  GotFrom<typeof PendingLaunch.createPendingLaunch>['dbModule'] &
+  ReturnType<Parameters<typeof SquadStart.register>[1]>['dbModule'] &
+  Parameters<typeof import('./ipc/app').register>[1]['dbModule'] &
+  Parameters<typeof import('./ipc/sessions').register>[1]['dbModule'];
 
 /** OpenCode's harness: it makes its own session ids, and tells the tools of its sessions (opencode-tools.ts). */
-export type OpencodeHarness = Harness & { newSessionId(): string }
-  & ReturnType<NonNullable<Parameters<typeof import('./opencode-tools').createOpencodeTools>[0]>['harness']>;
+export type OpencodeHarness = Harness & { newSessionId(): string } & ReturnType<NonNullable<Parameters<typeof import('./opencode-tools').createOpencodeTools>[0]>['harness']>;
 
 /** What session-control.ts reads of schedules through projects.ts: a start's context, and why one waits. */
 export interface ScheduleReaders {
@@ -133,8 +131,7 @@ export interface ScheduleReaders {
 
 /** session-states.ts, whose live sessions the tools read: one of theirs has its folder, and a CLI they know. */
 export interface StatesModule {
-  sessionStates: (sessions: Parameters<typeof import('./session-states').sessionStates>[0]) =>
-    (import('./session-states').SessionState & import('./session-control-types').ControlLiveState)[];
+  sessionStates: (sessions: Parameters<typeof import('./session-states').sessionStates>[0]) => (import('./session-states').SessionState & import('./session-control-types').ControlLiveState)[];
 }
 
 /** harnesses/index.ts. */
@@ -157,13 +154,9 @@ export interface ScheduleRunnerModule {
 
 /** session-indexer.ts: the class session-cache.ts is handed an instance of. */
 export interface SessionIndexerModule {
-  SessionIndexer: new (options: {
-    projectsDir: string;
-    onStatus?: (text: string, state: Parameters<typeof SessionCache.sendStatus>[1]) => void;
-    onChanged?: () => void;
-    onActivity?: (progress: { read: number; left: number }) => void;
-    onError?: (err: unknown) => void;
-  }) => NonNullable<FirstArg<typeof SessionCache.init>['indexer']> & {
+  SessionIndexer: new (options: { projectsDir: string; onStatus?: (text: string, state: Parameters<typeof SessionCache.sendStatus>[1]) => void; onChanged?: () => void; onActivity?: (progress: { read: number; left: number }) => void; onError?: (err: unknown) => void }) => NonNullable<
+    FirstArg<typeof SessionCache.init>['indexer']
+  > & {
     initialComplete: boolean;
     activity(scope?: 'found' | 'all'): Promise<unknown>;
     maintain(job: import('./maintenance/jobs').MaintenanceJob): Promise<import('./maintenance/jobs').MaintenanceResult>;
@@ -179,24 +172,23 @@ export interface CbmLocatorModule {
 /** What knowledge.ts and the Node Knowledge tab are handed: cbm-client.ts's client. */
 export interface CbmClient {
   [method: string]: unknown;
-  stop(): unknown; call: import('./graph-usage-types').CbmCaller['call'];
+  stop(): unknown;
+  call: import('./graph-usage-types').CbmCaller['call'];
   request(method: string, params: unknown, opts?: { timeoutMs?: number; job?: boolean }): Promise<unknown>;
   refresh(options?: { fresh?: boolean }): { path: string; ok: boolean } | null;
 }
 
 /** cbm-client.ts. */
 export interface CbmClientModule {
-  createCbmClient(options: {
-    locate: () => Promise<unknown>;
-    env?: () => NodeJS.ProcessEnv;
-    cwd?: () => string;
-    log?: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
-    clientInfo?: { name: string; version: string };
-  }): CbmClient;
+  createCbmClient(options: { locate: () => Promise<unknown>; env?: () => NodeJS.ProcessEnv; cwd?: () => string; log?: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void }; clientInfo?: { name: string; version: string } }): CbmClient;
 }
 
 /** A project's folder as knowledge.ts hears of it. */
-interface KnowledgeFolderChange { projectId?: string; folder?: { path?: string } | null; change?: string }
+interface KnowledgeFolderChange {
+  projectId?: string;
+  folder?: { path?: string } | null;
+  change?: string;
+}
 
 /** A session's code graph, as knowledge.ts's sessionLaunch gives it: for the tools (session-mcp-config.ts) and for OpenCode's service. */
 export type GraphLaunch = NonNullable<McpGraphArg> & { mcpConfig?: string; opencodeServer?: unknown };
@@ -204,17 +196,7 @@ export type GraphLaunch = NonNullable<McpGraphArg> & { mcpConfig?: string; openc
 /** knowledge.ts. */
 export type KnowledgeModule = {
   globalSettings(): { binaryPath?: string | null };
-  init(ctx: {
-    db: DbModule;
-    log: unknown;
-    projects: unknown;
-    client: CbmClient;
-    emit: (channel: string, ...args: unknown[]) => void;
-    watchRepo: (dir: string) => unknown;
-    syncBrief: (id: string) => unknown;
-    cbmDir: () => string;
-    onGraphOff: (projectId: string, folders: string[], kept: string[]) => unknown;
-  }): void;
+  init(ctx: { db: DbModule; log: unknown; projects: unknown; client: CbmClient; emit: (channel: string, ...args: unknown[]) => void; watchRepo: (dir: string) => unknown; syncBrief: (id: string) => unknown; cbmDir: () => string; onGraphOff: (projectId: string, folders: string[], kept: string[]) => unknown }): void;
   briefSection(projectId: string): string | null;
   projectCreated(event?: { projectId?: string }): void;
   folderChanged(event?: KnowledgeFolderChange): void;
@@ -228,9 +210,9 @@ export type KnowledgeModule = {
   refreshProjectFolders(): unknown;
   sessionEnded(projectId: string | null | undefined): unknown;
   sessionLaunch(projectId: string | null | undefined, harnessId: string, claudeConfigFile?: string): GraphLaunch;
-} & import('./graph-usage-types').KnowledgeService
+} & import('./graph-usage-types').KnowledgeService &
   /** What the Node Knowledge tab's handlers (ipc/knowledge.ts) call of it. */
-  & ReturnType<Parameters<typeof import('./ipc/knowledge').register>[1]>['knowledge'];
+  ReturnType<Parameters<typeof import('./ipc/knowledge').register>[1]>['knowledge'];
 
 /** What main.ts itself reads and writes of a session. */
 interface MainOwnSession {
@@ -251,26 +233,26 @@ type SessionsOf<T> = T extends { activeSessions?: infer M } ? SessionIn<NonNulla
  * A session of main.ts's activeSessions: everything each module main.ts hands
  * the map to reads or writes of it, as that module declares it.
  */
-export type MainSession = MainOwnSession
-  & SessionsOf<FirstArg<typeof SessionCache.init>>
-  & SessionsOf<FirstArg<typeof Projects.initPlanWatch>>
-  & SessionsOf<Parameters<typeof import('./ipc/projects').register>[1]>
-  & SessionsOf<Parameters<typeof import('./ipc/sessions').register>[1]>
-  & SessionsOf<Parameters<typeof import('./ipc/terminals').register>[1]>
-  & SessionsOf<GotFrom<typeof import('./app/terminal-io').createRemoteTerminals>>
-  & SessionsOf<GotFrom<typeof import('./app/terminal-io').createTypeIntoSession>>
-  & SessionsOf<FirstArg<typeof import('./session-windows').createSessionWindows>>
-  & SessionsOf<FirstArg<typeof import('./remote-launch').createSessionLauncher>>
-  & SessionIn<Parameters<typeof import('./session-states').sessionStates>[0]>
-  & SessionIn<NonNullable<FirstArg<typeof import('./opencode-tools').createOpencodeTools>['sessions']>>
-  & SessionsOf<ReturnType<FirstArg<typeof import('./app/wire-session-pty').createWireSessionPty>['exit']>>
-  & SessionIn<ReturnType<FirstArg<typeof import('./app/wire-session-pty').createWireSessionPty>['sessions']>>
-  & SessionsOf<GotFrom<typeof import('./app/hc-adopt').createHcAdopt>>
-  & SessionsOf<GotFrom<typeof import('./app/open-terminal-launch').createLaunchHelpers>>
-  & SessionsOf<ReturnType<Parameters<typeof import('./app/open-terminal').register>[1]>>
-  & SessionsOf<ReturnType<Parameters<typeof import('./app/terminal-size').register>[1]>>
-  & SessionsOf<FirstArg<typeof import('./session-transitions').init>>
-  & SessionsOf<GotFrom<typeof PendingLaunch.createPendingLaunch>>;
+export type MainSession = MainOwnSession &
+  SessionsOf<FirstArg<typeof SessionCache.init>> &
+  SessionsOf<FirstArg<typeof Projects.initPlanWatch>> &
+  SessionsOf<Parameters<typeof import('./ipc/projects').register>[1]> &
+  SessionsOf<Parameters<typeof import('./ipc/sessions').register>[1]> &
+  SessionsOf<Parameters<typeof import('./ipc/terminals').register>[1]> &
+  SessionsOf<GotFrom<typeof import('./app/terminal-io').createRemoteTerminals>> &
+  SessionsOf<GotFrom<typeof import('./app/terminal-io').createTypeIntoSession>> &
+  SessionsOf<FirstArg<typeof import('./session-windows').createSessionWindows>> &
+  SessionsOf<FirstArg<typeof import('./remote-launch').createSessionLauncher>> &
+  SessionIn<Parameters<typeof import('./session-states').sessionStates>[0]> &
+  SessionIn<NonNullable<FirstArg<typeof import('./opencode-tools').createOpencodeTools>['sessions']>> &
+  SessionsOf<ReturnType<FirstArg<typeof import('./app/wire-session-pty').createWireSessionPty>['exit']>> &
+  SessionIn<ReturnType<FirstArg<typeof import('./app/wire-session-pty').createWireSessionPty>['sessions']>> &
+  SessionsOf<GotFrom<typeof import('./app/hc-adopt').createHcAdopt>> &
+  SessionsOf<GotFrom<typeof import('./app/open-terminal-launch').createLaunchHelpers>> &
+  SessionsOf<ReturnType<Parameters<typeof import('./app/open-terminal').register>[1]>> &
+  SessionsOf<ReturnType<Parameters<typeof import('./app/terminal-size').register>[1]>> &
+  SessionsOf<FirstArg<typeof import('./session-transitions').init>> &
+  SessionsOf<GotFrom<typeof PendingLaunch.createPendingLaunch>>;
 
 /** The 'global' setting, as main.ts reads it. */
 export interface GlobalSettings {
@@ -320,39 +302,35 @@ export type RegistryModule = {
 
 /** remote-launch.ts, as main.ts hands it the database's rows, projects.ts's schedules and the open-terminal handler. */
 export interface LauncherModule {
-  createSessionLauncher: (deps: Omit<LauncherDeps, 'openTerminal' | 'getCachedSession' | 'resolveScheduleLaunch'> & {
-    openTerminal(...args: unknown[]): unknown;
-    getCachedSession(sessionId: string | undefined): unknown;
-    resolveScheduleLaunch(scheduleId: string): unknown;
-  }) => ReturnType<typeof import('./remote-launch').createSessionLauncher> & ControlDeps['launcher'];
+  createSessionLauncher: (
+    deps: Omit<LauncherDeps, 'openTerminal' | 'getCachedSession' | 'resolveScheduleLaunch'> & {
+      openTerminal(...args: unknown[]): unknown;
+      getCachedSession(sessionId: string | undefined): unknown;
+      resolveScheduleLaunch(scheduleId: string): unknown;
+    },
+  ) => ReturnType<typeof import('./remote-launch').createSessionLauncher> & ControlDeps['launcher'];
 }
 
 /** remote-tunnels.ts, handed Node's own spawn. */
 export interface TunnelsModule {
-  createRemoteTunnels: (deps: Omit<Parameters<typeof import('./remote-tunnels').createRemoteTunnels>[0], 'spawn'> & {
-    spawn: typeof import('child_process').spawn;
-  }) => ReturnType<typeof import('./remote-tunnels').createRemoteTunnels>;
+  createRemoteTunnels: (
+    deps: Omit<Parameters<typeof import('./remote-tunnels').createRemoteTunnels>[0], 'spawn'> & {
+      spawn: typeof import('child_process').spawn;
+    },
+  ) => ReturnType<typeof import('./remote-tunnels').createRemoteTunnels>;
 }
 
 /** web-page.ts, handed Electron's own app and session. */
 export interface WebPagesSetup {
-  setupWebPages(electron: {
-    app: import('electron').App;
-    session: typeof import('electron').session;
-    shell: import('electron').Shell;
-    clipboard: import('electron').Clipboard;
-    Menu: typeof import('electron').Menu;
-    log: unknown;
-  }): void;
+  setupWebPages(electron: { app: import('electron').App; session: typeof import('electron').session; shell: import('electron').Shell; clipboard: import('electron').Clipboard; Menu: typeof import('electron').Menu; log: unknown }): void;
 }
 
 /** session-notices.ts: a phone watches under its own handle, which the notices only tell apart. */
 export interface NoticesModule {
-  createSessionNotices: (options: Parameters<typeof import('./session-notices').createSessionNotices>[0]) =>
-    ReturnType<typeof import('./session-notices').createSessionNotices> & {
-      setViewing(client: import('./remote-server').ClientHandle, sessionId: string | null | undefined): boolean;
-      clientClosed(client: import('./remote-server').ClientHandle): void;
-    };
+  createSessionNotices: (options: Parameters<typeof import('./session-notices').createSessionNotices>[0]) => ReturnType<typeof import('./session-notices').createSessionNotices> & {
+    setViewing(client: import('./remote-server').ClientHandle, sessionId: string | null | undefined): boolean;
+    clientClosed(client: import('./remote-server').ClientHandle): void;
+  };
 }
 
 /** settings-model.ts's values fill every field of the catalog: the alerts' ones are there. */

@@ -18,22 +18,26 @@ beforeEach(() => {
 });
 afterEach(() => restore());
 
-const names = (): string[] => screen.getAllByRole('button').map(button => button.textContent).filter(text => text !== 'Close' && text !== 'spec.md');
+const names = (): string[] =>
+  screen
+    .getAllByRole('button')
+    .map((button) => button.textContent)
+    .filter((text) => text !== 'Close' && text !== 'spec.md');
 
 describe('JobDrawer', () => {
   test('shows the job: title, stage, level, folder, cost, and no branch or PR when it has none', async () => {
     const { container } = render(<JobDrawer projectId="p1" job={makeJob({ costUsd: 1.5, item: makeItem({ title: 'Export CSV' }) })} onClose={() => undefined} />);
     expect(screen.getByRole('heading', { name: 'Export CSV' })).toBeInTheDocument();
     expect(screen.getByLabelText('Export CSV', { selector: 'aside' })).toBeInTheDocument();
-    expect([...container.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['Stage', 'Level', 'Folder', 'Cost']);
-    expect([...container.querySelectorAll('dd')].map(value => value.textContent)).toEqual(['Build', 'To the pull request', '/work/app', '$1.50']);
+    expect([...container.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Stage', 'Level', 'Folder', 'Cost']);
+    expect([...container.querySelectorAll('dd')].map((value) => value.textContent)).toEqual(['Build', 'To the pull request', '/work/app', '$1.50']);
     await screen.findByRole('button', { name: 'spec.md' });
   });
 
   test('shows the branch and the PR link when it has them', async () => {
     const job = makeJob({ branch: 'factory/001', pr: { number: 7, url: 'https://example.test/pr/7' } });
     const { container } = render(<JobDrawer projectId="p1" job={job} onClose={() => undefined} />);
-    expect([...container.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['Stage', 'Level', 'Folder', 'Branch', 'Pull request', 'Cost']);
+    expect([...container.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Stage', 'Level', 'Folder', 'Branch', 'Pull request', 'Cost']);
     const link = screen.getByRole('link', { name: 'PR #7' });
     expect(link).toHaveAttribute('href', 'https://example.test/pr/7');
     expect(link).toHaveAttribute('target', '_blank');
@@ -79,12 +83,17 @@ describe('JobDrawer', () => {
 
   test('Escape in the list of the autonomy beside the drawer closes the list and leaves the drawer open; the next Escape closes the drawer', async () => {
     const onClose = vi.fn();
-    render(<><AutonomySelect value="assisted" onPick={() => undefined} /><JobDrawer projectId="p1" job={makeJob()} onClose={onClose} /></>);
+    render(
+      <>
+        <AutonomySelect value="assisted" onPick={() => undefined} />
+        <JobDrawer projectId="p1" job={makeJob()} onClose={onClose} />
+      </>,
+    );
     await screen.findByRole('button', { name: 'spec.md' });
     const combobox = screen.getByRole('combobox', { name: 'Autonomy' });
     fireEvent.click(combobox);
     expect(await screen.findByRole('listbox', { name: 'Autonomy' })).toBeInTheDocument();
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await new Promise((resolve) => setTimeout(resolve, 5));
     fireEvent.keyDown(combobox, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('listbox', { name: 'Autonomy' })).toBeNull());
     expect(onClose).not.toHaveBeenCalled();
@@ -238,8 +247,14 @@ describe('what ran the job', () => {
 
   test('lists the runs with their provider, model and cost, and says estimate where it is one', async () => {
     render(<JobDrawer projectId="p1" job={withRuns(makeJob())} onClose={() => undefined} />);
-    const rows = screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
-    expect(rows).toEqual([['spec', 'Claude Code', 'opus', '$0.50'], ['build', 'Codex', 'gpt-5.5', '$1.25 (estimate)']]);
+    const rows = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ['spec', 'Claude Code', 'opus', '$0.50'],
+      ['build', 'Codex', 'gpt-5.5', '$1.25 (estimate)'],
+    ]);
     await screen.findByRole('button', { name: 'spec.md' });
   });
 
@@ -253,7 +268,12 @@ describe('what ran the job', () => {
     });
     const { container } = render(<JobDrawer projectId="p1" job={job} onClose={() => undefined} />);
     expect(container.querySelector('dl')?.textContent).toContain('$0.50 + not measured (1.2k in, 300 out)');
-    expect(screen.getAllByRole('row').slice(1).map(row => [...row.querySelectorAll('td')].at(-1)?.textContent)).toEqual(['$0.50', 'not measured (1.2k in, 300 out)']);
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => [...row.querySelectorAll('td')].at(-1)?.textContent),
+    ).toEqual(['$0.50', 'not measured (1.2k in, 300 out)']);
     await screen.findByRole('button', { name: 'spec.md' });
   });
 
@@ -280,4 +300,3 @@ describe('what ran the job', () => {
     expect(screen.queryByRole('button', { name: 'Open session' })).toBeNull();
   });
 });
-

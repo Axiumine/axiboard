@@ -9,13 +9,18 @@ import { more } from './tabs-page';
 import type { PSession } from './tabs-page';
 import { nodeOf } from '../../ui/event-target';
 
-export interface OpenPopover { element: HTMLElement; anchor: HTMLElement }
+export interface OpenPopover {
+  element: HTMLElement;
+  anchor: HTMLElement;
+}
 
 /** The popover that is open now (the state the legacy page value `openProjectPopover` held). */
 let openPopoverState: OpenPopover | null = null;
 const openPopover = {
   get: (): OpenPopover | null => openPopoverState,
-  set: (value: OpenPopover | null): void => { openPopoverState = value; },
+  set: (value: OpenPopover | null): void => {
+    openPopoverState = value;
+  },
 };
 
 /** The open popover, and a way to set it (the page value `openProjectPopover` of the tests' page: testing/page-names/views/projects/helpers-island.ts). */

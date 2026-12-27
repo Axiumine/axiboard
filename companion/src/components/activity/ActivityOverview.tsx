@@ -37,7 +37,17 @@ function Costs({ overview }: { overview: Overview }) {
   const shares = weekShares(overview.weeks);
   return (
     <Section title="Tokens and cost">
-      {overview.usage.length ? <Shorter items={overview.usage} render={(row) => { const { key, title, detail, cost } = usageRow(row); return <Line key={key} title={title} detail={detail} trailing={cost} />; }} /> : <Empty>No tokens were read in this period.</Empty>}
+      {overview.usage.length ? (
+        <Shorter
+          items={overview.usage}
+          render={(row) => {
+            const { key, title, detail, cost } = usageRow(row);
+            return <Line key={key} title={title} detail={detail} trailing={cost} />;
+          }}
+        />
+      ) : (
+        <Empty>No tokens were read in this period.</Empty>
+      )}
       {overview.weeks.length ? (
         <View style={styles.weeks}>
           <Text style={styles.sub}>By week</Text>
@@ -70,11 +80,14 @@ function Tools({ overview }: { overview: Overview }) {
       {overview.tools.length ? (
         <Shorter
           items={overview.tools}
-          render={(one) => { const { tool, count, errors } = one; return (
-            <Line key={tool} title={toolLabel(tool)} detail={toolDetail(one)} trailing={count.toLocaleString('en-US')} danger={errors > 0 && errors * 2 >= count} />
-          ); }}
+          render={(one) => {
+            const { tool, count, errors } = one;
+            return <Line key={tool} title={toolLabel(tool)} detail={toolDetail(one)} trailing={count.toLocaleString('en-US')} danger={errors > 0 && errors * 2 >= count} />;
+          }}
         />
-      ) : <Empty>No tool was used in this period.</Empty>}
+      ) : (
+        <Empty>No tool was used in this period.</Empty>
+      )}
     </Section>
   );
 }
@@ -84,12 +97,7 @@ function Commands({ overview }: { overview: Overview }) {
   if (!overview.commands.length) return null;
   return (
     <Section title="Commands that come back">
-      <Shorter
-        items={overview.commands}
-        render={({ target, count, errors, sessions }) => (
-          <Line key={target} title={target} mono detail={`${times(count, 'time')} in ${times(sessions, 'session')}${errors ? `, ${errors} failed` : ''}`} />
-        )}
-      />
+      <Shorter items={overview.commands} render={({ target, count, errors, sessions }) => <Line key={target} title={target} mono detail={`${times(count, 'time')} in ${times(sessions, 'session')}${errors ? `, ${errors} failed` : ''}`} />} />
     </Section>
   );
 }

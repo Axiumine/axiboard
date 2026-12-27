@@ -39,7 +39,9 @@ export interface IssuesPageDeps {
   Badge: (props: Readonly<{ links: IssueLink[]; itemText: string }>) => ReactElement | null;
 }
 
-const absent = (): never => { throw new Error('The Issues view is not set up'); };
+const absent = (): never => {
+  throw new Error('The Issues view is not set up');
+};
 
 export const pageDeps: IssuesPageDeps = {
   repoPaths: absent,

@@ -67,8 +67,16 @@ afterEach(() => {
 });
 describe('showGridView and hideGridView', () => {
   test('shows the cards of the open sessions in the order of the sidebar, grouped by project, and focuses one', () => {
-    app.sortedOrder = [{ projectPath: '/w/b', itemIds: [] }, { projectPath: '/w/a', itemIds: [] }];
-    app.cachedProjects = [{ projectPath: '/w/a', sessions: [] }, { projectPath: '/w/b', sessions: [] }, { projectPath: '/w/c', sessions: [] }, { projectPath: '/w/d', sessions: [] }];
+    app.sortedOrder = [
+      { projectPath: '/w/b', itemIds: [] },
+      { projectPath: '/w/a', itemIds: [] },
+    ];
+    app.cachedProjects = [
+      { projectPath: '/w/a', sessions: [] },
+      { projectPath: '/w/b', sessions: [] },
+      { projectPath: '/w/c', sessions: [] },
+      { projectPath: '/w/d', sessions: [] },
+    ];
     const close = vi.fn();
     mocks.jsonlSearch = { close };
     open('a1', { name: 'a1', projectPath: '/w/a' });
@@ -95,7 +103,7 @@ describe('showGridView and hideGridView', () => {
     expect(byId('terminals').classList.contains('grid-layout')).toBe(true);
     expect(byId('grid-viewer').style.display).toBe('block');
     expect(byId('grid-viewer-count').textContent).toBe('5 sessions');
-    expect(layout().filter(item => !item.startsWith('T:'))).toEqual(['H:w/a', 'C:a1', 'C:a2', 'H:w/b', 'C:b1', 'H:Other', 'C:np']);
+    expect(layout().filter((item) => !item.startsWith('T:'))).toEqual(['H:w/a', 'C:a1', 'C:a2', 'H:w/b', 'C:b1', 'H:Other', 'C:np']);
     expect(mocks.fitAndScroll).toHaveBeenCalledTimes(5);
     expect(focus).not.toHaveBeenCalled();
     vi.runAllTimers();
@@ -123,7 +131,9 @@ describe('showGridView and hideGridView', () => {
 
   test('a session whose terminal went away while the cards were made is not fitted', () => {
     open('a', { name: 'a' });
-    vi.spyOn(gridCalls, 'wrapInGridCard').mockImplementation(sid => { openSessions.delete(sid); });
+    vi.spyOn(gridCalls, 'wrapInGridCard').mockImplementation((sid) => {
+      openSessions.delete(sid);
+    });
     showGridView();
     expect(byId('grid-viewer-count').textContent).toBe('1 session');
     expect(mocks.fitAndScroll).not.toHaveBeenCalled();
@@ -187,9 +197,15 @@ describe('toggleGridView', () => {
 
 describe('the columns', () => {
   const widthOf = (px: number) => Object.defineProperty(byId('terminals'), 'clientWidth', { configurable: true, value: px });
-  const cardsOf = (n: number) => { for (let i = 0; i < n; i++) { const c = document.createElement('div'); c.className = 'grid-card'; byId('terminals').appendChild(c); } };
+  const cardsOf = (n: number) => {
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div');
+      c.className = 'grid-card';
+      byId('terminals').appendChild(c);
+    }
+  };
 
-  test('the module\'s variables are read through gridPageVariables', () => {
+  test("the module's variables are read through gridPageVariables", () => {
     const map = new Map<string, HTMLElement>();
     gridPageVariables.gridCards.set(map);
     expect(gridPageVariables.gridCards.get()).toBe(map);
@@ -223,8 +239,13 @@ describe('the columns', () => {
     const seen: string[] = [];
     class FakeResize {
       readonly cb: () => void;
-      constructor(cb: () => void) { this.cb = cb; seen.push('resize'); }
-      observe(): void { this.cb(); }
+      constructor(cb: () => void) {
+        this.cb = cb;
+        seen.push('resize');
+      }
+      observe(): void {
+        this.cb();
+      }
     }
     vi.stubGlobal('ResizeObserver', FakeResize);
     const update = vi.spyOn(gridCalls, 'updateGridColumns').mockImplementation(() => undefined);

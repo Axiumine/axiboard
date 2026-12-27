@@ -23,7 +23,15 @@ function setup(preflight: unknown, view?: FolderView, draft = folderDraftOf(sett
 const found = (over: Partial<FolderView> = {}): FolderView => ({ path: FOLDER, baseBranch: 'trunk', baseAuto: true, checkCommand: 'npm test', checkAuto: true, submodules: false, ...over });
 
 const result = (over: Partial<FactoryPreflight> = {}): FactoryPreflight => ({
-  ok: true, local: false, maxLevel: 'pr', repo: 'acme/app', items: [{ key: 'gh', ok: true, text: 'GitHub CLI is signed in' }, { key: 'check', ok: false, text: 'No check command' }], ...over,
+  ok: true,
+  local: false,
+  maxLevel: 'pr',
+  repo: 'acme/app',
+  items: [
+    { key: 'gh', ok: true, text: 'GitHub CLI is signed in' },
+    { key: 'check', ok: false, text: 'No check command' },
+  ],
+  ...over,
 });
 
 test('the protected paths field says its lines are added to the built-in list', () => {
@@ -35,17 +43,17 @@ describe('the built-in protected paths', () => {
   const builtIn = ['.github/**', '.githooks/**', 'local.sh'];
   const withBuiltIn = (): FolderView => ({ ...found(), builtInPaths: builtIn });
 
-  test('are listed apart, folded and read only, and the box holds only the user\'s own', () => {
+  test("are listed apart, folded and read only, and the box holds only the user's own", () => {
     setup(result(), withBuiltIn(), { ...folderDraftOf(settingsOf(), FOLDER, withBuiltIn()), protectedPaths: 'docs/**' });
     expect(screen.getByLabelText<HTMLTextAreaElement>('Protected paths').value).toBe('docs/**');
     const section = screen.getByText('Built-in paths, always on (3)').closest('details');
     expect(section).not.toBeNull();
     expect(section).not.toHaveAttribute('open');
-    expect([...(section?.querySelectorAll('li') ?? [])].map(item => item.textContent)).toEqual(builtIn);
+    expect([...(section?.querySelectorAll('li') ?? [])].map((item) => item.textContent)).toEqual(builtIn);
     expect(section?.querySelector('input, textarea')).toBeNull();
   });
 
-  test('change what the hint of the box says: its lines are the user\'s own, and the built-in ones always apply', () => {
+  test("change what the hint of the box says: its lines are the user's own, and the built-in ones always apply", () => {
     setup(result(), withBuiltIn());
     expect(screen.getByText(/Your own paths/)).toHaveTextContent('The built-in ones, listed below, always apply');
     expect(screen.queryByText(/Added to the built-in list/)).toBeNull();
@@ -68,9 +76,7 @@ test('each field reports its change', () => {
   fireEvent.change(screen.getByLabelText('Base branch'), { target: { value: 'develop' } });
   fireEvent.change(screen.getByLabelText('Commit style'), { target: { value: 'conventional' } });
   fireEvent.change(screen.getByLabelText('Protected paths'), { target: { value: 'a\nb' } });
-  expect(callsOf(onChange)).toEqual([
-    [{ checkCommand: 'npm test' }], [{ setupCommand: 'npm ci' }], [{ baseBranch: 'develop' }], [{ commitStyle: 'conventional' }], [{ protectedPaths: 'a\nb' }],
-  ]);
+  expect(callsOf(onChange)).toEqual([[{ checkCommand: 'npm test' }], [{ setupCommand: 'npm ci' }], [{ baseBranch: 'develop' }], [{ commitStyle: 'conventional' }], [{ protectedPaths: 'a\nb' }]]);
   expect(screen.getByRole('heading', { name: FOLDER })).toBeInTheDocument();
 });
 
@@ -103,7 +109,16 @@ test('an error replaces the last result', async () => {
 });
 
 test('an item that is not blocking is a note, not a failure', async () => {
-  setup(result({ items: [{ key: 'a', ok: true, text: 'Fine' }, { key: 'b', ok: false, text: 'No protection', blocking: false }, { key: 'c', ok: false, text: 'No check command', blocking: true }, { key: 'd', ok: false, text: 'No remote' }] }));
+  setup(
+    result({
+      items: [
+        { key: 'a', ok: true, text: 'Fine' },
+        { key: 'b', ok: false, text: 'No protection', blocking: false },
+        { key: 'c', ok: false, text: 'No check command', blocking: true },
+        { key: 'd', ok: false, text: 'No remote' },
+      ],
+    }),
+  );
   fireEvent.click(screen.getByText('Check this folder'));
   expect(await screen.findByText('No protection')).toBeInTheDocument();
   expect(screen.getByText('No protection').closest('li')?.className).toBe('fx-note-item');
@@ -113,14 +128,21 @@ test('an item that is not blocking is a note, not a failure', async () => {
   expect(screen.getByText('No remote').closest('li')?.className).toBe('fx-fail');
 });
 
-test('a note has its glyph too, and no glyph is the plan row\'s mark button (which is hidden until hovered)', async () => {
-  setup(result({ items: [{ key: 'n', ok: false, blocking: false, text: 'Only a note' }, { key: 'g', ok: true, text: 'Fine' }] }));
+test("a note has its glyph too, and no glyph is the plan row's mark button (which is hidden until hovered)", async () => {
+  setup(
+    result({
+      items: [
+        { key: 'n', ok: false, blocking: false, text: 'Only a note' },
+        { key: 'g', ok: true, text: 'Fine' },
+      ],
+    }),
+  );
   fireEvent.click(screen.getByText('Check this folder'));
   await screen.findByText('Only a note');
   expect(screen.getByRole('img', { name: 'note' }).textContent).toBe('i');
   const glyphs = [...document.querySelectorAll('.fx-preflight-items span')];
   expect(glyphs).toHaveLength(2);
-  expect(glyphs.every(glyph => glyph.className === 'fx-pf-mark')).toBe(true);
+  expect(glyphs.every((glyph) => glyph.className === 'fx-pf-mark')).toBe(true);
 });
 
 describe('what the factory found in the folder', () => {
@@ -163,7 +185,7 @@ describe('what the factory found in the folder', () => {
   });
 });
 
-test('the code graph of each job\'s worktree is a checkbox that reports its change', () => {
+test("the code graph of each job's worktree is a checkbox that reports its change", () => {
   const { onChange } = setup(result());
   const box = screen.getByLabelText<HTMLInputElement>("Code graph of each job's worktree (uses disk space)");
   expect(box.checked).toBe(false);

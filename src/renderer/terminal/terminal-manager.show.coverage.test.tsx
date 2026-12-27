@@ -25,9 +25,7 @@ vi.mock('../views/prompt-improver/PromptImproverMain', async () => (await import
 vi.mock('../views/projects/helpers-island', async () => (await import('../../../testing/terminal-neighbours')).helpers());
 
 import { app, openSessions, sessionMap } from '../app/shell/state';
-import {
-  createTerminalEntry, currentShowSession, destroySession, installTerminalManager, setupDragAndDrop, showSession, wrapShowSession,
-} from './terminal-manager';
+import { createTerminalEntry, currentShowSession, destroySession, installTerminalManager, setupDragAndDrop, showSession, wrapShowSession } from './terminal-manager';
 import type { TerminalSession } from './terminal-manager';
 import { setPageGpu } from './terminal-gpu';
 import type { GpuBudget } from './terminal-gpu';
@@ -45,9 +43,19 @@ beforeEach(() => {
   localStorage.clear();
   gpuCalls = [];
   frames = [];
-  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    frames.push(fn);
+    return frames.length;
+  });
   const budget: GpuBudget = {
-    register() {}, unregister: (id) => { gpuCalls.push(`unregister ${id}`); }, touch() {}, rekey() {}, hold() {}, active: () => [],
+    register() {},
+    unregister: (id) => {
+      gpuCalls.push(`unregister ${id}`);
+    },
+    touch() {},
+    rekey() {},
+    hold() {},
+    active: () => [],
   };
   setPageGpu(budget);
 });
@@ -64,10 +72,10 @@ const make = (patch: Partial<TerminalSession> = {}) => {
   const entry = createTerminalEntry(session(patch));
   return { entry, terminal: need(FakeTerminal.all.at(-1), 'fake terminal') };
 };
-const runFrames = () => frames.splice(0).forEach(fn => fn(0));
+const runFrames = () => frames.splice(0).forEach((fn) => fn(0));
 
 describe('destroySession', () => {
-  test('closes the PTY, lets go of the GPU, disposes xterm, takes the element away and forgets the session\'s state', () => {
+  test("closes the PTY, lets go of the GPU, disposes xterm, takes the element away and forgets the session's state", () => {
     const { entry, terminal } = make();
     const card = document.createElement('div');
     document.body.appendChild(card);
@@ -143,7 +151,7 @@ describe('showSession in the single view', () => {
     expect(second.terminal.handlers.data).not.toBeNull();
   });
 
-  test('a session known only by its terminal uses that entry\'s own row for the header', () => {
+  test("a session known only by its terminal uses that entry's own row for the header", () => {
     const { entry } = make();
     showSession('s1');
     expect(askedOf('showTerminalHeader')).toEqual([[entry.session]]);
@@ -171,7 +179,9 @@ describe('showSession in the single view', () => {
 });
 
 describe('showSession in the grid', () => {
-  beforeEach(() => { app.gridViewActive = true; });
+  beforeEach(() => {
+    app.gridViewActive = true;
+  });
 
   test('sets the grid up when it is not, wraps a new terminal in a card, fits it and focuses it a frame later', () => {
     make({ sessionId: 's1' });
@@ -211,8 +221,14 @@ describe('the wrappers around showSession', () => {
   test('every caller goes through the latest wrapper, which may call the one it wraps', () => {
     const before = currentShowSession();
     const seen: string[] = [];
-    wrapShowSession(current => (id, ...rest) => { seen.push(`first ${id}`); return current(id, ...rest); });
-    wrapShowSession(current => (id, ...rest) => { seen.push(`second ${id}`); return current(id, ...rest); });
+    wrapShowSession((current) => (id, ...rest) => {
+      seen.push(`first ${id}`);
+      return current(id, ...rest);
+    });
+    wrapShowSession((current) => (id, ...rest) => {
+      seen.push(`second ${id}`);
+      return current(id, ...rest);
+    });
     showSession('nowhere', 'extra');
     expect(seen).toEqual(['second nowhere', 'first nowhere']);
     expect(askedOf('setActiveSession')).toEqual([['nowhere']]);
@@ -274,7 +290,7 @@ describe('dropping files onto a terminal', () => {
 });
 
 describe('installTerminalManager and leaving the page', () => {
-  test('keeps each terminal\'s tail and the raw terminals still open, and not a closed one', () => {
+  test("keeps each terminal's tail and the raw terminals still open, and not a closed one", () => {
     installTerminalManager();
     const rawOpen = make({ sessionId: 't1', type: 'terminal' });
     const rawClosed = make({ sessionId: 't2', type: 'terminal' });
@@ -285,6 +301,6 @@ describe('installTerminalManager and leaving the page', () => {
     const tails = JSON.parse(localStorage.getItem('terminalHistory.v1') ?? '{}') as Record<string, { text: string }>;
     expect(Object.keys(tails).sort((a, b) => a.localeCompare(b))).toEqual(['a1', 't1', 't2']);
     const raw = JSON.parse(localStorage.getItem('persistedRawTerminals.v1') ?? '[]') as { sessionId: string }[];
-    expect(raw.map(row => row.sessionId)).toEqual(['t1']);
+    expect(raw.map((row) => row.sessionId)).toEqual(['t1']);
   });
 });

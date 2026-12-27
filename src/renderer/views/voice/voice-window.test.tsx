@@ -7,7 +7,14 @@ import { expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
 import { installVoiceWindow } from './island';
 
-vi.mock('./VoicePanel', () => ({ VoicePanel: () => <div className="voice-say"><input /><button type="button">Other</button></div> }));
+vi.mock('./VoicePanel', () => ({
+  VoicePanel: () => (
+    <div className="voice-say">
+      <input />
+      <button type="button">Other</button>
+    </div>
+  ),
+}));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 test('a page without its place shows nothing', () => {
@@ -32,7 +39,9 @@ test('its field has the keyboard, now and when the window comes back; Escape and
   other.focus();
   window.dispatchEvent(new Event('focus'));
   expect(document.activeElement).toBe(other);
-  const press = (init: KeyboardEventInit) => { field.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init })); };
+  const press = (init: KeyboardEventInit) => {
+    field.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
+  };
   press({ key: 'a' });
   expect(close).not.toHaveBeenCalled();
   press({ key: 'Escape' });

@@ -12,8 +12,15 @@ import type { EntriesSince } from './types';
 
 const PARTS = 1000;
 
-interface Message { type: string; seq: number; time_created: number; data: { content?: unknown } }
-interface Entry { message: { content: unknown[] } }
+interface Message {
+  type: string;
+  seq: number;
+  time_created: number;
+  data: { content?: unknown };
+}
+interface Entry {
+  message: { content: unknown[] };
+}
 
 const partsOf = (message: Message): unknown[] => (isList(message.data.content) ? message.data.content : []);
 
@@ -30,9 +37,7 @@ function askedUpTo(message: Message): number {
 const isResult = (entry: Entry): boolean => fieldsIn(entry.message.content[0]).type === 'tool_result';
 
 /** The message with the parts from `from` to `to` only. */
-const slice = <M extends Message>(message: M, from: number, to = partsOf(message).length): M => (
-  { ...message, data: { ...message.data, content: partsOf(message).slice(from, to) } }
-);
+const slice = <M extends Message>(message: M, from: number, to = partsOf(message).length): M => ({ ...message, data: { ...message.data, content: partsOf(message).slice(from, to) } });
 
 /** The entries of a message whose first `sent` parts went already: their results again, then the rest. */
 function entriesAfter<M extends Message, E extends Entry>(message: M, sent: number, view: (rows: M[]) => E[]): E[] {
@@ -44,11 +49,7 @@ function entriesAfter<M extends Message, E extends Entry>(message: M, sent: numb
  * The entries of a read, with `held` (the message being written, if any) as far
  * as the question it waits on. `read` gives the messages after a whole message's seq.
  */
-export function entriesWithQuestion<M extends Message, E extends Entry>(
-  read: (seq: number) => { messages: M[]; held?: M[]; cursor: number; reset: boolean },
-  cursor: number,
-  view: (rows: M[]) => E[],
-): EntriesSince {
+export function entriesWithQuestion<M extends Message, E extends Entry>(read: (seq: number) => { messages: M[]; held?: M[]; cursor: number; reset: boolean }, cursor: number, view: (rows: M[]) => E[]): EntriesSince {
   const seq = Math.floor(cursor) || 0;
   const { messages, held = [], cursor: next, reset } = read(seq);
   let sent = !reset && cursor > 0 ? Math.round((cursor - seq) * PARTS) : 0;
@@ -74,8 +75,10 @@ export function entriesWithQuestion<M extends Message, E extends Entry>(
  * row for the session; a question is a part updated in place, which only its time tells.
  */
 export function messagesMark(read: (sql: string) => unknown, hasParts: boolean): string {
-  return ['session_message', ...(hasParts ? ['session_part'] : [])].map((table) => {
-    const { n, at } = fieldsIn(read(`SELECT COUNT(*) AS n, MAX(time_updated) AS at FROM ${table} WHERE session_id = ?`));
-    return `${String(n)}:${String(at)}`;
-  }).join(' ');
+  return ['session_message', ...(hasParts ? ['session_part'] : [])]
+    .map((table) => {
+      const { n, at } = fieldsIn(read(`SELECT COUNT(*) AS n, MAX(time_updated) AS at FROM ${table} WHERE session_id = ?`));
+      return `${String(n)}:${String(at)}`;
+    })
+    .join(' ');
 }

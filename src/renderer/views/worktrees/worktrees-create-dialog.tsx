@@ -7,9 +7,7 @@
 // while it is open and runs what comes after. What the tab owns comes through a
 // WtDialogHost, by default the tab's own functions, read when the dialog opens,
 // never at module load.
-import {
-  createRepos, createStartRepo, wireCreateForm, wtAfterCreate,
-} from './worktrees-create';
+import { createRepos, createStartRepo, wireCreateForm, wtAfterCreate } from './worktrees-create';
 import { CreateDialogBody } from './WtCreateParts';
 import type { ApiAnswer, CreateApi, CreatedWorktree, CreateOutcome } from './worktrees-create';
 import { defaultDialogHost, wtApi, wtWithDialog } from './worktrees-dialogs';
@@ -27,23 +25,30 @@ export interface WtCreateHost extends WtDialogHost {
 
 let createHost: WtCreateHost | null = null;
 /** Made at first use: worktrees-dialogs.tsx may load after this module (an import cycle), so its host is read then, not at load. */
-const madeCreateHost = (): WtCreateHost => (createHost ??= {
-  ...defaultDialogHost,
-  startSession: (project, wt, runtime) => wtActions().startSession(project, wt, runtime),
-});
+const madeCreateHost = (): WtCreateHost =>
+  (createHost ??= {
+    ...defaultDialogHost,
+    startSession: (project, wt, runtime) => wtActions().startSession(project, wt, runtime),
+  });
 
 /** A host that stands for the one `made` gives, looked up at each read. A Proxy forwards them, which the compiler cannot express: the overload says it. */
 function forwarded(made: () => WtCreateHost): WtCreateHost;
 function forwarded(made: () => object): object {
-  return new Proxy({}, {
-    get: (_target, key) => { const held: unknown = Reflect.get(made(), key); return held; },
-    has: (_target, key) => key in made(),
-    ownKeys: () => Reflect.ownKeys(made()),
-    getOwnPropertyDescriptor: (_target, key) => {
-      const desc = Reflect.getOwnPropertyDescriptor(made(), key);
-      return desc ? { ...desc, configurable: true } : undefined;
+  return new Proxy(
+    {},
+    {
+      get: (_target, key) => {
+        const held: unknown = Reflect.get(made(), key);
+        return held;
+      },
+      has: (_target, key) => key in made(),
+      ownKeys: () => Reflect.ownKeys(made()),
+      getOwnPropertyDescriptor: (_target, key) => {
+        const desc = Reflect.getOwnPropertyDescriptor(made(), key);
+        return desc ? { ...desc, configurable: true } : undefined;
+      },
     },
-  });
+  );
 }
 
 /** The dialog's host on the page: the dialogs' host and the session start. */
@@ -65,20 +70,25 @@ export function wtCreateDialog(project: WtDialogProject, repo: WorktreeRepo | nu
   const body = <CreateDialogBody repos={repos} current={start} settings={settings} homeDir={homeDir} hg={wtIsHg(project.id)} />;
   const api: CreateApi = (name, ...args) => wtApi<ApiAnswer>(name, ...args);
   let handle: ReturnType<typeof wireCreateForm> | null = null;
-  return wtWithDialog(project, () => wtFormDialog<CreateOutcome>({
-    title: 'New worktree',
-    body,
-    confirm: 'Create worktree',
-    wide: true,
-    onReady: (ui) => {
-      handle = wireCreateForm(ui, { projectId: project.id, repos, start, api });
-    },
-    submit: () => (handle ? handle.submit() : Promise.resolve({ error: 'Not ready.' })),
-  }), host).then(async (outcome) => {
+  return wtWithDialog(
+    project,
+    () =>
+      wtFormDialog<CreateOutcome>({
+        title: 'New worktree',
+        body,
+        confirm: 'Create worktree',
+        wide: true,
+        onReady: (ui) => {
+          handle = wireCreateForm(ui, { projectId: project.id, repos, start, api });
+        },
+        submit: () => (handle ? handle.submit() : Promise.resolve({ error: 'Not ready.' })),
+      }),
+    host,
+  ).then(async (outcome) => {
     if (!outcome || outcome === true) return null;
     await wtAfterCreate(project.id, outcome, {
       api,
-      setNotice: notice => host.setNotice(project, notice),
+      setNotice: (notice) => host.setNotice(project, notice),
       reload: () => Promise.resolve(host.reload(project)),
       startSession: (wt, runtime) => host.startSession(project, wt, runtime),
     });

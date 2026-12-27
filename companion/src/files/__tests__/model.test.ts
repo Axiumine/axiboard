@@ -5,7 +5,12 @@ import { describe, expect, it } from '@jest/globals';
 import { appendMention, chatMention, filesRoots, folderChips, folderParts, foldersToList, pasteTarget, remapExpanded, treeRows, type FileEntry } from '../model';
 
 const entry = (relativePath: string, type: FileEntry['type'] = 'file'): FileEntry => ({
-  name: relativePath.split('/').pop()!, relativePath, type, size: 1, viewable: type === 'file', previewType: type === 'file' ? 'text' : null,
+  name: relativePath.split('/').pop()!,
+  relativePath,
+  type,
+  size: 1,
+  viewable: type === 'file',
+  previewType: type === 'file' ? 'text' : null,
 });
 
 describe('files roots', () => {
@@ -45,8 +50,16 @@ describe('folder chips', () => {
   });
 
   it('takes the branch git reports now over the one the project stored, and a worktree keeps its own', () => {
-    const chips = folderChips(project, [{ path: '/code/app', branch: 'dev' }, { path: '/code/app.worktrees/feature', branch: 'feature/login' }, { path: '/code/docs', branch: 'trunk' }]);
-    expect(chips.map((chip) => [chip.name, chip.branch])).toEqual([['app', 'dev'], ['feature', 'feature/login'], ['docs', 'trunk']]);
+    const chips = folderChips(project, [
+      { path: '/code/app', branch: 'dev' },
+      { path: '/code/app.worktrees/feature', branch: 'feature/login' },
+      { path: '/code/docs', branch: 'trunk' },
+    ]);
+    expect(chips.map((chip) => [chip.name, chip.branch])).toEqual([
+      ['app', 'dev'],
+      ['feature', 'feature/login'],
+      ['docs', 'trunk'],
+    ]);
   });
 
   it('keeps the stored branch for a folder git does not report on', () => {

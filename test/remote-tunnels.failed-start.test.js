@@ -31,7 +31,10 @@ function plannedSpawn(plan) {
     child.stderr = step === 'no pipes' ? null : new EventEmitter();
     child.pid = step === 'runs' ? 1000 + children.length : undefined;
     child.killed = false;
-    child.kill = () => { child.killed = true; setImmediate(() => child.emit('exit', null, 'SIGTERM')); };
+    child.kill = () => {
+      child.killed = true;
+      setImmediate(() => child.emit('exit', null, 'SIGTERM'));
+    };
     child.print = (text) => child.stdout.emit('data', Buffer.from(text));
     children.push(child);
     if (step === 'never starts' || step === 'no pipes') setImmediate(() => child.emit('error', new Error(`spawn ngrok ${step === 'no pipes' ? 'EMFILE' : 'ENOENT'}`)));
@@ -54,7 +57,9 @@ async function setup(plan, restartDelaysMs = [5, 10], secrets = fakeSecrets().se
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
     secrets,
     spawn,
-    fetch: async () => { throw new Error('no network in this test'); },
+    fetch: async () => {
+      throw new Error('no network in this test');
+    },
     log: { info() {}, warn: (line) => warns.push(line), error() {} },
     port: () => 47100,
     configDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ax-tunnels-start-')),
@@ -85,11 +90,7 @@ test('a program that cannot start is not running, says why, and is started again
   assert.deepEqual([tunnels.status().ngrok.running, tunnels.status().ngrok.error], [false, 'spawn ngrok ENOENT']);
   await until(() => children.length >= 4);
   assert.equal(children.length, 4, 'tried again after each failure, then it ran');
-  assert.deepEqual(warns, [
-    '[tunnel] ngrok could not be started, starting it again in 100 ms',
-    '[tunnel] ngrok could not be started, starting it again in 200 ms',
-    '[tunnel] ngrok could not be started, starting it again in 200 ms',
-  ]);
+  assert.deepEqual(warns, ['[tunnel] ngrok could not be started, starting it again in 100 ms', '[tunnel] ngrok could not be started, starting it again in 200 ms', '[tunnel] ngrok could not be started, starting it again in 200 ms']);
   assert.equal(tunnels.status().ngrok.running, true);
   children[3].print(published('https://abc.ngrok-free.app'));
   assert.deepEqual([tunnels.status().ngrok.url, tunnels.status().ngrok.error], ['wss://abc.ngrok-free.app', null]);
@@ -122,7 +123,13 @@ test('a process that has no pipes because the system is out of file handles is n
 test('a start whose token cannot be read after access was turned off says nothing and starts nothing', async () => {
   const box = fakeSecrets().box;
   let refuse = () => undefined;
-  const slow = { ...box, open: () => new Promise((_resolve, reject) => { refuse = () => reject(new Error('keychain locked')); }) };
+  const slow = {
+    ...box,
+    open: () =>
+      new Promise((_resolve, reject) => {
+        refuse = () => reject(new Error('keychain locked'));
+      }),
+  };
   const { tunnels, children } = await setup(['runs'], [5, 10], () => slow);
   tunnels.start();
   await settle();

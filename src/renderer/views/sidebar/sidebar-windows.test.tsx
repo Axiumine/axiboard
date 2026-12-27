@@ -43,10 +43,10 @@ afterEach(() => {
 
 /** An event of `win`'s own kind, dispatched on `target` (a node of that window's document). */
 function fire(win: Window, target: EventTarget, type: string): void {
-  target.dispatchEvent(new (unchecked<typeof globalThis>(win)).Event(type, { bubbles: true }));
+  target.dispatchEvent(new (unchecked<typeof globalThis>(win).Event)(type, { bubbles: true }));
 }
 
-test('the page publishes its bridge; a project\'s window and a session\'s window have none', () => {
+test("the page publishes its bridge; a project's window and a session's window have none", () => {
   expect(currentSidebarBridge()).toBe(bridge);
   setProjectWindowInfo({});
   expect(installTwoWindows(window)).toBeNull();
@@ -61,7 +61,7 @@ test('the page publishes its bridge; a project\'s window and a session\'s window
   expect(installTwoWindows(noDocument)).toBeNull();
 });
 
-test('the bridge opens the sidebar\'s window by name through the window\'s own open, if it has one', () => {
+test("the bridge opens the sidebar's window by name through the window's own open, if it has one", () => {
   const open = vi.fn().mockReturnValue(child);
   const fake = unchecked<Window>({ document, addEventListener: vi.fn(), open });
   expect(createSidebarBridge(fake).openWindow('side')).toBe(child);
@@ -101,7 +101,9 @@ test('a sidebar window that closed is no window of the page, and detaching it do
   bridge.attach(child);
   Object.defineProperty(child, 'closed', { value: true, configurable: true });
   expect(bridge.window()).toBeNull();
-  vi.spyOn(child, 'removeEventListener').mockImplementation(() => { throw new Error('gone'); });
+  vi.spyOn(child, 'removeEventListener').mockImplementation(() => {
+    throw new Error('gone');
+  });
   expect(() => bridge.detach()).not.toThrow();
 });
 
@@ -146,7 +148,7 @@ test('lookups find in this page, then in the sidebar window, once each', () => {
   expect(lookups.containsInPage(document.createElement('div'))).toBe(false);
 });
 
-test('a sidebar whose window is this page\'s own adds nothing to the lookups', () => {
+test("a sidebar whose window is this page's own adds nothing to the lookups", () => {
   document.body.innerHTML = '<div class="x"></div>';
   g.sidebarBridge = { window: () => window };
   expect(lookups.queryAllInPage('.x')).toHaveLength(1);
@@ -199,12 +201,16 @@ test('a listener that is gone from a window that closed is not missed, and the d
   fire(child, child.document, 'ping');
   document.dispatchEvent(new Event('ping'));
   expect(seen).toHaveBeenCalledTimes(2);
-  vi.spyOn(child.document, 'removeEventListener').mockImplementation(() => { throw new Error('gone'); });
+  vi.spyOn(child.document, 'removeEventListener').mockImplementation(() => {
+    throw new Error('gone');
+  });
   bridge.detach();
   expect(() => stop()).not.toThrow();
   bridge.attach(child);
   const again = lookups.listenOnBothWindows('document', 'ping', seen);
-  vi.spyOn(child.document, 'removeEventListener').mockImplementation(() => { throw new Error('gone'); });
+  vi.spyOn(child.document, 'removeEventListener').mockImplementation(() => {
+    throw new Error('gone');
+  });
   expect(() => again()).not.toThrow();
 });
 
@@ -226,16 +232,16 @@ test('without a bridge a listener is on this window only', () => {
   stop();
 });
 
-test('a fake window without a document of its own falls back on the page\'s document', () => {
+test("a fake window without a document of its own falls back on the page's document", () => {
   const seen = vi.fn();
-  g.sidebarBridge = { window: () => (unchecked<Window>({ addEventListener: () => {}, removeEventListener: () => {} })), subscribe: () => () => {} };
+  g.sidebarBridge = { window: () => unchecked<Window>({ addEventListener: () => {}, removeEventListener: () => {} }), subscribe: () => () => {} };
   const stop = lookups.listenOnBothWindows('document', 'ping', seen);
   document.dispatchEvent(new Event('ping'));
   expect(seen).toHaveBeenCalledTimes(1);
   stop();
 });
 
-test('a listener on this window only never reaches the sidebar\'s', () => {
+test("a listener on this window only never reaches the sidebar's", () => {
   const seen = vi.fn();
   bridge.attach(child);
   const stop = lookups.listenOnThisWindow('window', 'ping', seen);
@@ -252,12 +258,16 @@ test('a listener on this window only never reaches the sidebar\'s', () => {
   onDocument();
 });
 
-test('the sidebar\'s window follows attach and detach, and is none without a bridge', () => {
+test("the sidebar's window follows attach and detach, and is none without a bridge", () => {
   const { result } = renderHook(() => useSidebarWindow());
   expect(result.current).toBeNull();
-  act(() => { bridge.attach(child); });
+  act(() => {
+    bridge.attach(child);
+  });
   expect(result.current).toBe(child);
-  act(() => { bridge.detach(); });
+  act(() => {
+    bridge.detach();
+  });
   expect(result.current).toBeNull();
   cleanup();
   delete g.sidebarBridge;
@@ -265,16 +275,20 @@ test('the sidebar\'s window follows attach and detach, and is none without a bri
   expect(none.result.current).toBeNull();
 });
 
-test('the sidebar\'s window is none when a page is drawn on a server', () => {
+test("the sidebar's window is none when a page is drawn on a server", () => {
   bridge.attach(child);
-  function Probe() { return <p>{useSidebarWindow() === null ? 'none' : 'some'}</p>; }
+  function Probe() {
+    return <p>{useSidebarWindow() === null ? 'none' : 'some'}</p>;
+  }
   expect(renderToString(<Probe />)).toContain('none');
 });
 
-test('the owner document is the one a tree provides, else the detached sidebar\'s, else this page\'s', () => {
+test("the owner document is the one a tree provides, else the detached sidebar's, else this page's", () => {
   const { result } = renderHook(() => useOwnerDocument());
   expect(result.current).toBe(document);
-  act(() => { bridge.attach(child); });
+  act(() => {
+    bridge.attach(child);
+  });
   expect(result.current).toBe(child.document);
   const provided = document.implementation.createHTMLDocument('x');
   const inContext = renderHook(() => useOwnerDocument(), { wrapper: ({ children }) => <OwnerDocumentContext.Provider value={provided}>{children}</OwnerDocumentContext.Provider> });
@@ -303,9 +317,15 @@ test('a global event in a component is heard in both windows with the latest han
 
 test('the sidebar starts its drop zone, tooltips and undock controls, in that order', () => {
   const order: string[] = [];
-  stubs.fileDrop.mockImplementation(() => { order.push('drop'); });
-  stubs.tips.mockImplementation(() => { order.push('tips'); });
-  stubs.undock.mockImplementation((arg: unknown) => { order.push(arg === bridge ? 'undock' : 'wrong bridge'); });
+  stubs.fileDrop.mockImplementation(() => {
+    order.push('drop');
+  });
+  stubs.tips.mockImplementation(() => {
+    order.push('tips');
+  });
+  stubs.undock.mockImplementation((arg: unknown) => {
+    order.push(arg === bridge ? 'undock' : 'wrong bridge');
+  });
   startSidebarWindowParts();
   expect(order).toEqual(['drop', 'tips', 'undock']);
 });

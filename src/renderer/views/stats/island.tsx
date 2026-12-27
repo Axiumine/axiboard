@@ -17,7 +17,15 @@ export function loadStats(): Promise<void> {
 export function installStatsIsland(): void {
   const body = document.getElementById('stats-viewer-body');
   if (!body) return;
-  mountIsland(body, <StatsBody onReady={(fn) => { load = fn; }} />, { sync: true });
+  mountIsland(
+    body,
+    <StatsBody
+      onReady={(fn) => {
+        load = fn;
+      }}
+    />,
+    { sync: true },
+  );
 }
 
 /** stats.html: the window, its first load and its refresh button. */

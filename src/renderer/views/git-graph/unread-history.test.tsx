@@ -19,7 +19,9 @@ import { first, must } from '../../../../testing/must';
 import { firstOf } from '../../../../testing/git-graph/kit';
 
 const original = { ...pageDeps };
-const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 80; i++) await Promise.resolve();
+};
 let n = 0;
 
 const SHOP = { path: '/work/shop', git: true };
@@ -30,7 +32,9 @@ const UNREAD = { ...DRIVE, error: WHY };
 /** A promise and the way to settle it. */
 function later<T = unknown>() {
   const held: { resolve?: (value: T) => void } = {};
-  const promise = new Promise<T>((done) => { held.resolve = done; });
+  const promise = new Promise<T>((done) => {
+    held.resolve = done;
+  });
   return { promise, resolve: (value: T) => held.resolve?.(value) };
 }
 
@@ -49,17 +53,27 @@ let asked: string[];
 
 function setApi(answers: Answers): void {
   asked = [];
-  Object.assign(window, { api: {
-    getProjectGitInfo: () => { asked.push('info'); return Promise.resolve(answers.info()); },
-    getProjectGitGraph: (_id: string, path: string) => { asked.push(path); return Promise.resolve(answers.graph(path)); },
-    getGitGraphRemotes: (_id: string, path: string) => Promise.resolve(answers.remotes?.(path) ?? { ok: true, remotes: [] }),
-    getGitGraphRepoConfig: (_id: string, path: string) => Promise.resolve(answers.config?.(path) ?? { ok: false }),
-    getGitGraphGlobalPreferences: () => Promise.resolve({ ok: false }),
-    getGitGraphCommitDetail: () => Promise.resolve(answers.detail?.() ?? { ok: false }),
-  } });
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: () => {
+        asked.push('info');
+        return Promise.resolve(answers.info());
+      },
+      getProjectGitGraph: (_id: string, path: string) => {
+        asked.push(path);
+        return Promise.resolve(answers.graph(path));
+      },
+      getGitGraphRemotes: (_id: string, path: string) => Promise.resolve(answers.remotes?.(path) ?? { ok: true, remotes: [] }),
+      getGitGraphRepoConfig: (_id: string, path: string) => Promise.resolve(answers.config?.(path) ?? { ok: false }),
+      getGitGraphGlobalPreferences: () => Promise.resolve({ ok: false }),
+      getGitGraphCommitDetail: () => Promise.resolve(answers.detail?.() ?? { ok: false }),
+    },
+  });
 }
 
-const repositories = (...list: object[]) => () => ({ ok: true, repositories: list });
+const repositories =
+  (...list: object[]) =>
+  () => ({ ok: true, repositories: list });
 
 async function open(extra: Partial<GgState> = {}): Promise<{ body: HTMLElement; state: GgState; project: GgProject }> {
   const project = { id: `unread-history-${++n}` };
@@ -72,11 +86,13 @@ async function open(extra: Partial<GgState> = {}): Promise<{ body: HTMLElement; 
   return { body, state, project };
 }
 
-const banner = (body: HTMLElement): string[] => [...body.querySelectorAll('.gg-unread .gg-slice-error-text')].map(el => el.textContent);
+const banner = (body: HTMLElement): string[] => [...body.querySelectorAll('.gg-unread .gg-slice-error-text')].map((el) => el.textContent);
 const retry = (body: HTMLElement): HTMLButtonElement => firstOf(body, '.gg-unread button', HTMLButtonElement);
-const tab = (body: HTMLElement, name: string): HTMLElement => must([...body.querySelectorAll<HTMLElement>('.gg-repo-name')].find(el => el.textContent === name));
+const tab = (body: HTMLElement, name: string): HTMLElement => must([...body.querySelectorAll<HTMLElement>('.gg-repo-name')].find((el) => el.textContent === name));
 
-beforeEach(() => { localStorage.clear(); });
+beforeEach(() => {
+  localStorage.clear();
+});
 afterEach(() => {
   Object.assign(pageDeps, original);
   document.body.replaceChildren();
@@ -103,7 +119,7 @@ test('the History shown again reads a repository that was not read once more, an
   expect(banner(body)).toEqual([]);
   renderProjectGitGraphTab(project, body);
   await flush();
-  expect(asked.filter(what => what === 'info')).toHaveLength(3);
+  expect(asked.filter((what) => what === 'info')).toHaveLength(3);
 });
 
 test('a repository that was read has no such line', async () => {
@@ -127,12 +143,7 @@ test('Try again reads the repositories and the graph anew, is off meanwhile, and
 });
 
 test('Try again says the new reason of a repository still not read, and keeps the old one when the answer fails', async () => {
-  const answers: (() => unknown)[] = [
-    () => ({ ok: true, repositories: [UNREAD] }),
-    () => ({ ok: true, repositories: [{ ...DRIVE, error: 'index file corrupt' }] }),
-    () => ({ ok: false, error: 'busy' }),
-    () => Promise.reject(new Error('gone')),
-  ];
+  const answers: (() => unknown)[] = [() => ({ ok: true, repositories: [UNREAD] }), () => ({ ok: true, repositories: [{ ...DRIVE, error: 'index file corrupt' }] }), () => ({ ok: false, error: 'busy' }), () => Promise.reject(new Error('gone'))];
   setApi({ info: () => must(answers.shift())(), graph: () => graph('first') });
   const { body } = await open();
   for (const reason of ['index file corrupt', 'index file corrupt', 'index file corrupt']) {
@@ -176,7 +187,8 @@ test('the remotes, the settings and the record of the former repository that ans
   // The first read of the settings is the one the tab waits for before its first graph; the next is the late one.
   const settings: unknown[] = [{ ok: false }, config.promise];
   setApi({
-    info: repositories(SHOP, DRIVE), graph: (path) => graph(path === SHOP.path ? 'mine' : 'theirs'),
+    info: repositories(SHOP, DRIVE),
+    graph: (path) => graph(path === SHOP.path ? 'mine' : 'theirs'),
     remotes: (path) => (path === SHOP.path ? remotes.promise : { ok: true, remotes: [] }),
     config: (path) => (path === SHOP.path ? settings.shift() : { ok: false }),
     detail: () => detail.promise,

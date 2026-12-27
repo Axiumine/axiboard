@@ -18,11 +18,11 @@ const { createMcpHttpServer } = require(srcPaths.file('session-control-mcp'));
 // That a server stopped is asked of the server itself, not of its port: a port that is let go belongs to whoever asks
 // for one next, and other test files and other runners ask at any moment on the same computer.
 
-const portOf = app => Number(new URL(app.url()).port);
+const portOf = (app) => Number(new URL(app.url()).port);
 
 /** A port that another program listens on until the test ends. */
 async function takenPort() {
-  const other = net.createServer(socket => socket.destroy());
+  const other = net.createServer((socket) => socket.destroy());
   opened.add(other);
   other.listen(0, '127.0.0.1');
   await within(once(other, 'listening'), 'the other program listens');
@@ -43,7 +43,10 @@ test("the core hears the app's events before any kept session is picked up", asy
     emit('terminal-data', 'new', 'text');
   };
   app.becomeReady();
-  assert.deepEqual(JSON.parse(JSON.stringify(app.events)), [['session-forked', ['old', 'new']], ['terminal-data', ['new', 'text']]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.events)), [
+    ['session-forked', ['old', 'new']],
+    ['terminal-data', ['new', 'text']],
+  ]);
 });
 
 test('the server starts only once the kept sessions are known, and the window already waits for it', async (t) => {
@@ -51,7 +54,9 @@ test('the server starts only once the kept sessions are known, and the window al
   app.becomeReady();
   assert.deepEqual(app.steps, ['engine', 'window']);
   let isReady = false;
-  app.promise().then(() => { isReady = true; });
+  app.promise().then(() => {
+    isReady = true;
+  });
   assert.equal(app.atWindow, app.promise());
   for (let i = 0; i < 5; i++) await soon();
   assert.deepEqual([isReady, app.url(), app.steps, app.settled], [false, '', ['engine', 'window'], []]);
@@ -65,7 +70,10 @@ test('the server starts only once the kept sessions are known, and the window al
 
 test('the first start saves its port and deletes nothing', async (t) => {
   const app = await loadApp(t).launch();
-  assert.deepEqual(app.steps.slice(2), [['start', 0], ['saved', PORT, portOf(app)]]);
+  assert.deepEqual(app.steps.slice(2), [
+    ['start', 0],
+    ['saved', PORT, portOf(app)],
+  ]);
   assert.deepEqual([...app.store.settings], [[PORT, portOf(app)]]);
   assert.deepEqual(await app.callWith(app.tokens.issue('s1')), [200, 's1']);
   assert.deepEqual(app.errors, []);
@@ -100,7 +108,9 @@ test('on another port, every hash is deleted and then the port is saved, before 
       ...server,
       start(port) {
         const started = server.start(port);
-        started.then(() => { setImmediate(() => app.steps.push('anything else')); });
+        started.then(() => {
+          setImmediate(() => app.steps.push('anything else'));
+        });
         return started;
       },
     };
@@ -129,8 +139,13 @@ test('on another port, every hash is deleted and then the port is saved, before 
 function obedientServer(free = 50_000) {
   let port = null;
   return () => ({
-    start: async (wanted) => { port = wanted || free; return port; },
-    stop: async () => { port = null; },
+    start: async (wanted) => {
+      port = wanted || free;
+      return port;
+    },
+    stop: async () => {
+      port = null;
+    },
     url: () => (port ? `http://127.0.0.1:${port}/mcp` : ''),
   });
 }
@@ -140,7 +155,14 @@ test('a saved value that is not a port counts as no saved port', async (t) => {
     const store = createStore(saved);
     store.hashes.set('s1', 'hash');
     const app = await loadApp(t, { store, makeServer: obedientServer() }).launch();
-    assert.deepEqual(app.steps.slice(2), [['start', 0], ['saved', PORT, 50_000]], inspect(saved));
+    assert.deepEqual(
+      app.steps.slice(2),
+      [
+        ['start', 0],
+        ['saved', PORT, 50_000],
+      ],
+      inspect(saved),
+    );
     assert.deepEqual([...store.hashes], [['s1', 'hash']], inspect(saved));
   }
   for (const saved of [1, 1024, 65535]) {
@@ -151,7 +173,13 @@ test('a saved value that is not a port counts as no saved port', async (t) => {
 
 test('when the server cannot start, nothing is saved or deleted, and the app goes on', async (t) => {
   const cause = Object.assign(new Error('listen EMFILE'), { code: 'EMFILE' });
-  const noServer = () => ({ start: async () => { throw cause; }, stop: async () => {}, url: () => '' });
+  const noServer = () => ({
+    start: async () => {
+      throw cause;
+    },
+    stop: async () => {},
+    url: () => '',
+  });
   for (const saved of [undefined, 47_000]) {
     const store = createStore(saved);
     store.hashes.set('s1', 'hash');
@@ -172,17 +200,28 @@ test('when the kept sessions or the saved port cannot be read, the server does n
   engineFails.engine.reject(new Error('no engine'));
   assert.equal(await engineFails.ready(), undefined);
 
-  const readFails = await loadApp(t, { fails: { readPort() { throw new Error('database is locked'); } } }).launch();
+  const readFails = await loadApp(t, {
+    fails: {
+      readPort() {
+        throw new Error('database is locked');
+      },
+    },
+  }).launch();
   for (const app of [engineFails, readFails]) {
     assert.equal(app.url(), '');
     assert.equal(app.errors.length, 1);
-    assert.equal(app.steps.some(([step]) => step === 'start' || step === 'saved'), false);
+    assert.equal(
+      app.steps.some(([step]) => step === 'start' || step === 'saved'),
+      false,
+    );
   }
 });
 
 test('a server whose old tokens cannot be deleted, or whose port cannot be saved, does not stay open', async (t) => {
   const cause = new Error('database is locked');
-  const fail = () => { throw cause; };
+  const fail = () => {
+    throw cause;
+  };
   // [what fails, with a saved port, what happened before it]
   const cases = [
     [{ deleteHashes: fail }, true, []],
@@ -196,14 +235,25 @@ test('a server whose old tokens cannot be deleted, or whose port cannot be saved
     let opening = null; // the HTTP server, taken while it still listens
     const makeServer = (deps) => {
       const server = createMcpHttpServer(deps);
-      return { ...server, start: async (port) => { listened = await server.start(port); opening = lastServer(); return listened; } };
+      return {
+        ...server,
+        start: async (port) => {
+          listened = await server.start(port);
+          opening = lastServer();
+          return listened;
+        },
+      };
     };
     const app = await loadApp(t, { store, makeServer, fails }).launch();
     const what = JSON.stringify([Object.keys(fails), hasPort]);
     assert.deepEqual(app.steps.slice(2), [['start', saved ?? 0], ...before, 'stop'], what);
     assert.equal(app.url(), '', what);
     assert.deepEqual([...store.settings], hasPort ? [[PORT, saved]] : [], what);
-    assert.deepEqual(app.errors.map(entry => entry.at(-1)), [cause], what);
+    assert.deepEqual(
+      app.errors.map((entry) => entry.at(-1)),
+      [cause],
+      what,
+    );
     assert.ok(listened > 0);
     assert.equal(opening.listening, false, what);
   }

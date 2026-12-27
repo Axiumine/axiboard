@@ -5,15 +5,25 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/test-dom';
 import { emptyViewerToolbarRefs, initialViewerToolbarState } from './ViewerToolbar';
-import {
-  createViewerToolbar, flashButtonText, installViewerToolbarKeys, setToolbarButton, toggleMarkdownPreview, viewerActionIconSvg,
-} from './viewer-toolbar';
+import { createViewerToolbar, flashButtonText, installViewerToolbarKeys, setToolbarButton, toggleMarkdownPreview, viewerActionIconSvg } from './viewer-toolbar';
 import type { ViewerToolbarFlags } from './viewer-toolbar';
 import { unchecked } from '../../../../testing/stand-in';
 
 const ALL: ViewerToolbarFlags = {
-  copyPath: true, copyContent: true, preview: true, wrap: true, find: true, gotoLine: true, save: true, openExternal: true,
-  share: true, reveal: true, fontSize: true, popOut: true, close: true, diffToggle: true,
+  copyPath: true,
+  copyContent: true,
+  preview: true,
+  wrap: true,
+  find: true,
+  gotoLine: true,
+  save: true,
+  openExternal: true,
+  share: true,
+  reveal: true,
+  fontSize: true,
+  popOut: true,
+  close: true,
+  diffToggle: true,
 };
 
 const setPlatform = (platform: string): void => {
@@ -41,9 +51,21 @@ describe('the markup', () => {
     expect(toolbar.el.className).toBe('viewer-toolbar');
     expect([...toolbar.el.children].map((child) => child.className)).toEqual(['viewer-toolbar-info', 'viewer-toolbar-controls']);
     expect(titles(toolbar.el)).toEqual([
-      'Copy file path', '', 'Smaller text', 'Larger text', 'Toggle markdown preview', 'Copy raw content', 'Toggle line wrapping',
-      'Find and replace (Ctrl+F)', 'Go to line (Ctrl+G)', 'Save changes', 'Open in default app', 'Share', 'Reveal in File Manager',
-      'Open in a window of its own', 'Close panel',
+      'Copy file path',
+      '',
+      'Smaller text',
+      'Larger text',
+      'Toggle markdown preview',
+      'Copy raw content',
+      'Toggle line wrapping',
+      'Find and replace (Ctrl+F)',
+      'Go to line (Ctrl+G)',
+      'Save changes',
+      'Open in default app',
+      'Share',
+      'Reveal in File Manager',
+      'Open in a window of its own',
+      'Close panel',
     ]);
     expect(toolbar.diffToggleBtn?.style.display).toBe('none');
     expect(toolbar.dirtyEl.hidden).toBe(true);
@@ -55,8 +77,7 @@ describe('the markup', () => {
   test('has no button for an option that is off, and no file manager name without Reveal', () => {
     const toolbar = createViewerToolbar();
     expect(toolbar.el.querySelectorAll('button')).toHaveLength(0);
-    for (const key of ['previewBtn', 'wrapBtn', 'saveBtn', 'openExternalBtn', 'shareBtn', 'revealBtn', 'closeBtn', 'popOutBtn',
-      'fontSmallerBtn', 'fontLargerBtn', 'copyPathBtn', 'copyContentBtn', 'diffToggleBtn', 'findBtn', 'gotoLineBtn'] as const) {
+    for (const key of ['previewBtn', 'wrapBtn', 'saveBtn', 'openExternalBtn', 'shareBtn', 'revealBtn', 'closeBtn', 'popOutBtn', 'fontSmallerBtn', 'fontLargerBtn', 'copyPathBtn', 'copyContentBtn', 'diffToggleBtn', 'findBtn', 'gotoLineBtn'] as const) {
       expect(toolbar[key]).toBeNull();
     }
   });
@@ -183,7 +204,9 @@ describe('flashButtonText', () => {
 
 describe('toggleMarkdownPreview', () => {
   const parts = () => ({
-    editorEl: document.createElement('div'), previewEl: document.createElement('div'), toggleBtn: document.createElement('button'),
+    editorEl: document.createElement('div'),
+    previewEl: document.createElement('div'),
+    toggleBtn: document.createElement('button'),
   });
   const view = unchecked<never>({ state: { doc: { toString: () => '# Title' } } });
 
@@ -205,8 +228,8 @@ describe('toggleMarkdownPreview', () => {
     const second = parts();
     toggleMarkdownPreview({ ...second });
     expect(second.previewEl.innerHTML).toBe('[]');
-    delete (unchecked<{ cmGetText?: unknown }>(window)).cmGetText;
-    delete (unchecked<{ marked?: unknown }>(window)).marked;
+    delete unchecked<{ cmGetText?: unknown }>(window).cmGetText;
+    delete unchecked<{ marked?: unknown }>(window).marked;
   });
 
   test('goes back to the editor', () => {

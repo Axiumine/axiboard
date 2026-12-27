@@ -28,7 +28,11 @@ const numberOf = (item: { number: number }) => [item.number];
 
 /** What each source that can list such a row lists of the repository. */
 function listsOf({ kind, repoPath }: Row, answers: WidgetInput['sources']): [SourceName, (number | null)[]][] {
-  if (kind === 'issue') return [['issues', idsIn(answers.issues, repoPath, numberOf)], ['myIssues', idsIn(answers.myIssues, repoPath, numberOf)]];
+  if (kind === 'issue')
+    return [
+      ['issues', idsIn(answers.issues, repoPath, numberOf)],
+      ['myIssues', idsIn(answers.myIssues, repoPath, numberOf)],
+    ];
   if (kind === 'run') {
     return [
       ['runs', idsIn(answers.runs, repoPath, (run) => [run.id])],
@@ -50,7 +54,9 @@ export function useGoneRow(projectId: string, { kind, repoPath, id }: Row, isGon
   useEffect(() => {
     const answers = isGone ? knownAnswers(projectId) : undefined;
     if (!answers) return;
-    const old = listsOf({ kind, repoPath, id }, answers).filter(([, ids]) => ids.includes(id)).map(([name]) => name);
+    const old = listsOf({ kind, repoPath, id }, answers)
+      .filter(([, ids]) => ids.includes(id))
+      .map(([name]) => name);
     if (old.length) void readKnownSources(projectId, old);
   }, [projectId, kind, repoPath, id, isGone]);
 }

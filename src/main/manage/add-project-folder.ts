@@ -74,8 +74,14 @@ function folderDetail({ path: folder, mode, branch }: Folder): ConfirmationDetai
 }
 
 const logged = (op: string, project: { id: string }, folders: Folder[]): Omit<NewChange, 'sessionId' | 'projectId'> => ({
-  tool: 'add_project_folder', op, targetType: 'project', targetId: project.id, targetProjectId: project.id,
-  before: {}, after: { folders: folders.map(folder => folder.path) }, confirmed: true,
+  tool: 'add_project_folder',
+  op,
+  targetType: 'project',
+  targetId: project.id,
+  targetProjectId: project.id,
+  before: {},
+  after: { folders: folders.map((folder) => folder.path) },
+  confirmed: true,
 });
 
 class AddFolders {
@@ -97,14 +103,16 @@ class AddFolders {
 
   private foldersOf({ folders = [] }: AddFolderArgs): Folder[] {
     return folders.map(({ path: given, mode = 'in-place', branch }) => ({
-      path: this.allowed(given), mode, ...(mode === 'worktree' && branch ? { branch } : {}),
+      path: this.allowed(given),
+      mode,
+      ...(mode === 'worktree' && branch ? { branch } : {}),
     }));
   }
 
   private async askAbout(caller: Caller, title: string, folders: Folder[], signal?: AbortSignal): Promise<void> {
     const trust = { label: 'Also', value: 'Claude Code will trust these folders in every account. Detaching them does not take that back.' };
     await this.deps.askUser(caller, { tool: 'add_project_folder', title, details: [...folders.map(folderDetail), trust] }, signal);
-    if (folders.some(folder => realFolder(folder.path) !== folder.path)) this.deps.refuse(CHANGED);
+    if (folders.some((folder) => realFolder(folder.path) !== folder.path)) this.deps.refuse(CHANGED);
   }
 
   async createProject(caller: Caller, args: AddFolderArgs, signal?: AbortSignal) {
@@ -126,7 +134,7 @@ class AddFolders {
     const { projects, refuse } = this.deps;
     const given = wanted ?? refuse('"attach_folder" needs "project".');
     const rows = projects.listProjects();
-    return rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given)) ?? refuse(`No project named "${given}".`);
+    return rows.find((row) => row.id === given) ?? rows.find((row) => sameName(row.name, given)) ?? refuse(`No project named "${given}".`);
   }
 
   /** One at a time, so that one that fails says why and the others are still attached. */
@@ -150,15 +158,15 @@ class AddFolders {
     const { attached, notAttached } = await this.attach(project.id, folders);
     if (!attached.length) refuse(notAttached.join('\n'));
     return {
-      project: { id: project.id, name: project.name }, attached: attached.map(folder => folder.path),
-      ...(notAttached.length ? { notAttached } : {}), changeId: record(caller.id, logged('attach_folder', project, attached)),
+      project: { id: project.id, name: project.name },
+      attached: attached.map((folder) => folder.path),
+      ...(notAttached.length ? { notAttached } : {}),
+      changeId: record(caller.id, logged('attach_folder', project, attached)),
     };
   }
 }
 
 export function createAddProjectFolder(deps: AddFolderDeps) {
   const folders = new AddFolders(deps);
-  return (caller: Caller, args: AddFolderArgs, signal?: AbortSignal) => (
-    args.op === 'create_project' ? folders.createProject(caller, args, signal) : folders.attachFolders(caller, args, signal)
-  );
+  return (caller: Caller, args: AddFolderArgs, signal?: AbortSignal) => (args.op === 'create_project' ? folders.createProject(caller, args, signal) : folders.attachFolders(caller, args, signal));
 }

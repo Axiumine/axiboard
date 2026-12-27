@@ -27,7 +27,12 @@ function newBranchArgs(targetPath: string, branch: string, startPoint: string, t
  *   from origin/main does not push to main;
  * - detach: check startPoint out with no branch at all.
  */
-export interface WorktreeAddOptions { startPoint?: string; createBranch?: boolean; track?: boolean; detach?: boolean }
+export interface WorktreeAddOptions {
+  startPoint?: string;
+  createBranch?: boolean;
+  track?: boolean;
+  detach?: boolean;
+}
 
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function worktreeAdd(repo: string, targetPath: string, branch: string, options: WorktreeAddOptions = {}): Promise<void> {
@@ -57,7 +62,12 @@ export async function worktreeRemove(repo: string, targetPath: string, { force =
   if (force) args.push('--force');
   args.push(targetPath);
   await run(args, repo);
-  if (prune) try { await run(['worktree', 'prune'], repo); } catch { /* the worktree is gone all the same */ }
+  if (prune)
+    try {
+      await run(['worktree', 'prune'], repo);
+    } catch {
+      /* the worktree is gone all the same */
+    }
 }
 
 /**
@@ -68,33 +78,61 @@ export function isDirtyWorktreeError(err: unknown): boolean {
   return /modified or untracked|use --force|uncommitted|contains modified/i.test(errorMessage(err));
 }
 
-
 /**
  * Parse `git worktree list --porcelain -z`: one record per worktree, the
  * fields NUL-terminated and the records separated by an empty field. The first
  * record is always the main worktree (or the bare repository).
  */
 interface WorktreeFields {
-  path: string; head: string; branch: string; detached: boolean; bare: boolean;
-  locked: boolean; lockReason: string; prunable: boolean; prunableReason: string;
+  path: string;
+  head: string;
+  branch: string;
+  detached: boolean;
+  bare: boolean;
+  locked: boolean;
+  lockReason: string;
+  prunable: boolean;
+  prunableReason: string;
 }
-export interface Worktree extends WorktreeFields { isMain: boolean }
-
+export interface Worktree extends WorktreeFields {
+  isMain: boolean;
+}
 
 /** What each line of a record says of its worktree. */
 const FIELD_SETTERS: Partial<Record<string, (worktree: WorktreeFields, value: string) => void>> = {
-  HEAD: (worktree, value) => { worktree.head = value; },
-  branch: (worktree, value) => { worktree.branch = value.replace(/^refs\/heads\//, ''); },
-  detached: (worktree) => { worktree.detached = true; },
-  bare: (worktree) => { worktree.bare = true; },
-  locked: (worktree, value) => { worktree.locked = true; worktree.lockReason = value; },
-  prunable: (worktree, value) => { worktree.prunable = true; worktree.prunableReason = value; },
+  HEAD: (worktree, value) => {
+    worktree.head = value;
+  },
+  branch: (worktree, value) => {
+    worktree.branch = value.replace(/^refs\/heads\//, '');
+  },
+  detached: (worktree) => {
+    worktree.detached = true;
+  },
+  bare: (worktree) => {
+    worktree.bare = true;
+  },
+  locked: (worktree, value) => {
+    worktree.locked = true;
+    worktree.lockReason = value;
+  },
+  prunable: (worktree, value) => {
+    worktree.prunable = true;
+    worktree.prunableReason = value;
+  },
 };
 
 function newWorktree(worktreePath: string): WorktreeFields {
   return {
-    path: worktreePath, head: '', branch: '', detached: false, bare: false,
-    locked: false, lockReason: '', prunable: false, prunableReason: '',
+    path: worktreePath,
+    head: '',
+    branch: '',
+    detached: false,
+    bare: false,
+    locked: false,
+    lockReason: '',
+    prunable: false,
+    prunableReason: '',
   };
 }
 
@@ -136,7 +174,7 @@ export async function worktreeList(dir: string): Promise<Worktree[]> {
     }
     throw err;
   }
-  return parseWorktreeList(output).map(worktree => ({ ...worktree, path: path.resolve(worktree.path) }));
+  return parseWorktreeList(output).map((worktree) => ({ ...worktree, path: path.resolve(worktree.path) }));
 }
 
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
@@ -173,7 +211,9 @@ export async function worktreePrune(repo: string, { dryRun = false }: { dryRun?:
   const args = ['worktree', 'prune', '--verbose'];
   if (dryRun) args.push('--dry-run');
   const { stderr } = await runCapture(args, repo);
-  return stderr.split('\n').map(line => /^Removing worktrees\/(.+?): (.*)$/.exec(line))
+  return stderr
+    .split('\n')
+    .map((line) => /^Removing worktrees\/(.+?): (.*)$/.exec(line))
     .filter((match): match is RegExpExecArray => match !== null)
     .map(([, name = '', reason = '']) => ({ name, reason: reason.trim() }));
 }
@@ -184,7 +224,10 @@ export async function worktreePrune(repo: string, { dryRun = false }: { dryRun?:
  */
 export async function worktreeRepair(repo: string, paths: string[] = []): Promise<string> {
   const { stdout, stderr } = await runCapture(['worktree', 'repair', ...paths], repo);
-  return [stdout, stderr].map(text => text.trim()).filter(Boolean).join('\n');
+  return [stdout, stderr]
+    .map((text) => text.trim())
+    .filter(Boolean)
+    .join('\n');
 }
 
 /**

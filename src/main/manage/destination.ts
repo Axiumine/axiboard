@@ -46,7 +46,7 @@ const sameFolder = (a: string | null | undefined, b: string | null | undefined):
  */
 function projectByFolder({ projects }: DestinationDeps, rows: Project[], folder: string | null | undefined): Project | null {
   if (!folder) return null;
-  return rows.find(row => projects.isInside(path.resolve(folder), path.resolve(row.root))) || null;
+  return rows.find((row) => projects.isInside(path.resolve(folder), path.resolve(row.root))) || null;
 }
 
 /**
@@ -57,25 +57,24 @@ function projectByFolder({ projects }: DestinationDeps, rows: Project[], folder:
 function placeOf(deps: DestinationDeps, id: string, folder: string | null | undefined) {
   const { projectId, trackId }: { projectId?: string | null; trackId?: string | null } = deps.db.getMeta(id) ?? deps.liveState(id) ?? {};
   const rows = deps.projects.listProjects();
-  const project = rows.find(row => row.id === projectId) || projectByFolder(deps, rows, folder);
-  const track = project && deps.projects.listTracks(project.id).find(row => row.id === trackId);
+  const project = rows.find((row) => row.id === projectId) || projectByFolder(deps, rows, folder);
+  const track = project && deps.projects.listTracks(project.id).find((row) => row.id === trackId);
   return { project, trackId: track?.id ?? null };
 }
 
 /** A project's root and its attached folders. */
 function attachedFolders({ projects }: DestinationDeps, project: Project): string[] {
-  return [project.root, ...projects.listProjectFolders(project.id).map(folder => folder.path)];
+  return [project.root, ...projects.listProjectFolders(project.id).map((folder) => folder.path)];
 }
 
 /** The default folder of a project and the folders of its tracks, null for those that are not set. */
 function startFolders({ projects }: DestinationDeps, project: Project): (string | null | undefined)[] {
-  return [project.defaultCwd, ...projects.listTracks(project.id).map(track => track.cwd)];
+  return [project.defaultCwd, ...projects.listTracks(project.id).map((track) => track.cwd)];
 }
 
 /** Is it the project's root or an attached folder, inside one of them, or exactly one where its sessions start? */
 function hasFolder(deps: DestinationDeps, project: Project, folder: string): boolean {
-  return attachedFolders(deps, project).some(parent => deps.projects.isInside(path.resolve(folder), path.resolve(parent)))
-    || startFolders(deps, project).some(start => sameFolder(start, folder));
+  return attachedFolders(deps, project).some((parent) => deps.projects.isInside(path.resolve(folder), path.resolve(parent))) || startFolders(deps, project).some((start) => sameFolder(start, folder));
 }
 
 /**
@@ -86,29 +85,28 @@ function knownFolder(deps: DestinationDeps, given: string): string {
   const { projects, liveStates, refuse } = deps;
   if (!path.isAbsolute(given)) refuse('"folder" must be an absolute path.');
   const wanted = path.resolve(given);
-  const ofProjects = projects.listProjects().flatMap(project => [...attachedFolders(deps, project), ...startFolders(deps, project)]);
-  const known = ofProjects.find(folder => sameFolder(folder, wanted));
+  const ofProjects = projects.listProjects().flatMap((project) => [...attachedFolders(deps, project), ...startFolders(deps, project)]);
+  const known = ofProjects.find((folder) => sameFolder(folder, wanted));
   if (known) return known;
-  const openThere = liveStates().some(session => session.type === 'cli' && session.projectPath === wanted);
+  const openThere = liveStates().some((session) => session.type === 'cli' && session.projectPath === wanted);
   if (!openThere && !projects.hasSessions(wanted)) refuse(`Axiboard does not know the folder ${given}.`);
   return wanted;
 }
 
 /** The project an agent named, or the caller's. Of several with one name, the caller's or else the first. */
-function chooseProject(
-  { projects, refuse }: DestinationDeps, { projectId, project: name }: PlaceArgs, callerProject: Project | null | undefined,
-): Project | null | undefined {
+function chooseProject({ projects, refuse }: DestinationDeps, { projectId, project: name }: PlaceArgs, callerProject: Project | null | undefined): Project | null | undefined {
   if (projectId === undefined && name === undefined) return callerProject;
-  const matches = projects.listProjects().filter(isOpenProject)
-    .filter(project => (projectId !== undefined ? project.id === projectId : name !== undefined && sameName(project.name, name)));
-  return matches.find(project => project.id === callerProject?.id) || matches[0]
-    || refuse(`No project named "${projectId ?? name}".`);
+  const matches = projects
+    .listProjects()
+    .filter(isOpenProject)
+    .filter((project) => (projectId !== undefined ? project.id === projectId : name !== undefined && sameName(project.name, name)));
+  return matches.find((project) => project.id === callerProject?.id) || matches[0] || refuse(`No project named "${projectId ?? name}".`);
 }
 
 /** The id of the track an agent named in a project, or null when it named none. */
 function chooseTrackId({ projects, refuse }: DestinationDeps, { trackId, track: name }: PlaceArgs, project: Project): string | null {
   if (trackId === undefined && name === undefined) return null;
-  const found = projects.listTracks(project.id).find(track => (trackId !== undefined ? track.id === trackId : name !== undefined && sameName(track.name, name)));
+  const found = projects.listTracks(project.id).find((track) => (trackId !== undefined ? track.id === trackId : name !== undefined && sameName(track.name, name)));
   return found?.id ?? refuse(`No track named "${trackId ?? name}" in ${project.name}.`);
 }
 
@@ -142,14 +140,13 @@ function destination(deps: DestinationDeps, callerId: string, callerFolder: stri
   const own = placeOf(deps, callerId, callerFolder);
   const folder = args.folder === undefined ? null : knownFolder(deps, args.folder);
   // A caller may have been filed in a project from anywhere: its own folder is in its project too.
-  const belongsTo = (project: Project, wanted: string): boolean => hasFolder(deps, project, wanted)
-    || (project.id === own.project?.id && sameFolder(wanted, callerFolder));
-  if ([args.projectId, args.project, args.trackId, args.track].some(value => value !== undefined)) {
+  const belongsTo = (project: Project, wanted: string): boolean => hasFolder(deps, project, wanted) || (project.id === own.project?.id && sameFolder(wanted, callerFolder));
+  if ([args.projectId, args.project, args.trackId, args.track].some((value) => value !== undefined)) {
     return namedPlace(deps, { args, own, folder, belongsTo });
   }
   if (!folder) return { ...own, folder: callerFolder };
   if (own.project && belongsTo(own.project, folder)) return { ...own, folder };
-  const owners = deps.projects.listProjects().filter(project => isOpenProject(project) && belongsTo(project, folder));
+  const owners = deps.projects.listProjects().filter((project) => isOpenProject(project) && belongsTo(project, folder));
   return { project: owners.length === 1 ? owners[0] : null, trackId: null, folder };
 }
 

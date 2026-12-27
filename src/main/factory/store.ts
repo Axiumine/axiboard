@@ -87,8 +87,7 @@ function prepareAll(db: Database.Database) {
       INSERT INTO factory_known (projectId, itemKey, seq) VALUES (?, ?, ?) ON CONFLICT(projectId, itemKey) DO UPDATE SET seq = MAX(seq, excluded.seq)`),
     known: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_known WHERE projectId = ? ORDER BY itemKey'),
     addEvent: db.prepare<[string, string, string, string, string]>('INSERT INTO factory_events (projectId, jobId, at, kind, data) VALUES (?, ?, ?, ?, ?)'),
-    events: db.prepare<[string, string, number], { at: string; kind: string; data: string }>(
-      'SELECT at, kind, data FROM factory_events WHERE projectId = ? AND jobId = ? ORDER BY rowid DESC LIMIT ?'),
+    events: db.prepare<[string, string, number], { at: string; kind: string; data: string }>('SELECT at, kind, data FROM factory_events WHERE projectId = ? AND jobId = ? ORDER BY rowid DESC LIMIT ?'),
     settings: db.prepare<[string], { data: string }>('SELECT data FROM factory_settings WHERE projectId = ?'),
     saveSettings: db.prepare<[string, string, string]>(`
       INSERT INTO factory_settings (projectId, data, updatedAt) VALUES (?, ?, ?)
@@ -96,7 +95,7 @@ function prepareAll(db: Database.Database) {
     `),
     marks: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_marks WHERE projectId = ? ORDER BY itemKey'),
     mark: db.prepare<[string, string, string]>('INSERT OR REPLACE INTO factory_marks (projectId, itemKey, at) VALUES (?, ?, ?)'),
-    forget: ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known', 'factory_notes'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`)),
+    forget: ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known', 'factory_notes'].map((table) => db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`)),
     unmark: db.prepare<[string, string]>('DELETE FROM factory_marks WHERE projectId = ? AND itemKey = ?'),
     quota: db.prepare<[string], { data: string }>('SELECT data FROM factory_quota WHERE key = ?'),
     note: db.prepare<[string, string], { data: string }>('SELECT data FROM factory_notes WHERE projectId = ? AND key = ?'),
@@ -114,7 +113,11 @@ function prepareAll(db: Database.Database) {
 
 /** The value of a JSON text, or undefined when it does not parse. */
 function parse(text: string): unknown {
-  try { return JSON.parse(text); } catch { return undefined; }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }
 
 // A row's JSON is the app's own writing (saveJob): it is read as what was written, not checked field by field.
@@ -141,7 +144,9 @@ export class FactoryStore {
     db.exec(SCHEMA);
     this.#stmts = prepareAll(db);
     this.#now = now;
-    this.#deleteJobs = db.transaction((projectId: string, jobs: readonly Deleted[]) => { for (const job of jobs) this.#deleteJob(projectId, job); });
+    this.#deleteJobs = db.transaction((projectId: string, jobs: readonly Deleted[]) => {
+      for (const job of jobs) this.#deleteJob(projectId, job);
+    });
   }
 
   /** The jobs of a project, oldest first. */
@@ -191,7 +196,10 @@ export class FactoryStore {
 
   /** The last `limit` events of a job, the newest last. */
   events(projectId: string, jobId: string, limit = 100): FactoryEvent[] {
-    return this.#stmts.events.all(projectId, jobId, limit).reverse().map(({ at, kind, data }) => ({ at, kind, data: parse(data) ?? null }));
+    return this.#stmts.events
+      .all(projectId, jobId, limit)
+      .reverse()
+      .map(({ at, kind, data }) => ({ at, kind, data: parse(data) ?? null }));
   }
 
   settings(projectId: string): FactorySettings {
@@ -243,6 +251,6 @@ export class FactoryStore {
 
   /** How many jobs left the queue (`startedAt`) at or after `iso`; a job that never left it is not counted. */
   startedSince(projectId: string, iso: string): number {
-    return this.listJobs(projectId).filter(job => job.startedAt !== undefined && job.startedAt >= iso).length;
+    return this.listJobs(projectId).filter((job) => job.startedAt !== undefined && job.startedAt >= iso).length;
   }
 }

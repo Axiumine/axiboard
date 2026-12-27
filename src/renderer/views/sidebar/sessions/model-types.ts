@@ -72,9 +72,7 @@ export interface SlugGroupData {
 export type ItemData = SessionRowData | SlugGroupData;
 
 /** The `element` of a render item while it is ordered and cut: its id (what the order is kept by) and what it is made of; `hydrate` makes the row or group from it. */
-export type ItemElement =
-  | { id: string; kind: 'session'; session: SidebarSession; folderLabel: string }
-  | { id: string; kind: 'slug'; slug: string; sessions: SidebarSession[]; labelOf: (session: SidebarSession) => string };
+export type ItemElement = { id: string; kind: 'session'; session: SidebarSession; folderLabel: string } | { id: string; kind: 'slug'; slug: string; sessions: SidebarSession[]; labelOf: (session: SidebarSession) => string };
 
 /** A list of rows: a folder's, a worktree's or the flat list's. */
 export interface SessionsListData {

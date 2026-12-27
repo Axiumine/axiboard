@@ -27,7 +27,10 @@ const AT_ONCE = 4;
 function plainBinary(section: string): string {
   const at = section.indexOf('\nGIT binary patch\n');
   if (at === -1) return section;
-  const [first = '', ...rest] = section.slice(0, at).split('\n').filter((line) => !line.startsWith('index '));
+  const [first = '', ...rest] = section
+    .slice(0, at)
+    .split('\n')
+    .filter((line) => !line.startsWith('index '));
   const cut = first.lastIndexOf(' b/');
   const from = rest.some((line) => line.startsWith('new file mode ')) ? '/dev/null' : first.slice('diff --git '.length, cut);
   const to = rest.some((line) => line.startsWith('deleted file mode ')) ? '/dev/null' : first.slice(cut + 1);
@@ -40,8 +43,7 @@ const sectionsOf = (diff: string): string[] => diff.split(/^(?=diff --git )/m).m
 
 /** `hg diff --git` of these files, from the parent to the working directory. */
 async function trackedDiff(root: string, paths: readonly string[], context: number): Promise<string> {
-  const output = await withPatterns(paths, (pattern) =>
-    readHg(['diff', '--git', `--unified=${context}`, '--', pattern], root, { raw: true }));
+  const output = await withPatterns(paths, (pattern) => readHg(['diff', '--git', `--unified=${context}`, '--', pattern], root, { raw: true }));
   return sectionsOf(output).join('');
 }
 
@@ -178,7 +180,7 @@ async function readStagedChanges(dir: string): ReturnType<typeof gitStagedChange
   const sections = await chosenSections(root, chosen);
   const files = await mapLimit(chosen, AT_ONCE, async (change) => ({
     change,
-    diff: sections?.get(`diff --git a/${change.oldPath ?? change.path} b/${change.path}`) ?? await unlistedDiff(root, change),
+    diff: sections?.get(`diff --git a/${change.oldPath ?? change.path} b/${change.path}`) ?? (await unlistedDiff(root, change)),
   }));
   return {
     nameStatus: chosen.map(nameStatusOf).join(''),

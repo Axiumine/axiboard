@@ -29,7 +29,11 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 /** The counts of a .claude.json, or null when it has none that can be read. */
 export function readSkillCounts(file: string): Counts | null {
   let counts: unknown;
-  try { counts = fieldOf(JSON.parse(fs.readFileSync(file, 'utf8')), 'skillUsage'); } catch { return null; }
+  try {
+    counts = fieldOf(JSON.parse(fs.readFileSync(file, 'utf8')), 'skillUsage');
+  } catch {
+    return null;
+  }
   if (!isRecord(counts)) return null;
   const all = Object.values(counts);
   // Entries, and not one of them as expected: the format changed, so no name can be called unused.
@@ -66,9 +70,11 @@ export function skillUsageOf(context: SessionContext, { getSetting, ownEntries, 
   const entries = ownEntries(context);
   const claude = (context.runtime || 'claude') === 'claude';
   const counts = claude && entries.length ? readSkillCounts(claudeConfigFile(envOf(context.configDir, env), home)) : null;
-  return Object.fromEntries(entries.map((entry) => {
-    const used = counts ? useOf(counts, namesOf(entry)) : undefined;
-    const file = typeof entry.file === 'string' ? entry.file : undefined;
-    return [String(entry.id), { ...(file ? { file } : {}), ...(used ? { used } : {}) }];
-  }));
+  return Object.fromEntries(
+    entries.map((entry) => {
+      const used = counts ? useOf(counts, namesOf(entry)) : undefined;
+      const file = typeof entry.file === 'string' ? entry.file : undefined;
+      return [String(entry.id), { ...(file ? { file } : {}), ...(used ? { used } : {}) }];
+    }),
+  );
 }

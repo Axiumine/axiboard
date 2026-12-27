@@ -36,7 +36,9 @@ export interface CatalogPart {
   [key: string]: unknown;
 }
 
-interface Snapshot { clis?: Record<string, CatalogPart | undefined> }
+interface Snapshot {
+  clis?: Record<string, CatalogPart | undefined>;
+}
 
 /** What the session says about itself; the fields the catalog reads. */
 export interface SessionContext {
@@ -60,7 +62,10 @@ export interface CommandCatalogOptions {
   now?: () => number;
 }
 
-interface LocalEntries { entries: CatalogEntry[]; note?: string }
+interface LocalEntries {
+  entries: CatalogEntry[];
+  note?: string;
+}
 
 /** An entry without the file it was read from: the catalog goes to phones too, which have no use for a path of this computer. */
 function withoutFile(entry: CatalogEntry): CatalogEntry {
@@ -134,7 +139,11 @@ function packedReader(loadSnapshot: () => Snapshot): (cli: string) => CatalogPar
   let snapshot: Snapshot | null = null;
   return (cli) => {
     if (!snapshot) {
-      try { snapshot = loadSnapshot(); } catch { snapshot = { clis: {} }; }
+      try {
+        snapshot = loadSnapshot();
+      } catch {
+        snapshot = { clis: {} };
+      }
     }
     return (snapshot.clis || {})[cli] || null;
   };
@@ -180,13 +189,7 @@ function buildCatalog(sources: CatalogSources, { cli, target, version }: { cli: 
  * session (session-version.js), `localScanners[cli](ctx)` the user's own
  * entries for a session's folder.
  */
-export function createCommandCatalog({
-  loadSnapshot = () => require('./harnesses/commands/command-catalog.generated.json') as Snapshot,
-  refreshed = () => null,
-  versionsFor = () => ({ source: 'unknown' }),
-  localScanners = {},
-  now = Date.now,
-}: CommandCatalogOptions = {}) {
+export function createCommandCatalog({ loadSnapshot = () => require('./harnesses/commands/command-catalog.generated.json') as Snapshot, refreshed = () => null, versionsFor = () => ({ source: 'unknown' }), localScanners = {}, now = Date.now }: CommandCatalogOptions = {}) {
   const sources: CatalogSources = { refreshed, packed: packedReader(loadSnapshot), localEntries: localReader(localScanners, now) };
 
   /** The CLIs that have a catalog. */

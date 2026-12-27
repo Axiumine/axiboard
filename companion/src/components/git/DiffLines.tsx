@@ -14,15 +14,33 @@ import type { DiffLine } from '@/git/model';
  * on the desktop (gitDiffLines in project-git-view.js).
  */
 export function DiffLines({ lines, filename, style }: { lines: DiffLine[]; filename?: string; style: StyleProp<TextStyle> }) {
-  const code = useMemo(() => (filename ? diffCodeLines(lines.map((line) => line.text), filename) : null), [lines, filename]);
+  const code = useMemo(
+    () =>
+      filename
+        ? diffCodeLines(
+            lines.map((line) => line.text),
+            filename,
+          )
+        : null,
+    [lines, filename],
+  );
   return lines.map((line, i) => {
     const pieces = code?.[i];
-    if (!pieces) return <Text key={i} style={[style, LINE_STYLES[line.kind]]}>{line.text || ' '}</Text>;
+    if (!pieces)
+      return (
+        <Text key={i} style={[style, LINE_STYLES[line.kind]]}>
+          {line.text || ' '}
+        </Text>
+      );
     return (
       <Text key={i} style={[style, CODE_LINE_STYLES[line.kind]]}>
         {/* Inside a hunk the first character is the line's kind, whatever follows it. */}
         <Text style={SIGN_STYLES[line.kind]}>{line.text[0] || ' '}</Text>
-        {pieces.map((piece, k) => <Text key={k} style={piece.style}>{piece.text}</Text>)}
+        {pieces.map((piece, k) => (
+          <Text key={k} style={piece.style}>
+            {piece.text}
+          </Text>
+        ))}
       </Text>
     );
   });

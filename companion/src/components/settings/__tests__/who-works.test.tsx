@@ -50,7 +50,11 @@ beforeEach(() => {
   local = [];
   mockRequest.mockImplementation((method, params) => {
     if (method === 'get-local-model') return Promise.resolve({ isRunning: true, problem: null, models: local.map((name) => ({ name, bytes: 1 })) });
-    if (method === 'get-codex-models') return Promise.resolve([{ slug: 'gpt-a', efforts: ['low', 'high'], visible: true }, { slug: 'gpt-b', efforts: ['low'], visible: true }]);
+    if (method === 'get-codex-models')
+      return Promise.resolve([
+        { slug: 'gpt-a', efforts: ['low', 'high'], visible: true },
+        { slug: 'gpt-b', efforts: ['low'], visible: true },
+      ]);
     if (method === 'get-global-settings') return Promise.resolve({ values: { ...held }, options });
     const settled = workPatch(held, params?.[0] as Values);
     if (!settled.ok) return Promise.resolve(settled);
@@ -61,16 +65,28 @@ beforeEach(() => {
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
   queryClient.clear();
 });
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 
 async function show() {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}><CatalogTab tab="agents" /></QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(
+      <QueryClientProvider client={queryClient}>
+        <CatalogTab tab="agents" />
+      </QueryClientProvider>,
+    );
+  });
   await settle();
   const input = (label: string) => renderer.container.queryAll((n) => n.props.accessibilityLabel === label && typeof n.props.onEndEditing === 'function')[0]!.props as any;
   return {
@@ -83,13 +99,23 @@ async function show() {
     },
     text: (label: string): unknown => input(label).value,
     type: async (label: string, text: string) => {
-      await act(async () => { input(label).onFocus(); });
-      await act(async () => { input(label).onChangeText(text); });
+      await act(async () => {
+        input(label).onFocus();
+      });
+      await act(async () => {
+        input(label).onChangeText(text);
+      });
     },
     write: async (label: string, text: string) => {
-      await act(async () => { input(label).onFocus(); });
-      await act(async () => { input(label).onChangeText(text); });
-      await act(async () => { input(label).onEndEditing({ nativeEvent: { text } }); });
+      await act(async () => {
+        input(label).onFocus();
+      });
+      await act(async () => {
+        input(label).onChangeText(text);
+      });
+      await act(async () => {
+        input(label).onEndEditing({ nativeEvent: { text } });
+      });
       await settle();
     },
   };
@@ -111,7 +137,9 @@ it('a name being typed for one provider is not kept for another, chosen here or 
   await tab.type('Sessions started for you: model', 'opus');
   await tab.type('Reasoning: model', 'qwen');
   held = { ...held, workSessionsProvider: 'codex' };
-  await act(async () => { await queryClient.invalidateQueries(); });
+  await act(async () => {
+    await queryClient.invalidateQueries();
+  });
   await settle();
   expect([tab.text('Sessions started for you: model'), tab.text('Reasoning: model')]).toEqual(['', 'qwen']);
   await tab.type('Sessions started for you: model', 'gpt-a');
@@ -138,7 +166,7 @@ it('the local model is picked among those the computer has, and takes no effort'
   expect(tab.texts()).not.toContain('High');
 });
 
-it('a model and an effort are picked from the computer\'s lists, and an effort the new model does not take goes', async () => {
+it("a model and an effort are picked from the computer's lists, and an effort the new model does not take goes", async () => {
   held = { ...held, workSessionsProvider: 'codex' };
   const tab = await show();
   await tab.pick('gpt-a');

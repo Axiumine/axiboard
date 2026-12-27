@@ -25,9 +25,7 @@ const ARCH_NAMES = { 0: 'ia32', 1: 'x64', 2: 'armv7l', 3: 'arm64', 4: 'universal
  * @returns {string}
  */
 function resourcesDir({ platform, appOutDir, productFilename }) {
-  return platform === 'darwin'
-    ? path.join(appOutDir, `${productFilename}.app`, 'Contents', 'Resources')
-    : path.join(appOutDir, 'resources');
+  return platform === 'darwin' ? path.join(appOutDir, `${productFilename}.app`, 'Contents', 'Resources') : path.join(appOutDir, 'resources');
 }
 
 /**

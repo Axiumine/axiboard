@@ -15,7 +15,9 @@ import { instance, must } from '../../../../testing/must';
 vi.mock('./pickers', () => ({ pickItems: vi.fn(), pickMilestone: vi.fn() }));
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(() => {
   tearDownWorld();
   vi.clearAllMocks();
@@ -35,7 +37,10 @@ function draw(draft: Partial<NewIssueDraft> | null, extra: Partial<IssuesRepoDat
 }
 
 const started = (extra: Partial<NewIssueDraft> = {}): Partial<NewIssueDraft> => ({ templates: [], started: true, ...extra });
-const submit = async (): Promise<void> => { fireEvent.click(screen.getByRole('button', { name: 'Submit new issue' })); await flush(); };
+const submit = async (): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name: 'Submit new issue' }));
+  await flush();
+};
 
 describe('before the form', () => {
   test.each([
@@ -63,7 +68,9 @@ describe('before the form', () => {
 
   test('the line over the page shows a notice, and Dismiss clears it', () => {
     const { container, data, ctl } = draw(null);
-    act(() => { ctl.notice(PATH, { kind: 'ok', text: 'Created' }); });
+    act(() => {
+      ctl.notice(PATH, { kind: 'ok', text: 'Created' });
+    });
     expect(container.querySelector('.wt-notice--ok')?.textContent).toContain('Created');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(data.notice).toBeNull();
@@ -74,7 +81,7 @@ describe('the templates', () => {
   test('are offered with a blank issue, and Cancel goes back to the list', () => {
     const { container, data } = draw({ templates: TEMPLATES });
     expect(container.querySelector('h3')?.textContent).toBe('Choose a template');
-    expect([...container.querySelectorAll('.iss-template b')].map(name => name.textContent)).toEqual(['Bug report', 'Feature', 'Open a blank issue']);
+    expect([...container.querySelectorAll('.iss-template b')].map((name) => name.textContent)).toEqual(['Bug report', 'Feature', 'Open a blank issue']);
     expect(container.textContent).toContain('Something is broken');
     expect(container.querySelector('.is-error')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -136,20 +143,30 @@ describe('the form', () => {
 
   test('Submit creates the issue with what was chosen, and opens its page', async () => {
     world.api.editIssue.mockResolvedValue({ ok: true, result: { createIssue: { issue: { number: 12 } } } });
-    const { box, data } = draw(started({
-      title: 'It breaks', labels: [{ id: 'L1', name: 'bug', color: 'd73a4a' }], assignees: [{ id: 'U1', login: 'ann', avatar: null }],
-      milestone: { id: 'M1', number: 2, title: 'v2' },
-    }));
+    const { box, data } = draw(
+      started({
+        title: 'It breaks',
+        labels: [{ id: 'L1', name: 'bug', color: 'd73a4a' }],
+        assignees: [{ id: 'U1', login: 'ann', avatar: null }],
+        milestone: { id: 'M1', number: 2, title: 'v2' },
+      }),
+    );
     fireEvent.change(box(), { target: { value: 'When I click' } });
     await submit();
     expect(world.api.editIssue).toHaveBeenCalledWith('p1', PATH, {
-      kind: 'create', repositoryId: 'R1', title: 'It breaks', body: 'When I click', labelIds: ['L1'], assigneeIds: ['U1'], milestoneId: 'M1',
+      kind: 'create',
+      repositoryId: 'R1',
+      title: 'It breaks',
+      body: 'When I click',
+      labelIds: ['L1'],
+      assigneeIds: ['U1'],
+      milestoneId: 'M1',
     });
     expect(data.page).toEqual({ kind: 'issue', number: 12 });
     expect(data.draft).toBeNull();
   });
 
-  test('a refusal shows GitHub\'s words, or words of its own, and keeps the draft', async () => {
+  test("a refusal shows GitHub's words, or words of its own, and keeps the draft", async () => {
     const { container, data } = draw(started({ title: 'It breaks' }));
     world.api.editIssue.mockResolvedValue({ error: 'Validation failed' });
     await submit();
@@ -184,7 +201,9 @@ describe('the sidebar of the draft', () => {
     expect(pick().anchor).toBe(gear);
     expect(pick().where).toEqual({ ctl, path: PATH });
     expect(pick().current).toEqual([]);
-    act(() => { pick().done([{ id: 'U1', login: 'ann', avatar: null }]); });
+    act(() => {
+      pick().done([{ id: 'U1', login: 'ann', avatar: null }]);
+    });
     expect(data.draft?.assignees).toEqual([{ id: 'U1', login: 'ann', avatar: null }]);
     expect(container.querySelector('[data-side="assignees"] .pr-side-person')?.textContent).toBe('Aann');
   });
@@ -194,7 +213,9 @@ describe('the sidebar of the draft', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit labels' }));
     expect(pick().side).toBe('labels');
     expect(pick().current).toEqual([{ id: 'L1', name: 'bug', color: 'd73a4a' }]);
-    act(() => { pick().done([{ id: 'L2', name: 'ui', color: '0000ff' }]); });
+    act(() => {
+      pick().done([{ id: 'L2', name: 'ui', color: '0000ff' }]);
+    });
     expect(data.draft?.labels).toEqual([{ id: 'L2', name: 'ui', color: '0000ff' }]);
     expect(container.querySelector('[data-side="labels"] .pr-label')?.textContent).toBe('ui');
   });
@@ -209,7 +230,9 @@ describe('the sidebar of the draft', () => {
     expect(where).toEqual({ ctl, path: PATH });
     expect(anchor).toBe(gear);
     expect(current).toBeNull();
-    act(() => { done({ id: 'M1', number: 2, title: 'v2' }); });
+    act(() => {
+      done({ id: 'M1', number: 2, title: 'v2' });
+    });
     expect(data.draft?.milestone).toEqual({ id: 'M1', number: 2, title: 'v2' });
     expect(container.querySelector('.iss-milestone')?.textContent).toBe('v2');
   });

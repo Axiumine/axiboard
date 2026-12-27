@@ -9,14 +9,7 @@ import type { PreparedDownload } from '@axiboard/shared/remote/dto-downloads';
 import { downloadPrepared } from './prepared';
 
 /** A button that downloads a file the computer writes, spinning until it has been handed over. */
-export function DownloadButton({ prepare, accessibilityLabel, label, style, textStyle, size = 14 }: {
-  prepare: () => Promise<PreparedDownload>;
-  accessibilityLabel: string;
-  label?: string;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
-  size?: number;
-}) {
+export function DownloadButton({ prepare, accessibilityLabel, label, style, textStyle, size = 14 }: { prepare: () => Promise<PreparedDownload>; accessibilityLabel: string; label?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; size?: number }) {
   const [busy, setBusy] = useState(false);
   const press = async () => {
     setBusy(true);

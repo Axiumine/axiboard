@@ -14,20 +14,36 @@ const h = vi.hoisted(() => {
     opened: HTMLElement | null = null;
     data: (data: string) => void = () => undefined;
     resized: (size: { cols: number; rows: number }) => void = () => undefined;
-    constructor() { terminals.push(this); }
+    constructor() {
+      terminals.push(this);
+    }
     keys: (event: { key: string; shiftKey: boolean }) => boolean = () => true;
     loadAddon(): void {}
-    attachCustomKeyEventHandler(handler: (event: { key: string; shiftKey: boolean }) => boolean): void { this.keys = handler; }
-    open(element: HTMLElement): void { this.opened = element; }
-    write(text: string): void { this.written.push(text); }
-    onData(listener: (data: string) => void): void { this.data = listener; }
-    onResize(listener: (size: { cols: number; rows: number }) => void): void { this.resized = listener; }
-    dispose(): void { this.disposed = true; }
+    attachCustomKeyEventHandler(handler: (event: { key: string; shiftKey: boolean }) => boolean): void {
+      this.keys = handler;
+    }
+    open(element: HTMLElement): void {
+      this.opened = element;
+    }
+    write(text: string): void {
+      this.written.push(text);
+    }
+    onData(listener: (data: string) => void): void {
+      this.data = listener;
+    }
+    onResize(listener: (size: { cols: number; rows: number }) => void): void {
+      this.resized = listener;
+    }
+    dispose(): void {
+      this.disposed = true;
+    }
   }
   const terminals: Terminal[] = [];
   const fits = { count: 0 };
   class FitAddon {
-    fit(): void { fits.count += 1; }
+    fit(): void {
+      fits.count += 1;
+    }
   }
   return { Terminal, FitAddon, terminals, fits };
 });
@@ -42,12 +58,21 @@ beforeEach(() => {
   h.terminals.length = 0;
   h.fits.count = 0;
   observed = [];
-  vi.stubGlobal('ResizeObserver', class {
-    readonly #changed: () => void;
-    constructor(changed: () => void) { this.#changed = changed; }
-    observe(): void { observed.push(this.#changed); }
-    disconnect(): void { observed = observed.filter(one => one !== this.#changed); }
-  });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      readonly #changed: () => void;
+      constructor(changed: () => void) {
+        this.#changed = changed;
+      }
+      observe(): void {
+        observed.push(this.#changed);
+      }
+      disconnect(): void {
+        observed = observed.filter((one) => one !== this.#changed);
+      }
+    },
+  );
 });
 
 afterEach(async () => {
@@ -62,7 +87,11 @@ const terminal = () => {
   if (!last) throw new Error('no terminal');
   return last;
 };
-const resize = (): void => { act(() => { for (const changed of observed) changed(); }); };
+const resize = (): void => {
+  act(() => {
+    for (const changed of observed) changed();
+  });
+};
 
 async function show(over: Record<string, unknown> = {}, projectId = 'p1') {
   const installed = installQueueApi(over);
@@ -142,7 +171,14 @@ describe('the live dashboard', () => {
 
   test('one that starts after the tab is gone is closed at once', async () => {
     const answer = vi.fn<(value: unknown) => void>();
-    const { api, view } = await show({ openMergeQueueDashboard: vi.fn(() => new Promise((resolve) => { answer.mockImplementation(resolve); })) });
+    const { api, view } = await show({
+      openMergeQueueDashboard: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            answer.mockImplementation(resolve);
+          }),
+      ),
+    });
     view.unmount();
     await settle();
     resize();

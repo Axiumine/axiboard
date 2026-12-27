@@ -25,7 +25,9 @@ let pageEnv: HelpersEnv | null = null;
  * page installs them and read it when called, so this module does not import the page's modules (the
  * ones that import it would take them all in). installProjectList() gives it (page-envs.ts).
  */
-export function setPageHelpersEnv(env: HelpersEnv): void { pageEnv = env; }
+export function setPageHelpersEnv(env: HelpersEnv): void {
+  pageEnv = env;
+}
 
 const lazyEnv: HelpersEnv = lateBound<HelpersEnv>(() => {
   if (!pageEnv) throw new ReferenceError('the project helpers environment is not installed');
@@ -64,7 +66,9 @@ export function installProjectHelpers(): ProjectHelpers {
   const hover = createHoverPreview(lazyEnv);
   const helpers = createProjectHelpers(lazyEnv, launches, hover);
   installed = {
-    ...helpers, ...launches, ...hover,
+    ...helpers,
+    ...launches,
+    ...hover,
     // What the page remembered of a destroyed session goes, in the Projects view and wherever else a part asked.
     forgetProjectSessionState(sessionId: string): void {
       helpers.forgetProjectSessionState(sessionId);

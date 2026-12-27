@@ -24,8 +24,12 @@ const BODYLESS_DOCUMENT = {
     let text = '';
     return {
       /** @param {unknown} value */
-      set textContent(value) { text = value == null ? '' : String(value); },
-      get innerHTML() { return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
+      set textContent(value) {
+        text = value == null ? '' : String(value);
+      },
+      get innerHTML() {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      },
     };
   },
 };
@@ -59,10 +63,7 @@ function forget() {
 }
 
 /** The page calls of page-deps.ts a context's stub replaces, by the page's own name. */
-const SEAM_CALLS = [
-  'showContextMenu', 'selectedProject', 'projectTab', 'projectGitView', 'pathBasename', 'fileIconHtml', 'openWebPagePanel',
-  'openActionsRun', 'gitGraphRepoList', 'gitGraphLoadRepositories', 'gitGraphSortRepositories', 'gitGraphState',
-];
+const SEAM_CALLS = ['showContextMenu', 'selectedProject', 'projectTab', 'projectGitView', 'pathBasename', 'fileIconHtml', 'openWebPagePanel', 'openActionsRun', 'gitGraphRepoList', 'gitGraphLoadRepositories', 'gitGraphSortRepositories', 'gitGraphState'];
 
 /**
  * Points the freshly loaded modules' seams (views/pull-requests/page-deps.ts) at what the context
@@ -121,8 +122,7 @@ function loadPullRequests(context) {
 module.exports = { loadPullRequests };
 
 // What the Actions tab borrows from the Pull Requests view, by name (the island's facades).
-const HELPERS = ['prTabState', 'prSavedRemote', 'prSaveRemote', 'prRelative', 'prCloseFilterMenu',
-  'prOpenCheckMenu', 'prRepoPaths', 'prSameSet', 'prLoadRepositories'];
+const HELPERS = ['prTabState', 'prSavedRemote', 'prSaveRemote', 'prRelative', 'prCloseFilterMenu', 'prOpenCheckMenu', 'prRepoPaths', 'prSameSet', 'prLoadRepositories'];
 
 /**
  * Points globalThis[name] at `value`; returns what puts it back.
@@ -152,10 +152,7 @@ function installPullRequestHelpers(win, tab) {
     const fn = tab[name];
     if (!fn) throw new TypeError(`the tab has no ${name}`);
     win[name] = /** @param {unknown[]} args */ function (...args) {
-      const restore = [
-        override('window', win), override('document', win.document), override('localStorage', win.localStorage),
-        override('PICONS', win.eval('typeof PICONS === "undefined" ? undefined : PICONS')),
-      ];
+      const restore = [override('window', win), override('document', win.document), override('localStorage', win.localStorage), override('PICONS', win.eval('typeof PICONS === "undefined" ? undefined : PICONS'))];
       try {
         return fn(...args);
       } finally {

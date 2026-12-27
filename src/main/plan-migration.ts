@@ -52,7 +52,7 @@ type FilePhase = { text: string; done: boolean | null; items: { text: string; do
 
 /** The first line with text, when it is a level-1 heading: the file's title, which is not kept. */
 function titleLine(lines: string[]): number {
-  const first = lines.findIndex(line => line.trim());
+  const first = lines.findIndex((line) => line.trim());
   return first >= 0 && /^#\s/.test(lines[first].trim()) ? first : -1;
 }
 
@@ -66,7 +66,7 @@ export function readTracker(text: string): { phases: FilePhase[]; notes: string[
   const skip = titleLine(lines);
   const phases: FilePhase[] = [];
   const notes: string[] = [];
-  const headed = lines.some(line => line.match(planParser.HEADING_RE)?.[1].length === 2);
+  const headed = lines.some((line) => line.match(planParser.HEADING_RE)?.[1].length === 2);
   let current: FilePhase | null = null;
   lines.forEach((line, i) => {
     if (i === skip || !line.trim()) return;
@@ -76,17 +76,24 @@ export function readTracker(text: string): { phases: FilePhase[]; notes: string[
     if (headed) {
       if (heading && heading[1].length === 2) {
         current = { text: serializer.oneLine(heading[4]), done: heading[3] ? heading[3] !== ' ' : null, items: [] };
-        if (current.text) phases.push(current); else notes.push(line);
+        if (current.text) phases.push(current);
+        else notes.push(line);
         return;
       }
-      if (box && current && boxText) { current.items.push({ text: boxText, done: box[2] !== ' ' }); return; }
+      if (box && current && boxText) {
+        current.items.push({ text: boxText, done: box[2] !== ' ' });
+        return;
+      }
     } else if (box && boxText) {
       if (!/^\s/.test(line)) {
         current = { text: boxText, done: box[2] !== ' ', items: [] };
         phases.push(current);
         return;
       }
-      if (current) { current.items.push({ text: boxText, done: box[2] !== ' ' }); return; }
+      if (current) {
+        current.items.push({ text: boxText, done: box[2] !== ' ' });
+        return;
+      }
     }
     notes.push(line);
   });
@@ -148,14 +155,17 @@ export function readPlanSteps(text: string, fallbackTitle: string): FilePhase[] 
     if (!item || !itemText) continue;
     (current ? current.items : loose).push({ text: itemText, done: item[1] ? item[1] !== ' ' : false });
   }
-  const steps = phases.filter(phase => phase.items.length);
+  const steps = phases.filter((phase) => phase.items.length);
   return loose.length ? [{ text: title || serializer.oneLine(fallbackTitle) || 'Plan', done: null, items: loose }, ...steps] : steps;
 }
 
 // --- The move ---
 
 /** What the old files become: the changes to the plan, and the text that goes into the note. */
-interface Moved { ops: PlanOp[]; sections: NoteSection[] }
+interface Moved {
+  ops: PlanOp[];
+  sections: NoteSection[];
+}
 
 function fromTracker(text: string, date: string, { ops, sections }: Moved): void {
   const { phases, notes } = readTracker(text);
@@ -189,8 +199,14 @@ function intoDatabase({ db, store }: MigrationContext, project: PlanProject, mov
     if (!imported.ok) throw new Error(imported.error);
     for (const [name, data] of move.files) {
       db.insertPlanImport({
-        projectId: project.id, file: name, kind: 'migration', importedAt: move.stamp, sha256: sha256(data),
-        content: data.toString('utf8'), backupPath: path.join(String(move.backupDir), name), revision: null,
+        projectId: project.id,
+        file: name,
+        kind: 'migration',
+        importedAt: move.stamp,
+        sha256: sha256(data),
+        content: data.toString('utf8'),
+        backupPath: path.join(String(move.backupDir), name),
+        revision: null,
       });
     }
     db.setProjectPlanStore(project.id, 'db');
@@ -206,7 +222,9 @@ function deleteMoved({ log }: MigrationContext, project: PlanProject, files: Map
       const nowData = readFile(file);
       if (!nowData || sha256(nowData) !== sha256(data)) continue;
       fs.unlinkSync(file);
-    } catch (err) { log.error?.(`[plans] could not delete ${file} after the move`, messageOf(err)); }
+    } catch (err) {
+      log.error?.(`[plans] could not delete ${file} after the move`, messageOf(err));
+    }
   }
 }
 
@@ -242,7 +260,11 @@ function lookAfter(ctx: MigrationContext, row: PlanProject): void {
   retireText(ctx, row);
   notePending(ctx, row);
   for (const name of PLAN_FILES) {
-    try { importStraggler(ctx, row, name, null); } catch (err) { ctx.log.error?.(`[plans] could not read ${name} of ${row.name}`, err); }
+    try {
+      importStraggler(ctx, row, name, null);
+    } catch (err) {
+      ctx.log.error?.(`[plans] could not read ${name} of ${row.name}`, err);
+    }
   }
 }
 
@@ -252,7 +274,11 @@ function migrateAll(ctx: MigrationContext): { migrated: string[]; failed: string
   const failed: string[] = [];
   const waiting: string[] = [];
   let projects: PlanProject[] = [];
-  try { projects = ctx.db.listProjects(); } catch (err) { ctx.log.error?.('[plans] could not list the projects', err); }
+  try {
+    projects = ctx.db.listProjects();
+  } catch (err) {
+    ctx.log.error?.('[plans] could not list the projects', err);
+  }
   for (const project of projects) {
     const result = migrateProject(ctx, project);
     if (!result.ok) (result.retry ? waiting : failed).push(project.id);
@@ -266,7 +292,7 @@ function migrateAll(ctx: MigrationContext): { migrated: string[]; failed: string
 // --- Stragglers ---
 
 function latestImport({ db }: MigrationContext, projectId: string, file: string, test: (row: PlanImportRow) => boolean): PlanImportRow | null {
-  const rows = db.listPlanImports(projectId).filter(row => row.file === file && test(row));
+  const rows = db.listPlanImports(projectId).filter((row) => row.file === file && test(row));
   return rows.at(-1) ?? null;
 }
 
@@ -290,14 +316,14 @@ function changedTick(found: InPlan, line: { done: boolean }, was: boolean | unde
 }
 
 function todoChanges(shot: PlanSnapshot, before: string, text: string): PlanOp[] {
-  const old = new Map(readTodos(before).todos.map(todo => [key(todo.text), todo.done]));
+  const old = new Map(readTodos(before).todos.map((todo) => [key(todo.text), todo.done]));
   const seen = new Set<string>();
   const ops: PlanOp[] = [];
   for (const todo of readTodos(text).todos) {
     const k = key(todo.text);
     if (seen.has(k)) continue;
     seen.add(k);
-    const found = shot.todos.find(t => key(t.text) === k);
+    const found = shot.todos.find((t) => key(t.text) === k);
     if (old.has(k)) ops.push(...changedTick(found, todo, old.get(k)));
     else ops.push(...addedLine(found, { op: 'add_todo', text: todo.text, done: todo.done }));
   }
@@ -314,17 +340,17 @@ function headingChanges(phase: FilePhase, was: FilePhase | undefined, found: Pha
 
 /** The items of a phase, `ref` naming it in the plan (`found` is undefined for one added now). */
 function itemChanges(phase: FilePhase, was: FilePhase | undefined, found: PhaseInPlan | undefined, ref: string): PlanOp[] {
-  const oldItems = new Map((was?.items || []).map(item => [key(item.text), item.done]));
-  return phase.items.flatMap(item => {
+  const oldItems = new Map((was?.items || []).map((item) => [key(item.text), item.done]));
+  return phase.items.flatMap((item) => {
     const ik = key(item.text);
-    const inPlan = found?.items.find(it => key(it.text) === ik);
+    const inPlan = found?.items.find((it) => key(it.text) === ik);
     if (oldItems.has(ik)) return changedTick(inPlan, item, oldItems.get(ik));
     return addedLine(inPlan, { op: 'add_item', phase: ref, text: item.text, done: item.done });
   });
 }
 
 function phaseChanges(shot: PlanSnapshot, phase: FilePhase, was: FilePhase | undefined, index: number): PlanOp[] {
-  const found = shot.plan.phases.find(p => key(p.title) === key(phase.text));
+  const found = shot.plan.phases.find((p) => key(p.title) === key(phase.text));
   if (found) return [...headingChanges(phase, was, found), ...itemChanges(phase, was, found, found.id)];
   // A phase the plan no longer has (deleted or renamed there) is not brought back, nor are its items.
   if (was) return [];
@@ -341,16 +367,21 @@ function phaseChanges(shot: PlanSnapshot, phase: FilePhase, was: FilePhase | und
  * in the plan meanwhile is not brought back.
  */
 function straggledOps(ctx: MigrationContext, projectId: string, name: PlanFile, text: string): PlanOp[] {
-  const base = latestImport(ctx, projectId, name, imp => imp.kind === 'migration' || imp.kind === 'straggler');
+  const base = latestImport(ctx, projectId, name, (imp) => imp.kind === 'migration' || imp.kind === 'straggler');
   const before = base ? toLf(base.content) : '';
   const shot = ctx.store.snapshot(projectId);
   if (name === 'todos.md') return todoChanges(shot, before, text);
-  const oldPhases = new Map(readTracker(before).phases.map(phase => [key(phase.text), phase]));
+  const oldPhases = new Map(readTracker(before).phases.map((phase) => [key(phase.text), phase]));
   return readTracker(text).phases.flatMap((phase, i) => phaseChanges(shot, phase, oldPhases.get(key(phase.text)), i));
 }
 
 /** One version of a straggling file, and who is credited with its ticks. */
-interface Straggler { name: PlanFile; data: Buffer; sessionId: string | null; stamp: string }
+interface Straggler {
+  name: PlanFile;
+  data: Buffer;
+  sessionId: string | null;
+  stamp: string;
+}
 
 /** One version of a straggling file into the plan (a plan.md into the note), and kept (plan_imports) as what the next one is compared with. */
 function readStraggler(ctx: MigrationContext, project: PlanProject, { name, data, sessionId, stamp }: Straggler) {
@@ -364,8 +395,14 @@ function readStraggler(ctx: MigrationContext, project: PlanProject, { name, data
       if (!result.ok) throw new Error(result.error);
     }
     return db.insertPlanImport({
-      projectId: project.id, file: name, kind: 'straggler', importedAt: stamp,
-      sha256: hash, content: data.toString('utf8'), backupPath: null, revision: null,
+      projectId: project.id,
+      file: name,
+      kind: 'straggler',
+      importedAt: stamp,
+      sha256: hash,
+      content: data.toString('utf8'),
+      backupPath: null,
+      revision: null,
     });
   });
   return { importId, hash };
@@ -373,7 +410,11 @@ function readStraggler(ctx: MigrationContext, project: PlanProject, { name, data
 
 /** Delete a file Axiboard has read already: a crash between the import and the delete, or the same file written again. */
 function deleteRead({ log }: MigrationContext, file: string): void {
-  try { fs.unlinkSync(file); } catch (err) { log.error?.(`[plans] could not delete ${file}`, messageOf(err)); }
+  try {
+    fs.unlinkSync(file);
+  } catch (err) {
+    log.error?.(`[plans] could not delete ${file}`, messageOf(err));
+  }
 }
 
 /**
@@ -390,7 +431,7 @@ function importStraggler(ctx: MigrationContext, project: PlanProject, name: Plan
   const data = readFile(file);
   if (!data) return { imported: false };
   const hash = sha256(data);
-  const known = latestImport(ctx, project.id, name, imp => imp.sha256 === hash && imp.kind !== 'text');
+  const known = latestImport(ctx, project.id, name, (imp) => imp.sha256 === hash && imp.kind !== 'text');
   if (known) {
     deleteRead(ctx, file);
     return { imported: false };

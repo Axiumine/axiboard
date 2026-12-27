@@ -19,7 +19,15 @@ function setup(over = {}) {
     existsSync: (target) => (over.exists ? over.exists(target) : true),
     watch(root, options, listener) {
       if (over.watchThrows) throw new Error('watch failed');
-      const watcher = { root, options, listener, errorHandlers: [], on(event, fn) { this.errorHandlers.push(fn); } };
+      const watcher = {
+        root,
+        options,
+        listener,
+        errorHandlers: [],
+        on(event, fn) {
+          this.errorHandlers.push(fn);
+        },
+      };
       watchers.push(watcher);
       return watcher;
     },
@@ -32,7 +40,10 @@ function setup(over = {}) {
   }
   const handed = [];
   const deps = {
-    fs, path, PROJECTS_DIR: PROJECTS, DEFAULT_HARNESS: 'claude',
+    fs,
+    path,
+    PROJECTS_DIR: PROJECTS,
+    DEFAULT_HARNESS: 'claude',
     harnessEnabled: () => over.enabled !== false,
     claudeHarness: {
       listTranscripts: (dir) => {
@@ -43,11 +54,20 @@ function setup(over = {}) {
     hasPendingLaunches: () => !!over.pending,
     resolvePendingLaunches: (candidates) => calls.resolve.push(candidates),
     detectSessionTransitions: (folder) => calls.detect.push(folder),
-    refreshFolder: (folder) => { calls.refresh.push(folder); if (over.refreshThrows) throw new Error('refresh broke'); },
+    refreshFolder: (folder) => {
+      calls.refresh.push(folder);
+      if (over.refreshThrows) throw new Error('refresh broke');
+    },
     notifyRendererProjectsChanged: (scope) => calls.notify.push(scope),
     setProjectsWatcher: (watcher) => handed.push(watcher),
-    setTimeout: (fn, ms) => { const timer = { fn, ms, cleared: false }; timers.push(timer); return timer; },
-    clearTimeout: (timer) => { timer.cleared = true; },
+    setTimeout: (fn, ms) => {
+      const timer = { fn, ms, cleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimeout: (timer) => {
+      timer.cleared = true;
+    },
     console: { error: (...args) => log.errors.push(args.map(String).join(' ')) },
   };
   if (over.roots) deps.claudeRoots = () => over.roots;
@@ -57,14 +77,20 @@ function setup(over = {}) {
 test('without a list of accounts only the default projects folder is watched', () => {
   const s = setup();
   s.start();
-  assert.deepEqual(s.watchers.map((w) => [w.root, w.options]), [[PROJECTS, { recursive: true }]]);
+  assert.deepEqual(
+    s.watchers.map((w) => [w.root, w.options]),
+    [[PROJECTS, { recursive: true }]],
+  );
   assert.equal(s.handed.length, 1);
 });
 
-test('every account\'s folder is watched; another account\'s is made when it is not there, and a failure to make it is let be', () => {
+test("every account's folder is watched; another account's is made when it is not there, and a failure to make it is let be", () => {
   const s = setup({ roots: [PROJECTS, OTHER] });
   s.start();
-  assert.deepEqual(s.watchers.map((w) => w.root), [PROJECTS, OTHER]);
+  assert.deepEqual(
+    s.watchers.map((w) => w.root),
+    [PROJECTS, OTHER],
+  );
   assert.deepEqual(s.calls.mkdir, [OTHER], 'the default folder is not made');
   const failing = setup({ roots: [OTHER], mkdirThrows: true });
   failing.start();
@@ -96,7 +122,10 @@ test('events of transcripts and top-level folders are debounced into one pass; t
   own.listener('rename', '-q');
   own.listener('rename', '-gone');
   assert.equal(s.timers.length, 3);
-  assert.deepEqual(s.timers.map((t) => t.cleared), [true, true, false]);
+  assert.deepEqual(
+    s.timers.map((t) => t.cleared),
+    [true, true, false],
+  );
   assert.equal(s.timers[2].ms, 500);
   other.listener('change', 'acc-p/b.jsonl');
   s.timers[3].fn();

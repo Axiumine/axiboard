@@ -95,7 +95,7 @@ export class DatabaseMaintenance {
     try {
       const size = sizeOf(database);
       const { msPerMb = MS_PER_MB } = this.#kept();
-      const expectedMs = (size.bytes - size.freeBytes) / MB * msPerMb;
+      const expectedMs = ((size.bytes - size.freeBytes) / MB) * msPerMb;
       if (isHurried() || !isWorthCompacting(size) || expectedMs > QUIT_MS) return;
       void indexer.close();
       const started = Date.now();
@@ -134,7 +134,13 @@ export class DatabaseMaintenance {
         log.error('[database] a write held while it was compacted was not done', err);
       }
     };
-    attempt(() => { database.transaction(() => { writes.forEach(attempt); }).immediate(); });
+    attempt(() => {
+      database
+        .transaction(() => {
+          writes.forEach(attempt);
+        })
+        .immediate();
+    });
   }
 
   #noteCompacted({ ms, ...sizes }: CompactResult & { ms: number }): CompactResult {

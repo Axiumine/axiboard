@@ -32,7 +32,10 @@ beforeEach(() => {
   open = new Map();
   frames = [];
   Reflect.set(globalThis, 'openSessions', open);
-  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    frames.push(fn);
+    return frames.length;
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -51,12 +54,14 @@ describe('TerminalRegistry', () => {
     const registry = new TerminalRegistry();
     const fits: string[] = [];
     const entry = makeEntry('s1');
-    entry.terminal.resize = () => { fits.push('fit'); };
+    entry.terminal.resize = () => {
+      fits.push('fit');
+    };
     const host = document.createElement('div');
     document.body.appendChild(host);
     const token = registry.adopt('s1', host, { fit: false });
     registry.refit(token);
-    frames.forEach(fn => fn(0));
+    frames.forEach((fn) => fn(0));
     expect(fits).toEqual(['fit']);
     fits.length = 0;
     frames = [];
@@ -64,7 +69,7 @@ describe('TerminalRegistry', () => {
     registry.refit(token);
     open.delete('s1');
     registry.refit(token);
-    frames.forEach(fn => fn(0));
+    frames.forEach((fn) => fn(0));
     expect(fits).toEqual([]);
   });
 

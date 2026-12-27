@@ -9,10 +9,7 @@ import type { Icons } from './commits-checks-helpers';
 import { Fresh } from './paint-stamp';
 import { Marked } from './search-marked';
 import type { ListDeps, RowLive, RowProps, SearchLike, TitleEdit, WhereLike } from './list';
-import {
-  PR_ICONS, PR_STATE_LABELS, plural, prMergeBlock, prRowMenuItems, prStatus, prWebUrl, prWhenText,
-  type LinkLive, type PrRepo, type PullRequest, type RepoTag,
-} from './list-helpers';
+import { PR_ICONS, PR_STATE_LABELS, plural, prMergeBlock, prRowMenuItems, prStatus, prWebUrl, prWhenText, type LinkLive, type PrRepo, type PullRequest, type RepoTag } from './list-helpers';
 
 const svg = (icons: Icons, name: string, size: number): string => icons[name]?.(size) ?? '';
 
@@ -40,35 +37,50 @@ export function PrBadges({ pr }: Readonly<{ pr: PullRequest }>): ReactElement | 
   if (prStatus(pr) === 'draft') badges.push(['draft', 'Draft']);
   if (pr.state === 'OPEN') badges.push(...openBadges(pr));
   if (!badges.length) return null;
-  return <>{badges.map(([kind, text]) => <span key={kind} className={`pr-badge pr-badge--${kind}`}>{text}</span>)}</>;
+  return (
+    <>
+      {badges.map(([kind, text]) => (
+        <span key={kind} className={`pr-badge pr-badge--${kind}`}>
+          {text}
+        </span>
+      ))}
+    </>
+  );
 }
 
 type CopyToolProps = Readonly<{ pr: Pick<PullRequest, 'number'>; url: string; icons: Icons; live: LinkLive | undefined }>;
 
 /** Copy the address: the button shows a check for a moment (the legacy view swapped its icon and its class). */
 function CopyTool(props: CopyToolProps): ReactElement {
-  return <Fresh><CopyToolButton {...props} /></Fresh>;
+  return (
+    <Fresh>
+      <CopyToolButton {...props} />
+    </Fresh>
+  );
 }
 
 function CopyToolButton({ pr, url, icons, live }: CopyToolProps): ReactElement {
   const [done, setDone] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   const copy = live
     ? (event: MouseEvent<HTMLButtonElement>): void => {
-      event.stopPropagation();
-      live.copyUrl();
-      if (timer.current) clearTimeout(timer.current);
-      setDone(true);
-      timer.current = setTimeout(() => { timer.current = null; setDone(false); }, 1200);
-    }
+        event.stopPropagation();
+        live.copyUrl();
+        if (timer.current) clearTimeout(timer.current);
+        setDone(true);
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          setDone(false);
+        }, 1200);
+      }
     : undefined;
-  return (
-    <Html
-      tag="button" type="button" className={`ws-btn ws-btn--sm ws-btn--icon${done ? ' is-done' : ''}`} data-act="copy-url" title={`Copy the address: ${url}`}
-      aria-label={`Copy the address: ${url} (#${pr.number})`} html={svg(icons, done ? 'check' : 'link', 13)} onClick={copy}
-    />
-  );
+  return <Html tag="button" type="button" className={`ws-btn ws-btn--sm ws-btn--icon${done ? ' is-done' : ''}`} data-act="copy-url" title={`Copy the address: ${url}`} aria-label={`Copy the address: ${url} (#${pr.number})`} html={svg(icons, done ? 'check' : 'link', 13)} onClick={copy} />;
 }
 
 type PrLinkToolsProps = Readonly<{ pr: Pick<PullRequest, 'number' | 'url'>; icons: Icons; live?: LinkLive; noun?: string }>;
@@ -84,8 +96,22 @@ export function PrLinkTools({ pr, icons, live, noun = 'Pull request' }: PrLinkTo
   const inside = /^https:\/\//i.test(url);
   const tool = (act: string, label: string, icon: string, run?: () => void): ReactElement => (
     <Html
-      key={act} tag="button" type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act={act} title={label} aria-label={`${label} (#${pr.number})`} html={icon}
-      onClick={live && run ? (event: MouseEvent<HTMLButtonElement>) => { event.stopPropagation(); run(); } : undefined}
+      key={act}
+      tag="button"
+      type="button"
+      className="ws-btn ws-btn--sm ws-btn--icon"
+      data-act={act}
+      title={label}
+      aria-label={`${label} (#${pr.number})`}
+      html={icon}
+      onClick={
+        live && run
+          ? (event: MouseEvent<HTMLButtonElement>) => {
+              event.stopPropagation();
+              run();
+            }
+          : undefined
+      }
     />
   );
   return (
@@ -103,8 +129,26 @@ type PrTitleEditProps = Readonly<{ pr: Pick<PullRequest, 'number'>; edit: TitleE
 /** The title being edited in place: the field, and the pencil turned into Save (prTitleEditHtml). */
 export function PrTitleEdit(props: PrTitleEditProps): ReactElement {
   // The field is a new one at every paint of the row, with the text the row was painted with.
-  return <Fresh><PrTitleEditField {...props} /></Fresh>;
+  return (
+    <Fresh>
+      <PrTitleEditField {...props} />
+    </Fresh>
+  );
 }
+
+/** Enter saves the title, Escape leaves it as it was. */
+const titleKeys =
+  (live: RowLive) =>
+  (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      live.saveTitle();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      live.cancelTitle();
+    }
+  };
 
 function PrTitleEditField({ pr, edit, icons, live }: PrTitleEditProps): ReactElement {
   const off = !!edit.busy;
@@ -112,23 +156,41 @@ function PrTitleEditField({ pr, edit, icons, live }: PrTitleEditProps): ReactEle
   return (
     <span className="pr-title-edit">
       <input
-        type="text" className="pr-title-input" defaultValue={edit.text ?? ''} maxLength={256} spellCheck={true} aria-label={`Title of #${pr.number}`} title="Enter saves, Esc cancels" disabled={off}
+        type="text"
+        className="pr-title-input"
+        defaultValue={edit.text ?? ''}
+        maxLength={256}
+        spellCheck={true}
+        aria-label={`Title of #${pr.number}`}
+        title="Enter saves, Esc cancels"
+        disabled={off}
         onClick={live ? (event) => event.stopPropagation() : undefined}
         onInput={live ? (event) => live.titleInput(event.currentTarget.value) : undefined}
-        onKeyDown={live
-          ? (event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); live.saveTitle(); }
-            else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); live.cancelTitle(); }
-          }
-          : undefined}
+        onKeyDown={live ? titleKeys(live) : undefined}
       />
       <Html
-        tag="button" type="button" className="ws-btn ws-btn--sm ws-btn--primary pr-title-save" data-act="title-save" disabled={off} html={`${saveIcon}<span>Save</span>`}
+        tag="button"
+        type="button"
+        className="ws-btn ws-btn--sm ws-btn--primary pr-title-save"
+        data-act="title-save"
+        disabled={off}
+        html={`${saveIcon}<span>Save</span>`}
         // The button keeps the field's focus, so the row is not painted again under the click.
         onMouseDown={live ? (event: MouseEvent<HTMLButtonElement>) => event.preventDefault() : undefined}
-        onClick={live ? (event: MouseEvent<HTMLButtonElement>) => { event.stopPropagation(); live.saveTitle(); } : undefined}
+        onClick={
+          live
+            ? (event: MouseEvent<HTMLButtonElement>) => {
+                event.stopPropagation();
+                live.saveTitle();
+              }
+            : undefined
+        }
       />
-      {edit.error ? <span className="pr-title-error" role="alert">{edit.error}</span> : null}
+      {edit.error ? (
+        <span className="pr-title-error" role="alert">
+          {edit.error}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -138,7 +200,11 @@ export function PrRepoTag({ tag }: Readonly<{ tag: RepoTag }>): ReactElement | n
   const painter = usePainter();
   if (!tag || !tag.name) return null;
   const style = tag.color ? painter.style({ '--repo-color': tag.color }) : undefined;
-  return <span className="pr-repo" style={style} title={tag.title || tag.name}>{tag.name}</span>;
+  return (
+    <span className="pr-repo" style={style} title={tag.title || tag.name}>
+      {tag.name}
+    </span>
+  );
 }
 
 /** The search, when its words are to be marked on the row. */
@@ -150,17 +216,32 @@ type RowTitleProps = Readonly<{ pr: PullRequest; icons: Icons; marked: SearchLik
 function RowTitle({ pr, icons, marked, live }: RowTitleProps): ReactElement {
   return (
     <>
-      {marked
-        ? <span className="pr-title"><Marked text={pr.title} search={marked} /></span>
-        : <span className="pr-title">{pr.title}</span>}
-      {pr.viewerCanUpdate
-        ? (
-          <Html
-            tag="button" type="button" className="pr-title-pencil" data-act="title-edit" title="Edit title" aria-label={`Edit the title of #${pr.number}`} html={svg(icons, 'pencil', 12)}
-            onClick={live ? (event: MouseEvent<HTMLButtonElement>) => { event.stopPropagation(); live.editTitle(); } : undefined}
-          />
-        )
-        : null}
+      {marked ? (
+        <span className="pr-title">
+          <Marked text={pr.title} search={marked} />
+        </span>
+      ) : (
+        <span className="pr-title">{pr.title}</span>
+      )}
+      {pr.viewerCanUpdate ? (
+        <Html
+          tag="button"
+          type="button"
+          className="pr-title-pencil"
+          data-act="title-edit"
+          title="Edit title"
+          aria-label={`Edit the title of #${pr.number}`}
+          html={svg(icons, 'pencil', 12)}
+          onClick={
+            live
+              ? (event: MouseEvent<HTMLButtonElement>) => {
+                  event.stopPropagation();
+                  live.editTitle();
+                }
+              : undefined
+          }
+        />
+      ) : null}
     </>
   );
 }
@@ -188,8 +269,12 @@ function RowMeta({ pr, now = new Date(), repoTag, children }: RowMetaProps): Rea
       <span className="pr-number">#{pr.number}</span>
       <PrRepoTag tag={repoTag} />
       <span>{`${prWhenText(pr, now)} by ${pr.author}`}</span>
-      <span className="pr-branches mono" title={branches}>{branches}</span>
-      <span className="pr-stats mono"><span className="pr-add">{`+${pr.additions || 0}`}</span>{' '}<span className="pr-del">{`−${pr.deletions || 0}`}</span></span>
+      <span className="pr-branches mono" title={branches}>
+        {branches}
+      </span>
+      <span className="pr-stats mono">
+        <span className="pr-add">{`+${pr.additions || 0}`}</span> <span className="pr-del">{`−${pr.deletions || 0}`}</span>
+      </span>
       <span>{plural(pr.changedFiles || 0, 'file')}</span>
       {children}
     </div>
@@ -205,23 +290,45 @@ function RowActions({ pr, icons, repo = null, live }: RowActionsProps): ReactEle
   return (
     <div className="pr-actions">
       <PrLinkTools pr={pr} icons={icons} {...(live ? { live } : {})} />
-      {pr.state === 'OPEN'
-        ? (
-          <span className="pr-merge-wrap" title={block || undefined}>
-            <Html
-              tag="button" type="button" className="ws-btn ws-btn--sm ws-btn--primary pr-merge-btn" data-act="merge" disabled={!!block} html={`${PR_ICONS.merged(12)}<span>Merge</span>`}
-              onClick={live ? (event: MouseEvent<HTMLButtonElement>) => { event.stopPropagation(); live.merge(); } : undefined}
-            />
-          </span>
-        ) : null}
-      {hasMenu
-        ? (
+      {pr.state === 'OPEN' ? (
+        <span className="pr-merge-wrap" title={block || undefined}>
           <Html
-            tag="button" type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="more" title="More actions" aria-label={`More actions for #${pr.number}`} html={svg(icons, 'dots', 13)}
-            onClick={live ? (event: MouseEvent<HTMLButtonElement>) => { event.stopPropagation(); live.more(event.currentTarget); } : undefined}
+            tag="button"
+            type="button"
+            className="ws-btn ws-btn--sm ws-btn--primary pr-merge-btn"
+            data-act="merge"
+            disabled={!!block}
+            html={`${PR_ICONS.merged(12)}<span>Merge</span>`}
+            onClick={
+              live
+                ? (event: MouseEvent<HTMLButtonElement>) => {
+                    event.stopPropagation();
+                    live.merge();
+                  }
+                : undefined
+            }
           />
-        )
-        : null}
+        </span>
+      ) : null}
+      {hasMenu ? (
+        <Html
+          tag="button"
+          type="button"
+          className="ws-btn ws-btn--sm ws-btn--icon"
+          data-act="more"
+          title="More actions"
+          aria-label={`More actions for #${pr.number}`}
+          html={svg(icons, 'dots', 13)}
+          onClick={
+            live
+              ? (event: MouseEvent<HTMLButtonElement>) => {
+                  event.stopPropagation();
+                  live.more(event.currentTarget);
+                }
+              : undefined
+          }
+        />
+      ) : null}
     </div>
   );
 }
@@ -255,9 +362,7 @@ export function PrRow({ pr, deps, expanded = false, repo, now, titleEdit, search
         <Html tag="span" className={`pr-state pr-state--${status}`} title={PR_STATE_LABELS[status]} html={PR_ICONS[status](15)} />
         <div className="pr-main">
           <div className="pr-line">
-            {titleEdit
-              ? <PrTitleEdit pr={pr} edit={titleEdit} icons={icons} {...editLive} />
-              : <RowTitle pr={pr} icons={icons} marked={marked} live={live} />}
+            {titleEdit ? <PrTitleEdit pr={pr} edit={titleEdit} icons={icons} {...editLive} /> : <RowTitle pr={pr} icons={icons} marked={marked} live={live} />}
             <PrBadges pr={pr} />
           </div>
           <RowMeta pr={pr} now={now} repoTag={repoTag}>
@@ -266,7 +371,9 @@ export function PrRow({ pr, deps, expanded = false, repo, now, titleEdit, search
         </div>
         <RowActions pr={pr} icons={icons} repo={repo} live={live} />
       </div>
-      <div className="pr-detail" data-detail={pr.number} hidden={!expanded}>{detail}</div>
+      <div className="pr-detail" data-detail={pr.number} hidden={!expanded}>
+        {detail}
+      </div>
     </div>
   );
 }

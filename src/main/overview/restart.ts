@@ -23,7 +23,11 @@ import { SourceError } from './reading';
 export const FOLDERS_AT_ONCE = 8;
 
 /** A folder of the project as the database has it. */
-export interface ProjectFolder { path: string; mode: string; branch: string | null }
+export interface ProjectFolder {
+  path: string;
+  mode: string;
+  branch: string | null;
+}
 
 /** A folder of the project whose local.sh a session may load. */
 interface Place {
@@ -73,7 +77,10 @@ function ownerOf(cwd: string, attached: readonly Place[]): Place[] {
 }
 
 /** Where a session works. `isAway`: its disk did not say where that really is, and is not asked for more. */
-interface Cwd { real: string; isAway: boolean }
+interface Cwd {
+  real: string;
+  isAway: boolean;
+}
 
 /** Finds where a session works, each folder once. What is inside a folder that cannot be looked at is taken as it is written. */
 function cwdFinder(places: readonly Place[]): (cwd: string) => Promise<Cwd> {
@@ -81,7 +88,7 @@ function cwdFinder(places: readonly Place[]): (cwd: string) => Promise<Cwd> {
   const known = new Map<string, Promise<Cwd>>();
   async function find(cwd: string): Promise<Cwd> {
     const written = path.resolve(cwd);
-    const real = closed.some(place => isInside(written, place.real)) ? null : await realPlaceOf(cwd);
+    const real = closed.some((place) => isInside(written, place.real)) ? null : await realPlaceOf(cwd);
     return { real: real ?? written, isAway: real === null };
   }
   return (cwd) => {

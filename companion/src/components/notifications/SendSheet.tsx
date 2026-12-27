@@ -23,12 +23,17 @@ import { DialogButton, DialogFrame } from './DialogFrame';
 /** Where files come from: a computer has no photo library, and takes them dropped or pasted too. */
 const SOURCES: { source: UploadSource; label: string; icon: 'document-outline' | 'images-outline' }[] = ON_COMPUTER
   ? [{ source: 'files', label: 'Choose files…', icon: 'document-outline' }]
-  : [{ source: 'files', label: 'Files', icon: 'document-outline' }, { source: 'photos', label: 'Photos and videos', icon: 'images-outline' }];
+  : [
+      { source: 'files', label: 'Files', icon: 'document-outline' },
+      { source: 'photos', label: 'Photos and videos', icon: 'images-outline' },
+    ];
 
 function Files({ files }: { files: UploadItem[] }) {
   const { addFiles, change } = useCenterDialogs.getState();
   const pick = (source: UploadSource) => {
-    pickUploads(source, { videos: true }).then(addFiles).catch((err: any) => Alert.alert('Nothing was added', err?.message || String(err)));
+    pickUploads(source, { videos: true })
+      .then(addFiles)
+      .catch((err: any) => Alert.alert('Nothing was added', err?.message || String(err)));
   };
   return (
     <View style={styles.files}>
@@ -43,7 +48,9 @@ function Files({ files }: { files: UploadItem[] }) {
       </View>
       {files.map((file) => (
         <View key={file.uri} style={styles.file}>
-          <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
+          <Text style={styles.fileName} numberOfLines={1}>
+            {file.name}
+          </Text>
           {file.size === undefined ? null : <Text style={styles.fileSize}>{byteSize(file.size)}</Text>}
           <Pressable onPress={() => change({ files: files.filter((one) => one !== file) })} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${file.name}`}>
             <Ionicons name="close" size={17} color={colors.textDim} />
@@ -58,7 +65,9 @@ function Tick({ label, note, on, disabled, onPress }: { label: string; note?: st
   return (
     <Pressable onPress={onPress} disabled={disabled} style={[styles.target, disabled && styles.off]} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !!disabled }} accessibilityLabel={[label, note].filter(Boolean).join(', ')}>
       <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? colors.accent : colors.textDim} />
-      <Text style={styles.targetName} numberOfLines={1}>{label}</Text>
+      <Text style={styles.targetName} numberOfLines={1}>
+        {label}
+      </Text>
       {note ? <Text style={styles.targetNote}>{note}</Text> : null}
     </Pressable>
   );
@@ -73,14 +82,7 @@ function Targets({ to }: { to: SendTo }) {
       <Label>To</Label>
       <Tick label="All devices" on={to === 'all'} onPress={() => change({ to: to === 'all' ? [] : 'all' })} />
       {targets.data?.map((target) => (
-        <Tick
-          key={target.id}
-          label={target.name}
-          note={targetNote(target)}
-          on={to !== 'all' && to.includes(target.id)}
-          disabled={!target.ready}
-          onPress={() => change({ to: pickTarget(to, target.id) })}
-        />
+        <Tick key={target.id} label={target.name} note={targetNote(target)} on={to !== 'all' && to.includes(target.id)} disabled={!target.ready} onPress={() => change({ to: pickTarget(to, target.id) })} />
       ))}
     </View>
   );
@@ -105,20 +107,18 @@ export function SendSheet({ problem: before }: { problem?: string }) {
     if (!why) void sendDraft();
   };
   return (
-    <DialogFrame title="Send" onClose={cancel} actions={<><DialogButton label="Cancel" onPress={cancel} /><DialogButton main label="Send" onPress={send} /></>}>
+    <DialogFrame
+      title="Send"
+      onClose={cancel}
+      actions={
+        <>
+          <DialogButton label="Cancel" onPress={cancel} />
+          <DialogButton main label="Send" onPress={send} />
+        </>
+      }
+    >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Field
-          multiline
-          autoFocus={ON_COMPUTER}
-          autoCapitalize="sentences"
-          autoCorrect
-          spellCheck
-          placeholder="Write something…"
-          accessibilityLabel="Text"
-          value={draft.text}
-          onChangeText={(text) => change({ text })}
-          style={styles.text}
-        />
+        <Field multiline autoFocus={ON_COMPUTER} autoCapitalize="sentences" autoCorrect spellCheck placeholder="Write something…" accessibilityLabel="Text" value={draft.text} onChangeText={(text) => change({ text })} style={styles.text} />
         <Files files={draft.files} />
         <Targets to={draft.to} />
         {ON_COMPUTER ? null : <Hint>Who is offline gets it when they connect.</Hint>}

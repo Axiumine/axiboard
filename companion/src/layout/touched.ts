@@ -18,5 +18,7 @@ export function lastTouched(): string | null {
 /** For what is opened only after a question: the function it returns makes the touch of now count as if it came then. */
 export function keepTouch(): () => void {
   const key = lastTouched();
-  return () => { if (key !== null) noteTouch(key); };
+  return () => {
+    if (key !== null) noteTouch(key);
+  };
 }

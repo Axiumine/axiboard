@@ -29,12 +29,20 @@ const account = (id: string): ClaudeAccount => ({ id, dir: `/home/${id}/.claude`
 const answer = (current: string, ids: string[]): ClaudeAccountsAnswer => ({ accounts: ids.map(account), current, pending: false });
 
 function body() {
-  return render(<StatsBody onReady={(fn) => { load = fn; }} />);
+  return render(
+    <StatsBody
+      onReady={(fn) => {
+        load = fn;
+      }}
+    />,
+  );
 }
 
 /** One load, as the shell asks for it. */
 async function run(options?: { keepTab?: boolean }) {
-  await act(async () => { await load(options); });
+  await act(async () => {
+    await load(options);
+  });
 }
 
 beforeEach(() => {
@@ -75,7 +83,10 @@ describe('a load', () => {
   test('shows the spinner while it waits', async () => {
     api.refreshStats.mockReturnValue(new Promise(() => {}));
     const { container } = body();
-    await act(async () => { void load(); await Promise.resolve(); });
+    await act(async () => {
+      void load();
+      await Promise.resolve();
+    });
     expect(container.querySelector('.stats-spinner')?.textContent).toBe('Updating stats…');
   });
 
@@ -92,7 +103,7 @@ describe('a load', () => {
       api.getCodexUsage?.mockResolvedValue(usage);
       const { container, unmount } = body();
       await run();
-      expect([...container.querySelectorAll('.usage-container')].map(el => el.className)).toEqual(['usage-container usage-container-claude', 'usage-container usage-container-codex']);
+      expect([...container.querySelectorAll('.usage-container')].map((el) => el.className)).toEqual(['usage-container usage-container-claude', 'usage-container usage-container-codex']);
       expect(container.querySelector('.usage-container-codex .daily-chart-title')?.textContent).toBe('Codex Rate Limits');
       unmount();
     }
@@ -165,13 +176,23 @@ describe('a load', () => {
 
   test('the last load wins: an answer for an earlier load is dropped', async () => {
     let finish: (value: unknown) => void = () => {};
-    api.refreshStats.mockReturnValueOnce(new Promise((done) => { finish = done; }));
+    api.refreshStats.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
     api.refreshStats.mockResolvedValueOnce({ stats: null, usage: {}, statsError: 'second' });
     const { container } = body();
     let slow = Promise.resolve();
-    await act(async () => { slow = load(); await Promise.resolve(); });
+    await act(async () => {
+      slow = load();
+      await Promise.resolve();
+    });
     await run();
-    await act(async () => { finish({ stats, usage: claude }); await slow; });
+    await act(async () => {
+      finish({ stats, usage: claude });
+      await slow;
+    });
     expect(container.querySelector('.stats-refresh-error')?.textContent).toBe('Stats refresh failed. second');
     expect(container.querySelector('.heatmap-container')).toBeNull();
   });
@@ -186,7 +207,7 @@ describe('the Claude accounts', () => {
     const { container } = body();
     await run();
     const tabs = [...container.querySelectorAll('.stats-account-tab')];
-    expect(tabs.map(tab => [tab.textContent, tab.className, tab.getAttribute('aria-selected'), tab.getAttribute('title')])).toEqual([
+    expect(tabs.map((tab) => [tab.textContent, tab.className, tab.getAttribute('aria-selected'), tab.getAttribute('title')])).toEqual([
       ['a', 'stats-account-tab', 'false', '/home/a/.claude'],
       ['b', 'stats-account-tab active', 'true', '/home/b/.claude'],
     ]);
@@ -208,7 +229,11 @@ describe('the Claude accounts', () => {
     const { container } = body();
     await run();
     api.refreshStats.mockReturnValue(new Promise(() => {}));
-    await act(async () => { void load(); await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => {
+      void load();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(container.querySelector('.stats-accounts')).not.toBeNull();
     expect(container.querySelector('.stats-spinner')).not.toBeNull();
   });
@@ -216,15 +241,22 @@ describe('the Claude accounts', () => {
   test('a tab not seen yet is loaded, one seen before comes back as it was, and the tab on show asks nothing', async () => {
     const { container } = body();
     await run();
-    const tab = (name: string) => must([...container.querySelectorAll<HTMLElement>('.stats-account-tab')].find(el => el.textContent === name));
+    const tab = (name: string) => must([...container.querySelectorAll<HTMLElement>('.stats-account-tab')].find((el) => el.textContent === name));
     fireEvent.click(tab('b'));
     expect(api.refreshStats).toHaveBeenCalledTimes(1);
     api.refreshStats.mockResolvedValueOnce({ stats: null, usage: {}, statsError: 'account a' });
-    await act(async () => { fireEvent.click(tab('a')); await Promise.resolve(); });
-    await vi.waitFor(() => { expect(container.querySelector('.stats-refresh-error')?.textContent).toBe('Stats refresh failed. account a'); });
+    await act(async () => {
+      fireEvent.click(tab('a'));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.stats-refresh-error')?.textContent).toBe('Stats refresh failed. account a');
+    });
     expect(api.refreshStats).toHaveBeenLastCalledWith('a');
     expect(tab('a').getAttribute('aria-selected')).toBe('true');
-    act(() => { fireEvent.click(tab('b')); });
+    act(() => {
+      fireEvent.click(tab('b'));
+    });
     expect(api.refreshStats).toHaveBeenCalledTimes(2);
     expect(container.querySelector('.stats-summary')).not.toBeNull();
     expect(tab('b').getAttribute('aria-selected')).toBe('true');
@@ -234,8 +266,13 @@ describe('the Claude accounts', () => {
     const { container } = body();
     await run();
     api.refreshStats.mockResolvedValue({ stats: null, usage: {}, statsError: 'x' });
-    await act(async () => { fireEvent.click(container.querySelectorAll<HTMLElement>('.stats-account-tab').item(0)); await Promise.resolve(); });
-    await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenLastCalledWith('a'); });
+    await act(async () => {
+      fireEvent.click(container.querySelectorAll<HTMLElement>('.stats-account-tab').item(0));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(api.refreshStats).toHaveBeenLastCalledWith('a');
+    });
     await run({ keepTab: true });
     expect(api.refreshStats).toHaveBeenLastCalledWith('a');
     await run({ keepTab: false });
@@ -245,24 +282,32 @@ describe('the Claude accounts', () => {
     expect(api.refreshStats).toHaveBeenLastCalledWith('b');
   });
 
-  test('the refresh of a panel with an account asks for that account\'s limits', async () => {
+  test("the refresh of a panel with an account asks for that account's limits", async () => {
     const { container } = body();
     await run();
-    act(() => { fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-claude .usage-refresh-btn'))); });
-    await vi.waitFor(() => { expect(api.getUsage).toHaveBeenCalledWith('b', true); });
+    act(() => {
+      fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-claude .usage-refresh-btn')));
+    });
+    await vi.waitFor(() => {
+      expect(api.getUsage).toHaveBeenCalledWith('b', true);
+    });
   });
 });
 
-describe('a panel\'s refresh', () => {
+describe("a panel's refresh", () => {
   test('draws the Claude panel again with what came back, last among the panels', async () => {
     api.getCodexUsage?.mockResolvedValue(codex);
     const { container } = body();
     await run();
     api.getUsage.mockResolvedValue({ limits: [{ label: 'Current session', percent: 90 }] });
-    act(() => { fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-claude .usage-refresh-btn'))); });
-    await vi.waitFor(() => { expect(container.querySelector('.usage-container-claude .usage-card-pct')?.textContent).toBe('90%'); });
+    act(() => {
+      fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-claude .usage-refresh-btn')));
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.usage-container-claude .usage-card-pct')?.textContent).toBe('90%');
+    });
     expect(api.getUsage).toHaveBeenCalledWith();
-    expect([...container.querySelectorAll('.usage-container')].map(el => el.className.split(' ')[1])).toEqual(['usage-container-codex', 'usage-container-claude']);
+    expect([...container.querySelectorAll('.usage-container')].map((el) => el.className.split(' ')[1])).toEqual(['usage-container-codex', 'usage-container-claude']);
   });
 
   test('the Codex panel asks Codex again, and the answers are kept for a load that fails', async () => {
@@ -270,8 +315,12 @@ describe('a panel\'s refresh', () => {
     const { container } = body();
     await run();
     api.getCodexUsage?.mockResolvedValue({ limits: [{ label: '5 h', percent: 7 }] });
-    act(() => { fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-codex .usage-refresh-btn'))); });
-    await vi.waitFor(() => { expect(container.querySelector('.usage-container-codex .usage-card-pct')?.textContent).toBe('7%'); });
+    act(() => {
+      fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-codex .usage-refresh-btn')));
+    });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.usage-container-codex .usage-card-pct')?.textContent).toBe('7%');
+    });
   });
 });
 
@@ -284,32 +333,61 @@ describe('StatsWindow', () => {
   test('loads at once, and the refresh button loads again while it spins', async () => {
     windowPage();
     const button = must(document.getElementById('stats-window-refresh'));
-    await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledTimes(1); });
-    await vi.waitFor(() => { expect(button.classList.contains('spinning')).toBe(false); });
+    await vi.waitFor(() => {
+      expect(api.refreshStats).toHaveBeenCalledTimes(1);
+    });
+    await vi.waitFor(() => {
+      expect(button.classList.contains('spinning')).toBe(false);
+    });
     let finish: (value: unknown) => void = () => {};
-    api.refreshStats.mockReturnValueOnce(new Promise((done) => { finish = done; }));
-    await act(async () => { button.click(); await Promise.resolve(); });
+    api.refreshStats.mockReturnValueOnce(
+      new Promise((done) => {
+        finish = done;
+      }),
+    );
+    await act(async () => {
+      button.click();
+      await Promise.resolve();
+    });
     expect(button.classList.contains('spinning')).toBe(true);
-    await act(async () => { button.click(); await Promise.resolve(); });
+    await act(async () => {
+      button.click();
+      await Promise.resolve();
+    });
     expect(api.refreshStats).toHaveBeenCalledTimes(2);
-    await act(async () => { finish({ stats, usage: claude }); await Promise.resolve(); });
-    await vi.waitFor(() => { expect(button.classList.contains('spinning')).toBe(false); });
+    await act(async () => {
+      finish({ stats, usage: claude });
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(button.classList.contains('spinning')).toBe(false);
+    });
   });
 
   test('a body that reports itself ready twice loads once', async () => {
     document.body.innerHTML = '<button id="stats-window-refresh"></button>';
-    render(<StrictMode><StatsWindow /></StrictMode>);
-    await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledTimes(1); });
+    render(
+      <StrictMode>
+        <StatsWindow />
+      </StrictMode>,
+    );
+    await vi.waitFor(() => {
+      expect(api.refreshStats).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('a page without the button still loads', async () => {
     render(<StatsWindow />);
-    await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(api.refreshStats).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('the button stops listening when the window goes', async () => {
     const { unmount } = windowPage();
-    await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(api.refreshStats).toHaveBeenCalledTimes(1);
+    });
     const button = must(document.getElementById('stats-window-refresh'));
     unmount();
     button.click();

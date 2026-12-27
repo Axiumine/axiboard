@@ -86,9 +86,7 @@ interface State {
 const live = (win: SidebarBrowserWindow | null | undefined) => (win && !win.isDestroyed() ? win : null);
 
 /** The answer to the main window's window.open, or null when it is not the sidebar's. */
-function openAnswer(
-  { getMainWindow, savedBounds, title, icon }: SidebarWindowOptions, state: State, { url, frameName }: { url: string; frameName: string },
-): { action: 'allow'; overrideBrowserWindowOptions: object } | null {
+function openAnswer({ getMainWindow, savedBounds, title, icon }: SidebarWindowOptions, state: State, { url, frameName }: { url: string; frameName: string }): { action: 'allow'; overrideBrowserWindowOptions: object } | null {
   if (frameName !== FRAME_NAME || url !== 'about:blank' || live(state.sidebar)) return null;
   // The first time it opens where it was: over the main window's left edge.
   const main = live(getMainWindow());
@@ -206,7 +204,10 @@ function follow({ getMainWindow }: SidebarWindowOptions, state: State): void {
 /** The handlers the main window's page calls (preload.js). Each channel is named where it is registered: test/ipc-domains.test.js reads them. */
 function registerHandlers(ipcMain: SidebarIpcMain, getMainWindow: SidebarWindowOptions['getMainWindow'], handlers: SidebarHandlers): void {
   const fromMain = (sender: unknown) => !!sender && sender === live(getMainWindow())?.webContents;
-  const only = (fn: (...args: unknown[]) => unknown) => (event: { sender?: unknown } | undefined, ...args: unknown[]) => (fromMain(event?.sender) ? fn(...args) : false);
+  const only =
+    (fn: (...args: unknown[]) => unknown) =>
+    (event: { sender?: unknown } | undefined, ...args: unknown[]) =>
+      fromMain(event?.sender) ? fn(...args) : false;
   ipcMain.handle('sidebar-window-close', only(handlers.close));
   ipcMain.handle('sidebar-window-focus', only(handlers.focus));
   ipcMain.handle('sidebar-window-reveal-main', only(handlers.revealMain));

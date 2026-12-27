@@ -39,7 +39,9 @@ export function CommandSuggestions({ items, active, onPick }: Readonly<{ items: 
   if (!items.length) return null;
   return (
     <div className="chat-suggestions" id={SUGGESTIONS_ID} role="listbox" aria-label="Matching commands">
-      {items.map((entry, index) => <Option key={entry.id} entry={entry} index={index} active={index === active} onPick={onPick} />)}
+      {items.map((entry, index) => (
+        <Option key={entry.id} entry={entry} index={index} active={index === active} onPick={onPick} />
+      ))}
     </div>
   );
 }

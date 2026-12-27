@@ -35,7 +35,10 @@ const stepOf = ({ text, apps, state, isYours }: VoicePlanStep): VoiceStepDto => 
 const planOf = ({ id, state, goal, steps }: VoicePlan): VoicePlanDto => ({ id, state, goal, steps: steps.map(stepOf) });
 const boardOf = ({ thinking, by, sent, problem, plan }: VoiceBoard): VoiceBoardDto => ({
   thinking: thinking && { by: thinkerOf(thinking.by), at: thinking.at, asks: thinking.asks },
-  by: by && thinkerOf(by), sent: sent.length, hasProblem: problem !== null, plan: plan && planOf(plan),
+  by: by && thinkerOf(by),
+  sent: sent.length,
+  hasProblem: problem !== null,
+  plan: plan && planOf(plan),
 });
 
 type Turn = Pick<VoiceTurn, 'state' | 'isThinking'>;
@@ -64,7 +67,9 @@ export function offerVoice({ board, plans, turns, onListening, addSink }: FarVoi
     told = next;
     emit('voice-changed');
   };
-  addSink((channel) => { if (OF_THE_VOICE.has(channel)) tell(); });
+  addSink((channel) => {
+    if (OF_THE_VOICE.has(channel)) tell();
+  });
   onListening(({ state: { isHearing } }) => {
     if (isHearing === isListening) return;
     isListening = isHearing;

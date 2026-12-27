@@ -10,9 +10,15 @@ function Probe({ project = 'p1', name = 'a' }: Readonly<{ project?: string; name
   return (
     <>
       <output>{value}</output>
-      <button type="button" onClick={() => setValue('typed')}>set</button>
-      <button type="button" onClick={() => setValue(current => `${current}!`)}>grow</button>
-      <button type="button" onClick={() => setValue('start')}>back</button>
+      <button type="button" onClick={() => setValue('typed')}>
+        set
+      </button>
+      <button type="button" onClick={() => setValue((current) => `${current}!`)}>
+        grow
+      </button>
+      <button type="button" onClick={() => setValue('start')}>
+        back
+      </button>
     </>
   );
 }
@@ -39,8 +45,13 @@ describe('useTabState', () => {
     const first = render(<Probe />);
     fireEvent.click(screen.getByText('set'));
     first.unmount();
-    render(<><Probe project="p2" /><Probe name="b" /></>);
-    expect(screen.getAllByRole('status').map(node => node.textContent)).toEqual(['start', 'start']);
+    render(
+      <>
+        <Probe project="p2" />
+        <Probe name="b" />
+      </>,
+    );
+    expect(screen.getAllByRole('status').map((node) => node.textContent)).toEqual(['start', 'start']);
   });
 
   test('a value back at the initial one is not kept, and a forgotten one is gone', () => {

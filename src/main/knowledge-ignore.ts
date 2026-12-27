@@ -52,7 +52,7 @@ export function ignorePattern(rel: string): string {
 /** The text without this module's block. */
 function stripBlock(text: string): string {
   const lines = text.split('\n');
-  const start = lines.findIndex(l => l.trim() === IGNORE_START);
+  const start = lines.findIndex((l) => l.trim() === IGNORE_START);
   if (start < 0) return text;
   let end = lines.findIndex((l, i) => i > start && l.trim() === IGNORE_END);
   if (end < 0) end = lines.length - 1;
@@ -127,7 +127,7 @@ async function keepOutOfGit(repo: string): Promise<void> {
   } catch {
     // No exclude file yet: it is made below.
   }
-  if (text.split('\n').some(l => l.trim() === `/${IGNORE_FILE}` || l.trim() === IGNORE_FILE)) return;
+  if (text.split('\n').some((l) => l.trim() === `/${IGNORE_FILE}` || l.trim() === IGNORE_FILE)) return;
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
   fs.writeFileSync(exclude, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# codebase-memory-mcp rules, kept by Axiboard\n/${IGNORE_FILE}\n`, 'utf8');
 }
@@ -164,7 +164,7 @@ export async function reconcileFolder(folderPath: string, known?: Map<string, Fo
     return { changed: false };
   }
   const isRepo = fs.existsSync(path.join(folderPath, '.git'));
-  if (stat && await isTracked(folderPath, isRepo)) {
+  if (stat && (await isTracked(folderPath, isRepo))) {
     noteIssue(folderPath, 'tracked', inside);
     return { changed: false };
   }

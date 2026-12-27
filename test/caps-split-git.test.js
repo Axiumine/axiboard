@@ -26,8 +26,14 @@ test('a page with stashes and uncommitted changes turned off reads neither', asy
   const git = {
     forEachRef: async () => ({ heads: [], remotes: [], tags: [] }),
     logWithParents: async () => [],
-    run: async (args) => { asked.push(args.join(' ')); return 'abc'; },
-    stashList: async () => { asked.push('stash'); return []; },
+    run: async (args) => {
+      asked.push(args.join(' '));
+      return 'abc';
+    },
+    stashList: async () => {
+      asked.push('stash');
+      return [];
+    },
   };
   setupService({ git });
   const page = await service.getProjectGitGraph('/work/app', { showStashes: false, showUncommittedChanges: false });

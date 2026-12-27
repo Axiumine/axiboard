@@ -16,9 +16,7 @@ import type { Handler } from './ipc-registry';
 import type { IpcMainLike } from './ipc/handler-types';
 
 const KEPT_MS = 60_000;
-const KEPT_CHANNELS = new Set([
-  'get-pull-requests', 'get-issues', 'get-actions-runs', 'get-actions-deployments', 'get-gitlab-merge-requests', 'get-gitlab-issues',
-]);
+const KEPT_CHANNELS = new Set(['get-pull-requests', 'get-issues', 'get-actions-runs', 'get-actions-deployments', 'get-gitlab-merge-requests', 'get-gitlab-issues']);
 /** What a call may say or leave out alike. */
 const DEFAULTS: Readonly<Record<string, unknown>> = { page: 1, perPage: 25 };
 
@@ -35,18 +33,26 @@ export function connectForgeAnswers(next: ForgeAnswersDeps | null): void {
 }
 
 /** What a channel is asked of a folder of a project. */
-interface Question { channel: string; projectId: string; folder: string; opts: Record<string, unknown> }
+interface Question {
+  channel: string;
+  projectId: string;
+  folder: string;
+  opts: Record<string, unknown>;
+}
 
-interface Entry { at: number; answer: Promise<unknown> }
+interface Entry {
+  at: number;
+  answer: Promise<unknown>;
+}
 
 const kept = new Map<string, Entry>();
 
 /** One text for the calls that ask the same: a phone names the state of GitLab's issues alone, a window the whole filter. */
 function keyOf({ channel, projectId, folder, opts: given }: Question): string {
   const opts = 'filter' in given ? { ...given, filter: normalizeFilter(given['filter']) } : given;
-  const said = Object.keys(opts).filter(name => ![null, undefined, '', DEFAULTS[name]].includes(opts[name]));
+  const said = Object.keys(opts).filter((name) => ![null, undefined, '', DEFAULTS[name]].includes(opts[name]));
   said.sort((a, b) => a.localeCompare(b));
-  return JSON.stringify([channel, projectId, folder, said.map(name => [name, opts[name]])]);
+  return JSON.stringify([channel, projectId, folder, said.map((name) => [name, opts[name]])]);
 }
 
 function dropOld(now: number): void {
@@ -64,12 +70,17 @@ function askNow(question: Question, call: () => unknown): Promise<unknown> {
   kept.set(key, entry);
   const settle = (answer: unknown): void => {
     if (kept.get(key) !== entry) return;
-    if (!isGood(answer)) { kept.delete(key); return; }
+    if (!isGood(answer)) {
+      kept.delete(key);
+      return;
+    }
     // The usual remote has a name too, which a tab knows once it has read it.
     const { remote } = fieldsOf(answer);
     if (typeof remote === 'string' && !question.opts['remote']) kept.set(keyOf({ ...question, opts: { ...question.opts, remote } }), entry);
   };
-  entry.answer.then(settle, () => { settle(null); });
+  entry.answer.then(settle, () => {
+    settle(null);
+  });
   return entry.answer;
 }
 
@@ -117,7 +128,11 @@ function through(channel: string, handler: Handler): Handler {
 /** Where the channels of GitHub and GitLab are registered. */
 export function forgeIpc(ipcMain: IpcMainLike): IpcMainLike {
   return {
-    handle: (channel, listener) => ipcMain.handle(channel, through(channel, (...args) => Reflect.apply(listener, undefined, args) as unknown)),
+    handle: (channel, listener) =>
+      ipcMain.handle(
+        channel,
+        through(channel, (...args) => Reflect.apply(listener, undefined, args) as unknown),
+      ),
     on: (channel, listener) => ipcMain.on(channel, listener),
   };
 }

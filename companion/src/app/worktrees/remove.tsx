@@ -49,8 +49,14 @@ export default function RemoveWorktreeScreen() {
     setBusy(true);
     const result = await ask<RemoveResult>('worktree-remove', [projectId, wt.path, { unlock, force, deleteBranch }], settings?.preRemoveCmd && wt.exists ? HOOK_TIMEOUT_MS : SLOW_TIMEOUT_MS);
     setBusy(false);
-    if (result.dirty) { setError('It has uncommitted changes. Turn on “Discard its uncommitted changes” to remove it anyway.'); return; }
-    if (!result.ok) { setError([result.error || 'Could not remove the worktree.', result.output].filter(Boolean).join('\n\n')); return; }
+    if (result.dirty) {
+      setError('It has uncommitted changes. Turn on “Discard its uncommitted changes” to remove it anyway.');
+      return;
+    }
+    if (!result.ok) {
+      setError([result.error || 'Could not remove the worktree.', result.output].filter(Boolean).join('\n\n'));
+      return;
+    }
     router.back();
     afterRemove(projectId, repo, wt, result);
   };
@@ -62,33 +68,38 @@ export default function RemoveWorktreeScreen() {
       <Hint mono>{shortPath(wt.path, homeDir)}</Hint>
       {live.length ? (
         <>
-          <Text style={formStyles.warn}>{plural(live.length, 'running session')} here will lose {live.length === 1 ? 'its' : 'their'} folder.</Text>
-          {live.map((s) => <Hint key={s.sessionId}>• {sessionTitle(s)}</Hint>)}
+          <Text style={formStyles.warn}>
+            {plural(live.length, 'running session')} here will lose {live.length === 1 ? 'its' : 'their'} folder.
+          </Text>
+          {live.map((s) => (
+            <Hint key={s.sessionId}>• {sessionTitle(s)}</Hint>
+          ))}
         </>
       ) : null}
       {!wt.exists ? <Hint>The folder is already gone: this drops git&apos;s record of it.</Hint> : null}
       {wt.locked ? <SwitchRow label="Unlock it first" help={wt.lockReason ? `Locked: ${wt.lockReason}` : 'It is locked.'} value={unlock} onChange={setUnlock} /> : null}
-      {wt.exists ? (
+      {wt.exists ? <SwitchRow label="Discard its uncommitted changes" help={wt.dirty ? 'It has some. They are lost: git cannot bring them back.' : 'Only needed if it has any.'} value={force} onChange={setForce} /> : null}
+      {wt.branch ? (
         <SwitchRow
-          label="Discard its uncommitted changes"
-          help={wt.dirty ? 'It has some. They are lost: git cannot bring them back.' : 'Only needed if it has any.'}
-          value={force}
-          onChange={setForce}
+          label={
+            <>
+              Also delete the branch <Code>{wt.branch}</Code>
+            </>
+          }
+          help="If it is not merged you are asked again."
+          value={deleteBranch}
+          onChange={setDeleteBranch}
         />
       ) : null}
-      {wt.branch ? <SwitchRow label={<>Also delete the branch <Code>{wt.branch}</Code></>} help="If it is not merged you are asked again." value={deleteBranch} onChange={setDeleteBranch} /> : null}
-      {settings?.preRemoveCmd && wt.exists ? <Hint>Runs <Code>{settings.preRemoveCmd}</Code> first. If it fails, the worktree stays.</Hint> : null}
+      {settings?.preRemoveCmd && wt.exists ? (
+        <Hint>
+          Runs <Code>{settings.preRemoveCmd}</Code> first. If it fails, the worktree stays.
+        </Hint>
+      ) : null}
       {wt.exists ? <Hint>Files git ignores there, like node_modules or a copied .env, go with the folder.</Hint> : null}
       {wt.attached ? <Hint>It is detached from the project too.</Hint> : null}
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton
-        label={force ? 'Remove and discard changes' : 'Remove worktree'}
-        busyLabel="Removing…"
-        busy={busy}
-        disabled={!ready || !online}
-        danger
-        onPress={submit}
-      />
+      <PrimaryButton label={force ? 'Remove and discard changes' : 'Remove worktree'} busyLabel="Removing…" busy={busy} disabled={!ready || !online} danger onPress={submit} />
     </ScrollView>
   );
 }
@@ -105,7 +116,8 @@ async function afterRemove(projectId: string, repo: WorktreeRepository, wt: Work
     Alert.alert(`Delete ${branch} anyway?`, `The worktree is gone, but the branch has commits that are not merged. Deleting it loses them unless another branch or tag points at them.${why}`, [
       { text: 'Keep it', style: 'cancel' },
       {
-        text: 'Delete the branch', style: 'destructive',
+        text: 'Delete the branch',
+        style: 'destructive',
         onPress: () => runAction(projectId, `Deleting ${branch}…`, () => ask('worktree-delete-branch', [projectId, repo.mainPath, branch, { force: true }]), `Deleted the branch ${branch}`),
       },
     ]);

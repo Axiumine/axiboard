@@ -63,7 +63,7 @@ test('projectGitGraph delegates to git-graph-service for an attached repository 
     const created = await projects.createProject({ name: 'Git Graph delegation', folders: [{ path: repo, mode: 'in-place' }] });
     const result = await projects.projectGitGraph(created.project.id, repo, { limit: 10 });
     assert.equal(result.ok, true);
-    assert.ok(result.commits.some(c => c.subject === 'init'));
+    assert.ok(result.commits.some((c) => c.subject === 'init'));
   } finally {
     rm(repo);
     t.cleanup();
@@ -117,23 +117,20 @@ test('projectGitGraphRepoConfig/setProjectGitGraphRepoConfig persist through the
   }
 });
 
-test('setProjectGitGraphRepoConfig propagates git-graph-service\'s unknown-field rejection through the boundary wrapper', { skip: !haveGit && 'git not installed' }, async () => {
+test("setProjectGitGraphRepoConfig propagates git-graph-service's unknown-field rejection through the boundary wrapper", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const repo = makeRepo();
   initGitGraphServiceFor(t);
   try {
     const created = await projects.createProject({ name: 'Git Graph unknown field', folders: [{ path: repo, mode: 'in-place' }] });
-    await assert.rejects(
-      projects.setProjectGitGraphRepoConfig(created.project.id, repo, { thisFieldDoesNotExist: true }),
-      /Unknown Git Graph repository setting/,
-    );
+    await assert.rejects(projects.setProjectGitGraphRepoConfig(created.project.id, repo, { thisFieldDoesNotExist: true }), /Unknown Git Graph repository setting/);
   } finally {
     rm(repo);
     t.cleanup();
   }
 });
 
-test('exportProjectGitGraphRepoConfig writes .axiboard-git-graph.json at the attached repo\'s root', { skip: !haveGit && 'git not installed' }, async () => {
+test("exportProjectGitGraphRepoConfig writes .axiboard-git-graph.json at the attached repo's root", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const repo = makeRepo();
   initGitGraphServiceFor(t);
@@ -153,7 +150,7 @@ test('exportProjectGitGraphRepoConfig writes .axiboard-git-graph.json at the att
   }
 });
 
-test('projectGitGraphUserDetails reads the attached repo\'s local git identity', { skip: !haveGit && 'git not installed' }, async () => {
+test("projectGitGraphUserDetails reads the attached repo's local git identity", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const repo = makeRepo();
   initGitGraphServiceFor(t);
@@ -207,16 +204,22 @@ test('two repositories of the same name get a worktree folder each', { skip: !ha
       fs.renameSync(makeRepo(), dir);
       return dir;
     });
-    const { project, errors } = await projects.createProject({ name: 'Twins', folders: sources.map(p => ({ path: p, mode: 'worktree' })) });
+    const { project, errors } = await projects.createProject({ name: 'Twins', folders: sources.map((p) => ({ path: p, mode: 'worktree' })) });
     assert.deepEqual(errors, []);
-    assert.deepEqual(project.folders.map(f => [path.relative(project.root, f.path), f.sourcePath]), [
-      [path.join('repos', 'core'), sources[0]],
-      [path.join('repos', 'core-2'), sources[1]],
-    ]);
-  } finally { rm(base); t.cleanup(); }
+    assert.deepEqual(
+      project.folders.map((f) => [path.relative(project.root, f.path), f.sourcePath]),
+      [
+        [path.join('repos', 'core'), sources[0]],
+        [path.join('repos', 'core-2'), sources[1]],
+      ],
+    );
+  } finally {
+    rm(base);
+    t.cleanup();
+  }
 });
 
-test('a repository and its submodule each get a worktree on the project\'s branch', { skip: !haveGit && 'git not installed' }, async () => {
+test("a repository and its submodule each get a worktree on the project's branch", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const source = makeRepo();
   const app = makeRepo();
@@ -224,13 +227,26 @@ test('a repository and its submodule each get a worktree on the project\'s branc
     gitIn(app, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', source, 'libs/core');
     gitIn(app, 'commit', '-q', '-m', 'submodule');
     const sub = path.join(app, 'libs', 'core');
-    const { project, errors } = await projects.createProject({ name: 'With sub', folders: [{ path: app, mode: 'worktree' }, { path: sub, mode: 'worktree' }] });
+    const { project, errors } = await projects.createProject({
+      name: 'With sub',
+      folders: [
+        { path: app, mode: 'worktree' },
+        { path: sub, mode: 'worktree' },
+      ],
+    });
     assert.deepEqual(errors, []);
-    assert.deepEqual(project.folders.map(f => [path.basename(f.path), f.branch, f.sourcePath]), [
-      [path.basename(app), 'with-sub', app],
-      ['core', 'with-sub', sub],
-    ]);
-  } finally { rm(app); rm(source); t.cleanup(); }
+    assert.deepEqual(
+      project.folders.map((f) => [path.basename(f.path), f.branch, f.sourcePath]),
+      [
+        [path.basename(app), 'with-sub', app],
+        ['core', 'with-sub', sub],
+      ],
+    );
+  } finally {
+    rm(app);
+    rm(source);
+    t.cleanup();
+  }
 });
 
 test('a deleted project keeps its plan as files: in its folder, else in the data folder, else it is not deleted', async () => {
@@ -260,13 +276,17 @@ test('a deleted project keeps its plan as files: in its folder, else in the data
     const refused = projects.deleteProject(stuck.id);
     assert.match(refused.error, /was not removed: its plan could not be kept/);
     assert.ok(t.db.getProject(stuck.id), 'still there');
-    assert.deepEqual(projects.readProjectPlan(stuck.id).todos.map(x => x.text), ['Todo of Stuck']);
+    assert.deepEqual(
+      projects.readProjectPlan(stuck.id).todos.map((x) => x.text),
+      ['Todo of Stuck'],
+    );
     // A project with an empty plan needs nothing kept.
     const empty = (await projects.createProject({ name: 'Empty' })).project;
     fs.rmSync(empty.root, { recursive: true, force: true });
     assert.equal(projects.deleteProject(empty.id).ok, true);
   } finally {
-    if (savedDataDir === undefined) delete process.env.AXIBOARD_DATA_DIR; else process.env.AXIBOARD_DATA_DIR = savedDataDir;
+    if (savedDataDir === undefined) delete process.env.AXIBOARD_DATA_DIR;
+    else process.env.AXIBOARD_DATA_DIR = savedDataDir;
     rm(data);
     t.cleanup();
   }
@@ -276,15 +296,27 @@ test('the line-based calls change a line only while it holds the text the caller
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Lines' });
-    projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'First' }, { op: 'add_todo', text: 'Second' }]);
+    projects.applyPlanOps(project.id, [
+      { op: 'add_todo', text: 'First' },
+      { op: 'add_todo', text: 'Second' },
+    ]);
     // Another window adds a todo at the top: line 0 now holds "Zero".
     projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'Zero', after: null }]);
     assert.match(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 0, expected: 'First' }, true).error, /changed meanwhile/);
     assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0, expected: 'First' }, 'Renamed').error, /changed meanwhile/);
-    assert.deepEqual(projects.readProjectPlan(project.id).todos.map(x => [x.text, x.done]), [['Zero', false], ['First', false], ['Second', false]]);
+    assert.deepEqual(
+      projects.readProjectPlan(project.id).todos.map((x) => [x.text, x.done]),
+      [
+        ['Zero', false],
+        ['First', false],
+        ['Second', false],
+      ],
+    );
     assert.deepEqual(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 1, expected: 'First' }, true), { ok: true, text: 'First' });
     assert.deepEqual(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 2, expected: 'Second' }, 'Second one'), { ok: true, text: 'Second one', previous: 'Second' });
     // Without the text, as callers made before it.
     assert.equal(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 0 }, true).ok, true);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

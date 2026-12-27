@@ -92,7 +92,7 @@ function childFolders(dir: string, rel: string, submodules: Set<string>): string
     if (!entry.isDirectory() || entry.name === '.git' || MODULE_SKIP.has(entry.name)) continue;
     const childRel = rel ? `${rel}/${entry.name}` : entry.name;
     // Hidden folders (tools' own, which CBM leaves out) only when a submodule lives there.
-    if (entry.name.startsWith('.') && ![...submodules].some(s => s === childRel || s.startsWith(`${childRel}/`))) continue;
+    if (entry.name.startsWith('.') && ![...submodules].some((s) => s === childRel || s.startsWith(`${childRel}/`))) continue;
     out.push(path.join(dir, entry.name));
   }
   return out;
@@ -113,7 +113,7 @@ function walkModules(root: string, repo: OwnRepo): { found: ModuleHit[]; limited
       continue;
     }
     if (depth >= MODULE_DEPTH) continue;
-    queue.push(...childFolders(dir, rel, repo.submodules).map(child => ({ dir: child, depth: depth + 1 })));
+    queue.push(...childFolders(dir, rel, repo.submodules).map((child) => ({ dir: child, depth: depth + 1 })));
   }
   return { found, limited: false };
 }
@@ -132,7 +132,7 @@ export async function findModules(folderPath: string): Promise<{ modules: Module
   const submodules = await submodulePaths(root, isRepo);
   const { found, limited } = walkModules(root, { ownGit, submodules });
   for (const rel of submodules) {
-    if (!found.some(m => m.rel === rel) && fs.existsSync(path.join(root, rel))) found.push({ rel, kind: 'submodule' });
+    if (!found.some((m) => m.rel === rel) && fs.existsSync(path.join(root, rel))) found.push({ rel, kind: 'submodule' });
   }
   found.sort((a, b) => a.rel.localeCompare(b.rel));
   return { modules: found, limited };
@@ -155,27 +155,27 @@ function stateOf(own: boolean | undefined, name: string | null | undefined): str
 /** The repositories found, each with the graph its code is in as far as the folders say. */
 function moduleEntries(folderPath: string, found: ModuleHit[], name: string | null | undefined): ModuleEntry[] {
   const known = allKnowledgeFolders();
-  const knownByReal = new Map<string, FolderEntry>([...known.values()].map(e => [realOrResolved(e.path), e]));
+  const knownByReal = new Map<string, FolderEntry>([...known.values()].map((e) => [realOrResolved(e.path), e]));
   const real = realOrResolved(folderPath);
   return found.map((m): ModuleEntry => {
     const abs = path.join(folderPath, ...m.rel.split('/'));
     const entry = knownByReal.get(path.join(real, ...m.rel.split('/')));
     const own = entry && entry.indexed;
-    return { path: abs, rel: m.rel, kind: m.kind, attached: !!entry, state: stateOf(own, name), gaps: 0, graph: own ? (namesOf(entry.path) || null) : name };
+    return { path: abs, rel: m.rel, kind: m.kind, attached: !!entry, state: stateOf(own, name), gaps: 0, graph: own ? namesOf(entry.path) || null : name };
   });
 }
 
 /** What CBM flagged inside one repository of the folder's graph, or that it is in none. */
 function noteScope(asked: ModuleEntry[], scope: CoverageScope): void {
-  const m = asked.find(x => x.rel === (scope.requested_scope || scope.scope));
+  const m = asked.find((x) => x.rel === (scope.requested_scope || scope.scope));
   if (!m) return;
   const entries = Array.isArray(scope.entries) ? scope.entries : [];
-  if (entries.some(e => e && e.kind === 'not_indexed_dir' && withoutTrailing(textOf(e.path || ''), '/') === m.rel)) {
+  if (entries.some((e) => e && e.kind === 'not_indexed_dir' && withoutTrailing(textOf(e.path || ''), '/') === m.rel)) {
     m.state = 'out';
     m.graph = null;
   } else {
     // A repository's own .git is always left out: not a gap in its code.
-    m.gaps = entries.filter(e => e && !/(^|\/)\.git\/?$/.test(textOf(e.path || ''))).length;
+    m.gaps = entries.filter((e) => e && !/(^|\/)\.git\/?$/.test(textOf(e.path || ''))).length;
   }
 }
 
@@ -184,7 +184,7 @@ async function markGaps(asked: ModuleEntry[], name: string | null | undefined): 
     const chunk = asked.slice(i, i + SCOPES_MAX);
     let answer: CoverageAnswer | null | undefined;
     try {
-      answer = await deps.client.call('check_index_coverage', { project: name, scopes: chunk.map(m => m.rel), scope_limit: 50 });
+      answer = await deps.client.call('check_index_coverage', { project: name, scopes: chunk.map((m) => m.rel), scope_limit: 50 });
     } catch {
       continue;
     }
@@ -206,7 +206,10 @@ export async function modules(projectId: string, folderPath: string): Promise<Mo
   const settings = settingsFor(projectId);
   const name = settings.indexed[folderPath] ? settings.names[folderPath] : null;
   const list = moduleEntries(folderPath, found, name);
-  await markGaps(list.filter(m => m.state === 'in'), name);
+  await markGaps(
+    list.filter((m) => m.state === 'in'),
+    name,
+  );
   const result: ModulesResult = { ok: true, folder: folderPath, modules: list, limited, at: deps.now() };
   const before = JSON.stringify(memory.moduleCache.get(folderPath)?.modules || null);
   memory.moduleCache.set(folderPath, result);

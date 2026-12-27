@@ -95,7 +95,13 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
   const follow = () => {
     const now = bridge?.window() ?? null;
     if (now === other) return;
-    if (other) { try { targetOf(other, target).removeEventListener(type, handler, { capture }); } catch { /* gone */ } }
+    if (other) {
+      try {
+        targetOf(other, target).removeEventListener(type, handler, { capture });
+      } catch {
+        /* gone */
+      }
+    }
     other = now;
     if (other) targetOf(other, target).addEventListener(type, handler, opts);
   };
@@ -107,7 +113,13 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
     stopped = true;
     unwatch();
     targetOf(here, target).removeEventListener(type, handler, { capture });
-    if (other) { try { targetOf(other, target).removeEventListener(type, handler, { capture }); } catch { /* gone */ } }
+    if (other) {
+      try {
+        targetOf(other, target).removeEventListener(type, handler, { capture });
+      } catch {
+        /* gone */
+      }
+    }
     other = null;
   }
   return stop;

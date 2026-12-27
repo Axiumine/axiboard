@@ -51,11 +51,14 @@ test('the schedules come with their owner and the pipeline they last ran, which 
 test('the runners, the environments and the deployments are normalized, each with the filters that are valid', async () => {
   const calls = gitlab();
   const runners = await manage.manage('/code/widgets', { section: 'runners', page: 2 });
-  assert.deepEqual(runners.items.map(r => [r.id, r.description, r.shared, r.type, r.paused, r.online, r.status]), [
-    [11, 'saas-linux', true, 'instance_type', false, true, 'online'],
-    [12, 'mine', false, 'project_type', true, false, 'offline'],
-    [13, '', false, '', true, false, ''],
-  ]);
+  assert.deepEqual(
+    runners.items.map((r) => [r.id, r.description, r.shared, r.type, r.paused, r.online, r.status]),
+    [
+      [11, 'saas-linux', true, 'instance_type', false, true, 'online'],
+      [12, 'mine', false, 'project_type', true, false, 'offline'],
+      [13, '', false, '', true, false, ''],
+    ],
+  );
   assert.equal(calls.at(-1).args[1], 'projects/acme%2Fwidgets/runners?per_page=30&page=2');
   const envs = await manage.manage('/code/widgets', { section: 'environments', state: 'stopped' });
   assert.equal(calls.at(-1).args[1], 'projects/acme%2Fwidgets/environments?per_page=30&page=1&states=stopped');
@@ -64,7 +67,13 @@ test('the runners, the environments and the deployments are normalized, each wit
   assert.equal(calls.at(-1).args[1], 'projects/acme%2Fwidgets/environments?per_page=30&page=1');
   const deployments = await manage.manage('/code/widgets', { section: 'deployments', environment: 'production' });
   assert.equal(calls.at(-1).args[1], 'projects/acme%2Fwidgets/deployments?per_page=30&page=1&order_by=created_at&sort=desc&environment=production');
-  assert.deepEqual(deployments.items.map(d => [d.id, d.environment, d.jobId, d.pipelineId, d.user && d.user.username]), [[40, 'production', 101, 77, 'ann'], [41, '', null, null, null]]);
+  assert.deepEqual(
+    deployments.items.map((d) => [d.id, d.environment, d.jobId, d.pipelineId, d.user && d.user.username]),
+    [
+      [40, 'production', 101, 77, 'ann'],
+      [41, '', null, null, null],
+    ],
+  );
   await manage.manage('/code/widgets', { section: 'deployments', environment: '../x' });
   assert.equal(calls.at(-1).args[1].includes('environment'), false);
 });

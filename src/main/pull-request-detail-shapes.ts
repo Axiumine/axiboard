@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An open pull request's conversation in the view's shape: its messages, events, review threads, reviewers and head.
 
-import type {
-  Actor, CommitNode, HeadNode, MessageNode, ReactionGroup, Reviewer, ReviewerNode, ThreadCommentNode, ThreadNode, TimelineNode,
-} from './pull-request-detail-types';
+import type { Actor, CommitNode, HeadNode, MessageNode, ReactionGroup, Reviewer, ReviewerNode, ThreadCommentNode, ThreadNode, TimelineNode } from './pull-request-detail-types';
 
 const text = (value: string | null | undefined): string => value || '';
 const orNull = <T>(value: T | null | undefined): T | null => value || null;
@@ -15,9 +13,7 @@ function login(actor: Actor | null | undefined): string {
 
 /** GitHub's reaction groups that have someone in them, as { content, count, mine }. */
 export function reactions(groups: (ReactionGroup | null)[] | null | undefined) {
-  return (groups || [])
-    .filter((g): g is ReactionGroup & { reactors: { totalCount: number } } => !!g?.reactors && g.reactors.totalCount > 0)
-    .map(g => ({ content: g.content, count: g.reactors.totalCount, mine: !!g.viewerHasReacted }));
+  return (groups || []).filter((g): g is ReactionGroup & { reactors: { totalCount: number } } => !!g?.reactors && g.reactors.totalCount > 0).map((g) => ({ content: g.content, count: g.reactors.totalCount, mine: !!g.viewerHasReacted }));
 }
 
 function messageRights(node: MessageNode) {
@@ -164,7 +160,9 @@ export function timelineItem(node: TimelineNode | null | undefined) {
 const lineOf = (node: ThreadNode): number | null => node.line ?? node.originalLine ?? null;
 
 const threadRights = (node: ThreadNode) => ({
-  resolve: !!node.viewerCanResolve, unresolve: !!node.viewerCanUnresolve, reply: !!node.viewerCanReply,
+  resolve: !!node.viewerCanResolve,
+  unresolve: !!node.viewerCanUnresolve,
+  reply: !!node.viewerCanReply,
 });
 
 function threadComments(node: ThreadNode): ThreadCommentNode[] {
@@ -184,7 +182,7 @@ export function thread(node: ThreadNode) {
     can: threadRights(node),
     reviewId: orNull(first.pullRequestReview?.id),
     diffHunk: text(first.diffHunk),
-    comments: comments.map(c => ({ ...message(c, 'review-comment'), replyTo: orNull(c.replyTo?.id) })),
+    comments: comments.map((c) => ({ ...message(c, 'review-comment'), replyTo: orNull(c.replyTo?.id) })),
   };
 }
 
@@ -265,11 +263,11 @@ function headMerge(node: HeadNode) {
 }
 
 function assigneesOf(node: HeadNode) {
-  return (node.assignees?.nodes || []).filter(a => !!a).map(a => ({ id: a.id, login: a.login, avatar: orNull(a.avatarUrl) }));
+  return (node.assignees?.nodes || []).filter((a) => !!a).map((a) => ({ id: a.id, login: a.login, avatar: orNull(a.avatarUrl) }));
 }
 
 function labelsOf(node: HeadNode) {
-  return (node.labels?.nodes || []).filter(l => !!l).map(l => ({ id: l.id, name: l.name, color: text(l.color), description: text(l.description) }));
+  return (node.labels?.nodes || []).filter((l) => !!l).map((l) => ({ id: l.id, name: l.name, color: text(l.color), description: text(l.description) }));
 }
 
 export function pullRequestHead(node: HeadNode) {

@@ -17,25 +17,37 @@ function setup(initial = { global: { sidebarWidth: 340 } }, over = {}) {
   // Where the saved settings are read and written: inside the transaction, or not.
   const state = { inside: false, transactions: 0, outside: [] };
   const patcher = createSettingsPatcher({
-    getSetting: key => {
-      if (!state.inside) { state.outside.push(['read', key]); }
+    getSetting: (key) => {
+      if (!state.inside) {
+        state.outside.push(['read', key]);
+      }
       return key in store ? JSON.parse(JSON.stringify(store[key])) : null;
     },
     setSetting: (key, value) => {
-      if (!state.inside) { state.outside.push(['write', key]); }
+      if (!state.inside) {
+        state.outside.push(['write', key]);
+      }
       writes.push([key, value]);
       store[key] = JSON.parse(JSON.stringify(value));
     },
-    withTransaction: fn => {
+    withTransaction: (fn) => {
       state.transactions++;
       state.inside = true;
-      try { return fn(); } finally { state.inside = false; }
+      try {
+        return fn();
+      } finally {
+        state.inside = false;
+      }
     },
     harnessIds: () => ['claude', 'codex'],
     launchableHarnessIds: () => ['claude', 'codex'],
     shellProfileIds: () => ['zsh'],
-    onHarnessesChanged: () => { calls.harnesses++; },
-    onLanguageServers: on => { calls.languageServers.push(on); },
+    onHarnessesChanged: () => {
+      calls.harnesses++;
+    },
+    onLanguageServers: (on) => {
+      calls.languageServers.push(on);
+    },
     emit: (...args) => events.push(args),
     log: { error: (...args) => logged.push(args) },
     ...over,
@@ -101,7 +113,9 @@ test('languageServers calls the switch of the language servers', async () => {
 
 test('a side effect that fails leaves the value saved, announced and reported as saved', async () => {
   const { patcher, store, events, logged } = setup(undefined, {
-    onHarnessesChanged: () => { throw new Error('ENOSPC: System limit for number of file watchers reached'); },
+    onHarnessesChanged: () => {
+      throw new Error('ENOSPC: System limit for number of file watchers reached');
+    },
   });
   const result = await patcher.patch('global', { disabledHarnesses: ['codex'] });
   assert.deepEqual(result, { ok: true, settings: { sidebarWidth: 340, disabledHarnesses: ['codex'] } });
@@ -113,8 +127,13 @@ test('a side effect that fails leaves the value saved, announced and reported as
 
 test('a side effect that rejects does not stop the next one', async () => {
   const { patcher, store, events, logged, calls } = setup(undefined, {
-    onHarnessesChanged: async () => { throw new Error('watch failed'); },
-    onLanguageServers: async () => { calls.languageServers.push('ran'); throw new Error('stopAll rejected'); },
+    onHarnessesChanged: async () => {
+      throw new Error('watch failed');
+    },
+    onLanguageServers: async () => {
+      calls.languageServers.push('ran');
+      throw new Error('stopAll rejected');
+    },
   });
   const harnesses = await patcher.patch('global', { disabledHarnesses: ['claude'] });
   const servers = await patcher.patch('global', { languageServers: false });
@@ -129,7 +148,10 @@ test('a side effect that rejects does not stop the next one', async () => {
 test('the settings announced and returned are the ones stored after the side effects', async () => {
   // Another patch saved while the language servers were stopping.
   const ctx = setup(undefined, {
-    onLanguageServers: async () => { await Promise.resolve(); ctx.store.global.visibleSessionCount = 7; },
+    onLanguageServers: async () => {
+      await Promise.resolve();
+      ctx.store.global.visibleSessionCount = 7;
+    },
   });
   const result = await ctx.patcher.patch('global', { languageServers: false });
   const expected = { sidebarWidth: 340, languageServers: false, visibleSessionCount: 7 };
@@ -191,8 +213,13 @@ test('a shell profile the computer does not have is refused', async () => {
 /** Shells that are listed when the test says so, as wsl.exe answers: `asked` counts how often they were asked for. */
 function heldShells() {
   const held = { asked: 0 };
-  const listed = new Promise((resolve) => { held.answer = () => resolve(['zsh']); });
-  held.ids = () => { held.asked++; return listed; };
+  const listed = new Promise((resolve) => {
+    held.answer = () => resolve(['zsh']);
+  });
+  held.ids = () => {
+    held.asked++;
+    return listed;
+  };
   return held;
 }
 
@@ -215,11 +242,21 @@ test('patches are saved in the order they came, also when only the first waits f
   shells.answer();
   assert.equal((await first).ok, true);
   assert.equal((await second).ok, true);
-  assert.deepEqual(writes.map(([, value]) => value.visibleSessionCount), [3, 8]);
+  assert.deepEqual(
+    writes.map(([, value]) => value.visibleSessionCount),
+    [3, 8],
+  );
 });
 
 test('a patch that fails does not hold the ones after it', async () => {
-  const { patcher } = setup({}, { shellProfileIds: async () => { throw new Error('no shells'); } });
+  const { patcher } = setup(
+    {},
+    {
+      shellProfileIds: async () => {
+        throw new Error('no shells');
+      },
+    },
+  );
   const failed = patcher.patch('global', { shellProfile: 'zsh' });
   const next = patcher.patch('global', { visibleSessionCount: 8 });
   await assert.rejects(failed, /no shells/);
@@ -247,7 +284,10 @@ test('another provider for a role takes its model and effort away, and the windo
   const settings = { workSessionsProvider: 'claude', workSessionsModel: '', workSessionsEffort: '', workReasoningModel: 'qwen3.5:4b' };
   assert.deepEqual(result, { ok: true, settings });
   assert.deepEqual(store.global, settings);
-  assert.deepEqual(events.map(([channel, { changed }]) => [channel, [...changed].sort()]), [['global-settings-changed', ['workSessionsEffort', 'workSessionsModel', 'workSessionsProvider']]]);
+  assert.deepEqual(
+    events.map(([channel, { changed }]) => [channel, [...changed].sort()]),
+    [['global-settings-changed', ['workSessionsEffort', 'workSessionsModel', 'workSessionsProvider']]],
+  );
 });
 
 test('a model or an effort that its provider cannot have is refused, against what is saved', async () => {

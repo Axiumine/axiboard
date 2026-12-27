@@ -21,18 +21,23 @@ const LIST = path.join(DESKTOP, 'testing/two-windows-users.json');
 // entries, not the module itself and the sidebar code that uses it on purpose.
 const SKIP_DIRS = new Set(['pptx-preview', 'node_modules']);
 const SKIP_FILES = new Set([
-  'views/sidebar/two-windows.ts', 'views/sidebar/owner-document.tsx', 'views/sidebar/undock.tsx',
-  'views/sidebar/sidebar-page.ts', 'views/sidebar/install.ts',
+  'views/sidebar/two-windows.ts',
+  'views/sidebar/owner-document.tsx',
+  'views/sidebar/undock.tsx',
+  'views/sidebar/sidebar-page.ts',
+  'views/sidebar/install.ts',
   // R22a: renders the page's containers into <body> at install, before the bridge exists.
   'app/shell/install.ts',
   // Their one lookup (#sidebar, #sidebar-tabs) runs at start, before any detach.
-  'views/sidebar/files-drop.tsx', 'views/sidebar/tips.tsx',
+  'views/sidebar/files-drop.tsx',
+  'views/sidebar/tips.tsx',
 ]);
 const OTHER_PAGES = /^(islands\/(commands|file-window|prompt-improver|stats|task-manager|web-window)\.tsx|legacy\/(?!app\.js|nav-back\.js)[^/]+\.js)$/;
 
 // The event types two-windows.ts mirrors on window (all but the page's own on document).
 const MIRRORED = 'keydown|keyup|mousedown|mouseup|mousemove|click|pointerdown|pointerup|pointermove|pointercancel|dragend|dragover|drop|blur|focus|resize|dragstart|dragenter|dragleave|contextmenu|auxclick';
-const SIDEBAR = 'sidebar|session-item|pane-session|proj-|projects-|plans-|memory-content|overview-panel|search-|files-filter|data-session-id|data-order-group|data-tab|project-task-btn|new-session-popover|donate-bar|remote-access|session-ram|slug-group|group-folders|archive-toggle|loading-status|resort-btn|session-filters|session-status|session-pinned|session-order|global-settings|task-manager-tab|si-';
+const SIDEBAR =
+  'sidebar|session-item|pane-session|proj-|projects-|plans-|memory-content|overview-panel|search-|files-filter|data-session-id|data-order-group|data-tab|project-task-btn|new-session-popover|donate-bar|remote-access|session-ram|slug-group|group-folders|archive-toggle|loading-status|resort-btn|session-filters|session-status|session-pinned|session-order|global-settings|task-manager-tab|si-';
 const CATEGORIES = {
   // A lookup of an element that lives in the sidebar (with or without a TS type argument).
   lookups: new RegExp(`document\\.(getElementById|querySelector|querySelectorAll)(<[^>]*>)?\\(\\s*[\`'"][^\`'"]*(${SIDEBAR})`),
@@ -49,7 +54,10 @@ function scan() {
   for (const name of Object.keys(CATEGORIES)) found[name] = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) walk(path.join(dir, entry.name)); continue; }
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) walk(path.join(dir, entry.name));
+        continue;
+      }
       // Tests and their drivers and scenarios (they build the pages the goldens see) are not the page's code.
       if (!/\.(ts|tsx|js)$/.test(entry.name) || /\.d\.ts$|\.test\.|\.golden\.|\.scenarios\.|\.drive\./.test(entry.name)) continue;
       const file = path.join(dir, entry.name);

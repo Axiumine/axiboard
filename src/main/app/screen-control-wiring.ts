@@ -59,7 +59,9 @@ class Ears {
   constructor(listening: ScreenControlDeps['voice']['listening'], hear: (said: HeardMeanwhile) => void) {
     this.#listening = listening;
     this.#hear = hear;
-    listening.onChange(({ state: { mode, isHearing, problem } }) => { this.canHear = mode === 'always' && isHearing && problem === null; });
+    listening.onChange(({ state: { mode, isHearing, problem } }) => {
+      this.canHear = mode === 'always' && isHearing && problem === null;
+    });
   }
 
   open(): void {
@@ -89,31 +91,72 @@ function stopsOf(keys: string | null, canHear: boolean): Stops {
   };
 }
 
-export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
-  const { voice: { plans, changes, sessions, board, listening, permissions }, screen, display, platform, ipcMain, confirmations, currentId, getSettings, log } = deps;
-  const hands = screen.hands({ touched: () => { control.touched(); } });
-  const frame = new FrameWindow({
-    ...deps, screen: display, under: at => present(hands, 'the hands').under(at),
+/** The frame that shows that Axiboard uses the screen. */
+function frameOf(deps: ScreenControlDeps, hands: () => ReturnType<ScreenOfApp['hands']>): FrameWindow {
+  const { display, platform, log } = deps;
+  return new FrameWindow({
+    ...deps,
+    screen: display,
+    under: (at) => present(hands(), 'the hands').under(at),
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- a native library only Windows needs, and only once it uses the screen
     isCloaked: platform === 'win32' ? cloakReader(() => require('koffi') as typeof import('koffi'), log) : () => false,
   });
-  const decide = { pause: () => { control.pause('asked'); }, resume: () => plans.resume(), stop: () => plans.stop(), 'do-it': () => { control.doIt(); } };
-  const ears = new Ears(listening, (said) => {
-    const decision = decisionIn(said);
-    if (decision) decide[decision]();
-  });
+}
+
+/** What a word or a click decides of the step that runs. */
+function decisionsOf(control: () => StepControl, plans: ScreenControlDeps['voice']['plans']) {
+  return {
+    pause: () => {
+      control().pause('asked');
+    },
+    resume: () => plans.resume(),
+    stop: () => plans.stop(),
+    'do-it': () => {
+      control().doIt();
+    },
+  };
+}
+
+interface ControlParts {
+  hands: ReturnType<ScreenOfApp['hands']>;
+  frame: FrameWindow;
+  ears: Ears;
+  followKeys: () => void;
+}
+
+/** What does a step of the plan, one act a picture, with the user's yes. */
+function stepControlOf(deps: ScreenControlDeps, { hands, frame, ears, followKeys }: ControlParts): StepControl {
+  const {
+    voice: { plans, changes, board, permissions },
+    screen,
+    confirmations,
+    getSettings,
+  } = deps;
   const hasOthersText = (): boolean => plans.current()?.level === 'click';
   // A code is for the question of the Mac, which comes right after: the user must have read it.
   const isAllowed = ({ step: { step }, code }: ToAllow): boolean => code === null && permissions.mayUseScreen(step, hasOthersText());
-  const control = new StepControl({
-    plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen, whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
+  const control: StepControl = new StepControl({
+    plans,
+    sights: screen.looks,
+    hands,
+    sign: frame,
+    thinker: board.thinker,
+    who: board.chosen,
+    whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
     allow: (asked, signal) => (isAllowed(asked) ? Promise.resolve() : allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal)),
     mayPressAll: () => permissions.mayPressAll(hasOthersText()),
-    isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true, isShortcut: screen.isShortcut,
-    minutes: async () => (await screen.canTellLock() ? CONTROL_MINUTES : SHORT_MINUTES),
-    record: (step, done) => { changes.onScreen(step, done); },
-    changed: () => { frame.show(control.now()); },
-    allowed: () => { ears.open(); },
+    isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
+    isShortcut: screen.isShortcut,
+    minutes: async () => ((await screen.canTellLock()) ? CONTROL_MINUTES : SHORT_MINUTES),
+    record: (step, done) => {
+      changes.onScreen(step, done);
+    },
+    changed: () => {
+      frame.show(control.now());
+    },
+    allowed: () => {
+      ears.open();
+    },
     running: () => {
       followKeys();
       if (control.key === null) ears.close();
@@ -121,7 +164,11 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     clock: { steady: () => performance.now(), wall: () => Date.now() },
     sleep: (ms, signal) => delay(ms, undefined, { signal }),
   });
-  const followKeys = screen.holdKeysWhile(() => control.key !== null, { acts: true });
+  return control;
+}
+
+/** Where a step is shown sees through the same screen, and what takes the screen away stops both. */
+function followScreen({ voice: { board }, screen }: ScreenControlDeps, control: StepControl): void {
   board.where.seeWith({ sees: screen.sees, looks: screen.looks, looking: screen.holdKeysWhile(() => board.where.isLooking) });
   screen.onStop((isTurnedOff) => {
     board.where.stop();
@@ -132,8 +179,38 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     control.turnedOff();
     board.forgetPictures();
   });
-  registerScreenControl(ipcMain, { isFrame: page => frame.isPage(page), now: () => control.now(), ask: decide });
+}
+
+export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
+  const {
+    voice: { plans, sessions, board, listening },
+    screen,
+    ipcMain,
+    currentId,
+  } = deps;
+  const hands: ReturnType<ScreenOfApp['hands']> = screen.hands({
+    touched: () => {
+      control.touched();
+    },
+  });
+  const frame = frameOf(deps, () => hands);
+  const decide = decisionsOf(() => control, plans);
+  const ears = new Ears(listening, (said) => {
+    const decision = decisionIn(said);
+    if (decision) decide[decision]();
+  });
+  const control = stepControlOf(deps, {
+    hands,
+    frame,
+    ears,
+    followKeys: () => {
+      followKeys();
+    },
+  });
+  const followKeys = screen.holdKeysWhile(() => control.key !== null, { acts: true });
+  followScreen(deps, control);
+  registerScreenControl(ipcMain, { isFrame: (page) => frame.isPage(page), now: () => control.now(), ask: decide });
   board.work.useScreen(control);
   const isOfItsStep = (id: string): boolean => control.key !== null && sessions.startedFor(control.key).some(({ sessionId }) => currentId(sessionId) === id);
-  return { control, isOpenTo: id => screen.isOpenTo(id) || isOfItsStep(id) };
+  return { control, isOpenTo: (id) => screen.isOpenTo(id) || isOfItsStep(id) };
 }

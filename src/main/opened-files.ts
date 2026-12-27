@@ -16,24 +16,50 @@ import path from 'path';
 import { fileLookup, inTurns, listsChanged, lookEach, missed } from './file-lookup';
 import { fieldsOf, isList } from '../common/unknown-values';
 
-interface OpenedEntry { filePath: string; openedAt: string }
-interface OpenedFilesState { opened: OpenedEntry[]; pinned: string[]; pinnedProjects: string[] }
-interface StatLike { isFile(): boolean; isDirectory(): boolean; mtime: Date }
+interface OpenedEntry {
+  filePath: string;
+  openedAt: string;
+}
+interface OpenedFilesState {
+  opened: OpenedEntry[];
+  pinned: string[];
+  pinnedProjects: string[];
+}
+interface StatLike {
+  isFile(): boolean;
+  isDirectory(): boolean;
+  mtime: Date;
+}
 type StatSync = (filePath: string) => StatLike;
 /** A stat off the main thread, which rejects for a path that is missing or does not answer. */
 type StatFile = (filePath: string) => Promise<StatLike>;
 type RealPath = (filePath: string) => Promise<string>;
 /** `again`: told once a file refused untried can be looked up, so the lists are read again. */
-interface DescribeOptions { home?: string; stat?: StatFile; again?: () => void }
+interface DescribeOptions {
+  home?: string;
+  stat?: StatFile;
+  again?: () => void;
+}
 /** `unreachable`: it does not answer, which is not to say it is gone (`exists` is false for both). */
-interface DescribedFile { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean; unreachable?: true }
+interface DescribedFile {
+  filePath: string;
+  filename: string;
+  displayPath: string;
+  modified: string | null;
+  exists: boolean;
+  unreachable?: true;
+}
 interface DescribedOpenedFiles {
   opened: Array<DescribedFile & { openedAt: string }>;
   pinned: DescribedFile[];
   pinnedProjects: string[];
 }
 /** `linked`: [path asked, real path] of the files that came under another path; left out when there is none. */
-interface DroppedPaths { files: string[]; rejected: Array<{ filePath: string; reason: string }>; linked?: Array<[string, string]> }
+interface DroppedPaths {
+  files: string[];
+  rejected: Array<{ filePath: string; reason: string }>;
+  linked?: Array<[string, string]>;
+}
 
 const OPENED_FILES_SETTING = 'openedFiles';
 // Opened files the list keeps. Pinned ones are kept beyond it.
@@ -70,7 +96,7 @@ function validDate(value: unknown): value is string {
 function capOpened(opened: OpenedEntry[], pinned: string[]): OpenedEntry[] {
   if (opened.length <= MAX_OPENED_FILES) return opened;
   const keep = new Set(pinned);
-  let room = MAX_OPENED_FILES - opened.filter(e => keep.has(e.filePath)).length;
+  let room = MAX_OPENED_FILES - opened.filter((e) => keep.has(e.filePath)).length;
   return opened.filter((entry) => {
     if (keep.has(entry.filePath)) return true;
     if (room <= 0) return false;
@@ -100,12 +126,12 @@ function normalizeOpenedFiles(value: unknown): OpenedFilesState {
 /** The state with each opened entry saved under a linked path, and its pin, under the real one. */
 function underRealPaths(state: unknown, linked: NonNullable<DroppedPaths['linked']>): OpenedFilesState {
   const current = normalizeOpenedFiles(state);
-  const saved = new Set(current.opened.map(entry => entry.filePath));
+  const saved = new Set(current.opened.map((entry) => entry.filePath));
   const real = new Map(linked.filter(([asked]) => saved.has(asked)));
   const under = (filePath: string): string => real.get(filePath) ?? filePath;
   return normalizeOpenedFiles({
     ...current,
-    opened: current.opened.map(entry => ({ ...entry, filePath: under(entry.filePath) })),
+    opened: current.opened.map((entry) => ({ ...entry, filePath: under(entry.filePath) })),
     pinned: current.pinned.map(under),
   });
 }
@@ -119,8 +145,8 @@ function addOpened(state: unknown, filePaths: unknown, now: Date = new Date(), l
   }
   if (!fresh.length) return current;
   const openedAt = now.toISOString();
-  const rest = current.opened.filter(entry => !fresh.includes(entry.filePath));
-  const opened = [...fresh.map(filePath => ({ filePath, openedAt })), ...rest];
+  const rest = current.opened.filter((entry) => !fresh.includes(entry.filePath));
+  const opened = [...fresh.map((filePath) => ({ filePath, openedAt })), ...rest];
   return { ...current, opened: capOpened(opened, current.pinned) };
 }
 
@@ -129,14 +155,14 @@ function removeOpened(state: unknown, filePath: unknown): OpenedFilesState {
   const current = normalizeOpenedFiles(state);
   return {
     ...current,
-    opened: current.opened.filter(entry => entry.filePath !== filePath),
-    pinned: current.pinned.filter(p => p !== filePath),
+    opened: current.opened.filter((entry) => entry.filePath !== filePath),
+    pinned: current.pinned.filter((p) => p !== filePath),
   };
 }
 
 /** `list` with `value` added at its end, or taken out. The same list when nothing changes. */
 function withPin(list: string[], value: string, pinned: boolean, max: number): string[] {
-  if (!pinned) return list.includes(value) ? list.filter(v => v !== value) : list;
+  if (!pinned) return list.includes(value) ? list.filter((v) => v !== value) : list;
   if (list.includes(value) || list.length >= max) return list;
   return [...list, value];
 }
@@ -203,8 +229,7 @@ async function describeFile(filePath: string, { home = '', stat = fileLookup.sta
 }
 
 /** A row of a file nothing has been found about yet. */
-const notLookedUp = (filePath: string, home?: string): DescribedFile => (
-  { filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified: null, exists: false });
+const notLookedUp = (filePath: string, home?: string): DescribedFile => ({ filePath, filename: path.basename(filePath), displayPath: displayFolder(filePath, home), modified: null, exists: false });
 
 /**
  * What the renderer gets: every opened and pinned file described. `read` gives
@@ -214,30 +239,37 @@ const notLookedUp = (filePath: string, home?: string): DescribedFile => (
 async function describeOpenedFiles(read: () => unknown, options: DescribeOptions = {}): Promise<DescribedOpenedFiles> {
   const paths = (): string[] => {
     const state = normalizeOpenedFiles(read());
-    return [...state.opened.map(entry => entry.filePath), ...state.pinned];
+    return [...state.opened.map((entry) => entry.filePath), ...state.pinned];
   };
   // A file that is opened and pinned is looked up on disk once.
-  return lookEach(paths, filePath => describeFile(filePath, options), (looked) => {
-    const current = normalizeOpenedFiles(read());
-    // Every path of the lists was looked up (lookEach): what was found of it is what its row says.
-    const describe = (filePath: string): DescribedFile => Object.assign(notLookedUp(filePath, options.home), looked.get(filePath));
-    return {
-      opened: current.opened.map(entry => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
-      pinned: current.pinned.map(describe),
-      pinnedProjects: current.pinnedProjects,
-    };
-  });
+  return lookEach(
+    paths,
+    (filePath) => describeFile(filePath, options),
+    (looked) => {
+      const current = normalizeOpenedFiles(read());
+      // Every path of the lists was looked up (lookEach): what was found of it is what its row says.
+      const describe = (filePath: string): DescribedFile => Object.assign(notLookedUp(filePath, options.home), looked.get(filePath));
+      return {
+        opened: current.opened.map((entry) => ({ ...describe(entry.filePath), openedAt: entry.openedAt })),
+        pinned: current.pinned.map(describe),
+        pinnedProjects: current.pinnedProjects,
+      };
+    },
+  );
 }
 
 /** `filePath` when it is an absolute path to an existing file, else null. */
 function existingFilePath(filePath: unknown, { statSync = fs.statSync }: { statSync?: StatSync } = {}): string | null {
   if (!isFilePath(filePath)) return null;
-  try { return statSync(filePath).isFile() ? filePath : null; } catch { return null; }
+  try {
+    return statSync(filePath).isFile() ? filePath : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Where a path really is, off the main thread and with the same patience as the stat of a file the user opens. */
-const realPathAsked = (filePath: string): Promise<string> =>
-  fileLookup.run(filePath, () => fs.promises.realpath(filePath), { timeoutMs: 30000, spare: 1 });
+const realPathAsked = (filePath: string): Promise<string> => fileLookup.run(filePath, () => fs.promises.realpath(filePath), { timeoutMs: 30000, spare: 1 });
 
 /**
  * What a dropped path is: a file to open, under its real path (a link to it, /var on macOS or another case on Windows would
@@ -266,14 +298,17 @@ const dropInTurn = inTurns();
  * than that one's own time.
  */
 function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked, realpath = realPathAsked }: { stat?: StatFile; realpath?: RealPath } = {}): Promise<DroppedPaths> {
-  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat, realpath)));
+  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map((filePath) => droppedPath(filePath, stat, realpath)));
   return dropInTurn(async () => {
     const looked = await looking;
     const files: string[] = [];
     const rejected: DroppedPaths['rejected'] = [];
     const linked: NonNullable<DroppedPaths['linked']> = [];
     for (const { filePath, reason, asked } of looked) {
-      if (reason) { rejected.push({ filePath, reason }); continue; }
+      if (reason) {
+        rejected.push({ filePath, reason });
+        continue;
+      }
       if (asked && asked !== filePath) linked.push([asked, filePath]);
       if (!files.includes(filePath)) files.push(filePath);
     }
@@ -281,24 +316,5 @@ function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked, realpa
   });
 }
 
-export {
-  OPENED_FILES_SETTING,
-  MAX_OPENED_FILES,
-  MAX_PINNED_FILES,
-  MAX_PINNED_PROJECTS,
-  isFilePath,
-  isProjectKey,
-  normalizeOpenedFiles,
-  addOpened,
-  removeOpened,
-  setPinned,
-  movePinned,
-  setProjectPinned,
-  movePinnedProject,
-  displayFolder,
-  describeFile,
-  describeOpenedFiles,
-  existingFilePath,
-  checkDroppedPaths,
-};
+export { OPENED_FILES_SETTING, MAX_OPENED_FILES, MAX_PINNED_FILES, MAX_PINNED_PROJECTS, isFilePath, isProjectKey, normalizeOpenedFiles, addOpened, removeOpened, setPinned, movePinned, setProjectPinned, movePinnedProject, displayFolder, describeFile, describeOpenedFiles, existingFilePath, checkDroppedPaths };
 export type { OpenedEntry, OpenedFilesState, DescribeOptions, DescribedFile, DescribedOpenedFiles, DroppedPaths, StatLike, StatSync, StatFile };

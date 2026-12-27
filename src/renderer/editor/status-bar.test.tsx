@@ -17,7 +17,12 @@ import { clearApi, setApi } from '../../../testing/editor/window-api';
 
 let views: EditorView[] = [];
 
-interface Options { doc?: string; readOnly?: boolean; extensions?: Extension[]; indent?: { insertSpaces: boolean; size: number } }
+interface Options {
+  doc?: string;
+  readOnly?: boolean;
+  extensions?: Extension[];
+  indent?: { insertSpaces: boolean; size: number };
+}
 
 function open({ doc = 'one\ntwo', readOnly = false, extensions = [], indent = { insertSpaces: true, size: 2 } }: Options = {}): EditorView {
   const host = document.createElement('div');
@@ -25,10 +30,7 @@ function open({ doc = 'one\ntwo', readOnly = false, extensions = [], indent = { 
   const view = new EditorView({
     state: EditorState.create({
       doc,
-      extensions: [
-        editorContext.of({}), languageNameField, languageCompartment.of([]), eolField, indentCompartment.of(indentationConfig(indent)),
-        EditorState.readOnly.of(readOnly), prefExtensions({}), languageServerSupport(), vimMode, statusBar, ...extensions,
-      ],
+      extensions: [editorContext.of({}), languageNameField, languageCompartment.of([]), eolField, indentCompartment.of(indentationConfig(indent)), EditorState.readOnly.of(readOnly), prefExtensions({}), languageServerSupport(), vimMode, statusBar, ...extensions],
     }),
     parent: host,
   });
@@ -39,8 +41,8 @@ function open({ doc = 'one\ntwo', readOnly = false, extensions = [], indent = { 
 const bar = (view: EditorView) => view.dom.querySelector<HTMLElement>('.cm-status-bar');
 const item = (view: EditorView, name: string) => view.dom.querySelector<HTMLButtonElement>(`.cm-status-${name}`);
 const text = (view: EditorView, name: string) => item(view, name)?.textContent;
-const menuLabels = () => [...document.querySelectorAll('.cm-editor-menu .ctx-label')].map(label => label.textContent);
-const menuRow = (label: string) => [...document.querySelectorAll<HTMLElement>('.cm-editor-menu .ctx-item')].find(row => row.querySelector('.ctx-label')?.textContent === label);
+const menuLabels = () => [...document.querySelectorAll('.cm-editor-menu .ctx-label')].map((label) => label.textContent);
+const menuRow = (label: string) => [...document.querySelectorAll<HTMLElement>('.cm-editor-menu .ctx-item')].find((row) => row.querySelector('.ctx-label')?.textContent === label);
 
 beforeEach(() => {
   localStorage.clear();
@@ -49,7 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
-  document.querySelectorAll('.cm-editor-menu').forEach(menu => menu.remove());
+  document.querySelectorAll('.cm-editor-menu').forEach((menu) => menu.remove());
   document.body.innerHTML = '';
   clearApi();
   Reflect.deleteProperty(window, 'selectProject');
@@ -73,7 +75,8 @@ describe('the labels', () => {
   });
 
   test.each<[LspStatus | null | undefined, string]>([
-    [null, ''], [undefined, ''],
+    [null, ''],
+    [undefined, ''],
     [{ state: 'ready', label: 'TypeScript and JavaScript' }, '{ } TypeScript'],
     [{ state: 'ready', label: 'Python, Ruby' }, '{ } Python'],
     [{ state: 'ready' }, '{ } Language server'],
@@ -91,7 +94,8 @@ describe('the labels', () => {
   });
 
   test.each<[LspStatus | null | undefined, string]>([
-    [null, ''], [undefined, ''],
+    [null, ''],
+    [undefined, ''],
     [{ state: 'ready', label: 'Go' }, 'Go: running'],
     [{ state: 'restarted', label: 'Go' }, 'Go: running'],
     [{ state: 'starting', label: 'Go' }, 'Go: starting'],
@@ -146,7 +150,7 @@ describe('the bar of an editor', () => {
     expect(cursor.textContent).toBe('Ln 1, Col 2');
   });
 
-  test('the items that are not choices are plain text; the others are buttons that leave the editor\'s focus alone', () => {
+  test("the items that are not choices are plain text; the others are buttons that leave the editor's focus alone", () => {
     const view = open();
     expect(item(view, 'encoding')?.tagName).toBe('SPAN');
     expect(item(view, 'vim')?.tagName).toBe('SPAN');
@@ -228,21 +232,17 @@ describe('the indentation menu', () => {
   test('lists the sizes with the current one ticked, and the conversions', () => {
     const view = open({ indent: { insertSpaces: true, size: 4 } });
     item(view, 'indent')?.click();
-    expect(menuLabels()).toEqual([
-      'Indent Using Spaces: 2', 'Indent Using Spaces: 4', 'Indent Using Spaces: 8',
-      'Indent Using Tabs: 2', 'Indent Using Tabs: 4', 'Indent Using Tabs: 8',
-      'Convert Indentation to Spaces', 'Convert Indentation to Tabs',
-    ]);
-    const ticked = [...document.querySelectorAll('.cm-editor-menu .ctx-item')].filter(row => row.querySelector('.ctx-icon')?.textContent === '✓');
-    expect(ticked.map(row => row.querySelector('.ctx-label')?.textContent)).toEqual(['Indent Using Spaces: 4']);
+    expect(menuLabels()).toEqual(['Indent Using Spaces: 2', 'Indent Using Spaces: 4', 'Indent Using Spaces: 8', 'Indent Using Tabs: 2', 'Indent Using Tabs: 4', 'Indent Using Tabs: 8', 'Convert Indentation to Spaces', 'Convert Indentation to Tabs']);
+    const ticked = [...document.querySelectorAll('.cm-editor-menu .ctx-item')].filter((row) => row.querySelector('.ctx-icon')?.textContent === '✓');
+    expect(ticked.map((row) => row.querySelector('.ctx-label')?.textContent)).toEqual(['Indent Using Spaces: 4']);
     expect(document.querySelectorAll('.cm-editor-menu .ctx-sep')).toHaveLength(1);
   });
 
   test('ticks the tab size when the editor indents with tabs', () => {
     const view = open({ indent: { insertSpaces: false, size: 8 } });
     item(view, 'indent')?.click();
-    const ticked = [...document.querySelectorAll('.cm-editor-menu .ctx-item')].filter(row => row.querySelector('.ctx-icon')?.textContent === '✓');
-    expect(ticked.map(row => row.querySelector('.ctx-label')?.textContent)).toEqual(['Indent Using Tabs: 8']);
+    const ticked = [...document.querySelectorAll('.cm-editor-menu .ctx-item')].filter((row) => row.querySelector('.ctx-icon')?.textContent === '✓');
+    expect(ticked.map((row) => row.querySelector('.ctx-label')?.textContent)).toEqual(['Indent Using Tabs: 8']);
   });
 
   test('a choice changes the indentation, and the bar says so; the focus goes back to the editor', () => {
@@ -382,13 +382,13 @@ describe('the language server menu', () => {
     const view = server({ label: 'Go', state: 'not-installed', install: 'x' });
     item(view, 'lsp')?.click();
     expect(document.querySelector('.cm-editor-menu .ctx-hint')).toBeNull();
-    document.querySelectorAll('.cm-editor-menu').forEach(menu => menu.remove());
+    document.querySelectorAll('.cm-editor-menu').forEach((menu) => menu.remove());
     const other = server({ label: 'Go', state: 'ready', install: 'x' });
     item(other, 'lsp')?.click();
     expect(menuLabels()).toEqual(['Turn Language Servers Off']);
   });
 
-  test('the project\'s language server settings open through the main window', () => {
+  test("the project's language server settings open through the main window", () => {
     const selectProject = vi.fn();
     Reflect.set(window, 'selectProject', selectProject);
     const view = server({ label: 'Go', state: 'ready', projectId: 'p1' });

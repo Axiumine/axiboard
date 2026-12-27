@@ -13,7 +13,11 @@ describe('marked pieces of a text', () => {
     expect(prMarkPieces('file.txt', search, { whole: true })).toEqual([{ text: 'file.txt', hit: true }]);
     expect(prMarkPieces('', search, { whole: true })).toEqual([]);
     expect(prMarkPieces(null, search, { whole: true })).toEqual([]);
-    expect(prMarkPieces('an x here', search)).toEqual([{ text: 'an ', hit: false }, { text: 'x', hit: true }, { text: ' here', hit: false }]);
+    expect(prMarkPieces('an x here', search)).toEqual([
+      { text: 'an ', hit: false },
+      { text: 'x', hit: true },
+      { text: ' here', hit: false },
+    ]);
   });
 });
 

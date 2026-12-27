@@ -12,10 +12,18 @@ const { createSessionWindows, SESSION_WINDOW_SPEC } = require(srcPaths.file('ses
 function contents(id) {
   const handlers = {};
   return {
-    id, destroyed: false, sent: [],
-    isDestroyed() { return this.destroyed; },
-    send(channel, ...args) { this.sent.push([channel, ...args]); },
-    once(event, fn) { handlers[event] = [...(handlers[event] ?? []), fn]; },
+    id,
+    destroyed: false,
+    sent: [],
+    isDestroyed() {
+      return this.destroyed;
+    },
+    send(channel, ...args) {
+      this.sent.push([channel, ...args]);
+    },
+    once(event, fn) {
+      handlers[event] = [...(handlers[event] ?? []), fn];
+    },
     destroy() {
       this.destroyed = true;
       for (const fn of handlers.destroyed || []) fn();
@@ -26,10 +34,20 @@ function contents(id) {
 function fakeWindow(webContents, load) {
   const handlers = {};
   return {
-    webContents, closed: false, query: null, options: null,
-    on(event, fn) { handlers[event] = [...(handlers[event] ?? []), fn]; },
-    isDestroyed() { return this.closed; },
-    loadFile(_file, { query }) { this.query = query; return load(); },
+    webContents,
+    closed: false,
+    query: null,
+    options: null,
+    on(event, fn) {
+      handlers[event] = [...(handlers[event] ?? []), fn];
+    },
+    isDestroyed() {
+      return this.closed;
+    },
+    loadFile(_file, { query }) {
+      this.query = query;
+      return load();
+    },
     close() {
       this.closed = true;
       webContents.destroy();
@@ -57,10 +75,14 @@ function setup() {
     getMainWindow: () => state.main,
     activeSessions,
     sessionNotices: { clientClosed() {}, setViewing() {} },
-    emit: (...args) => { told.push(args); },
+    emit: (...args) => {
+      told.push(args);
+    },
     quitting: () => state.quitting,
     bringForward() {},
-    changed() { changes.count += 1; },
+    changed() {
+      changes.count += 1;
+    },
     log: { error: (message) => logged.push(message) },
   });
   const session = (id, extra = {}) => {
@@ -115,7 +137,10 @@ test('the open windows are described with the sessions they show, and one opens 
   windows.takeOwnership(s1, win.webContents);
   assert.deepEqual(windows.describe(), [{ win, scope: 's1', sessionIds: ['s1', 's2'] }], 'its own first, then the others that run');
   assert.equal(changes.count, 3);
-  assert.deepEqual(['s1', 's2', 's3', 'gone'].map((id) => windows.runs(id)), [true, true, false, false]);
+  assert.deepEqual(
+    ['s1', 's2', 's3', 'gone'].map((id) => windows.runs(id)),
+    [true, true, false, false],
+  );
   windows.closeAll();
   assert.deepEqual([windows.describe(), changes.count], [[], 4]);
 
@@ -149,7 +174,7 @@ test('with no main window, or a destroyed one, nothing opens, nothing is replaye
   assert.equal(app.created.length, 1, 'only the first window was made');
 });
 
-test('an id that is not a session\'s, or one a session has under its real id, is told apart when output is routed', async () => {
+test("an id that is not a session's, or one a session has under its real id, is told apart when output is routed", async () => {
   const app = setup();
   const s1 = app.session('temp', { realSessionId: 'real' });
   await app.windows.open('real');
@@ -169,7 +194,10 @@ test('a window that is gone and not yet taken off the list is skipped by the sin
   assert.equal(s1.owner, win.webContents.id);
   win.closed = true; // destroyed, and its 'closed' not heard yet
   app.windows.windowSink('projects-changed', ['one']);
-  assert.deepEqual(win.webContents.sent.filter(([channel]) => channel === 'projects-changed'), []);
+  assert.deepEqual(
+    win.webContents.sent.filter(([channel]) => channel === 'projects-changed'),
+    [],
+  );
   assert.equal(app.windows.takeOwnership(s1, app.main), true);
   assert.equal(s1.owner, null);
   assert.equal(win.closed, true);
@@ -187,7 +215,10 @@ test('a session that is not among the live ones changes owner without telling an
 });
 
 test('a page that fails to load with no message, or with a bare text, is logged by what it threw and its window goes', async () => {
-  for (const [thrown, said] of [[undefined, 'undefined'], ['plain text', 'plain text']]) {
+  for (const [thrown, said] of [
+    [undefined, 'undefined'],
+    ['plain text', 'plain text'],
+  ]) {
     const app = setup();
     app.state.load = () => Promise.reject(thrown);
     await app.windows.open('s1');

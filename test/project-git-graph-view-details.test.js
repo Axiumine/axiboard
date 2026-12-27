@@ -14,9 +14,7 @@ const GG_VIEW = srcPaths.file('src/renderer/views/git-graph/index.ts');
 const render = require(srcPaths.file('src/renderer/views/git-graph/render.ts'));
 
 const view = require(GG_VIEW);
-const {
-  gitGraphSingleCommitHeaderHtml, gitGraphFileListHtml, gitGraphFileRowHtml, gitGraphRowsHtml, gitGraphDetailsBodyHtml,
-} = require('../testing/git-graph/markup.tsx');
+const { gitGraphSingleCommitHeaderHtml, gitGraphFileListHtml, gitGraphFileRowHtml, gitGraphRowsHtml, gitGraphDetailsBodyHtml } = require('../testing/git-graph/markup.tsx');
 
 // === Commit-details file list reuses #98's tree builder ===
 
@@ -57,8 +55,15 @@ test('gitGraphLinkifyBody never lets a quote character in the commit body break 
 
 test('gitGraphSingleCommitHeaderHtml escapes a hostile subject/author rather than trusting repo content as markup', () => {
   const commit = {
-    hash: 'abc', parents: [], subject: '<img src=x onerror=alert(1)>', authorName: '<b>Eve</b>', authorEmail: 'eve@example.com',
-    authorDate: '2024-01-01T00:00:00Z', commitDate: '2024-01-01T00:00:00Z', committerName: 'Eve', body: '',
+    hash: 'abc',
+    parents: [],
+    subject: '<img src=x onerror=alert(1)>',
+    authorName: '<b>Eve</b>',
+    authorEmail: 'eve@example.com',
+    authorDate: '2024-01-01T00:00:00Z',
+    commitDate: '2024-01-01T00:00:00Z',
+    committerName: 'Eve',
+    body: '',
   };
   const html = gitGraphSingleCommitHeaderHtml(commit, 'commit');
   assert.doesNotMatch(html, /<img/);
@@ -86,19 +91,24 @@ test('gitGraphEnsureWatcherBound binds the repo-change listener once and repaint
   let currentBody = bodyFromFirstRender;
 
   global.document = {
-    addEventListener() {}, removeEventListener() {},
+    addEventListener() {},
+    removeEventListener() {},
     getElementById: (id) => (id === 'git-workspace-view' ? currentBody : null),
     createElement: (tag) => realDocument().createElement(tag),
   };
   global.window = {
     api: {
-      onGitGraphRepoChanged: (cb) => { watcherCallback = cb; bindCount++; },
+      onGitGraphRepoChanged: (cb) => {
+        watcherCallback = cb;
+        bindCount++;
+      },
       getProjectGitGraph: () => Promise.resolve({ ok: true, commits: [], refs: { heads: [], remotes: [], tags: [] }, hasMore: false }),
     },
   };
   const project = { id: 'proj-watcher-rebind' };
   global.selectedProject = () => project;
-  global.projectTab = () => 'git'; global.projectGitView = () => 'history';
+  global.projectTab = () => 'git';
+  global.projectGitView = () => 'history';
 
   const freshView = require(modulePath);
   try {
@@ -183,7 +193,7 @@ test('gitGraphBuildMenuCtx exposes the active Code Review (or null) and a workin
 
 /** Index of each row and of the inline panel in the rows markup. */
 function inlineOrder(html) {
-  return [...html.matchAll(/data-gg-hash="(c\d)" data-row-index|id="gg-details-inline"/g)].map(m => m[1] || 'details');
+  return [...html.matchAll(/data-gg-hash="(c\d)" data-row-index|id="gg-details-inline"/g)].map((m) => m[1] || 'details');
 }
 
 test('the inline Commit Details sit right under the clicked row, not after the last loaded one', () => {
@@ -214,7 +224,7 @@ test('opening, loading and closing the inline details never jumps the table back
 
   view.gitGraphOpenDetails(project, state, body, state.rows[1]);
   assert.equal(body.querySelector('.gg-table-wrap').scrollTop, 400, 'the loading paint keeps the scroll position');
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(state.detailsLoading, false);
   assert.equal(body.querySelector('.gg-table-wrap').scrollTop, 400, 'the loaded paint keeps the scroll position');
 
@@ -225,7 +235,8 @@ test('opening, loading and closing the inline details never jumps the table back
 /** A wrap/row/panel trio with fixed geometry, in the wrap's own coordinates. */
 function centeringFixture({ scrollTop, clientHeight, headHeight, rowTop, rowHeight, panelHeight }) {
   const wrap = {
-    scrollTop, clientHeight,
+    scrollTop,
+    clientHeight,
     getBoundingClientRect: () => ({ top: 100 }),
     querySelector: (sel) => (sel === '.gg-thead' ? { offsetHeight: headHeight } : null),
   };
@@ -279,7 +290,10 @@ test('a panel taller than the table puts its row at the top; with auto-center of
 });
 
 test('beside an inline panel a lane change still bends within one row, then the line runs straight', () => {
-  const rows = [{ hash: 'child', kind: 'commit', parents: ['parent'] }, { hash: 'parent', kind: 'commit', parents: [] }];
+  const rows = [
+    { hash: 'child', kind: 'commit', parents: ['parent'] },
+    { hash: 'parent', kind: 'commit', parents: [] },
+  ];
   const layout = [
     { lane: 1, colorIndex: 0, edges: [{ parentHash: 'parent', toLane: 0, viaLane: 1, style: 'same-lane' }] },
     { lane: 0, colorIndex: 0, edges: [] },

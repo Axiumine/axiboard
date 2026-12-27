@@ -29,7 +29,9 @@ function deadFolder(t, dead) {
     calls.push(folder);
     return new Promise((resolve) => pending.push(resolve));
   });
-  const release = () => { for (const resolve of pending) resolve([]); };
+  const release = () => {
+    for (const resolve of pending) resolve([]);
+  };
   t.after(release);
   return { calls, release };
 }
@@ -61,11 +63,11 @@ test('a folder that does not answer in time is told so, is asked once while it i
 
 test('a phone is told that a folder does not answer, and is not given a listing from the main thread', async () => {
   let listed = 0;
-  const list = () => { listed += 1; return { path: '/m', parent: '/', folders: [] }; };
-  assert.deepEqual(
-    await listFoldersForPhone('/m', {}, { answers: async () => false, list }),
-    { error: 'This folder is not answering: is its drive or server connected?' },
-  );
+  const list = () => {
+    listed += 1;
+    return { path: '/m', parent: '/', folders: [] };
+  };
+  assert.deepEqual(await listFoldersForPhone('/m', {}, { answers: async () => false, list }), { error: 'This folder is not answering: is its drive or server connected?' });
   assert.equal(listed, 0);
   assert.equal((await listFoldersForPhone('/m', {}, { answers: async () => true, list })).path, '/m');
   assert.equal(listed, 1);
@@ -73,7 +75,10 @@ test('a phone is told that a folder does not answer, and is not given a listing 
 
 test('the home folder is asked when the phone names none, and a path that is not absolute is not asked at all', async () => {
   const asked = [];
-  const answers = async (folder) => { asked.push(folder); return true; };
+  const answers = async (folder) => {
+    asked.push(folder);
+    return true;
+  };
   await listFoldersForPhone(undefined, {}, { answers });
   assert.deepEqual(asked, [os.homedir()]);
   assert.deepEqual(await listFoldersForPhone('relative/path', {}, { answers }), { error: 'The path must be absolute' });
@@ -85,5 +90,8 @@ test('a folder of the computer is listed as before, through the probe', async (t
   fs.mkdirSync(path.join(root, 'Alpha'));
   fs.mkdirSync(path.join(root, '.hidden'));
   const listing = await listFoldersForPhone(root);
-  assert.deepEqual(listing.folders.map((folder) => folder.name), ['Alpha']);
+  assert.deepEqual(
+    listing.folders.map((folder) => folder.name),
+    ['Alpha'],
+  );
 });

@@ -37,8 +37,7 @@ export interface ConfirmationWiringDeps {
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: Electron is not there when a test loads this module
 export const electronWindowOf = (page: WebContents): SeenWindow | null => (require('electron') as typeof import('electron')).BrowserWindow.fromWebContents(page);
 
-const liveSession = (sessions: ConfirmationWiringDeps['activeSessions'], id: string): AskingSession | undefined =>
-  [...sessions].find(([key, session]) => (session.realSessionId || key) === id)?.[1];
+const liveSession = (sessions: ConfirmationWiringDeps['activeSessions'], id: string): AskingSession | undefined => [...sessions].find(([key, session]) => (session.realSessionId || key) === id)?.[1];
 
 interface Marked {
   sessionId: string;
@@ -95,7 +94,7 @@ function followWaiting(deps: ConfirmationWiringDeps): (open: Confirmation[]) => 
       if (known) known.sessionId = question.sessionId;
       else marked.set(question.id, startWaiting(deps, question));
     }
-    const still = new Set(open.map(question => question.id));
+    const still = new Set(open.map((question) => question.id));
     for (const [id, waiting] of marked) {
       if (still.has(id)) continue;
       marked.delete(id);
@@ -113,11 +112,13 @@ export function createConfirmations(deps: ConfirmationWiringDeps): Confirmations
       waiting(open);
     },
   });
-  registerConfirmations(ipcMain, confirmations, page => isInFront(windowOf(page)));
+  registerConfirmations(ipcMain, confirmations, (page) => isInFront(windowOf(page)));
   addSink((channel, [id, newId]) => {
     if (channel === 'process-exited') confirmations.sessionClosed(String(id));
     if (channel === 'session-detected' || channel === 'session-forked') confirmations.rekey(String(id), String(newId));
   });
-  app.on?.('will-quit', () => { confirmations.closeAll(); });
+  app.on?.('will-quit', () => {
+    confirmations.closeAll();
+  });
   return confirmations;
 }

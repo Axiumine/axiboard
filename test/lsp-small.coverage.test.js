@@ -45,7 +45,10 @@ test('walkFiles goes down eight levels, and stops at the limit of files', async 
       level = path.join(level, `d${depth}`);
       fs.mkdirSync(level);
     }
-    assert.deepEqual((await walkFiles(dir)).map((file) => path.basename(file)), Array.from({ length: 9 }, (_, depth) => `at-${depth}.txt`));
+    assert.deepEqual(
+      (await walkFiles(dir)).map((file) => path.basename(file)),
+      Array.from({ length: 9 }, (_, depth) => `at-${depth}.txt`),
+    );
   });
   const realRead = fs.readdirSync;
   const entry = (name, isDir) => ({ name, isDirectory: () => isDir, isFile: () => !isDir });
@@ -68,29 +71,21 @@ test('walkFiles goes down eight levels, and stops at the limit of files', async 
 const at = (name, label, file, start) => ({ qn: `q.${name}`, name, label, file, start, end: start });
 
 test('the definitions in the folder of the file come before the others; among equals, functions before variables, then by path', () => {
-  const items = [
-    at('add', 'Variable', 'src/b.c', 3),
-    at('add', 'Function', 'src/c.c', 9),
-    at('add', 'Macro', 'src/a.c', 1),
-    at('add', null, 'src/z.c', 0),
-    at('add', 'Function', 'src/a2.c', 5),
-    at('add', 'Function', 'lib/far.c', 8),
-  ];
+  const items = [at('add', 'Variable', 'src/b.c', 3), at('add', 'Function', 'src/c.c', 9), at('add', 'Macro', 'src/a.c', 1), at('add', null, 'src/z.c', 0), at('add', 'Function', 'src/a2.c', 5), at('add', 'Function', 'lib/far.c', 8)];
   const ranked = rankDefinitions(items, { folder: '/repo', filePath: '/repo/src/main.c' });
-  assert.deepEqual(ranked.map((r) => `${path.relative('/repo', r.file)}:${r.line}`), [
-    'src/a2.c:5', 'src/c.c:9', 'src/b.c:3', 'src/a.c:1', 'src/z.c:1', 'lib/far.c:8',
-  ]);
+  assert.deepEqual(
+    ranked.map((r) => `${path.relative('/repo', r.file)}:${r.line}`),
+    ['src/a2.c:5', 'src/c.c:9', 'src/b.c:3', 'src/a.c:1', 'src/z.c:1', 'lib/far.c:8'],
+  );
   assert.deepEqual(ranked.at(0), { file: '/repo/src/a2.c', line: 5, name: 'add', label: 'Function', qn: 'q.add' });
 });
 
 test('a symbol with an absolute file is read relative to the folder, and one without a file or of a skipped kind is left out', () => {
-  const items = [
-    at('a', 'Function', '/repo/src/abs.c', 4),
-    at('b', 'Function', null, 2),
-    at('c', 'File', 'src/file.c', 1),
-    at('d', 'Section', 'docs/x.md', 1),
-  ];
-  assert.deepEqual(rankDefinitions(items, { folder: '/repo', filePath: '/repo/src/main.c' }).map((r) => [r.file, r.name]), [['/repo/src/abs.c', 'a']]);
+  const items = [at('a', 'Function', '/repo/src/abs.c', 4), at('b', 'Function', null, 2), at('c', 'File', 'src/file.c', 1), at('d', 'Section', 'docs/x.md', 1)];
+  assert.deepEqual(
+    rankDefinitions(items, { folder: '/repo', filePath: '/repo/src/main.c' }).map((r) => [r.file, r.name]),
+    [['/repo/src/abs.c', 'a']],
+  );
 });
 
 /** search_graph's table as CBM gives it: the rows have no line when `start` is null. */
@@ -102,34 +97,74 @@ test('a symbol the search found without its line is asked for through get_code_s
     folderOf: () => ({ projectId: 'p', folder: '/repo' }),
     query: async (projectId, folder, tool, args) => {
       calls.push([projectId, folder, tool, args]);
-      if (tool === 'search_graph') return table([['add', 'Function', null, null, 'src.util.add'], ['add', 'Function', 'lib/x.c', 4, 'lib.x.add']]);
+      if (tool === 'search_graph')
+        return table([
+          ['add', 'Function', null, null, 'src.util.add'],
+          ['add', 'Function', 'lib/x.c', 4, 'lib.x.add'],
+        ]);
       return { name: 'add', label: 'Function', file_path: 'src/util.c', start_line: 12, end_line: 14 };
     },
   };
   const found = await findDefinitionInGraph(deps, '/repo/src/main.c', ' add ');
-  assert.deepEqual(calls.map((c) => c[2]), ['search_graph', 'get_code_snippet']);
+  assert.deepEqual(
+    calls.map((c) => c[2]),
+    ['search_graph', 'get_code_snippet'],
+  );
   assert.deepEqual(calls[1][3], { qualified_name: 'src.util.add', source_mode: 'outline', max_lines: 1 });
-  assert.deepEqual(found.locations.map((l) => [l.file, l.line]), [['/repo/src/util.c', 12], ['/repo/lib/x.c', 4]]);
+  assert.deepEqual(
+    found.locations.map((l) => [l.file, l.line]),
+    [
+      ['/repo/src/util.c', 12],
+      ['/repo/lib/x.c', 4],
+    ],
+  );
 });
 
 test('a symbol whose snippet has no line, or whose snippet fails, is left as the search gave it', async () => {
   const deps = (snippet) => ({
     folderOf: () => ({ projectId: 'p', folder: '/repo' }),
     query: async (projectId, folder, tool) => {
-      if (tool === 'search_graph') return table([['add', 'Function', 'src/util.c', null, 'src.util.add'], ['add', 'Function', 'src/other.c', null, 'src.other.add']]);
+      if (tool === 'search_graph')
+        return table([
+          ['add', 'Function', 'src/util.c', null, 'src.util.add'],
+          ['add', 'Function', 'src/other.c', null, 'src.other.add'],
+        ]);
       return snippet();
     },
   });
-  const noLine = await findDefinitionInGraph(deps(() => ({ name: 'add' })), '/repo/src/main.c', 'add');
-  assert.deepEqual(noLine.locations.map((l) => [l.file, l.line]), [['/repo/src/other.c', 1], ['/repo/src/util.c', 1]]);
-  const failing = await findDefinitionInGraph(deps(() => { throw new Error('tool failed'); }), '/repo/src/main.c', 'add');
-  assert.deepEqual(failing.locations.map((l) => l.line), [1, 1]);
+  const noLine = await findDefinitionInGraph(
+    deps(() => ({ name: 'add' })),
+    '/repo/src/main.c',
+    'add',
+  );
+  assert.deepEqual(
+    noLine.locations.map((l) => [l.file, l.line]),
+    [
+      ['/repo/src/other.c', 1],
+      ['/repo/src/util.c', 1],
+    ],
+  );
+  const failing = await findDefinitionInGraph(
+    deps(() => {
+      throw new Error('tool failed');
+    }),
+    '/repo/src/main.c',
+    'add',
+  );
+  assert.deepEqual(
+    failing.locations.map((l) => l.line),
+    [1, 1],
+  );
 });
 
 test('the graph ignores case: the names written the same way come alone, the others only when there is none', async () => {
   const deps = {
     folderOf: () => ({ projectId: 'p', folder: '/repo' }),
-    query: async () => table([['status', 'Variable', 'src/a.c', 2, 'a.status'], ['Status', 'Type', 'src/b.c', 5, 'b.Status']]),
+    query: async () =>
+      table([
+        ['status', 'Variable', 'src/a.c', 2, 'a.status'],
+        ['Status', 'Type', 'src/b.c', 5, 'b.Status'],
+      ]),
   };
   const names = async (word) => (await findDefinitionInGraph(deps, '/repo/src/main.c', word)).locations.map((l) => l.name);
   assert.deepEqual(await names('Status'), ['Status']);
@@ -156,7 +191,16 @@ test('no definition in the graph says not-found; a failure without a code is an 
   const folderOf = () => ({ projectId: 'p', folder: '/repo' });
   const empty = await findDefinitionInGraph({ folderOf, query: async () => table([]) }, '/repo/a.c', 'missing');
   assert.deepEqual(empty, { error: 'not-found', message: 'No definition of missing in the code graph' });
-  const failed = await findDefinitionInGraph({ folderOf, query: async () => { throw new Error('graph is down'); } }, '/repo/a.c', 'x');
+  const failed = await findDefinitionInGraph(
+    {
+      folderOf,
+      query: async () => {
+        throw new Error('graph is down');
+      },
+    },
+    '/repo/a.c',
+    'x',
+  );
   assert.deepEqual(failed, { error: 'error', message: 'graph is down' });
   for (const word of [undefined, null, '', '   ', 'a b']) {
     assert.equal((await findDefinitionInGraph({ folderOf, query: async () => table([]) }, '/repo/a.c', word)).error, 'no-symbol', String(word));
@@ -182,8 +226,23 @@ test('the login shell is asked once, and its PATH is the one the next calls get'
     assert.deepEqual(asked[0][1].slice(0, 3), ['-l', '-i', '-c']);
     // locateServer without folders to look in searches that PATH first, then the usual folders.
     const seen = [];
-    const server = { id: 'x', commands: [{ bin: 'x-server', args: [] }, { bin: 'x-other', args: [] }] };
-    const located = await locateServer(server, {}, { exists: (file) => { seen.push(file); return file === path.join('/login/bin', 'x-other'); } });
+    const server = {
+      id: 'x',
+      commands: [
+        { bin: 'x-server', args: [] },
+        { bin: 'x-other', args: [] },
+      ],
+    };
+    const located = await locateServer(
+      server,
+      {},
+      {
+        exists: (file) => {
+          seen.push(file);
+          return file === path.join('/login/bin', 'x-other');
+        },
+      },
+    );
     assert.deepEqual(located, { bin: 'x-other', path: path.join('/login/bin', 'x-other'), args: [] });
     assert.equal(seen[0], path.join('/login/bin', 'x-server'));
     assert.equal(asked.length, 1);

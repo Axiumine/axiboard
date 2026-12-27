@@ -54,8 +54,14 @@ const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowe
 const detail = ({ path: folder, presence }: Target): ConfirmationDetail => ({ label: LABELS[presence], value: visible(folder) });
 
 const logged = (project: Project, folders: string[]): Omit<NewChange, 'sessionId' | 'projectId'> => ({
-  tool: 'detach_project_folder', op: 'detach_folder', targetType: 'project', targetId: project.id, targetProjectId: project.id,
-  before: { folders }, after: {}, confirmed: true,
+  tool: 'detach_project_folder',
+  op: 'detach_folder',
+  targetType: 'project',
+  targetId: project.id,
+  targetProjectId: project.id,
+  before: { folders },
+  after: {},
+  confirmed: true,
 });
 
 class DetachFolders {
@@ -70,11 +76,11 @@ class DetachFolders {
     const { projects, reads, refuse } = this.deps;
     if (wanted === undefined) return reads.projectOfSession(callerId) ?? refuse('This session is not in a project: name one with "project".');
     const rows = projects.listProjects();
-    return rows.find(row => row.id === wanted) ?? rows.find(row => sameName(row.name, wanted)) ?? refuse(`No project named "${wanted}".`);
+    return rows.find((row) => row.id === wanted) ?? rows.find((row) => sameName(row.name, wanted)) ?? refuse(`No project named "${wanted}".`);
   }
 
   private attached(projectId: string): string[] {
-    return this.deps.projects.listProjectFolders(projectId).map(folder => folder.path);
+    return this.deps.projects.listProjectFolders(projectId).map((folder) => folder.path);
   }
 
   private target(folder: string, attached: string[]): Target {
@@ -82,19 +88,19 @@ class DetachFolders {
   }
 
   private named(folders: string[], attached: string[]): Chosen {
-    if (!folders.every(folder => path.isAbsolute(folder))) this.deps.refuse('A folder "path" must be absolute.');
+    if (!folders.every((folder) => path.isAbsolute(folder))) this.deps.refuse('A folder "path" must be absolute.');
     const wanted = [...new Set(folders)];
     return {
-      targets: wanted.filter(folder => attached.includes(folder)).map(folder => this.target(folder, attached)),
-      notDetached: wanted.filter(folder => !attached.includes(folder)).map(folder => `${folder}: ${NOT_ATTACHED}`),
+      targets: wanted.filter((folder) => attached.includes(folder)).map((folder) => this.target(folder, attached)),
+      notDetached: wanted.filter((folder) => !attached.includes(folder)).map((folder) => `${folder}: ${NOT_ATTACHED}`),
     };
   }
 
   private gone(attached: string[]): Chosen {
-    const seen = attached.map(folder => this.target(folder, attached));
+    const seen = attached.map((folder) => this.target(folder, attached));
     return {
-      targets: seen.filter(folder => folder.presence === 'gone'),
-      notDetached: seen.filter(folder => folder.presence === 'unknown').map(folder => `${folder.path}: ${UNTOLD}`),
+      targets: seen.filter((folder) => folder.presence === 'gone'),
+      notDetached: seen.filter((folder) => folder.presence === 'unknown').map((folder) => `${folder.path}: ${UNTOLD}`),
     };
   }
 
@@ -117,8 +123,7 @@ class DetachFolders {
     const kept = [...notDetached];
     for (const { path: folder } of targets) {
       // No options: the checkout of a worktree stays where it is.
-      const why = this.changed(projectId, folder, onlyGone)
-        ?? fieldsOf(await this.deps.app.ask('detach-project-folder', projectId, folder))['error'];
+      const why = this.changed(projectId, folder, onlyGone) ?? fieldsOf(await this.deps.app.ask('detach-project-folder', projectId, folder))['error'];
       if (typeof why === 'string') kept.push(`${folder}: ${why}`);
       else detached.push(folder);
     }

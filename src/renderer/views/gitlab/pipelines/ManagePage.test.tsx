@@ -4,9 +4,7 @@
 // states, filters and pager.
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import {
-  ann, flush, makeStore, nth, pick, renderLive, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { ann, flush, makeStore, nth, pick, renderLive, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { ManagePage } from './ManagePage';
 import type { PipelinesStore } from './store';
@@ -14,7 +12,10 @@ import type { Deployment, Environment, ManageAnswer, Runner, Schedule, Section }
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
 afterEach(tearDownApi);
 
 async function draw(section: Section, items: ManageAnswer['items'], extra: Partial<ManageAnswer> = {}) {
@@ -27,13 +28,32 @@ async function draw(section: Section, items: ManageAnswer['items'], extra: Parti
 }
 
 const schedule = (id: number, extra: Partial<Schedule> = {}): Schedule => ({
-  id, description: `Schedule ${id}`, ref: 'refs/heads/main', cron: '0 1 * * *', timezone: 'UTC', nextRunAt: '2099-01-01T00:00:00Z', active: true, owner: ann,
-  lastPipeline: { id: 77, status: 'failed', webUrl: null }, ...extra,
+  id,
+  description: `Schedule ${id}`,
+  ref: 'refs/heads/main',
+  cron: '0 1 * * *',
+  timezone: 'UTC',
+  nextRunAt: '2099-01-01T00:00:00Z',
+  active: true,
+  owner: ann,
+  lastPipeline: { id: 77, status: 'failed', webUrl: null },
+  ...extra,
 });
 const runner = (id: number, extra: Partial<Runner> = {}): Runner => ({ id, description: `runner-${id}`, shared: false, type: 'project_type', paused: false, online: true, status: 'online', ...extra });
 const deployment = (id: number, extra: Partial<Deployment> = {}): Deployment => ({
-  id, iid: id, status: 'success', ref: 'main', sha: 'a'.repeat(40), environment: 'production', createdAt: '2026-12-18T10:00:00Z', updatedAt: '2026-12-18T10:05:00Z',
-  user: ann, jobId: 101, jobName: 'deploy', pipelineId: 77, ...extra,
+  id,
+  iid: id,
+  status: 'success',
+  ref: 'main',
+  sha: 'a'.repeat(40),
+  environment: 'production',
+  createdAt: '2026-12-18T10:00:00Z',
+  updatedAt: '2026-12-18T10:05:00Z',
+  user: ann,
+  jobId: 101,
+  jobName: 'deploy',
+  pipelineId: 77,
+  ...extra,
 });
 const environment = (id: number, extra: Partial<Environment> = {}): Environment => ({ id, name: `env-${id}`, externalUrl: null, state: 'available', tier: null, lastDeployment: null, ...extra });
 
@@ -64,7 +84,7 @@ describe('states', () => {
     const view = await draw('runners', []);
     expect(view.container.querySelector('h2')?.textContent).toBe('Runners');
     expect(view.container.querySelector('.act-page-title .act-subtle')?.textContent).toBe('The runners that can take the jobs of this project');
-    expect(view.container.querySelector('.act-empty-list')?.textContent).toBe('No runner can take this project\'s jobs.');
+    expect(view.container.querySelector('.act-empty-list')?.textContent).toBe("No runner can take this project's jobs.");
     expect(screen.queryByText('New schedule')).toBeNull();
   });
 });
@@ -111,7 +131,10 @@ describe('schedules', () => {
     await draw('schedules', [schedule(1, { active: false })]);
     expect(screen.getByLabelText('Run Schedule 1 now')).toBeDisabled();
     await flush();
-    act(() => { store.busy = true; store.bump(); });
+    act(() => {
+      store.busy = true;
+      store.bump();
+    });
     expect(screen.getByText('Take ownership')).toBeDisabled();
     expect(screen.getByText('Delete')).toBeDisabled();
   });
@@ -124,10 +147,8 @@ describe('schedules', () => {
 
 describe('runners', () => {
   test('a runner says its kind and state; a shared one is marked, a nameless one is named by its id', async () => {
-    const view = await draw('runners', [
-      runner(1, { shared: true, type: 'instance_type' }), runner(2, { paused: true }), runner(3, { online: false, status: 'never_contacted' }), runner(4, { online: false, status: '', description: '' }),
-    ]);
-    const rows = [...view.container.querySelectorAll('.act-table .act-tr:not(.act-th)')].map(row => row.textContent);
+    const view = await draw('runners', [runner(1, { shared: true, type: 'instance_type' }), runner(2, { paused: true }), runner(3, { online: false, status: 'never_contacted' }), runner(4, { online: false, status: '', description: '' })]);
+    const rows = [...view.container.querySelectorAll('.act-table .act-tr:not(.act-th)')].map((row) => row.textContent);
     expect(rows).toEqual(['runner-1 sharedinstanceonline#1', 'runner-2projectpaused#2', 'runner-3projectnever contacted#3', 'Runner 4projectoffline#4']);
     expect(view.container.querySelectorAll('.act-runner-status--idle')).toHaveLength(1);
     expect(view.container.querySelectorAll('.act-runner-status--offline')).toHaveLength(3);
@@ -148,13 +169,9 @@ describe('environments', () => {
 
   test('a card says what the environment is, opens its address, and stops it after a confirmation', async () => {
     const dep = deployment(5, { ref: 'v2', status: 'running' });
-    const view = await draw('environments', [
-      environment(1, { name: 'production', externalUrl: 'https://example.com', tier: 'production', lastDeployment: dep }),
-      environment(2, { name: 'review/x' }),
-      environment(3, { name: 'old', state: 'stopped', lastDeployment: deployment(6) }),
-    ]);
+    const view = await draw('environments', [environment(1, { name: 'production', externalUrl: 'https://example.com', tier: 'production', lastDeployment: dep }), environment(2, { name: 'review/x' }), environment(3, { name: 'old', state: 'stopped', lastDeployment: deployment(6) })]);
     const cards = [...view.container.querySelectorAll<HTMLElement>('.act-env-card')];
-    expect(cards.map(card => card.querySelector('.act-subtle')?.textContent)).toEqual(['Last deployment: v2', 'No deployment yet', 'Stopped']);
+    expect(cards.map((card) => card.querySelector('.act-subtle')?.textContent)).toEqual(['Last deployment: v2', 'No deployment yet', 'Stopped']);
     expect(nth(cards, 0).textContent).toContain('production');
     fireEvent.click(pick(nth(cards, 0), '[data-act="open-environment"]'));
     expect(api.openExternal).toHaveBeenCalledWith('https://example.com');

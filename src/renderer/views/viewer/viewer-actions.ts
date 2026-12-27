@@ -139,9 +139,7 @@ export abstract class ViewerActions extends ViewerPreview {
     this.toolbar.setWrapMode(this.wrapMode);
     if (!this.editorView || !this.editorView._wrapCompartment) return;
     this.editorView.dispatch({
-      effects: this.editorView._wrapCompartment.reconfigure(
-        this.wrapMode ? present(pageEditor()?.CMEditorView, 'CodeMirror view').lineWrapping : []
-      ),
+      effects: this.editorView._wrapCompartment.reconfigure(this.wrapMode ? present(pageEditor()?.CMEditorView, 'CodeMirror view').lineWrapping : []),
     });
   }
 }

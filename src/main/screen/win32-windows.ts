@@ -8,7 +8,12 @@ import type { Area } from './coordinates';
 import { CALL, HANDLE, isYes, Win32Programs, written, type Handle } from './win32-programs';
 import type { NativeCalls, RawWindow, WindowReader } from './window-reader';
 
-interface Rect { left: number; top: number; right: number; bottom: number }
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 
 // Of DwmGetWindowAttribute: the frame that is seen, without the invisible border around it, and whether it is hidden though "visible" (another desktop).
 const EXTENDED_FRAME_BOUNDS = 9;
@@ -56,14 +61,19 @@ class Win32Screen {
 
   windows(): RawWindow[] {
     const ids: Handle[] = [];
-    this.calls.enumWindows((id) => { ids.push(id); return GO_ON; }, 0);
+    this.calls.enumWindows((id) => {
+      ids.push(id);
+      return GO_ON;
+    }, 0);
     const active = String(this.calls.active());
-    return ids.filter(id => this.isShown(id)).flatMap((id) => {
-      const area = this.areaOf(id);
-      if (!area) return [];
-      const pid = this.programs.ownerOf(id);
-      return [{ id: String(id), app: this.programs.programOf(pid).app, title: this.programs.titleOf(id), pid, kind: this.programs.classOf(id), ...(String(id) === active ? { isActive: true as const } : {}), area }];
-    });
+    return ids
+      .filter((id) => this.isShown(id))
+      .flatMap((id) => {
+        const area = this.areaOf(id);
+        if (!area) return [];
+        const pid = this.programs.ownerOf(id);
+        return [{ id: String(id), app: this.programs.programOf(pid).app, title: this.programs.titleOf(id), pid, kind: this.programs.classOf(id), ...(String(id) === active ? { isActive: true as const } : {}), area }];
+      });
   }
 
   private isShown(id: Handle): boolean {

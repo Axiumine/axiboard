@@ -28,7 +28,7 @@ function pageQuery(sessionId: string, session: WindowedSession | null, kept: Kep
  * main window takes back every running session it finds free, and it would take these too.
  */
 function windowEntry(win: BrowserWindow, sessionId: string, kept: KeptWindow | null, sessionFor: (id: string) => WindowedSession | null): SessionWindowEntry {
-  const awaits = new Set((kept?.sessionIds ?? []).map(sessionFor).filter(session => session !== null));
+  const awaits = new Set((kept?.sessionIds ?? []).map(sessionFor).filter((session) => session !== null));
   for (const session of awaits) session.owner = win.webContents.id;
   return { win, sessionId, adopted: false, scope: kept?.scope ?? sessionId, awaits };
 }
@@ -70,7 +70,7 @@ export function createWindowOpener({ createPageWindow, getMainWindow, bringForwa
     }
     const main = getMainWindow();
     if (!main || main.isDestroyed()) return;
-    const bounds = placeOf(main, [...windows.values()].filter(e => live(e.win)).length, kept);
+    const bounds = placeOf(main, [...windows.values()].filter((e) => live(e.win)).length, kept);
     const win = createPageWindow('session', SESSION_WINDOW_SPEC, { bounds, inactive: !!kept });
     const wcId = win.webContents.id;
     windows.set(wcId, windowEntry(win, sessionId, kept, lookup.sessionFor));
@@ -78,8 +78,12 @@ export function createWindowOpener({ createPageWindow, getMainWindow, bringForwa
     // Its sessions are on their way back as soon as its page is gone, not only
     // at the window's closed event: no output streams to the main window in
     // between. onClosed acts once.
-    win.webContents.once('destroyed', () => { onClosed(wcId); });
-    win.on('closed', () => { onClosed(wcId); });
+    win.webContents.once('destroyed', () => {
+      onClosed(wcId);
+    });
+    win.on('closed', () => {
+      onClosed(wcId);
+    });
     await loadSessionPage(win, sessionId, pageQuery(sessionId, lookup.sessionFor(sessionId), kept), log);
   };
 }

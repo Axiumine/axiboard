@@ -16,7 +16,9 @@ const ROOT = path.join(__dirname, '..');
 /** A preload: the manifest does not exist, and a write only says where it would go. */
 function withoutManifest(dir) {
   const file = path.join(dir, 'no-manifest.cjs');
-  fs.writeFileSync(file, `
+  fs.writeFileSync(
+    file,
+    `
 const fs = require('node:fs');
 const { syncBuiltinESMExports } = require('node:module');
 const exists = fs.existsSync;
@@ -24,20 +26,24 @@ fs.existsSync = (p) => (String(p).endsWith('palette.generated.json') ? false : e
 fs.mkdirSync = () => undefined;
 fs.writeFileSync = (p, text) => { process.stdout.write('WROTE ' + p + ' ' + String(text).length + '\\n'); };
 syncBuiltinESMExports();
-`);
+`,
+  );
   return file;
 }
 
 /** A preload: the palette sheet does not exist yet (the first run). */
 function withoutPalette(dir) {
   const file = path.join(dir, 'no-palette.cjs');
-  fs.writeFileSync(file, `
+  fs.writeFileSync(
+    file,
+    `
 const fs = require('node:fs');
 const { syncBuiltinESMExports } = require('node:module');
 const exists = fs.existsSync;
 fs.existsSync = (p) => (String(p).endsWith('palette.css') ? false : exists(p));
 syncBuiltinESMExports();
-`);
+`,
+  );
   return file;
 }
 
@@ -91,11 +97,14 @@ test('convert writes what is out of date, says so and counts the variables', () 
   }
 });
 
-test('verify, told a base commit, compares the sheets with that commit\'s', () => {
+test("verify, told a base commit, compares the sheets with that commit's", () => {
   const { verify } = require('../scripts/css-vars/verify.mjs');
   const problems = verify({ base: 'HEAD' });
   assert.ok(Array.isArray(problems));
-  assert.equal(problems.every((p) => typeof p === 'string'), true);
+  assert.equal(
+    problems.every((p) => typeof p === 'string'),
+    true,
+  );
   assert.deepEqual(verify(), []);
 });
 

@@ -26,7 +26,9 @@ test('a task runs in its track folder, then the project default, then the projec
     assert.deepEqual(where({ projectId: project.id }), [fallback, 'claude']);
     assert.deepEqual(where({ projectId: project.id, trackId: track.id }), [own, 'codex']);
     assert.deepEqual(where({ projectId: project.id, trackId: track.id, cli: 'opencode' }), [own, 'opencode']);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('a save with no patch changes nothing and tells nobody', () => {
@@ -36,5 +38,7 @@ test('a save with no patch changes nothing and tells nobody', () => {
     const told = t.notifications();
     assert.deepEqual(projects.updateSchedule(schedule.id), { ok: true, schedule });
     assert.equal(t.notifications(), told);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

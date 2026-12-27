@@ -20,7 +20,9 @@ const getProjectData = vi.fn();
 const deleteOldProjectData = vi.fn();
 const compactDatabase = vi.fn();
 const onDatabaseChanged = vi.fn();
-const setApi = (api: unknown): void => { Object.assign(window, { api: api }); };
+const setApi = (api: unknown): void => {
+  Object.assign(window, { api: api });
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 12) });
@@ -31,20 +33,29 @@ beforeEach(() => {
 });
 afterEach(() => {
   // A dialog is a page of its own: left open, it would hear the keys of the next test.
-  act(() => { for (const close of document.querySelectorAll<HTMLButtonElement>('[role=dialog] .new-session-cancel-btn')) close.click(); });
+  act(() => {
+    for (const close of document.querySelectorAll<HTMLButtonElement>('[role=dialog] .new-session-cancel-btn')) close.click();
+  });
   cleanup();
   vi.useRealTimers();
   document.body.replaceChildren();
   setApi(undefined);
 });
 
-const settle = (): Promise<void> => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+  });
 const button = (name: string): HTMLButtonElement => screen.getByRole('button', { name });
-const boxes = (): string[] => screen.getAllByRole('checkbox').map((box) => {
-  const { checked, disabled } = instance(box, HTMLInputElement);
-  return `${box.closest('label')?.querySelector('b')?.textContent} ${checked ? 'on' : 'off'}${disabled ? ' (disabled)' : ''}`;
-});
-const press = async (name: string): Promise<void> => { fireEvent.click(button(name)); await settle(); };
+const boxes = (): string[] =>
+  screen.getAllByRole('checkbox').map((box) => {
+    const { checked, disabled } = instance(box, HTMLInputElement);
+    return `${box.closest('label')?.querySelector('b')?.textContent} ${checked ? 'on' : 'off'}${disabled ? ' (disabled)' : ''}`;
+  });
+const press = async (name: string): Promise<void> => {
+  fireEvent.click(button(name));
+  await settle();
+};
 async function openDialog(): Promise<void> {
   render(<ProjectDataGroup projectId="p1" />);
   await settle();
@@ -81,7 +92,9 @@ describe('the group', () => {
     expect(said()).toBe(projectSpaceText(34 * MB));
     expect(said()).toMatch(/^About 34 MB of the database/);
     getProjectData.mockResolvedValue({ error: 'There is no such project.' });
-    act(() => { (onDatabaseChanged.mock.lastCall?.[0] as () => void)(); });
+    act(() => {
+      (onDatabaseChanged.mock.lastCall?.[0] as () => void)();
+    });
     await settle();
     expect(said()).toBe('There is no such project.');
   });
@@ -115,12 +128,16 @@ describe('the dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('another age, or a day of the user\'s, is counted again; nothing can be deleted meanwhile', async () => {
+  test("another age, or a day of the user's, is counted again; nothing can be deleted meanwhile", async () => {
     await openDialog();
     const day = screen.getByLabelText<HTMLInputElement>('Before');
     expect([day.value, day.disabled, day.max]).toEqual(['2026-09-21', true, '2026-12-14']);
     let answer: (value: unknown) => void = vi.fn();
-    getProjectData.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    getProjectData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '12' } });
     expect(getProjectData).toHaveBeenLastCalledWith('p1', '2025-12-21');
     expect(boxes()[0]).toBe('Activity: counting… on');

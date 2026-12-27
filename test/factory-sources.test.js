@@ -76,7 +76,10 @@ const count = (calls, name) => calls.filter((c) => c[0] === name).length;
 test('plan: open phases and their open items, with the context in the bodies', async () => {
   const { sources } = setup();
   const work = await sources.list('p', 'plan');
-  assert.deepEqual(work.map((w) => w.key), ['plan:ph1', 'plan:i1', 'plan:i2', 'plan:ph4', 'plan:i6']);
+  assert.deepEqual(
+    work.map((w) => w.key),
+    ['plan:ph1', 'plan:i1', 'plan:i2', 'plan:ph4', 'plan:i6'],
+  );
   assert.deepEqual(work[0], { key: 'plan:ph1', source: 'plan', id: 'ph1', planKind: 'phase', title: 'Export', body: '- Add CSV\n- Add JSON', provenance: { trusted: true } });
   assert.deepEqual(work[1], {
     key: 'plan:i1',
@@ -94,7 +97,10 @@ test('plan: open phases and their open items, with the context in the bodies', a
 test('todo: open, unarchived todos with the text as title and body', async () => {
   const { sources } = setup();
   const work = await sources.list('p', 'todo');
-  assert.deepEqual(work.map((w) => w.key), ['todo:t1', 'todo:t4']);
+  assert.deepEqual(
+    work.map((w) => w.key),
+    ['todo:t1', 'todo:t4'],
+  );
   assert.deepEqual(work[0], { key: 'todo:t1', source: 'todo', id: 't1', title: 'Fix the typo', body: 'Fix the typo', provenance: { trusted: true } });
 });
 
@@ -142,14 +148,7 @@ test('issue: the body and the comments of the author and of writers are quoted w
 const comment = (author, body, over = {}) => ({ author, body, createdAt: BEFORE, editedAt: null, authorAssociation: 'NONE', ...over });
 
 test('an author comment written after the label, or edited after it, is left out; one written before and left alone stays', async () => {
-  const comments = [
-    comment('ann', 'before'),
-    comment('ann', 'late', { createdAt: AFTER }),
-    comment('ann', 'at the label', { createdAt: LABELED }),
-    comment('ann', 'edited later', { editedAt: AFTER }),
-    comment('ann', 'edited before', { editedAt: BEFORE }),
-    comment('ann', 'unreadable time', { createdAt: 'yesterday' }),
-  ];
+  const comments = [comment('ann', 'before'), comment('ann', 'late', { createdAt: AFTER }), comment('ann', 'at the label', { createdAt: LABELED }), comment('ann', 'edited later', { editedAt: AFTER }), comment('ann', 'edited before', { editedAt: BEFORE }), comment('ann', 'unreadable time', { createdAt: 'yesterday' })];
   const { sources } = setup({ issues: { 7: gh({ comments }) }, actors: { 7: 'bob' }, writers: ['bob'] });
   const [work] = await sources.list('p', 'issue');
   assert.equal(work.provenance.trusted, true);
@@ -176,11 +175,18 @@ test('an issue whose author wrote a comment is not cut when nobody labeled it', 
 test('a body edited at or after the label makes the issue untrusted until it is labeled again', async () => {
   const { sources } = setup({
     issues: { 1: gh({ number: 1, bodyEditedAt: AFTER }), 2: gh({ number: 2, bodyEditedAt: LABELED }), 3: gh({ number: 3, bodyEditedAt: BEFORE }), 4: gh({ number: 4, bodyEditedAt: 'garbage' }) },
-    actors: { 1: 'bob', 2: 'bob', 3: 'bob', 4: 'bob' }, writers: ['bob'],
+    actors: { 1: 'bob', 2: 'bob', 3: 'bob', 4: 'bob' },
+    writers: ['bob'],
   });
   const work = await sources.list('p', 'issue');
-  assert.deepEqual(work.map((w) => w.provenance.trusted), [false, false, true, false]);
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:3']);
+  assert.deepEqual(
+    work.map((w) => w.provenance.trusted),
+    [false, false, true, false],
+  );
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:3'],
+  );
 });
 
 test('a label time that cannot be read trusts nothing that was edited or written', async () => {
@@ -194,9 +200,13 @@ test('a label time that cannot be read trusts nothing that was edited or written
 test('a title changed after the label makes the issue untrusted, one changed before does not', async () => {
   const { sources } = setup({
     issues: { 1: gh({ number: 1 }), 2: gh({ number: 2 }) },
-    actors: { 1: { login: 'bob', renamedAt: AFTER }, 2: { login: 'bob', renamedAt: BEFORE } }, writers: ['bob'],
+    actors: { 1: { login: 'bob', renamedAt: AFTER }, 2: { login: 'bob', renamedAt: BEFORE } },
+    writers: ['bob'],
   });
-  assert.deepEqual((await sources.list('p', 'issue')).map((w) => w.provenance.trusted), [false, true]);
+  assert.deepEqual(
+    (await sources.list('p', 'issue')).map((w) => w.provenance.trusted),
+    [false, true],
+  );
 });
 
 test('a trusted bot label does not cover an edit that came after it', async () => {
@@ -221,16 +231,29 @@ test('canWrite is asked once per login in one reading', async () => {
 test('the list of labeled issues is kept for a minute, and what was read of each issue for two', async () => {
   const { sources, calls, time } = setup({ issues: { 1: gh({ number: 1 }), 2: gh({ number: 2 }) }, actors: { 1: 'eve', 2: 'bob' }, writers: ['bob'] });
   const first = await sources.trustedIssues('p');
-  assert.deepEqual(first.map((w) => w.key), ['issue:2']);
+  assert.deepEqual(
+    first.map((w) => w.key),
+    ['issue:2'],
+  );
   assert.equal(count(calls, 'issue'), 2);
   first.pop();
   time.t += 59_000;
-  assert.deepEqual((await sources.list('p', 'issue')).map((w) => w.key), ['issue:1', 'issue:2'], 'what a caller does to its list does not reach what is kept');
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:2']);
+  assert.deepEqual(
+    (await sources.list('p', 'issue')).map((w) => w.key),
+    ['issue:1', 'issue:2'],
+    'what a caller does to its list does not reach what is kept',
+  );
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:2'],
+  );
   assert.equal(count(calls, 'list'), 1);
   assert.equal(count(calls, 'issue'), 2);
   time.t += 2_000;
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:2']);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:2'],
+  );
   assert.equal(count(calls, 'list'), 2, 'the list is read again after a minute');
   assert.equal(count(calls, 'issue'), 2, 'and the issues it names, read a minute ago, are not');
   time.t += 60_000;
@@ -242,10 +265,16 @@ test('the list of labeled issues is kept for a minute, and what was read of each
 test('a newly labeled issue is seen within a minute and read in full, the others are not read again', async () => {
   const issues = { 1: gh({ number: 1 }) };
   const { sources, calls, time } = setup({ issues, actors: { 1: 'bob', 2: 'bob' }, writers: ['bob'] });
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:1']);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:1'],
+  );
   issues[2] = gh({ number: 2 });
   time.t += 60_000;
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:1', 'issue:2']);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:1', 'issue:2'],
+  );
   assert.equal(count(calls, 'list'), 2);
   assert.equal(count(calls, 'issue'), 2, 'issue 1 once, issue 2 once');
 });
@@ -269,7 +298,10 @@ test('the issues are kept per project, and a changed label reads them again', as
   assert.equal(count(calls, 'list'), 2);
   settings.issueLabel = 'other';
   await sources.list('p', 'issue');
-  assert.deepEqual(calls.filter((c) => c[0] === 'list').map((c) => c[2]), ['factory', 'factory', 'other']);
+  assert.deepEqual(
+    calls.filter((c) => c[0] === 'list').map((c) => c[2]),
+    ['factory', 'factory', 'other'],
+  );
 });
 
 test('two reads at once share one reading, and a failed reading is not kept', async () => {
@@ -298,7 +330,13 @@ test('get reads one issue again and changes only its own entry in what is kept',
   assert.equal((await sources.get('p', 'issue:2')).title, 'Two, edited');
   assert.equal(await sources.get('p', 'issue:3'), null);
   const kept = await sources.list('p', 'issue');
-  assert.deepEqual(kept.map((w) => [w.key, w.title]), [['issue:1', 'One'], ['issue:2', 'Two, edited']]);
+  assert.deepEqual(
+    kept.map((w) => [w.key, w.title]),
+    [
+      ['issue:1', 'One'],
+      ['issue:2', 'Two, edited'],
+    ],
+  );
   assert.equal(count(calls, 'list'), 1);
   assert.equal(count(calls, 'issue'), 5);
 });
@@ -309,17 +347,19 @@ test('an issue labeled by a stranger or by nobody is not trusted, and one labele
     actors: { 1: 'eve', 3: 'sentry[bot]' },
   });
   const work = await sources.list('p', 'issue');
-  assert.deepEqual(work.map((w) => w.provenance), [
-    { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'eve', trusted: false },
-    { trusted: false },
-    { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'sentry[bot]', trusted: true },
-  ]);
+  assert.deepEqual(
+    work.map((w) => w.provenance),
+    [{ author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'eve', trusted: false }, { trusted: false }, { author: 'ann', authorAssociation: 'CONTRIBUTOR', labeledBy: 'sentry[bot]', trusted: true }],
+  );
   assert.equal(work[1]?.body.startsWith('someone wrote:'), true);
 });
 
 test('trustedIssues keeps only the trusted ones', async () => {
   const { sources } = setup({ issues: { 1: gh({ number: 1 }), 2: gh({ number: 2 }) }, actors: { 1: 'eve', 2: 'bob' }, writers: ['bob'] });
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:2']);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:2'],
+  );
 });
 
 test('issues are quietly empty without a default folder or a GitHub repository', async () => {
@@ -337,22 +377,37 @@ test('get gives one issue, or null when it is not open', async () => {
   const work = await sources.get('p', 'issue:7');
   assert.equal(work.key, 'issue:7');
   assert.equal(work.provenance.trusted, true);
-  assert.deepEqual(calls.find((c) => c[0] === 'labelActor'), ['labelActor', 'acme/app', 7, 'factory']);
+  assert.deepEqual(
+    calls.find((c) => c[0] === 'labelActor'),
+    ['labelActor', 'acme/app', 7, 'factory'],
+  );
   assert.equal(await sources.get('p', 'issue:8'), null);
 });
 
 test('trusting a bot, or taking its trust back, is seen at once: the issues that were kept were judged by the bots of their time', async () => {
   const settings = { issueLabel: 'factory', trustedBots: [] };
   const { sources, calls } = setup({ issues: { 1: gh({ number: 1 }) }, actors: { 1: 'sentry[bot]' }, settings });
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), []);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    [],
+  );
   assert.equal((await sources.list('p', 'issue'))[0].provenance.trusted, false);
   settings.trustedBots = ['sentry[bot]'];
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), ['issue:1']);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    ['issue:1'],
+  );
   assert.equal((await sources.list('p', 'issue'))[0].provenance.trusted, true);
   settings.trustedBots = [];
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), []);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    [],
+  );
   assert.equal(count(calls, 'issue'), 3, 'each change of the bots reads the issue again');
-  assert.deepEqual((await sources.trustedIssues('p')).map((w) => w.key), []);
+  assert.deepEqual(
+    (await sources.trustedIssues('p')).map((w) => w.key),
+    [],
+  );
   assert.equal(count(calls, 'issue'), 3, 'and nothing else does');
 });
 

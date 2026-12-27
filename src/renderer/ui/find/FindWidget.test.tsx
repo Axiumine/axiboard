@@ -29,8 +29,15 @@ function fakeEngine(seed = '') {
       return status;
     },
     seed: () => seed,
-    onChange(listener) { changed = listener; return () => { changed = null; }; },
-    restoreFocus() { calls.push(['focus']); },
+    onChange(listener) {
+      changed = listener;
+      return () => {
+        changed = null;
+      };
+    },
+    restoreFocus() {
+      calls.push(['focus']);
+    },
   };
   return { engine, calls, emit: (s: FindStatus) => act(() => changed?.(s)) };
 }
@@ -136,7 +143,9 @@ describe('FindWidget', () => {
       act(() => controller.open());
       fireEvent.change(screen.getByRole('textbox', { name: 'Find' }), { target: { value: 'ab' } });
       expect(lastSearch()).toBeUndefined();
-      act(() => { vi.advanceTimersByTime(100); });
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
       expect(lastSearch()).toMatchObject({ query: 'ab' });
     } finally {
       vi.useRealTimers();

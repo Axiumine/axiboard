@@ -44,11 +44,20 @@ export function voiceChoices(saved: unknown): VoiceChoices {
   const text = (key: string): string => String(chosen(key));
   const isOn = (key: string): boolean => chosen(key) === true;
   return {
-    engine: text('voiceEngine'), language: text('voiceLanguage'), shortcut: text('voiceShortcut'), microphone: text('voiceMicrophone'),
-    isAlwaysListening: isOn('voiceAlwaysListening'), model: text('voiceModel').trim(),
+    engine: text('voiceEngine'),
+    language: text('voiceLanguage'),
+    shortcut: text('voiceShortcut'),
+    microphone: text('voiceMicrophone'),
+    isAlwaysListening: isOn('voiceAlwaysListening'),
+    model: text('voiceModel').trim(),
     permissions: {
-      write: isOn('voiceMayWrite'), start: isOn('voiceMayStart'), stop: isOn('voiceMayStop'), plans: isOn('voiceMayCarryOut'),
-      screen: isOn('voiceMayUseScreen'), lasting: isOn('voiceMayDoLasting'), unsure: isOn('voiceMayWhenUnsure'),
+      write: isOn('voiceMayWrite'),
+      start: isOn('voiceMayStart'),
+      stop: isOn('voiceMayStop'),
+      plans: isOn('voiceMayCarryOut'),
+      screen: isOn('voiceMayUseScreen'),
+      lasting: isOn('voiceMayDoLasting'),
+      unsure: isOn('voiceMayWhenUnsure'),
     },
   };
 }

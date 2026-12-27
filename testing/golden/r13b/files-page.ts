@@ -63,11 +63,36 @@ export const NOW = Date.UTC(2026, 0, 1, 12, 0, 0);
 
 /** The page globals (lexical and functions) both sides read, so a twin gets them resolved from the page. */
 export const PAGE_NAMES = [
-  'activeTab', 'cachedProjectTreeAll', 'openSessions', 'filePanelState', 'searchInput', 'memoryContent', 'memoryViewer',
-  'placeholder', 'terminalArea', 'planViewer', 'statsViewer', 'settingsViewer', 'processViewer', 'jsonlViewer',
-  'ICONS', 'starIconSvg', 'fileIconHtml', 'formatDate', 'projectEditorStorageKey', 'fileTabsKey', 'storedEditorTabs',
-  'closeFileInEditors', 'showContextMenu', 'openUnsupportedFile', 'remapFileActionPath', 'EditorTabs', 'ViewerPanel',
-  'editorProjectName', 'hideProjectChrome', 'PROJECT_WINDOW',
+  'activeTab',
+  'cachedProjectTreeAll',
+  'openSessions',
+  'filePanelState',
+  'searchInput',
+  'memoryContent',
+  'memoryViewer',
+  'placeholder',
+  'terminalArea',
+  'planViewer',
+  'statsViewer',
+  'settingsViewer',
+  'processViewer',
+  'jsonlViewer',
+  'ICONS',
+  'starIconSvg',
+  'fileIconHtml',
+  'formatDate',
+  'projectEditorStorageKey',
+  'fileTabsKey',
+  'storedEditorTabs',
+  'closeFileInEditors',
+  'showContextMenu',
+  'openUnsupportedFile',
+  'remapFileActionPath',
+  'EditorTabs',
+  'ViewerPanel',
+  'editorProjectName',
+  'hideProjectChrome',
+  'PROJECT_WINDOW',
 ];
 
 /** The page's markup the scripts look up (index.html's), with the other viewers of the main area. */
@@ -85,7 +110,7 @@ export function pageHtml(scripts: string[] = []): string {
 <div id="settings-viewer" style="display:block"></div>
 <div id="process-viewer" style="display:block"></div>
 <div id="jsonl-viewer" style="display:block"></div>
-${scripts.map(src => `<script src="${src}"></script>`).join('\n')}
+${scripts.map((src) => `<script src="${src}"></script>`).join('\n')}
 </body></html>`;
 }
 
@@ -192,11 +217,19 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain, r
   const transfer: Transfer = { data: new Map(), types: [] };
   const d: Driver = {
     env,
-    call: (name, ...args) => env.run(win => callPage(win, name, ...args)),
-    click: async selector => { await env.click(selector); },
-    change: async (selector, value) => { await env.change(selector, value); },
-    clickWith: async (selector, init) => { await env.dispatch(selector, 'click', { button: 0, ...init }, 'MouseEvent'); },
-    contextMenu: async selector => { await env.dispatch(selector, 'contextmenu', { clientX: 12, clientY: 34 }, 'MouseEvent'); },
+    call: (name, ...args) => env.run((win) => callPage(win, name, ...args)),
+    click: async (selector) => {
+      await env.click(selector);
+    },
+    change: async (selector, value) => {
+      await env.change(selector, value);
+    },
+    clickWith: async (selector, init) => {
+      await env.dispatch(selector, 'click', { button: 0, ...init }, 'MouseEvent');
+    },
+    contextMenu: async (selector) => {
+      await env.dispatch(selector, 'contextmenu', { clientX: 12, clientY: 34 }, 'MouseEvent');
+    },
     drag: async (selector, type, init = {}) => {
       await env.run((win) => {
         const el = element(win.document.querySelector(selector));
@@ -207,14 +240,18 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain, r
       });
     },
     windowEvent: async (type, init) => {
-      await env.run((win) => { win.dispatchEvent(Object.assign(new win.Event(type), init || {})); });
+      await env.run((win) => {
+        win.dispatchEvent(Object.assign(new win.Event(type), init || {}));
+      });
     },
-    tick: ms => env.tick(ms),
-    evalPage: code => env.eval(code),
-    setResult: (method, result) => { env.fake.setResult(method, result); },
+    tick: (ms) => env.tick(ms),
+    evalPage: (code) => env.eval(code),
+    setResult: (method, result) => {
+      env.fake.setResult(method, result);
+    },
     pick: async (label) => {
       const items = jsonList(env.window.__menu);
-      const item = items.find(i => i.label === label);
+      const item = items.find((i) => i.label === label);
       if (!item) throw new Error(`files fixtures: no menu item "${label}"`);
       await env.run(() => callPage(item, 'onClick'));
     },
@@ -224,10 +261,10 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain, r
       for (const key of STORAGE_KEYS) storage[key] = env.window.localStorage.getItem(key);
       steps.push({
         label,
-        html: roots.map(root => (env.window.document.querySelector(root) ? env.html(root) : null)),
+        html: roots.map((root) => (env.window.document.querySelector(root) ? env.html(root) : null)),
         filterSelect: env.html('#files-filter-select'),
         sidebarTab: env.html('#sidebar-tabs'),
-        viewers: Object.fromEntries(VIEWERS.map(id => [id, element(env.window.document.getElementById(id)).style.display])),
+        viewers: Object.fromEntries(VIEWERS.map((id) => [id, element(env.window.document.getElementById(id)).style.display])),
         storage,
         effects: effects(),
         calls: plain(env.fake.take()),
@@ -236,7 +273,9 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain, r
         menu: d.menu(),
       });
     },
-    record: (label, value) => { steps.push({ label, value: plain(value) }); },
+    record: (label, value) => {
+      steps.push({ label, value: plain(value) });
+    },
   };
   await scenario.run(d);
   return steps;

@@ -42,10 +42,12 @@ test('text and HTML files go in the index; images, binaries, folders and missing
   await index(stateOf(note, write('pic.png', 'png'), binary, dir, path.join(dir, 'gone.md'), page));
   assert.deepEqual(written, [
     { deleted: 'opened' },
-    { entries: [
-      { id: note, type: 'opened', folder: '', title: `note.md ${dir}`, body: 'search me' },
-      { id: page, type: 'opened', folder: '', title: `page.html ${dir}`, body: '<p>html</p>' },
-    ] },
+    {
+      entries: [
+        { id: note, type: 'opened', folder: '', title: `note.md ${dir}`, body: 'search me' },
+        { id: page, type: 'opened', folder: '', title: `page.html ${dir}`, body: '<p>html</p>' },
+      ],
+    },
   ]);
 });
 
@@ -55,7 +57,14 @@ test('a list given while one is being read is the one written', async () => {
   const real = createFileLookup();
   const reading = Promise.withResolvers();
   const given = Promise.withResolvers();
-  const lookup = { ...real, stat: async (filePath) => { reading.resolve(); await given.promise; return real.stat(filePath); } };
+  const lookup = {
+    ...real,
+    stat: async (filePath) => {
+      reading.resolve();
+      await given.promise;
+      return real.stat(filePath);
+    },
+  };
   const { index, written } = setup({ lookup });
   const running = index(stateOf(first));
   await reading.promise;
@@ -63,10 +72,17 @@ test('a list given while one is being read is the one written', async () => {
   assert.equal(again, running);
   given.resolve();
   await running;
-  assert.deepEqual(written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)), [[second]], 'the first is not written');
+  assert.deepEqual(
+    written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)),
+    [[second]],
+    'the first is not written',
+  );
   // Done: the next list starts a run of its own.
   await index(stateOf(first));
-  assert.deepEqual(written.at(-1).entries.map((e) => e.id), [first]);
+  assert.deepEqual(
+    written.at(-1).entries.map((e) => e.id),
+    [first],
+  );
 });
 
 test('an empty list, which has nothing to wait for, does not keep the next one out', async () => {
@@ -74,18 +90,31 @@ test('an empty list, which has nothing to wait for, does not keep the next one o
   const { index, written } = setup();
   await index(stateOf());
   await index(stateOf(note));
-  assert.deepEqual(written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)), [[], [note]]);
+  assert.deepEqual(
+    written.filter((w) => w.entries).map((w) => w.entries.map((e) => e.id)),
+    [[], [note]],
+  );
 });
 
 test('an index that cannot be written is left as it is, with no error', async () => {
-  const { index } = setup({ deleteSearchType: () => { throw new Error('index closed'); } });
+  const { index } = setup({
+    deleteSearchType: () => {
+      throw new Error('index closed');
+    },
+  });
   await assert.doesNotReject(index(stateOf(write('any.md', 'x'))));
 });
 
 test('a file has longer to be read than to be looked up', async () => {
   const times = [];
   const real = createFileLookup();
-  const lookup = { ...real, run: (filePath, work, options) => { times.push(options.timeoutMs); return real.run(filePath, work, options); } };
+  const lookup = {
+    ...real,
+    run: (filePath, work, options) => {
+      times.push(options.timeoutMs);
+      return real.run(filePath, work, options);
+    },
+  };
   const { index, written } = setup({ lookup });
   await index(stateOf(write('slow.md', 'x')));
   assert.deepEqual(times, [READ_TIMEOUT_MS]);

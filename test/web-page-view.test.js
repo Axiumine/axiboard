@@ -15,7 +15,7 @@ const view = {
   webPageErrorHtml: (description) => renderToStaticMarkup(React.createElement(web.WebPageError, { text: web.webPageErrorText(description) })),
 };
 
-const acts = html => [...html.matchAll(/data-act="([a-z-]+)"/g)].map(m => m[1]);
+const acts = (html) => [...html.matchAll(/data-act="([a-z-]+)"/g)].map((m) => m[1]);
 
 test('in the panel: the title, the navigation, the address, then Copy, Open in a window, Open in the browser and Close', () => {
   const html = view.webPageToolbarHtml({ url: 'https://github.com/acme/widgets/pull/4', title: '#4 Add <filters>' });

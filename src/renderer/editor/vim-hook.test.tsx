@@ -40,7 +40,9 @@ function open(extensions: ReturnType<HookModule['vimExtension']>): EditorView {
   return view;
 }
 
-const settle = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
+const settle = async () => {
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+};
 
 describe('vimExtension', () => {
   test('gives nothing while the preference is off', () => {
@@ -54,7 +56,7 @@ describe('vimExtension', () => {
     expect(addons.loadedAddon('vim')).not.toBeNull();
   });
 
-  test('on, with the add-on loaded: the app\'s keys, Vim and the mode tracker', async () => {
+  test("on, with the add-on loaded: the app's keys, Vim and the mode tracker", async () => {
     await addons.loadAddon('vim');
     const whenLoaded = vi.fn();
     expect(hook.vimExtension(true, whenLoaded)).toHaveLength(3);
@@ -64,22 +66,28 @@ describe('vimExtension', () => {
   test('says so in the console when the add-on cannot be loaded', async () => {
     vi.resetModules();
     vi.doMock('./addons', () => ({
-      loadAddon: () => Promise.reject(new Error('Could not load the editor\'s vim')),
+      loadAddon: () => Promise.reject(new Error("Could not load the editor's vim")),
       loadedAddon: () => null,
     }));
     const failing = await import('./vim-hook');
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const whenLoaded = vi.fn();
     expect(failing.vimExtension(true, whenLoaded)).toEqual([]);
-    await vi.waitFor(() => expect(error).toHaveBeenCalledWith('[vim]', 'Could not load the editor\'s vim'), { timeout: SLOW });
+    await vi.waitFor(() => expect(error).toHaveBeenCalledWith('[vim]', "Could not load the editor's vim"), { timeout: SLOW });
     expect(whenLoaded).not.toHaveBeenCalled();
   });
 });
 
 describe('modeName', () => {
   test.each([
-    [null, 'NORMAL'], [undefined, 'NORMAL'], [{}, 'NORMAL'], [{ mode: 'normal' }, 'NORMAL'], [{ mode: 'insert' }, 'INSERT'],
-    [{ mode: 'replace' }, 'REPLACE'], [{ mode: 'visual' }, 'VISUAL'], [{ mode: 'visual', subMode: 'linewise' }, 'VISUAL LINE'],
+    [null, 'NORMAL'],
+    [undefined, 'NORMAL'],
+    [{}, 'NORMAL'],
+    [{ mode: 'normal' }, 'NORMAL'],
+    [{ mode: 'insert' }, 'INSERT'],
+    [{ mode: 'replace' }, 'REPLACE'],
+    [{ mode: 'visual' }, 'VISUAL'],
+    [{ mode: 'visual', subMode: 'linewise' }, 'VISUAL LINE'],
     [{ mode: 'visual', subMode: 'blockwise' }, 'VISUAL BLOCK'],
   ])('%j is %s', (change, name) => {
     expect(hook.modeName(change)).toBe(name);
@@ -87,7 +95,7 @@ describe('modeName', () => {
 });
 
 describe('the mode the status bar shows', () => {
-  test('is null when Vim is off, NORMAL once it is on, and follows Vim\'s mode changes', async () => {
+  test("is null when Vim is off, NORMAL once it is on, and follows Vim's mode changes", async () => {
     await addons.loadAddon('vim');
     const off = open([]);
     expect(off.state.field(hook.vimMode)).toBeNull();
@@ -143,14 +151,14 @@ describe('an editor Vim has no adapter for', () => {
   });
 });
 
-describe('the app\'s keys come before Vim\'s', () => {
+describe("the app's keys come before Vim's", () => {
   const press = (view: EditorView, init: KeyboardEventInit) => {
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
     view.contentDOM.dispatchEvent(event);
     return event;
   };
 
-  test('a key of the app\'s scope runs and is kept from Vim; any other key passes', () => {
+  test("a key of the app's scope runs and is kept from Vim; any other key passes", () => {
     const view = open([hook.appKeysFirst, findKeymap(), findSupport]);
     const find = press(view, { key: 'f', code: 'KeyF', ctrlKey: true });
     expect(find.defaultPrevented).toBe(true);

@@ -34,8 +34,7 @@ test('squad-presets sets its four names on window, the same values main requires
   assert.deepEqual(shape(window), { SQUAD_CLIS: 'object', SQUAD_ROLES: 'object', SQUAD_PRESETS: 'object', squadLaunchPlan: 'function' });
   const main = require(srcPaths.file('public/squad-presets'));
   assert.deepEqual(Object.keys(main), Object.keys(window));
-  assert.deepEqual(JSON.parse(JSON.stringify([window.SQUAD_CLIS, window.SQUAD_ROLES, window.SQUAD_PRESETS])),
-    JSON.parse(JSON.stringify([main.SQUAD_CLIS, main.SQUAD_ROLES, main.SQUAD_PRESETS])));
+  assert.deepEqual(JSON.parse(JSON.stringify([window.SQUAD_CLIS, window.SQUAD_ROLES, window.SQUAD_PRESETS])), JSON.parse(JSON.stringify([main.SQUAD_CLIS, main.SQUAD_ROLES, main.SQUAD_PRESETS])));
   for (const preset of Object.keys(main.SQUAD_PRESETS)) {
     const args = [preset, 'Ship {goal} for {name}', { dev1: 'opencode' }];
     assert.deepEqual(JSON.parse(JSON.stringify(window.squadLaunchPlan(...args))), main.squadLaunchPlan(...args), preset);
@@ -47,14 +46,21 @@ test('squad-presets sets its four names on window, the same values main requires
 test('schedule-time sets its eleven names on window, and they compute what main computes', () => {
   const window = runInPage('schedule-time');
   assert.deepEqual(shape(window), {
-    PRESETS: 'object', EVERY_VALUES: 'object', WEEKDAYS: 'object', cronMatches: 'function', dueThisMinute: 'function',
-    nextDueAt: 'function', missedRun: 'function', describeTiming: 'function', presetFromCron: 'function',
-    describeNextRun: 'function', timeOfDay: 'function',
+    PRESETS: 'object',
+    EVERY_VALUES: 'object',
+    WEEKDAYS: 'object',
+    cronMatches: 'function',
+    dueThisMinute: 'function',
+    nextDueAt: 'function',
+    missedRun: 'function',
+    describeTiming: 'function',
+    presetFromCron: 'function',
+    describeNextRun: 'function',
+    timeOfDay: 'function',
   });
   const main = require(srcPaths.file('public/schedule-time'));
   assert.deepEqual(Object.keys(main), Object.keys(window));
-  assert.deepEqual(JSON.parse(JSON.stringify([window.PRESETS, window.EVERY_VALUES, window.WEEKDAYS])),
-    JSON.parse(JSON.stringify([main.PRESETS, main.EVERY_VALUES, main.WEEKDAYS])));
+  assert.deepEqual(JSON.parse(JSON.stringify([window.PRESETS, window.EVERY_VALUES, window.WEEKDAYS])), JSON.parse(JSON.stringify([main.PRESETS, main.EVERY_VALUES, main.WEEKDAYS])));
   const at = new Date(2026, 8, 9, 9, 30, 0, 0);
   for (const cron of ['* * * * *', '30 9 * * *', '0 12 * * 1-5', '*/15 * * * *', 'bad']) {
     assert.equal(window.cronMatches(cron, at), main.cronMatches(cron, at), cron);
@@ -82,8 +88,14 @@ test('new-project-model sets window.NewProjectModel only, the API main requires'
 test('project-icon sets its nine names on window, the API main requires', () => {
   const window = runInPage('project-icon');
   assert.deepEqual(shape(window), {
-    PROJECT_ICON_SIZE: 'number', PROJECT_ICON_ACCEPT: 'string', iconSourceKind: 'function', centerSquare: 'function',
-    svgViewBox: 'function', squareSvg: 'function', makeProjectIcon: 'function', projectIconFromBase64: 'function',
+    PROJECT_ICON_SIZE: 'number',
+    PROJECT_ICON_ACCEPT: 'string',
+    iconSourceKind: 'function',
+    centerSquare: 'function',
+    svgViewBox: 'function',
+    squareSvg: 'function',
+    makeProjectIcon: 'function',
+    projectIconFromBase64: 'function',
     pickProjectIconFile: 'function',
   });
   const main = require(srcPaths.file('public/project-icon'));

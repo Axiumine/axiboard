@@ -7,7 +7,16 @@ import { call, languageScript, parseMessage } from '../bridge';
 /** Runs a call as the WebView would, against a page that records what it was given. */
 function runInPage(script: string) {
   const calls: { fn: string; args: unknown[] }[] = [];
-  const ax = new Proxy({}, { get: (_, fn: string) => (...args: unknown[]) => { calls.push({ fn, args }); } });
+  const ax = new Proxy(
+    {},
+    {
+      get:
+        (_, fn: string) =>
+        (...args: unknown[]) => {
+          calls.push({ fn, args });
+        },
+    },
+  );
   const result = new Function('window', `return eval(${JSON.stringify(script)});`)({ ax });
   return { calls, result };
 }
@@ -51,15 +60,14 @@ describe('a message from the editor page', () => {
   });
 
   it('is null for anything else', () => {
-    for (const data of ['', 'not json', 'null', '"ready"', '{}', '{"type":"input","data":"x"}',
-      '{"type":"state","dirty":"yes","canUndo":true,"canRedo":false}', '{"type":"text","id":"4","text":"a"}', '{"type":"text","id":1.5,"text":"a"}']) {
+    for (const data of ['', 'not json', 'null', '"ready"', '{}', '{"type":"input","data":"x"}', '{"type":"state","dirty":"yes","canUndo":true,"canRedo":false}', '{"type":"text","id":"4","text":"a"}', '{"type":"text","id":1.5,"text":"a"}']) {
       expect(parseMessage(data)).toBeNull();
     }
   });
 });
 
 describe('find and replace through the bridge', () => {
-  it('calls the page\'s find functions with their options', () => {
+  it("calls the page's find functions with their options", () => {
     const options = { matchCase: true, wholeWord: false, isRegex: true, preserveCase: false };
     expect(runInPage(call('find', 'a(b)', options)).calls).toEqual([{ fn: 'find', args: ['a(b)', options] }]);
     expect(runInPage(call('findNext', -1)).calls).toEqual([{ fn: 'findNext', args: [-1] }]);
@@ -69,8 +77,7 @@ describe('find and replace through the bridge', () => {
 
   it('reads what the page found, and refuses anything else', () => {
     expect(parseMessage(JSON.stringify({ type: 'find', count: 3, current: 2, limited: false }))).toEqual({ type: 'find', count: 3, current: 2, limited: false });
-    expect(parseMessage(JSON.stringify({ type: 'find', count: 0, current: 0, error: 'Invalid regular expression: x' })))
-      .toEqual({ type: 'find', count: 0, current: 0, limited: false, error: 'Invalid regular expression: x' });
+    expect(parseMessage(JSON.stringify({ type: 'find', count: 0, current: 0, error: 'Invalid regular expression: x' }))).toEqual({ type: 'find', count: 0, current: 0, limited: false, error: 'Invalid regular expression: x' });
     expect(parseMessage(JSON.stringify({ type: 'find', count: 4, current: 0, limited: false, replaced: 4 }))?.type).toBe('find');
     expect(parseMessage(JSON.stringify({ type: 'find', count: 2, current: 9 }))).toEqual({ type: 'find', count: 2, current: 2, limited: false });
     expect(parseMessage(JSON.stringify({ type: 'find', count: -1, current: 0 }))).toBeNull();

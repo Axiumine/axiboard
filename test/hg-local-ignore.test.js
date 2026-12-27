@@ -84,7 +84,7 @@ test('a folder that is no repository of its own, and a .hgignore that is a link,
   assert.equal(local.ensureHgignore(plain, ['local.sh']), false);
   keepProjectHgignore({ getProject: () => null, listProjectFolders: () => [] }, 'none');
   const repo = makeRepo(t);
-  commit(repo, 'x', { 'target': '' });
+  commit(repo, 'x', { target: '' });
   fs.symlinkSync(path.join(repo, 'target'), path.join(repo, '.hgignore'));
   assert.equal(local.ensureHgignore(repo, ['local.sh']), false);
 });

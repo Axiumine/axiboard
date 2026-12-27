@@ -16,7 +16,14 @@ export default function GitSettingsScreen() {
   return (
     <ScrollView style={formStyles.screen} contentContainerStyle={formStyles.content} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Git Graph settings' }} />
-      <Chips items={[{ key: 'repository', label: 'This Repository' }, { key: 'global', label: 'Global Preferences' }]} selected={tab} onSelect={setTab} />
+      <Chips
+        items={[
+          { key: 'repository', label: 'This Repository' },
+          { key: 'global', label: 'Global Preferences' },
+        ]}
+        selected={tab}
+        onSelect={setTab}
+      />
       {tab === 'repository' ? <RepositorySettings projectId={projectId} folder={folder} /> : <GlobalSettings />}
     </ScrollView>
   );

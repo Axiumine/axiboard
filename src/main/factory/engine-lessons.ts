@@ -28,7 +28,10 @@ const TELLING = /^(?:round-\d+\/review-[\w-]+|feedback-\d+)\.md$/;
 /** What went wrong in a job, or null when nothing did. */
 function troubleOf(ctx: EngineCtx, job: FactoryJob): string | null {
   const { files } = ctx.deps;
-  const told = files.list(job.projectId, job.id).filter((name) => TELLING.test(name)).map((name) => ({ name, text: files.read(job.projectId, job.id, name) ?? '' }));
+  const told = files
+    .list(job.projectId, job.id)
+    .filter((name) => TELLING.test(name))
+    .map((name) => ({ name, text: files.read(job.projectId, job.id, name) ?? '' }));
   const parts = told.filter(({ name, text }) => name.startsWith('feedback') || text.includes('VERDICT: CHANGES')).map(({ name, text }) => `${name}:\n${text.slice(0, FILE_CHARS)}`);
   if (job.question !== undefined) parts.push(`Why it ended or stopped: ${job.question.slice(0, FILE_CHARS)}`);
   return parts.length === 0 ? null : [`Job ${job.id}, "${job.item.title}", ${job.stage} after ${job.round} rounds`, ...parts].join('\n\n');
@@ -48,21 +51,37 @@ function recordOf(ctx: EngineCtx, projectId: string, since: string): Map<string,
 /** The lessons of the answer that two of the jobs show, as todos. */
 function lessonTexts(structured: unknown, titles: Map<string, string>): string[] {
   const { lessons } = fieldsOf(structured);
-  return (isList(lessons) ? lessons : []).map(fieldsOf).flatMap(({ change, jobs }) => {
-    const seen = [...new Set(isList(jobs) ? jobs : [])].flatMap((id) => titles.get(String(id)) ?? []);
-    return typeof change !== 'string' || change.trim() === '' || seen.length < 2 ? [] : [`Lesson: ${change.replace(/\s+/g, ' ').trim()} (seen in: ${seen.join('; ')})`];
-  }).slice(0, MAX_LESSONS);
+  return (isList(lessons) ? lessons : [])
+    .map(fieldsOf)
+    .flatMap(({ change, jobs }) => {
+      const seen = [...new Set(isList(jobs) ? jobs : [])].flatMap((id) => titles.get(String(id)) ?? []);
+      return typeof change !== 'string' || change.trim() === '' || seen.length < 2 ? [] : [`Lesson: ${change.replace(/\s+/g, ' ').trim()} (seen in: ${seen.join('; ')})`];
+    })
+    .slice(0, MAX_LESSONS);
 }
 
 async function learn(ctx: EngineCtx, projectId: string, cwd: string, record: Map<string, { title: string; trouble: string }>): Promise<void> {
   const { deps } = ctx;
   const key = lessonsKey(projectId);
   const result = await deps.runAgent(projectId, {
-    provider: 'claude', mode: 'judge', cwd, model: 'sonnet', effort: 'medium', addDirs: [], timeoutMs: TIMEOUT_MS,
-    prompt: lessonsPrompt([...record.values()].map(({ trouble }) => trouble).join('\n\n---\n\n').slice(0, RECORD_CHARS)),
+    provider: 'claude',
+    mode: 'judge',
+    cwd,
+    model: 'sonnet',
+    effort: 'medium',
+    addDirs: [],
+    timeoutMs: TIMEOUT_MS,
+    prompt: lessonsPrompt(
+      [...record.values()]
+        .map(({ trouble }) => trouble)
+        .join('\n\n---\n\n')
+        .slice(0, RECORD_CHARS),
+    ),
     jsonSchema: JSON.stringify(LESSONS_SCHEMA),
     maxBudgetUsd: Math.min(deps.store.settings(projectId).budgets.judgeUsd, dayLeft(deps, projectId)),
-    onKill: (kill) => { ctx.kills.set(key, kill); },
+    onKill: (kill) => {
+      ctx.kills.set(key, kill);
+    },
   });
   addDaySpend(deps, projectId, result.costUsd);
   if (!result.ok) throw new Error(result.error ?? 'It gave no answer.');
@@ -91,7 +110,9 @@ function lookForLessons(ctx: EngineCtx, projectId: string): void {
   if (record.size < MIN_JOBS) return;
   // Written before the call: one that fails is tried again next week, not at every tick.
   store.saveNote(projectId, NOTE, now().toISOString());
-  void guard(ctx, `lessons of ${projectId}`, () => learn(ctx, projectId, cwd, record)).finally(() => { ctx.kills.delete(lessonsKey(projectId)); });
+  void guard(ctx, `lessons of ${projectId}`, () => learn(ctx, projectId, cwd, record)).finally(() => {
+    ctx.kills.delete(lessonsKey(projectId));
+  });
 }
 
 export { lookForLessons };

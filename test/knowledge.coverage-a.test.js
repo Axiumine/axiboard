@@ -24,17 +24,12 @@ test('the module starts with its own log, locator and timers when it is given no
 test('saved queries are named after their text when they have no name, and at most a hundred are kept', () => {
   const many = Array.from({ length: 120 }, (_, i) => ({ name: `q${i}`, query: `MATCH (n${i}) RETURN n` }));
   const settings = knowledge.normalizeSettings({
-    savedQueries: [
-      null,
-      { query: 'MATCH (n) RETURN n' },
-      { name: '   ', query: 'x'.repeat(60) },
-      { name: 5, query: 'MATCH (m) RETURN m' },
-      { name: 'n'.repeat(120), query: 'MATCH (k) RETURN k' },
-      { query: '   ' },
-      { query: 7 },
-    ],
+    savedQueries: [null, { query: 'MATCH (n) RETURN n' }, { name: '   ', query: 'x'.repeat(60) }, { name: 5, query: 'MATCH (m) RETURN m' }, { name: 'n'.repeat(120), query: 'MATCH (k) RETURN k' }, { query: '   ' }, { query: 7 }],
   });
-  assert.deepEqual(settings.savedQueries.map((q) => q.name), ['MATCH (n) RETURN n', 'x'.repeat(40), 'MATCH (m) RETURN m', 'n'.repeat(80)]);
+  assert.deepEqual(
+    settings.savedQueries.map((q) => q.name),
+    ['MATCH (n) RETURN n', 'x'.repeat(40), 'MATCH (m) RETURN m', 'n'.repeat(80)],
+  );
   assert.equal(knowledge.normalizeSettings({ savedQueries: many }).savedQueries.length, 100);
   assert.deepEqual(knowledge.normalizeSettings({ savedQueries: 'nope' }).savedQueries, []);
 });
@@ -42,7 +37,7 @@ test('saved queries are named after their text when they have no name, and at mo
 test('names, indexed, share and worktrees keep only absolute folders, and the flags only when they are true', () => {
   const settings = knowledge.normalizeSettings({
     names: { '/a': 'a', 'relative/b': 'b', '/c': 'bad name!', '/d': 7 },
-    indexed: { '/a': true, '/b': false, '/c': 'yes', 'rel': true },
+    indexed: { '/a': true, '/b': false, '/c': 'yes', rel: true },
     share: { '/a': 1, '/b': true },
     worktrees: { '/w': true, '/x': null },
   });
@@ -64,7 +59,7 @@ test('setSettings with no patch changes nothing but still answers, and a folder 
   assert.deepEqual(knowledge.setSettings('p1', { share: { '/work/api': false, '/work/web': true } }).settings.share, { '/work/web': true });
 });
 
-test('turning the graph off tells the OpenCode side which folders were the project\'s, and a failure there is only logged', () => {
+test("turning the graph off tells the OpenCode side which folders were the project's, and a failure there is only logged", () => {
   const calls = [];
   const warned = [];
   const { db } = setup({
@@ -79,14 +74,19 @@ test('turning the graph off tells the OpenCode side which folders were the proje
   knowledge.setSettings('p1', { enabled: false });
   assert.deepEqual(calls, [['p1', ['/work/api'], ['/work/web']]]);
   const failing = setup({
-    over: { onGraphOff: () => { throw new Error('opencode is busy'); }, log: { warn: (...args) => warned.push(args) } },
+    over: {
+      onGraphOff: () => {
+        throw new Error('opencode is busy');
+      },
+      log: { warn: (...args) => warned.push(args) },
+    },
   });
   graphOn(failing.db, 'p1');
   assert.equal(knowledge.setSettings('p1', { enabled: false }).ok, true);
   assert.deepEqual(warned.at(-1), ['[knowledge] could not take the graph away from OpenCode', 'opencode is busy']);
 });
 
-test('a deleted project loses its settings, and its project folder\'s graph goes when no other project has it', async () => {
+test("a deleted project loses its settings, and its project folder's graph goes when no other project has it", async () => {
   for (const withDelete of [true, false]) {
     const { db, client } = setup({
       withDelete,
@@ -99,7 +99,10 @@ test('a deleted project loses its settings, and its project folder\'s graph goes
     // The project is gone from the database when the module is told (projects.js).
     db.rows.projects = db.rows.projects.filter((project) => project.id !== 'p1');
     assert.deepEqual(await knowledge.projectDeleted({ projectId: 'p1', root: '/proj/one' }), { ok: true, deleted: true });
-    assert.deepEqual(client.calls.map((c) => [c.tool, c.args]), [['delete_project', { project: 'one' }]]);
+    assert.deepEqual(
+      client.calls.map((c) => [c.tool, c.args]),
+      [['delete_project', { project: 'one' }]],
+    );
     assert.equal(db.rows.settings.has('knowledge:p1'), !withDelete, withDelete ? 'removed' : 'set to null');
     if (!withDelete) assert.equal(db.getSetting('knowledge:p1'), null);
     // A root that is not an absolute path, or has no name, leaves the graph alone.
@@ -192,7 +195,12 @@ test('a folder with no usable name is called repo, and a worktree is named after
     '/work/___.': 'repo',
   });
   assert.deepEqual(knowledge.settingsFor('p1').worktrees, {
-    '/work/api-feat': true, '/work/api-nobranch': true, '/work/___': true, '/work/loose': true, '/work/orphan-wt': true, '/work/known-wt': true,
+    '/work/api-feat': true,
+    '/work/api-nobranch': true,
+    '/work/___': true,
+    '/work/loose': true,
+    '/work/orphan-wt': true,
+    '/work/known-wt': true,
   });
 });
 
@@ -205,7 +213,12 @@ test('the list of CBM graphs is read page after page, and stops at a page that s
   const offsets = [];
   const { client } = setup({
     projects: { p1: ['/work/web'] },
-    handlers: { list_projects: (args) => { offsets.push(args.offset); return pages[offsets.length - 1]; } },
+    handlers: {
+      list_projects: (args) => {
+        offsets.push(args.offset);
+        return pages[offsets.length - 1];
+      },
+    },
   });
   assert.equal(await knowledge.nameFor('p1', '/work/web'), 'web');
   assert.deepEqual(offsets, [0, 500]);
@@ -237,21 +250,24 @@ test('the status of a worktree says its repository and branch, and of a folder w
 });
 
 test('the status says why CBM could not be asked', async () => {
-  setup({ handlers: { list_projects: () => { throw new Error('CBM is not answering'); } } });
+  setup({
+    handlers: {
+      list_projects: () => {
+        throw new Error('CBM is not answering');
+      },
+    },
+  });
   const status = await knowledge.status('p1');
   assert.equal(status.error, 'CBM is not answering');
-  assert.deepEqual(status.folders.map((f) => f.indexed), [false, false]);
+  assert.deepEqual(
+    status.folders.map((f) => f.indexed),
+    [false, false],
+  );
 });
 
 test('graphs inside folders of the tab are listed under the innermost folder that holds them', async () => {
   const handlers = {
-    list_projects: listed(
-      { name: 'deep', root_path: '/w/app/sub/deep' },
-      { name: 'alone', root_path: '/w/app/tool' },
-      { name: 'outside', root_path: '/else/where' },
-      { name: 'bad name!', root_path: '/w/app/x' },
-      { name: 'norootpath' },
-    ),
+    list_projects: listed({ name: 'deep', root_path: '/w/app/sub/deep' }, { name: 'alone', root_path: '/w/app/tool' }, { name: 'outside', root_path: '/else/where' }, { name: 'bad name!', root_path: '/w/app/x' }, { name: 'norootpath' }),
     index_status: () => ({}),
   };
   setup({ projects: { p1: ['/w/app', '/w/app/sub'], p2: ['/w/app/sub', '/w/app'] }, handlers });
@@ -284,12 +300,15 @@ test('a call without arguments, or with arguments that hold no query, goes to CB
   await knowledge.query('p1', '/work/api', 'search_graph', null);
   await knowledge.query('p1', '/work/api', 'query_graph', { limit: 5 });
   await knowledge.query('p1', '/work/api', 'query_graph', { query: 'MATCH (n) RETURN n' });
-  assert.deepEqual(client.calls.map((c) => c.args), [
-    { max_output_tokens: 120000, project: 'api' },
-    { max_output_tokens: 120000, project: 'api' },
-    { max_output_tokens: 120000, limit: 5, project: 'api' },
-    { max_output_tokens: 120000, query: 'MATCH (n) RETURN n', project: 'api' },
-  ]);
+  assert.deepEqual(
+    client.calls.map((c) => c.args),
+    [
+      { max_output_tokens: 120000, project: 'api' },
+      { max_output_tokens: 120000, project: 'api' },
+      { max_output_tokens: 120000, limit: 5, project: 'api' },
+      { max_output_tokens: 120000, query: 'MATCH (n) RETURN n', project: 'api' },
+    ],
+  );
 });
 
 test('compare passes its limits, and the limits stay inside what CBM takes', async () => {
@@ -298,11 +317,14 @@ test('compare passes its limits, and the limits stay inside what CBM takes', asy
   await knowledge.compare('p1', '/work/api', '/work/web');
   await knowledge.compare('p1', '/work/api', '/work/web', { limit: 5000, scan_limit: 0 });
   await knowledge.compare('p1', '/work/api', '/work/web', { limit: 7, scan_limit: 99_999_999, other: 1 });
-  assert.deepEqual(client.calls.map((c) => c.args), [
-    { base_project: 'api', target_project: 'web' },
-    { limit: 1000, scan_limit: 1, base_project: 'api', target_project: 'web' },
-    { limit: 7, scan_limit: 10_000_000, base_project: 'api', target_project: 'web' },
-  ]);
+  assert.deepEqual(
+    client.calls.map((c) => c.args),
+    [
+      { base_project: 'api', target_project: 'web' },
+      { limit: 1000, scan_limit: 1, base_project: 'api', target_project: 'web' },
+      { limit: 7, scan_limit: 10_000_000, base_project: 'api', target_project: 'web' },
+    ],
+  );
 });
 
 test('a prompt gets its default question or change, its text cut, and a branch only when one is asked', async () => {
@@ -313,12 +335,15 @@ test('a prompt gets its default question or change, its text cut, and a branch o
   await knowledge.prompt('p1', '/work/api', 'explore_codebase', { question: 'q'.repeat(3000) });
   await knowledge.prompt('p1', '/work/api', 'review_change_impact', { change: 'the login', base_branch: 'main' });
   await knowledge.prompt('p1', '/work/api', 'review_change_impact', { change: '' });
-  assert.deepEqual(client.prompts.map((p) => p.args), [
-    { project: 'api', question: 'Give me an overview of this codebase.' },
-    { project: 'api', question: 'Give me an overview of this codebase.' },
-    { project: 'api', question: 'q'.repeat(2000) },
-    { project: 'api', change: 'the login', base_branch: 'main' },
-    { project: 'api', change: 'the uncommitted changes' },
-  ]);
+  assert.deepEqual(
+    client.prompts.map((p) => p.args),
+    [
+      { project: 'api', question: 'Give me an overview of this codebase.' },
+      { project: 'api', question: 'Give me an overview of this codebase.' },
+      { project: 'api', question: 'q'.repeat(2000) },
+      { project: 'api', change: 'the login', base_branch: 'main' },
+      { project: 'api', change: 'the uncommitted changes' },
+    ],
+  );
   await assert.rejects(knowledge.prompt('p1', '/work/api', 'other'), /Unknown prompt/);
 });

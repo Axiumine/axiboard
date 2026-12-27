@@ -6,7 +6,9 @@
 import { beforeEach, expect, test, vi, type MockInstance } from 'vitest';
 
 const helpers = vi.hoisted(() => ({
-  selectedProject: vi.fn(() => ({ id: 'p' })), projectTab: vi.fn(() => 'git'), setProjectTab: vi.fn(),
+  selectedProject: vi.fn(() => ({ id: 'p' })),
+  projectTab: vi.fn(() => 'git'),
+  setProjectTab: vi.fn(),
 }));
 
 vi.mock('../../../../shared/src/git-graph-layout');
@@ -59,8 +61,26 @@ import { callLoosely } from '../../../../testing/git-graph/kit';
 import { fieldsIn } from '../../../common/unknown-values';
 
 const namespaces: Record<string, object> = {
-  layout, contextMenu, utils, sessionLaunch, commitDialog, workspace, links, projectHelpers, overview, repoTabs,
-  Compare, Data, Details, Find, Paint, Dialogs, Menus, Render, Settings, State,
+  layout,
+  contextMenu,
+  utils,
+  sessionLaunch,
+  commitDialog,
+  workspace,
+  links,
+  projectHelpers,
+  overview,
+  repoTabs,
+  Compare,
+  Data,
+  Details,
+  Find,
+  Paint,
+  Dialogs,
+  Menus,
+  Render,
+  Settings,
+  State,
 };
 
 /** Every mocked function of the modules page-deps reaches, by the module and the name it was exported under. */
@@ -82,10 +102,19 @@ beforeEach(() => {
 const VALUES = new Set(['PICONS', 'computeGitGraphLayout']);
 // The entries that are not named after what they call.
 const RENAMED: Record<string, string> = {
-  escapeHtml: 'utils.escapeHtml', escapeAttr: 'utils.escapeAttr', pathBasename: 'projectHelpers.pathBasename', showContextMenu: 'contextMenu.showContextMenu',
-  closeContextMenu: 'contextMenu.closeContextMenu', openContextMenu: 'contextMenu.openContextMenu', launchTerminalSession: 'sessionLaunch.launchTerminalSession',
-  openCommitDialog: 'commitDialog.openCommitDialog', knGitMenuItems: 'links.knGitMenuItems', renderOverview: 'overview.renderOverview',
-  projectGitView: 'workspace.projectGitView', setProjectGitView: 'workspace.setProjectGitView', buildGitChangeTree: 'workspace.buildGitChangeTree',
+  escapeHtml: 'utils.escapeHtml',
+  escapeAttr: 'utils.escapeAttr',
+  pathBasename: 'projectHelpers.pathBasename',
+  showContextMenu: 'contextMenu.showContextMenu',
+  closeContextMenu: 'contextMenu.closeContextMenu',
+  openContextMenu: 'contextMenu.openContextMenu',
+  launchTerminalSession: 'sessionLaunch.launchTerminalSession',
+  openCommitDialog: 'commitDialog.openCommitDialog',
+  knGitMenuItems: 'links.knGitMenuItems',
+  renderOverview: 'overview.renderOverview',
+  projectGitView: 'workspace.projectGitView',
+  setProjectGitView: 'workspace.setProjectGitView',
+  buildGitChangeTree: 'workspace.buildGitChangeTree',
   gitTreeRows: 'workspace.gitTreeRows',
 };
 

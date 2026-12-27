@@ -47,7 +47,12 @@ export class ListeningWindow {
   constructor(deps: ListeningWindowDeps) {
     this.deps = deps;
     // An app that ends with its last window must not find this one, hidden, still there.
-    if (deps.platform !== 'darwin') deps.app.on('browser-window-created', (_event, win) => { win.on('closed', () => { this.leaveWithTheOthers(); }); });
+    if (deps.platform !== 'darwin')
+      deps.app.on('browser-window-created', (_event, win) => {
+        win.on('closed', () => {
+          this.leaveWithTheOthers();
+        });
+      });
   }
 
   want(isWanted: boolean, name: string): void {
@@ -89,7 +94,10 @@ export class ListeningWindow {
       this.lastWords = undefined;
       this.put(state.mode === 'always' && !state.isCalled && !state.isForStop && state.problem === null ? SMALL : WIDE);
     } else if (state.problem === null) this.hide();
-    else this.lastWords ??= setTimeout(() => { this.hide(); }, LAST_WORDS_MS);
+    else
+      this.lastWords ??= setTimeout(() => {
+        this.hide();
+      }, LAST_WORDS_MS);
   }
 
   dispose(): void {
@@ -124,15 +132,28 @@ export class ListeningWindow {
     const { BrowserWindow, appPaths, platform, onGone } = this.deps;
     const type = TYPES[platform];
     const win = new BrowserWindow({
-      ...WIDE, show: false, frame: false, transparent: true, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
+      ...WIDE,
+      show: false,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
       // A click on it leaves the app in front where it is.
-      focusable: false, acceptFirstMouse: true, skipTaskbar: true, title: 'Axiboard is listening', ...(type && { type }),
+      focusable: false,
+      acceptFirstMouse: true,
+      skipTaskbar: true,
+      title: 'Axiboard is listening',
+      ...(type && { type }),
       webPreferences: { preload: appPaths.preload(), nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, backgroundThrottling: false },
     });
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    win.webContents.on('will-navigate', (event) => { event.preventDefault(); });
+    win.webContents.on('will-navigate', (event) => {
+      event.preventDefault();
+    });
     win.webContents.on('render-process-gone', () => {
       this.dispose();
       onGone();

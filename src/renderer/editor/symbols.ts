@@ -147,7 +147,10 @@ function enterNode(state: EditorState, ref: { name: string; from: number; to: nu
   }
   if (name === 'RuleSet') {
     const block = node.getChild('Block');
-    const selector = state.sliceDoc(ref.from, block ? block.from : ref.to).replace(/\s+/g, ' ').trim();
+    const selector = state
+      .sliceDoc(ref.from, block ? block.from : ref.to)
+      .replace(/\s+/g, ' ')
+      .trim();
     /* v8 ignore else -- @preserve a RuleSet starts at its selector */ if (selector) push({ name: selector, kind: 'selector', from: ref.from }, node);
     return undefined;
   }
@@ -178,7 +181,10 @@ function documentSymbols(state: EditorState, { timeout = 200 }: { timeout?: numb
 
 /** Languages without a syntax tree (CodeMirror's legacy modes): their symbols by line. */
 const LINE_SYMBOLS: Record<string, LineRule[]> = {
-  Shell: [{ re: /^\s*(?:function\s+)?([A-Za-z_][\w:.-]*)\s*\(\s*\)\s*\{?/, kind: 'function' }, { re: /^\s*function\s+([A-Za-z_][\w:.-]*)/, kind: 'function' }],
+  Shell: [
+    { re: /^\s*(?:function\s+)?([A-Za-z_][\w:.-]*)\s*\(\s*\)\s*\{?/, kind: 'function' },
+    { re: /^\s*function\s+([A-Za-z_][\w:.-]*)/, kind: 'function' },
+  ],
   TOML: [{ re: /^\s*\[\[?\s*([^\]]+?)\s*]]?/, kind: 'module' }],
   Dockerfile: [{ re: /^\s*FROM\s+\S+(?:\s+AS\s+(\S+))?/i, kind: 'module', whole: true }],
   Diff: [{ re: /^\+\+\+ (?:b\/)?(.+)$/, kind: 'file' }],
@@ -195,7 +201,10 @@ function lineSymbols(state: EditorState): DocumentSymbol[] {
       if (!m) continue;
       /* v8 ignore next -- @preserve every rule has a group or is `whole` */
       const name = (m[1] || (rule.whole ? line.text.trim() : '')).trim();
-      if (name) { out.push({ name, kind: rule.kind, from: line.from, depth: 0, container: '' }); break; }
+      if (name) {
+        out.push({ name, kind: rule.kind, from: line.from, depth: 0, container: '' });
+        break;
+      }
     }
   }
   return out;
@@ -223,13 +232,24 @@ function filterSymbols(symbols: DocumentSymbol[], query: string): DocumentSymbol
   if (!query) return symbols;
   return symbols
     .map((symbol, index) => ({ symbol, index, score: matchScore(symbol.name, query) }))
-    .filter(s => s.score >= 0)
+    .filter((s) => s.score >= 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
-    .map(s => s.symbol);
+    .map((s) => s.symbol);
 }
 
 const KIND_ICONS: Record<string, string> = {
-  class: 'C', struct: 'S', interface: 'I', type: 'T', enum: 'E', function: 'ƒ', method: 'm', module: '{}', heading: '#', key: 'k', selector: '.', file: '±',
+  class: 'C',
+  struct: 'S',
+  interface: 'I',
+  type: 'T',
+  enum: 'E',
+  function: 'ƒ',
+  method: 'm',
+  module: '{}',
+  heading: '#',
+  key: 'k',
+  selector: '.',
+  file: '±',
 };
 
 /** A symbol list's parts and what it shows now. */
@@ -262,7 +282,11 @@ function symbolRow(picker: Picker, symbol: DocumentSymbol, i: number): HTMLDivEl
     container.textContent = symbol.container;
     row.appendChild(container);
   }
-  row.addEventListener('mousedown', (e) => { e.preventDefault(); picker.active = i; accept(picker); });
+  row.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    picker.active = i;
+    accept(picker);
+  });
   return row;
 }
 
@@ -334,9 +358,17 @@ const MOVES: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1, Page
 
 function pickerKey(picker: Picker, e: KeyboardEvent): void {
   const move = MOVES[e.key];
-  if (e.key === 'Escape') { closePicker(picker); e.preventDefault(); e.stopPropagation(); }
-  else if (move !== undefined) { moveBy(picker, move); e.preventDefault(); }
-  else if (e.key === 'Enter') { accept(picker); e.preventDefault(); }
+  if (e.key === 'Escape') {
+    closePicker(picker);
+    e.preventDefault();
+    e.stopPropagation();
+  } else if (move !== undefined) {
+    moveBy(picker, move);
+    e.preventDefault();
+  } else if (e.key === 'Enter') {
+    accept(picker);
+    e.preventDefault();
+  }
 }
 
 /** The list's element in `parent`, with its field. */
@@ -360,9 +392,16 @@ function createSymbolPicker(parent: HTMLElement, view: EditorView): SymbolPicker
   const picker: Picker = { view, box, input, list, symbols: [], shown: [], active: 0, original: null };
 
   const close: SymbolPicker['close'] = (options) => closePicker(picker, options);
-  input.addEventListener('input', () => { picker.active = 0; render(picker); });
+  input.addEventListener('input', () => {
+    picker.active = 0;
+    render(picker);
+  });
   input.addEventListener('keydown', (e: KeyboardEvent) => pickerKey(picker, e));
-  input.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) close({ focus: false, restore: false }); }, 0));
+  input.addEventListener('blur', () =>
+    setTimeout(() => {
+      if (!box.contains(document.activeElement)) close({ focus: false, restore: false });
+    }, 0),
+  );
 
   return { open: () => openPicker(picker), close, isOpen: () => box.style.display !== 'none' };
 }
@@ -377,8 +416,6 @@ function openSymbolPicker(view: EditorView): boolean {
   return true;
 }
 
-const symbolKeymap = keymap.of([
-  { key: 'Mod-Shift-o', run: openSymbolPicker, scope: 'editor ax-editor-keys', preventDefault: true },
-]);
+const symbolKeymap = keymap.of([{ key: 'Mod-Shift-o', run: openSymbolPicker, scope: 'editor ax-editor-keys', preventDefault: true }]);
 
 export { documentSymbols, filterSymbols, matchScore, openSymbolPicker, symbolKeymap };

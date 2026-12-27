@@ -6,10 +6,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import {
-  badgeMarkdown, countText, errorTitle, GITHUB_PAGES, githubPage, parseQuery, RUN_MENU_LABELS, runMenu, setQualifier, sortWorkflows,
-  STATUS_FILTERS, workflowStateText, type Run, type Workflow,
-} from '@/actions/model';
+import { badgeMarkdown, countText, errorTitle, GITHUB_PAGES, githubPage, parseQuery, RUN_MENU_LABELS, runMenu, setQualifier, sortWorkflows, STATUS_FILTERS, workflowStateText, type Run, type Workflow } from '@/actions/model';
 import { editActions, setActionsNotice, useActionsNotice, useDispatchForm, useRuns, useWorkflows, type ActionsRef } from '@/actions/queries';
 import { actionStyles, NoticeBar, openGitHubHere, openRun, refParams, RunRow, useNow } from '@/components/actions/parts';
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -65,13 +62,21 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
   const remotes = listing?.remotes || [];
   const runs = useRuns(supported ? ref : null, workflowId, query, page, active);
   const answer = runs.data;
-  const workflow = workflowId ? workflows.find((w) => w.id === workflowId) ?? null : null;
+  const workflow = workflowId ? (workflows.find((w) => w.id === workflowId) ?? null) : null;
   const form = useDispatchForm(ref ?? { projectId: pid, folder: '', remote: undefined }, workflowId ?? 0, null, !!ref && !!workflow && !workflow.dynamic && canWrite);
   const dispatch = form.data?.ok ? form.data : null;
 
   const pull = usePullRefresh(() => (online ? Promise.all([workflowsQuery.refetch(), runs.refetch()]) : undefined));
-  const apply = useCallback((text: string) => { setQuery(text.trim()); setPage(1); }, []);
-  const chooseWorkflow = (id: number | null) => { setWorkflowId(id); setTyped(''); setQuery(''); setPage(1); };
+  const apply = useCallback((text: string) => {
+    setQuery(text.trim());
+    setPage(1);
+  }, []);
+  const chooseWorkflow = (id: number | null) => {
+    setWorkflowId(id);
+    setTyped('');
+    setQuery('');
+    setPage(1);
+  };
 
   // --- Changes ---
 
@@ -93,15 +98,24 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
     const label = RUN_MENU_LABELS[key];
     const where = `${run.workflow} #${run.number}`;
     switch (key) {
-      case 'view-file': return { label, onPress: () => at && router.push({ pathname: '/actions/file', params: { ...refParams(at), path: run.path, ref: run.sha, title: run.path.split('/').pop() || 'Workflow file' } }) };
-      case 'cancel': return { label, destructive: true, onPress: () => confirmChange(`Cancel ${where}?`, run.title, 'Cancel run', true, `Cancelling ${where}…`, { kind: 'cancel', runId: run.id }) };
-      case 'rerun': return { label, onPress: () => confirmChange('Re-run all jobs', `${where}: every job runs again, with the run's commit and ref.`, 'Re-run jobs', false, `Re-running ${where}…`, { kind: 'rerun', runId: run.id, failedOnly: false }) };
-      case 'rerun-failed': return { label, onPress: () => confirmChange('Re-run failed jobs', `${where}: the failed jobs and those that need them run again.`, 'Re-run jobs', false, `Re-running ${where}…`, { kind: 'rerun', runId: run.id, failedOnly: true }) };
-      case 'approve': return { label, onPress: () => confirmChange('Approve and run', 'This pull request comes from a fork: read its changes before its workflows run with this repository\'s settings.', 'Approve and run', false, 'Approving…', { kind: 'approve-fork', runId: run.id }) };
-      case 'web': return { label, onPress: () => openGitHubHere(run.url, where) };
-      case 'browser': return { label, onPress: () => openInAppBrowser(run.url) };
-      case 'delete': return { label, destructive: true, onPress: () => confirmChange('Delete workflow run?', `Are you sure you want to permanently delete ${where}? This cannot be undone.`, 'Delete', true, `Deleting ${where}…`, { kind: 'delete-run', runId: run.id }) };
-      default: return { label, onPress: () => {} };
+      case 'view-file':
+        return { label, onPress: () => at && router.push({ pathname: '/actions/file', params: { ...refParams(at), path: run.path, ref: run.sha, title: run.path.split('/').pop() || 'Workflow file' } }) };
+      case 'cancel':
+        return { label, destructive: true, onPress: () => confirmChange(`Cancel ${where}?`, run.title, 'Cancel run', true, `Cancelling ${where}…`, { kind: 'cancel', runId: run.id }) };
+      case 'rerun':
+        return { label, onPress: () => confirmChange('Re-run all jobs', `${where}: every job runs again, with the run's commit and ref.`, 'Re-run jobs', false, `Re-running ${where}…`, { kind: 'rerun', runId: run.id, failedOnly: false }) };
+      case 'rerun-failed':
+        return { label, onPress: () => confirmChange('Re-run failed jobs', `${where}: the failed jobs and those that need them run again.`, 'Re-run jobs', false, `Re-running ${where}…`, { kind: 'rerun', runId: run.id, failedOnly: true }) };
+      case 'approve':
+        return { label, onPress: () => confirmChange('Approve and run', "This pull request comes from a fork: read its changes before its workflows run with this repository's settings.", 'Approve and run', false, 'Approving…', { kind: 'approve-fork', runId: run.id }) };
+      case 'web':
+        return { label, onPress: () => openGitHubHere(run.url, where) };
+      case 'browser':
+        return { label, onPress: () => openInAppBrowser(run.url) };
+      case 'delete':
+        return { label, destructive: true, onPress: () => confirmChange('Delete workflow run?', `Are you sure you want to permanently delete ${where}? This cannot be undone.`, 'Delete', true, `Deleting ${where}…`, { kind: 'delete-run', runId: run.id }) };
+      default:
+        return { label, onPress: () => {} };
     }
   };
 
@@ -115,8 +129,24 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
     if (menu.kind === 'status') {
       const current = parseQuery(query).is;
       return [
-        { label: 'Any status', hint: current ? undefined : 'chosen', onPress: () => { const next = setQualifier(query, 'is', ''); setTyped(next); apply(next); } },
-        ...STATUS_FILTERS.map((s) => ({ label: s.label, hint: current === s.value ? 'chosen' : undefined, onPress: () => { const next = setQualifier(query, 'is', s.value); setTyped(next); apply(next); } })),
+        {
+          label: 'Any status',
+          hint: current ? undefined : 'chosen',
+          onPress: () => {
+            const next = setQualifier(query, 'is', '');
+            setTyped(next);
+            apply(next);
+          },
+        },
+        ...STATUS_FILTERS.map((s) => ({
+          label: s.label,
+          hint: current === s.value ? 'chosen' : undefined,
+          onPress: () => {
+            const next = setQualifier(query, 'is', s.value);
+            setTyped(next);
+            apply(next);
+          },
+        })),
       ];
     }
     if (menu.kind === 'remote' && folder) {
@@ -126,7 +156,14 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       const w = menu.workflow;
       const options: SheetOption[] = [];
       if (!w.dynamic && at) options.push({ label: 'View workflow file', onPress: () => router.push({ pathname: '/actions/file', params: { ...refParams(at), path: w.path, ref: repoInfo?.defaultBranch || 'HEAD', title: w.file } }) });
-      if (repoInfo) options.push({ label: 'Copy status badge Markdown', onPress: () => { Clipboard.setStringAsync(badgeMarkdown({ name: w.name, host: repoInfo.host, owner: repoInfo.owner, repo: repoInfo.repo, file: w.file })).catch(() => {}); setActionsNotice(pid, { kind: 'ok', text: 'The status badge\'s Markdown is copied.' }); } });
+      if (repoInfo)
+        options.push({
+          label: 'Copy status badge Markdown',
+          onPress: () => {
+            Clipboard.setStringAsync(badgeMarkdown({ name: w.name, host: repoInfo.host, owner: repoInfo.owner, repo: repoInfo.repo, file: w.file })).catch(() => {});
+            setActionsNotice(pid, { kind: 'ok', text: "The status badge's Markdown is copied." });
+          },
+        });
       if (canWrite && !w.dynamic) {
         if (w.state === 'active') options.push({ label: 'Disable workflow', destructive: true, onPress: () => confirmChange('Disable workflow?', `${w.name} stops running on its triggers until it is enabled again.`, 'Disable', true, 'Disabling…', { kind: 'disable', workflowId: w.id }) });
         else options.push({ label: 'Enable workflow', onPress: () => change('Enabling…', { kind: 'enable', workflowId: w.id }) });
@@ -156,23 +193,31 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       <View style={styles.toolbar}>
         <View style={actionStyles.flex}>
           <Text style={styles.toolbarTitle}>Actions</Text>
-          <Text style={styles.summary} numberOfLines={1}>{repoInfo ? `${repoInfo.nameWithOwner} · ${workflows.length} workflow${workflows.length === 1 ? '' : 's'}` : ' '}</Text>
+          <Text style={styles.summary} numberOfLines={1}>
+            {repoInfo ? `${repoInfo.nameWithOwner} · ${workflows.length} workflow${workflows.length === 1 ? '' : 's'}` : ' '}
+          </Text>
         </View>
       </View>
       <View style={styles.controls}>
         <Pressable onPress={() => setMenu({ kind: 'workflows' })} style={({ pressed }) => [styles.control, styles.flexShrink, pressed && actionStyles.pressed]} accessibilityRole="button" accessibilityLabel={`Workflow: ${workflow ? workflow.name : 'All workflows'}`}>
           <Ionicons name="git-network-outline" size={14} color={colors.textDim} />
-          <Text style={styles.controlText} numberOfLines={1}>{workflow ? workflow.name : 'All workflows'}</Text>
+          <Text style={styles.controlText} numberOfLines={1}>
+            {workflow ? workflow.name : 'All workflows'}
+          </Text>
           <Ionicons name="chevron-down" size={13} color={colors.textFaint} />
         </Pressable>
         <Pressable onPress={() => setMenu({ kind: 'status' })} style={({ pressed }) => [styles.control, status && styles.filterOn, pressed && actionStyles.pressed]} accessibilityRole="button" accessibilityLabel={`Status: ${statusLabel || 'any'}`}>
           <Ionicons name={status ? 'funnel' : 'funnel-outline'} size={14} color={status ? colors.accent : colors.textDim} />
-          <Text style={[styles.controlText, status && { color: colors.accent }]} numberOfLines={1}>{statusLabel || 'Status'}</Text>
+          <Text style={[styles.controlText, status && { color: colors.accent }]} numberOfLines={1}>
+            {statusLabel || 'Status'}
+          </Text>
         </Pressable>
         {remotes.length > 1 ? (
           <Pressable onPress={() => setMenu({ kind: 'remote' })} style={({ pressed }) => [styles.control, styles.flexShrink, pressed && actionStyles.pressed]} accessibilityRole="button" accessibilityLabel={`Remote: ${currentRemote ? currentRemote.name : 'choose'}`}>
             <Ionicons name="cloud-outline" size={14} color={colors.textDim} />
-            <Text style={styles.controlText} numberOfLines={1}>{currentRemote ? currentRemote.name : 'Remote'}</Text>
+            <Text style={styles.controlText} numberOfLines={1}>
+              {currentRemote ? currentRemote.name : 'Remote'}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -191,7 +236,19 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
           style={styles.searchInput}
           accessibilityLabel="Filter workflow runs"
         />
-        {typed ? <Pressable onPress={() => { setTyped(''); apply(''); }} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear the filter"><Ionicons name="close-circle" size={16} color={colors.textFaint} /></Pressable> : null}
+        {typed ? (
+          <Pressable
+            onPress={() => {
+              setTyped('');
+              apply('');
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Clear the filter"
+          >
+            <Ionicons name="close-circle" size={16} color={colors.textFaint} />
+          </Pressable>
+        ) : null}
       </View>
       {notice ? <NoticeBar key={`${notice.kind}:${notice.text}`} notice={notice} onClose={() => setActionsNotice(pid, null)} /> : null}
     </View>
@@ -208,11 +265,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
             <Text style={actionStyles.mono}>{workflow.dynamic ? 'Run by GitHub' : workflow.file}</Text>
           </View>
           {dispatch?.available && canWrite && workflow.state === 'active' ? (
-            <Pressable
-              onPress={() => at && router.push({ pathname: '/actions/dispatch', params: { ...refParams(at), workflowId: String(workflow.id), name: workflow.name } })}
-              style={({ pressed }) => [actionStyles.button, actionStyles.primary, pressed && actionStyles.pressed]}
-              accessibilityRole="button"
-            >
+            <Pressable onPress={() => at && router.push({ pathname: '/actions/dispatch', params: { ...refParams(at), workflowId: String(workflow.id), name: workflow.name } })} style={({ pressed }) => [actionStyles.button, actionStyles.primary, pressed && actionStyles.pressed]} accessibilityRole="button">
               <Ionicons name="play" size={13} color={colors.accent} />
               <Text style={[actionStyles.buttonText, actionStyles.primaryText]}>Run workflow</Text>
             </Pressable>
@@ -223,8 +276,12 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
         </View>
         {off && workflow.state !== 'active' ? (
           <View style={actionStyles.banner}>
-            <Text style={actionStyles.text}>{workflow.state === 'disabled_inactivity' ? 'This scheduled workflow is disabled because there hasn\'t been activity in this repository for at least 60 days.' : `${off}.`}</Text>
-            {canWrite ? <Pressable onPress={() => change('Enabling…', { kind: 'enable', workflowId: workflow.id })} accessibilityRole="button"><Text style={actionStyles.link}>Enable workflow</Text></Pressable> : null}
+            <Text style={actionStyles.text}>{workflow.state === 'disabled_inactivity' ? "This scheduled workflow is disabled because there hasn't been activity in this repository for at least 60 days." : `${off}.`}</Text>
+            {canWrite ? (
+              <Pressable onPress={() => change('Enabling…', { kind: 'enable', workflowId: workflow.id })} accessibilityRole="button">
+                <Text style={actionStyles.link}>Enable workflow</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         {dispatch?.schedule?.length ? <Text style={actionStyles.faint}>Runs on a schedule: {dispatch.schedule.map((s) => `${s.cron}${s.timezone ? ` (${s.timezone})` : ''}`).join(', ')}</Text> : null}
@@ -234,25 +291,43 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
 
   let body;
   if (!repo) {
-    body = <View style={actionStyles.loading}><Text style={actionStyles.emptyText}>No folder of this project is attached yet.</Text></View>;
+    body = (
+      <View style={actionStyles.loading}>
+        <Text style={actionStyles.emptyText}>No folder of this project is attached yet.</Text>
+      </View>
+    );
   } else if (!folder) {
-    body = <View style={actionStyles.loading}><Text style={actionStyles.emptyTitle}>Not a Git repository</Text><Text style={actionStyles.emptyText}>{repo.path}</Text></View>;
+    body = (
+      <View style={actionStyles.loading}>
+        <Text style={actionStyles.emptyTitle}>Not a Git repository</Text>
+        <Text style={actionStyles.emptyText}>{repo.path}</Text>
+      </View>
+    );
   } else if (listing && !listing.ok) {
     body = (
       <View style={actionStyles.loading}>
         <Text style={actionStyles.emptyTitle}>{errorTitle(listing.code)}</Text>
         <Text style={actionStyles.emptyText}>{listing.code === 'no-github-remote' ? 'GitHub Actions is shown for repositories on GitHub, and this one has no GitHub remote.' : listing.error || 'Not connected to the computer.'}</Text>
-        <Pressable onPress={() => workflowsQuery.refetch()} accessibilityRole="button"><Text style={actionStyles.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => workflowsQuery.refetch()} accessibilityRole="button">
+          <Text style={actionStyles.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   } else if (!answer || runs.isLoading) {
-    body = <View style={actionStyles.loading}><ActivityIndicator color={colors.accent} /><Text style={actionStyles.emptyText}>Reading workflow runs…</Text></View>;
+    body = (
+      <View style={actionStyles.loading}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={actionStyles.emptyText}>Reading workflow runs…</Text>
+      </View>
+    );
   } else if (!answer.ok) {
     body = (
       <View style={actionStyles.loading}>
         <Text style={actionStyles.emptyTitle}>{errorTitle(answer.code)}</Text>
         <Text style={actionStyles.emptyText}>{answer.error || 'The workflow runs could not be read.'}</Text>
-        <Pressable onPress={() => runs.refetch()} accessibilityRole="button"><Text style={actionStyles.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => runs.refetch()} accessibilityRole="button">
+          <Text style={actionStyles.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   } else {
@@ -265,19 +340,39 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       <>
         <View style={styles.countRow}>
           <Text style={styles.count}>{countText(answer.total, filtered)}</Text>
-          {query ? <Pressable onPress={() => { setTyped(''); apply(''); }} accessibilityRole="button"><Text style={actionStyles.link}>Clear filter</Text></Pressable> : null}
+          {query ? (
+            <Pressable
+              onPress={() => {
+                setTyped('');
+                apply('');
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={actionStyles.link}>Clear filter</Text>
+            </Pressable>
+          ) : null}
         </View>
         {answer.notice ? <Text style={[actionStyles.emptyText, styles.pad]}>{answer.notice}</Text> : null}
         {shown.length ? (
           <View style={styles.rows}>
-            {shown.map((run) => <RunRow key={run.id} run={run} now={now} onPress={(r) => at && openRun(at, r.id, r.title)} onMore={(r) => setMenu({ kind: 'run', run: r })} />)}
+            {shown.map((run) => (
+              <RunRow key={run.id} run={run} now={now} onPress={(r) => at && openRun(at, r.id, r.title)} onMore={(r) => setMenu({ kind: 'run', run: r })} />
+            ))}
           </View>
-        ) : <Text style={[actionStyles.emptyText, styles.pad]}>{query ? 'No results matched your search.' : 'There are no workflow runs yet.'}</Text>}
+        ) : (
+          <Text style={[actionStyles.emptyText, styles.pad]}>{query ? 'No results matched your search.' : 'There are no workflow runs yet.'}</Text>
+        )}
         {pages > 1 ? (
           <View style={styles.pager}>
-            <Pressable onPress={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} style={({ pressed }) => [actionStyles.button, pressed && actionStyles.pressed, page <= 1 && styles.off]} accessibilityRole="button"><Text style={actionStyles.buttonText}>Previous</Text></Pressable>
-            <Text style={actionStyles.faint}>Page {page} of {pages > 999 ? '1000+' : pages}</Text>
-            <Pressable onPress={() => setPage(page + 1)} disabled={page >= pages} style={({ pressed }) => [actionStyles.button, pressed && actionStyles.pressed, page >= pages && styles.off]} accessibilityRole="button"><Text style={actionStyles.buttonText}>Next</Text></Pressable>
+            <Pressable onPress={() => setPage(Math.max(1, page - 1))} disabled={page <= 1} style={({ pressed }) => [actionStyles.button, pressed && actionStyles.pressed, page <= 1 && styles.off]} accessibilityRole="button">
+              <Text style={actionStyles.buttonText}>Previous</Text>
+            </Pressable>
+            <Text style={actionStyles.faint}>
+              Page {page} of {pages > 999 ? '1000+' : pages}
+            </Text>
+            <Pressable onPress={() => setPage(page + 1)} disabled={page >= pages} style={({ pressed }) => [actionStyles.button, pressed && actionStyles.pressed, page >= pages && styles.off]} accessibilityRole="button">
+              <Text style={actionStyles.buttonText}>Next</Text>
+            </Pressable>
           </View>
         ) : null}
         <Text style={styles.footer}>Tap a run for its jobs, graph, annotations and logs; “…” re-runs, cancels or deletes it. The list reads GitHub again every 30 seconds; pull down to read it now.</Text>
@@ -285,23 +380,90 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
     );
   }
 
-  const workflowsSheet = menu?.kind === 'workflows' ? (
-    <>
-      <SheetRow label="All workflows" chosen={!workflowId} icon="git-network-outline" onPress={() => { chooseWorkflow(null); setMenu(null); }} />
-      {workflows.map((w) => (
-        <SheetRow key={w.id} label={w.name} hint={workflowStateText(w.state) ? 'Disabled' : undefined} chosen={w.id === workflowId} onPress={() => { chooseWorkflow(w.id); setMenu(null); }} />
-      ))}
-      <Text style={styles.sheetHead}>Management</Text>
-      {canList ? <SheetRow label="Pending jobs" icon="hourglass-outline" onPress={() => { setMenu(null); manage('pending'); }} /> : null}
-      <SheetRow label="Caches" icon="albums-outline" onPress={() => { setMenu(null); manage('caches'); }} />
-      <SheetRow label="Deployments" icon="rocket-outline" onPress={() => { setMenu(null); manage('deployments'); }} />
-      <SheetRow label="Runners" icon="server-outline" onPress={() => { setMenu(null); manage('runners'); }} />
-      {repoInfo ? (['attestations', 'usageMetrics', 'performanceMetrics'] as const).map((key) => (
-        <SheetRow key={key} label={`${GITHUB_PAGES[key].label} ↗`} icon={key === 'attestations' ? 'shield-checkmark-outline' : key === 'usageMetrics' ? 'bar-chart-outline' : 'speedometer-outline'} onPress={() => { setMenu(null); openGitHubHere(githubPage(repoInfo, key) || '', GITHUB_PAGES[key].label); }} />
-      )) : null}
-      {repoInfo && listing?.ok && listing.lockfile ? <SheetRow label="Lockfile ↗" icon="lock-closed-outline" onPress={() => { setMenu(null); openGitHubHere(`https://${repoInfo.host}/${repoInfo.owner}/${repoInfo.repo}/blob/${repoInfo.defaultBranch || 'HEAD'}/.github/workflows/actions.lock`, 'actions.lock'); }} /> : null}
-    </>
-  ) : null;
+  const workflowsSheet =
+    menu?.kind === 'workflows' ? (
+      <>
+        <SheetRow
+          label="All workflows"
+          chosen={!workflowId}
+          icon="git-network-outline"
+          onPress={() => {
+            chooseWorkflow(null);
+            setMenu(null);
+          }}
+        />
+        {workflows.map((w) => (
+          <SheetRow
+            key={w.id}
+            label={w.name}
+            hint={workflowStateText(w.state) ? 'Disabled' : undefined}
+            chosen={w.id === workflowId}
+            onPress={() => {
+              chooseWorkflow(w.id);
+              setMenu(null);
+            }}
+          />
+        ))}
+        <Text style={styles.sheetHead}>Management</Text>
+        {canList ? (
+          <SheetRow
+            label="Pending jobs"
+            icon="hourglass-outline"
+            onPress={() => {
+              setMenu(null);
+              manage('pending');
+            }}
+          />
+        ) : null}
+        <SheetRow
+          label="Caches"
+          icon="albums-outline"
+          onPress={() => {
+            setMenu(null);
+            manage('caches');
+          }}
+        />
+        <SheetRow
+          label="Deployments"
+          icon="rocket-outline"
+          onPress={() => {
+            setMenu(null);
+            manage('deployments');
+          }}
+        />
+        <SheetRow
+          label="Runners"
+          icon="server-outline"
+          onPress={() => {
+            setMenu(null);
+            manage('runners');
+          }}
+        />
+        {repoInfo
+          ? (['attestations', 'usageMetrics', 'performanceMetrics'] as const).map((key) => (
+              <SheetRow
+                key={key}
+                label={`${GITHUB_PAGES[key].label} ↗`}
+                icon={key === 'attestations' ? 'shield-checkmark-outline' : key === 'usageMetrics' ? 'bar-chart-outline' : 'speedometer-outline'}
+                onPress={() => {
+                  setMenu(null);
+                  openGitHubHere(githubPage(repoInfo, key) || '', GITHUB_PAGES[key].label);
+                }}
+              />
+            ))
+          : null}
+        {repoInfo && listing?.ok && listing.lockfile ? (
+          <SheetRow
+            label="Lockfile ↗"
+            icon="lock-closed-outline"
+            onPress={() => {
+              setMenu(null);
+              openGitHubHere(`https://${repoInfo.host}/${repoInfo.owner}/${repoInfo.repo}/blob/${repoInfo.defaultBranch || 'HEAD'}/.github/workflows/actions.lock`, 'actions.lock');
+            }}
+          />
+        ) : null}
+      </>
+    ) : null;
 
   const sheetTitle = menu?.kind === 'run' ? `${menu.run.workflow} #${menu.run.number}` : menu?.kind === 'status' ? 'Filter by status' : menu?.kind === 'remote' ? 'Whose workflows are shown' : menu?.kind === 'workflow' ? menu.workflow.name : menu?.kind === 'workflows' ? 'Workflows' : undefined;
 
@@ -323,7 +485,9 @@ function SheetRow({ label, hint, chosen, icon, onPress }: { label: string; hint?
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.sheetRow, pressed && actionStyles.pressed]} accessibilityRole="button" accessibilityState={{ selected: !!chosen }}>
       {icon ? <Ionicons name={icon} size={17} color={colors.textDim} /> : <View style={styles.sheetIndent} />}
-      <Text style={[styles.sheetLabel, chosen && { color: colors.accent }]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.sheetLabel, chosen && { color: colors.accent }]} numberOfLines={1}>
+        {label}
+      </Text>
       {hint ? <Text style={styles.sheetHint}>{hint}</Text> : null}
       {chosen ? <Ionicons name="checkmark" size={17} color={colors.accent} /> : null}
     </Pressable>

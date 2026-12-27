@@ -14,11 +14,17 @@ const REPO = 'git-graph-repo-changed';
 /** A reader that watches one repository and takes `ms` to be read. */
 function repoReader(watches, ms = 0) {
   const reader = {
-    kind: 'heavy', events: [], count: 0, watches,
+    kind: 'heavy',
+    events: [],
+    count: 0,
+    watches,
     async read(_project, { watch }) {
       await watch('git', '/work/one');
       reader.count += 1;
-      if (ms) await new Promise((resolve) => { setTimeout(resolve, ms); });
+      if (ms)
+        await new Promise((resolve) => {
+          setTimeout(resolve, ms);
+        });
       return { value: reader.count };
     },
   };
@@ -26,14 +32,25 @@ function repoReader(watches, ms = 0) {
 }
 const plain = (events, about = {}) => {
   const reader = { kind: 'heavy', events, count: 0, ...about };
-  return Object.assign(reader, { read: async () => { reader.count += 1; return { value: reader.count }; } });
+  return Object.assign(reader, {
+    read: async () => {
+      reader.count += 1;
+      return { value: reader.count };
+    },
+  });
 };
 
 test('an event tells the sources of its project once in 300 ms; one of no project tells all of them', async () => {
   const { hub, heard } = startHub({ a: plain(['x']), b: plain(['x', 'y']), c: plain(['y']) });
   hub.hear('x', ['p1']);
   assert.deepEqual(await heard(), [], 'nothing was read: nobody has an old answer');
-  for (const [project, source] of [['p1', 'a'], ['p1', 'b'], ['p2', 'b'], ['p2', 'c']]) await hub.read(project, source);
+  for (const [project, source] of [
+    ['p1', 'a'],
+    ['p1', 'b'],
+    ['p2', 'b'],
+    ['p2', 'c'],
+  ])
+    await hub.read(project, source);
   hub.hear('x', ['p1']);
   hub.hear('y', ['p1']);
   hub.hear('x', ['s1']);
@@ -45,7 +62,14 @@ test('an event tells the sources of its project once in 300 ms; one of no projec
   hub.hear('y', ['p2']);
   hub.hear('x', []);
   hub.hear('x', ['nobody knows this id']);
-  assert.deepEqual(await heard(), [[CHANGED, 'p2', ['c']], [CHANGED, null, ['a', 'b']]], 'what is told to all is not told again to one');
+  assert.deepEqual(
+    await heard(),
+    [
+      [CHANGED, 'p2', ['c']],
+      [CHANGED, null, ['a', 'b']],
+    ],
+    'what is told to all is not told again to one',
+  );
 });
 
 test('a source that rests is read again only after its rest, and is told then, or when it is forced', async () => {
@@ -87,7 +111,14 @@ test('a change in a repository is told after a rest, with its files only to who 
   const readers = { files: repoReader('files'), commits: repoReader('commits'), none: repoReader(undefined) };
   const { hub, heard, watched } = startHub(readers);
   for (const name of Object.keys(readers)) await hub.read('p1', name);
-  assert.deepEqual(watched, [['git', '/work/one', 120_000], ['git', '/work/one', 120_000]], 'a reader that watches nothing has nothing watched');
+  assert.deepEqual(
+    watched,
+    [
+      ['git', '/work/one', 120_000],
+      ['git', '/work/one', 120_000],
+    ],
+    'a reader that watches nothing has nothing watched',
+  );
   hub.hear(REPO, ['/work/one', { workingTree: true }]);
   hub.hear(REPO, ['/work/other']);
   hub.hear(REPO, [null]);
@@ -163,7 +194,13 @@ test('a watch that never starts takes nothing from the others: the read ends at 
 test('the projects changed: what was read of other folders is old, and what is held of one that is gone goes', async () => {
   const reader = plain([]);
   const { hub, heard, projects } = startHub({ a: reader, b: plain(['x']), c: plain([]) });
-  for (const [project, source] of [['p1', 'a'], ['p1', 'b'], ['p2', 'a'], ['p2', 'b']]) await hub.read(project, source);
+  for (const [project, source] of [
+    ['p1', 'a'],
+    ['p1', 'b'],
+    ['p2', 'a'],
+    ['p2', 'b'],
+  ])
+    await hub.read(project, source);
   projects.set('p1', { ...projects.get('p1'), folders: ['/work/one-web'] });
   projects.delete('p2');
   hub.hear('projects-changed', ['sessions']);
@@ -194,11 +231,11 @@ test('a forced read is told to nobody of a project that went meanwhile, nor is w
 });
 
 test('another remote chosen for a repository drops what was read of the one before', async () => {
-  const rows = (...paths) => ({ parts: paths.map(repoPath => ({ service: 'github', repoPath, items: [repoPath] })) });
+  const rows = (...paths) => ({ parts: paths.map((repoPath) => ({ service: 'github', repoPath, items: [repoPath] })) });
   const answers = { pulls: [{ value: rows('/work/one', '/work/one-api') }], issues: [{ value: rows('/work/one') }], other: [{ value: rows('/work/one') }] };
-  const source = name => ({ kind: 'now', events: name === 'other' ? [] : ['chosen-remote-changed'], read: async () => answers[name].shift() ?? Promise.reject(new Error('offline')) });
+  const source = (name) => ({ kind: 'now', events: name === 'other' ? [] : ['chosen-remote-changed'], read: async () => answers[name].shift() ?? Promise.reject(new Error('offline')) });
   const { hub } = startHub({ pulls: source('pulls'), issues: source('issues'), other: source('other'), empty: source('pulls') });
-  const lastOf = async name => (await hub.read('p1', name)).last?.value ?? null;
+  const lastOf = async (name) => (await hub.read('p1', name)).last?.value ?? null;
   for (const name of ['pulls', 'issues', 'other', 'empty']) await hub.read('p1', name);
   hub.hear('chosen-remote-changed', ['p1', 'github', '/work/one']);
   hub.hear('chosen-remote-changed', ['p2', 'github', '/work/one']);

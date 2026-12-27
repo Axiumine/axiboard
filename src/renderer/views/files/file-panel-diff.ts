@@ -35,7 +35,11 @@ export async function handleDiffSave(): Promise<void> {
   if (!edited) return;
 
   let result: FileSaveAnswer | null | undefined;
-  try { result = await api().saveFileForPanel(edited.filePath, edited.content); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+  try {
+    result = await api().saveFileForPanel(edited.filePath, edited.content);
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
   // A save that did not happen says so and why: the edited text stays in the diff.
   if (!result?.ok) {
     alertOnTarget(result?.error || 'Could not save the file.');
@@ -53,7 +57,10 @@ export function handleDiffModeToggle(): void {
   if (!current) return;
   const tab = getSessionState(current).currentTab;
   if (tab?.type !== 'diff') return;
-  if (tab.editorView) { tab.editorView.destroy(); tab.editorView = null; }
+  if (tab.editorView) {
+    tab.editorView.destroy();
+    tab.editorView = null;
+  }
   calls().renderTabContent(current, tab);
 }
 
@@ -96,11 +103,11 @@ export function openDiffTab(sessionId: string, diffId: string, data: McpDiffData
 function createDiffView(body: HTMLElement, tab: DiffCurrent): DiffView {
   const inline = diffMode() === 'inline';
   const { page } = calls();
-  const made = inline
-    ? page.createUnifiedMergeViewer(body, tab.oldContent, tab.newContent, tab.filePath)
-    : page.createMergeViewer(body, tab.oldContent, tab.newContent, tab.filePath);
+  const made = inline ? page.createUnifiedMergeViewer(body, tab.oldContent, tab.newContent, tab.filePath) : page.createMergeViewer(body, tab.oldContent, tab.newContent, tab.filePath);
   tab._diffMode = inline ? 'inline' : 'side-by-side';
-  made.dom.addEventListener('click', () => { made.dom.focus(); });
+  made.dom.addEventListener('click', () => {
+    made.dom.focus();
+  });
   return made;
 }
 
@@ -119,8 +126,12 @@ export function renderDiffContent(sessionId: string, tab: DiffCurrent): void {
   if (!tab.resolved) {
     view.shell.diff.actionsDisplay = 'flex';
     view.shell.diff.answers = {
-      accept: () => { void handleDiffAction(sessionId, tab, 'accept'); },
-      reject: () => { void handleDiffAction(sessionId, tab, 'reject'); },
+      accept: () => {
+        void handleDiffAction(sessionId, tab, 'accept');
+      },
+      reject: () => {
+        void handleDiffAction(sessionId, tab, 'reject');
+      },
     };
   } else {
     view.shell.diff.actionsDisplay = 'none';
@@ -147,7 +158,7 @@ export async function handleDiffAction(sessionId: string, tab: DiffCurrent, acti
   view.shell.diff.actionsDisplay = 'none';
   paintShell();
   // The first answer wins; a paired phone may have given it a moment earlier.
-  if (await answered === false) {
+  if ((await answered) === false) {
     closeDiffByDiffId(sessionId, tab.diffId);
     alertOnTarget('This change was already answered on a paired phone, so your answer was not used.');
   }

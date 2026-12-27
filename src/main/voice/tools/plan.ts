@@ -21,7 +21,11 @@ import { CHANGE, OPS, ready, type Change, type Ready } from './plan-change';
 import { entryNamed, planOf } from './plan-entries';
 import { projectArgument, reading } from './reads';
 
-export interface PlanToolsDeps { named: Named; plans: PlanTools | undefined; changes: () => Pick<ChangeLog, 'record'> }
+export interface PlanToolsDeps {
+  named: Named;
+  plans: PlanTools | undefined;
+  changes: () => Pick<ChangeLog, 'record'>;
+}
 
 const READ_PLAN: Tool = {
   name: 'read_plan',
@@ -33,7 +37,8 @@ const MOST_CHANGES = 20;
 const WRONG = `"changes" must be a list of 1 to ${MOST_CHANGES} changes, each an object with "op" (${OPS.join(', ')}) and only what that op takes: entry, phase, text, done, after.`;
 const UPDATE_PLAN: Tool = {
   name: 'update_plan',
-  description: 'Change the phases, items and todos of the plan of a project. The user is asked first. Each change has "op" and what that op takes: add_phase (text), add_item (phase, text), add_todo (text), set_done (entry, done), set_text (entry, text), delete (entry), archive (entry: a phase), move (entry, after). Call it at once: names need no search first.',
+  description:
+    'Change the phases, items and todos of the plan of a project. The user is asked first. Each change has "op" and what that op takes: add_phase (text), add_item (phase, text), add_todo (text), set_done (entry, done), set_text (entry, text), delete (entry), archive (entry: a phase), move (entry, after). Call it at once: names need no search first.',
   inputSchema: schema({ project: projectArgument(), changes: { type: 'array', description: 'In this order.', items: CHANGE, minItems: 1, maxItems: MOST_CHANGES } }, ['changes']),
   annotations: CHANGES,
 };
@@ -41,14 +46,19 @@ const UPDATE_PLAN: Tool = {
 /** How many of each list the model gets. */
 const SHOWN = 25;
 
-const isShown = (isDone: boolean) => (entry: PlanEntry): boolean => (entry.isDone || entry.isArchived) === isDone;
+const isShown =
+  (isDone: boolean) =>
+  (entry: PlanEntry): boolean =>
+    (entry.isDone || entry.isArchived) === isDone;
 
 function readPlan(entries: readonly PlanEntry[], isDone: boolean, conversation: VoiceConversation) {
-  const rows = (kind: PlanEntry['kind']) => entries.filter(entry => entry.kind === kind && isShown(isDone)(entry));
+  const rows = (kind: PlanEntry['kind']) => entries.filter((entry) => entry.kind === kind && isShown(isDone)(entry));
   const [phases, todos] = [rows('phase'), rows('todo')];
   return {
     phases: phases.slice(0, SHOWN).map(({ id, text: title }) => ({
-      ref: conversation.refOf({ kind: 'phase', id }), title: cut(title, LINE), openItems: entries.filter(entry => entry.phase === id && !entry.isDone).length,
+      ref: conversation.refOf({ kind: 'phase', id }),
+      title: cut(title, LINE),
+      openItems: entries.filter((entry) => entry.phase === id && !entry.isDone).length,
     })),
     todos: todos.slice(0, SHOWN).map(({ id, text: said }) => ({ ref: conversation.refOf({ kind: 'todo', id }), text: cut(said, LINE) })),
     howMany: { phases: phases.length, todos: todos.length },
@@ -56,9 +66,10 @@ function readPlan(entries: readonly PlanEntry[], isDone: boolean, conversation: 
 }
 
 function readPhase(entries: readonly PlanEntry[], phase: PlanEntry, conversation: VoiceConversation) {
-  const items = entries.filter(entry => entry.phase === phase.id);
+  const items = entries.filter((entry) => entry.phase === phase.id);
   return {
-    phase: cut(phase.text, LINE), howMany: items.length,
+    phase: cut(phase.text, LINE),
+    howMany: items.length,
     items: items.slice(0, SHOWN).map(({ id, text: said, isDone }) => ({ ref: conversation.refOf({ kind: 'item', id }), text: cut(said, LINE), done: isDone })),
   };
 }
@@ -66,12 +77,11 @@ function readPhase(entries: readonly PlanEntry[], phase: PlanEntry, conversation
 const CHANGED = 'The plan changed after the user was asked, so it was left as it is.';
 
 export function planTools({ named, plans, changes }: PlanToolsDeps): VoiceTool[] {
-  const project = (args: { project?: string }, conversation: VoiceConversation): Promise<NamedThing> => (
-    named.project({ given: args.project, conversation, withChosen: ref => ({ ...args, project: ref }) }));
+  const project = (args: { project?: string }, conversation: VoiceConversation): Promise<NamedThing> => named.project({ given: args.project, conversation, withChosen: (ref) => ({ ...args, project: ref }) });
 
   /** On the user's yes, while what they read is still so. */
   function make(projectId: string, all: readonly Ready[]): void {
-    const now = new Map(planOf(plans, projectId).map(entry => [entry.id, entry.text]));
+    const now = new Map(planOf(plans, projectId).map((entry) => [entry.id, entry.text]));
     if (!plans || all.some(({ about }) => about.some(({ id, text: was }) => now.get(id) !== was))) return refuse(CHANGED);
     const made = changePlan(plans, { projectId, ops: all.map(({ op }) => op), by: VOICE_ID });
     if (made && 'error' in made) refuse(made.error);
@@ -83,10 +93,10 @@ export function planTools({ named, plans, changes }: PlanToolsDeps): VoiceTool[]
   async function update(args: { project?: string; changes: Change[] }, conversation: VoiceConversation): Promise<Prepared> {
     const { id, name } = await project(args, conversation);
     const entries = planOf(plans, id);
-    const all = args.changes.map((one, index) => ready(one, { entries, conversation }, (key, ref) => (
-      { ...args, changes: args.changes.map((other, at) => (at === index ? { ...other, [key]: ref } : other)) })));
+    const all = args.changes.map((one, index) => ready(one, { entries, conversation }, (key, ref) => ({ ...args, changes: args.changes.map((other, at) => (at === index ? { ...other, [key]: ref } : other)) })));
     return {
-      action: 'update_plan', shown: { action: 'Change the plan of', name },
+      action: 'update_plan',
+      shown: { action: 'Change the plan of', name },
       asking: { title: 'Change the plan', projectId: id, details: [{ label: 'Project', value: quoted(name) }, ...all.map(({ label, value }) => ({ label, value }))] },
       act: () => {
         make(id, all);
@@ -96,12 +106,15 @@ export function planTools({ named, plans, changes }: PlanToolsDeps): VoiceTool[]
   }
 
   return [
-    { tool: READ_PLAN, prepare: async (args: { project?: string; phase?: string; done: boolean }, conversation) => {
-      const { id, name } = await project(args, conversation);
-      const entries = planOf(plans, id);
-      const phase = args.phase === undefined ? null : entryNamed(args.phase, ['phase'], { entries, conversation, withChosen: ref => ({ ...args, phase: ref }) });
-      return reading({ action: 'Read the plan of', name }, () => (phase ? readPhase(entries, phase, conversation) : readPlan(entries, args.done, conversation)));
-    } },
+    {
+      tool: READ_PLAN,
+      prepare: async (args: { project?: string; phase?: string; done: boolean }, conversation) => {
+        const { id, name } = await project(args, conversation);
+        const entries = planOf(plans, id);
+        const phase = args.phase === undefined ? null : entryNamed(args.phase, ['phase'], { entries, conversation, withChosen: (ref) => ({ ...args, phase: ref }) });
+        return reading({ action: 'Read the plan of', name }, () => (phase ? readPhase(entries, phase, conversation) : readPlan(entries, args.done, conversation)));
+      },
+    },
     { tool: UPDATE_PLAN, prepare: update, whenWrong: WRONG },
   ];
 }

@@ -23,23 +23,34 @@ function world() {
       questions.push(question);
       return question.promise;
     },
-    setTimer: (fn, ms) => { timers.set(nextTimer, { fn, ms }); return nextTimer++; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    setTimer: (fn, ms) => {
+      timers.set(nextTimer, { fn, ms });
+      return nextTimer++;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
   });
   return {
-    live, sessions, questions,
+    live,
+    sessions,
+    questions,
     open: (id, state = {}) => sessions.set(id, { sessionId: id, busy: false, subagents: false, attention: false, exited: false, starting: false, ...state }),
     /** Every timer there is now, also the ones an earlier one takes back as it runs. */
     fireAll() {
       for (const { fn } of [...timers.values()]) fn();
     },
     fireTimersOf(ms) {
-      for (const [timer, { fn, ms: due }] of [...timers]) if (due === ms) { timers.delete(timer); fn(); }
+      for (const [timer, { fn, ms: due }] of [...timers])
+        if (due === ms) {
+          timers.delete(timer);
+          fn();
+        }
     },
   };
 }
 
-test('another session\'s event looks again while the service has not answered: the one asked is still pending', async () => {
+test("another session's event looks again while the service has not answered: the one asked is still pending", async () => {
   const app = world();
   app.open('oc');
   app.open('other', { busy: true });
@@ -78,7 +89,7 @@ test('a timer that was taken back as the wait ended, and runs all the same, chan
   assert.equal(app.questions.length, 1, 'no more asked');
 });
 
-test('a question of Axiboard\'s makes an OpenCode session wait for the user, though its service sees a tool at work', async () => {
+test("a question of Axiboard's makes an OpenCode session wait for the user, though its service sees a tool at work", async () => {
   const app = world();
   app.open('oc', { busy: true, attention: true, confirming: true });
   assert.deepEqual(await app.live.waitFor(['oc'], idle), { done: [{ sessionId: 'oc', state: 'waiting' }], pending: [], timedOut: false });

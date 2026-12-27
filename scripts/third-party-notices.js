@@ -53,7 +53,7 @@ const path = require('path');
  */
 
 /** What `err.message` reads, of anything that was thrown. @type {(err: unknown) => unknown} */
-const messageOf = err => Reflect.get(Object(err), 'message');
+const messageOf = (err) => Reflect.get(Object(err), 'message');
 
 const APP_DIR = path.join(__dirname, '..');
 const OUT_DIR = path.join(APP_DIR, 'build', 'licenses');
@@ -62,9 +62,20 @@ const OUTPUTS = { notices: 'THIRD-PARTY-NOTICES.txt', packages: 'packages.json',
 // Permissive licences: they ask for their notice, which the apps carry.
 // OFL-1.1 is for fonts: it lets an app carry them.
 const ACCEPTED = new Set([
-  '0BSD', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'Beerware', 'BlueOak-1.0.0', 'ISC', 'MIT', 'OFL-1.1', 'Python-2.0',
+  '0BSD',
+  'Apache-2.0',
+  'BSD-2-Clause',
+  'BSD-3-Clause',
+  'Beerware',
+  'BlueOak-1.0.0',
+  'ISC',
+  'MIT',
+  'OFL-1.1',
+  'Python-2.0',
   // PSF-2.0 is the Python Software Foundation licence under its other SPDX name (argparse 2.x).
-  'PSF-2.0', 'Unlicense', 'Zlib',
+  'PSF-2.0',
+  'Unlicense',
+  'Zlib',
 ]);
 
 /**
@@ -72,7 +83,10 @@ const ACCEPTED = new Set([
  * @param {string | undefined} expression
  * @returns {string}
  */
-const bare = expression => String(expression || '').trim().replace(/^\((.*)\)$/, '$1');
+const bare = (expression) =>
+  String(expression || '')
+    .trim()
+    .replace(/^\((.*)\)$/, '$1');
 
 /**
  * The licence a package is used under ('MIT', 'MIT AND Zlib'), or an error when it is not accepted.
@@ -91,7 +105,10 @@ function decideLicense(name, expression, choices = {}) {
     if (!used) throw new Error(`${name}: choose one of ${license} in third-party-extra.js`);
     if (!offered.includes(used)) throw new Error(`${name}: ${used} is not one of ${license}`);
   }
-  const refused = used.split(' AND ').map(bare).filter(id => !ACCEPTED.has(id));
+  const refused = used
+    .split(' AND ')
+    .map(bare)
+    .filter((id) => !ACCEPTED.has(id));
   if (refused.length) throw new Error(`${name}: ${refused.join(', ')} is not an accepted licence`);
   return used;
 }
@@ -177,7 +194,7 @@ function describePackages({ appDir, places, extra }) {
     } catch (err) {
       problems.push(String(messageOf(err)));
     }
-    if (!component.texts.some(f => f.text && f.text.trim())) problems.push(`${component.name}${component.version ? `@${component.version}` : ''}: no licence text (add it to third-party-extra.js, or to build-licenses.cjs for the phone app)`);
+    if (!component.texts.some((f) => f.text && f.text.trim())) problems.push(`${component.name}${component.version ? `@${component.version}` : ''}: no licence text (add it to third-party-extra.js, or to build-licenses.cjs for the phone app)`);
     components.push(component);
   };
 
@@ -190,7 +207,10 @@ function describePackages({ appDir, places, extra }) {
     const own = licenseTexts(dir);
     const written = extra.texts[`${name}@${version}`];
     add({
-      name, version, license, path: place,
+      name,
+      version,
+      license,
+      path: place,
       url: `https://www.npmjs.com/package/${name}/v/${version}`,
       texts: own.length || !written ? own : [{ file: 'LICENSE', text: written }],
     });
@@ -201,7 +221,7 @@ function describePackages({ appDir, places, extra }) {
 
   if (problems.length) throw new Error(`The licences of what the app ships have problems:\n  ${problems.join('\n  ')}`);
   /** @param {Component} c */
-  const key = c => `${c.name.toLowerCase()}@${c.version || ''}@${c.path || ''}`;
+  const key = (c) => `${c.name.toLowerCase()}@${c.version || ''}@${c.path || ''}`;
   return components.sort((a, b) => (key(a) < key(b) ? -1 : 1));
 }
 
@@ -239,7 +259,7 @@ function renderNotices(components, { productName }) {
  * A licence in CycloneDX form: an expression or an id.
  * @param {string} license
  */
-const sbomLicense = license => (/ (AND|OR) /.test(license) ? { expression: license } : { license: { id: license } });
+const sbomLicense = (license) => (/ (AND|OR) /.test(license) ? { expression: license } : { license: { id: license } });
 
 /**
  * The CycloneDX SBOM of the components and the programs the app carries.
@@ -247,7 +267,7 @@ const sbomLicense = license => (/ (AND|OR) /.test(license) ? { expression: licen
  * @param {{ productName: string, version: string, programs: Program[] }} app
  */
 function renderSbom(components, { productName, version, programs }) {
-  const entries = components.map(c => ({
+  const entries = components.map((c) => ({
     type: 'library',
     'bom-ref': c.path || c.purl || `copied:${c.name}`,
     name: c.name,
@@ -288,10 +308,12 @@ function shippedPrograms(platform = process.platform) {
     { name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` },
     { name: 'GitHub CLI', version: GH_VERSION, license: 'MIT', purl: `pkg:github/cli/cli@v${GH_VERSION}` },
     { name: 'GitLab CLI', version: GLAB_VERSION, license: 'MIT', purl: `pkg:gitlab/gitlab-org/cli@v${GLAB_VERSION}` },
-    ...(platform === 'win32' ? [] : [
-      { name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` },
-      { name: 'git-mq', version: GIT_MQ_REV, license: 'MIT', purl: `pkg:github/stefanpenner/git-mq@${GIT_MQ_REV}` },
-    ]),
+    ...(platform === 'win32'
+      ? []
+      : [
+          { name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` },
+          { name: 'git-mq', version: GIT_MQ_REV, license: 'MIT', purl: `pkg:github/stefanpenner/git-mq@${GIT_MQ_REV}` },
+        ]),
   ];
 }
 
@@ -321,11 +343,11 @@ function scriptsUnder(dir, base) {
  */
 function readMetafiles(appDir, outDir) {
   const metaDir = path.join(outDir, 'meta');
-  const files = fs.existsSync(metaDir) ? fs.readdirSync(metaDir).filter(f => f.endsWith('.json')) : [];
+  const files = fs.existsSync(metaDir) ? fs.readdirSync(metaDir).filter((f) => f.endsWith('.json')) : [];
   /** @type {Metafile[]} */
-  const metafiles = files.map(f => JSON.parse(fs.readFileSync(path.join(metaDir, f), 'utf8')));
-  const described = new Set(metafiles.flatMap(m => Object.keys(m.outputs)).map(f => f.split(path.sep).join('/').replace(/^\.\//, '')));
-  const missing = scriptsUnder(path.join(appDir, 'out'), appDir).filter(f => !described.has(f));
+  const metafiles = files.map((f) => JSON.parse(fs.readFileSync(path.join(metaDir, f), 'utf8')));
+  const described = new Set(metafiles.flatMap((m) => Object.keys(m.outputs)).map((f) => f.split(path.sep).join('/').replace(/^\.\//, '')));
+  const missing = scriptsUnder(path.join(appDir, 'out'), appDir).filter((f) => !described.has(f));
   if (missing.length) throw new Error(`${missing.join(', ')}: no metafile says what is inside (npm run bundle writes them in build/licenses/meta)`);
   return metafiles;
 }
@@ -341,7 +363,7 @@ function buildNotices({ appDir = APP_DIR, outDir = OUT_DIR, extra = require('./t
   /** @type {{ productName: string, version: string }} */
   const { productName, version } = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
   const components = collectComponents({ appDir, metafiles: readMetafiles(appDir, outDir), extra });
-  const packages = [...new Set(components.filter(c => c.path).map(c => `${c.name}@${c.version}`))].sort();
+  const packages = [...new Set(components.filter((c) => c.path).map((c) => `${c.name}@${c.version}`))].sort();
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, OUTPUTS.notices), renderNotices(components, { productName }));
   fs.writeFileSync(path.join(outDir, OUTPUTS.packages), `${JSON.stringify(packages, null, 2)}\n`);
@@ -367,5 +389,16 @@ function main({ build = buildNotices, log = console.log, error = console.error }
 if (require.main === module) process.exitCode = main();
 
 module.exports = {
-  OUT_DIR, OUTPUTS, decideLicense, licenseTexts, bundledPackages, collectComponents, describePackages, renderNotices, renderSbom, shippedPrograms, buildNotices, main,
+  OUT_DIR,
+  OUTPUTS,
+  decideLicense,
+  licenseTexts,
+  bundledPackages,
+  collectComponents,
+  describePackages,
+  renderNotices,
+  renderSbom,
+  shippedPrograms,
+  buildNotices,
+  main,
 };

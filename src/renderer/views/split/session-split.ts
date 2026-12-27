@@ -46,11 +46,19 @@ import type { TileLayout } from '../tiles/tile-layout-model';
 import { TILE_ICONS, placeTileSplit, tileState, tileStore } from '../tiles/tile-view';
 
 /** Where a session runs: its folder, project and track. */
-export interface LaunchTarget { projectPath: string; projectId: string | null; trackId: string | null }
+export interface LaunchTarget {
+  projectPath: string;
+  projectId: string | null;
+  trackId: string | null;
+}
 /** Launch options as launchNewSession takes them (the New session form's). */
 export type LaunchOptions = Record<string, unknown>;
 /** What a session was launched with, and where. */
-export interface LaunchSpec { project: LaunchTarget; options: LaunchOptions; savedAt: number }
+export interface LaunchSpec {
+  project: LaunchTarget;
+  options: LaunchOptions;
+  savedAt: number;
+}
 /** What a split starts: null (like the session), a CLI with the folder's defaults, a terminal (`path`: in that folder, not the session's), or a CLI's form. */
 export type SplitKind = null | { runtime: string } | { terminal: true; path?: string } | { runtime: string; configure: true };
 /** The session a split starts from (a row of sessionMap, or an open terminal's). */
@@ -79,14 +87,12 @@ export interface SplitMenuItem {
   onClick?: () => unknown;
 }
 
-
 export const SESSION_LAUNCH_SPECS_KEY = 'sessionLaunchSpecs.v1';
 export const SESSION_LAUNCH_SPECS_MAX = 200;
 // Options of one launch only: a split never repeats them.
 export const LAUNCH_SPEC_ONE_OFF = ['worktree', 'worktreeName', 'forkFrom', 'resumeExisting', 'scheduleId', 'unattended', 'initialPrompt', 'planItem', 'launch', 'continueFrom'];
 
-export const isLaunchSpecObject = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
+export const isLaunchSpecObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** Anything but null and undefined, whose members can be read (whatever it is). */
 const hasMembers = (value: unknown): value is Partial<Record<string, unknown>> => value !== null && value !== undefined;
@@ -116,7 +122,11 @@ export function launchSpecTarget(place: unknown): LaunchTarget {
 /** { id: { project, options, savedAt } }; unreadable or invalid storage reads as none. */
 export function readLaunchSpecs(): Record<string, LaunchSpec> {
   let saved: unknown;
-  try { saved = JSON.parse(localStorage.getItem(SESSION_LAUNCH_SPECS_KEY) || 'null'); } catch { return {}; }
+  try {
+    saved = JSON.parse(localStorage.getItem(SESSION_LAUNCH_SPECS_KEY) || 'null');
+  } catch {
+    return {};
+  }
   if (!isLaunchSpecObject(saved) || !isLaunchSpecObject(saved.specs)) return {};
   const specs: Record<string, LaunchSpec> = {};
   for (const [id, spec] of Object.entries(saved.specs)) {
@@ -127,7 +137,9 @@ export function readLaunchSpecs(): Record<string, LaunchSpec> {
 }
 
 export function writeLaunchSpecs(specs: Record<string, LaunchSpec>): void {
-  try { localStorage.setItem(SESSION_LAUNCH_SPECS_KEY, JSON.stringify({ v: 1, specs })); } catch {}
+  try {
+    localStorage.setItem(SESSION_LAUNCH_SPECS_KEY, JSON.stringify({ v: 1, specs }));
+  } catch {}
 }
 
 /** A copy of launch options without those of one launch only. */
@@ -142,7 +154,9 @@ export function rememberLaunchSpec(id: unknown, project: unknown, options: unkno
   if (typeof id !== 'string' || !id) return;
   const specs = readLaunchSpecs();
   specs[id] = { project: launchSpecTarget(project), options: cleanLaunchSpec(options), savedAt: Date.now() };
-  const newest = Object.entries(specs).sort((a, b) => b[1].savedAt - a[1].savedAt).slice(0, SESSION_LAUNCH_SPECS_MAX);
+  const newest = Object.entries(specs)
+    .sort((a, b) => b[1].savedAt - a[1].savedAt)
+    .slice(0, SESSION_LAUNCH_SPECS_MAX);
   writeLaunchSpecs(Object.fromEntries(newest));
 }
 
@@ -179,7 +193,7 @@ export function splitSourceSession(id: unknown): SplitSourceSession | null {
 }
 
 export function defaultSplitPlace(targetId: string, { direction, scope }: { direction?: string; scope?: string }): (newId: string) => void {
-  return newId => {
+  return (newId) => {
     placeTileSplit(targetId, newId, { direction, scope });
     // The Overview stays on screen: the new session gets a card only as a result of its search, if one is on.
     if (!isSessionOverviewOpen()) return;
@@ -190,7 +204,9 @@ export function defaultSplitPlace(targetId: string, { direction, scope }: { dire
 
 /** The layouts of this window's page: the sidebar lists the sessions of each as one group (projects/split-groups.ts). */
 export function splitLayouts(): TileLayout[] {
-  return tileStore().all().filter(layout => layout.scope === tileState.scope);
+  return tileStore()
+    .all()
+    .filter((layout) => layout.scope === tileState.scope);
 }
 
 /** Where a split of `session` runs: its folder, project and track (the folder it was launched in when it has none). */
@@ -258,7 +274,9 @@ export function splitFormOverrides(runtime: string, options: LaunchOptions): Lau
   const overrides: LaunchOptions = {};
   // A field the form does not take, or a value it refuses, is left to the folder default.
   for (const [key, value] of Object.entries(options)) {
-    try { Object.assign(overrides, SessionConfig.normalizeOverrides(runtime, { [key]: value })); } catch {}
+    try {
+      Object.assign(overrides, SessionConfig.normalizeOverrides(runtime, { [key]: value }));
+    } catch {}
   }
   return overrides;
 }
@@ -269,15 +287,15 @@ export function splitFormOverrides(runtime: string, options: LaunchOptions): Lau
  * session's own CLI the form is filled in with what it was launched with; for
  * another, with the folder's defaults.
  */
-export async function splitSessionWithConfiguration(
-  id: string,
-  { direction = 'auto', scope = 'main', place, runtime }: SplitConfigureOptions = {},
-): Promise<void> {
+export async function splitSessionWithConfiguration(id: string, { direction = 'auto', scope = 'main', place, runtime }: SplitConfigureOptions = {}): Promise<void> {
   const session = splitSourceSession(id);
   if (!session) return;
   const own = session.type !== 'terminal' ? session.runtime || 'claude' : null;
   const cli = runtime || own;
-  if (!cli) { await calls.splitSession(id, { direction, scope, place }); return; }
+  if (!cli) {
+    await calls.splitSession(id, { direction, scope, place });
+    return;
+  }
   const put = place || defaultSplitPlace(id, { direction, scope });
   let project: LaunchTarget;
   let overrides: LaunchOptions;
@@ -292,10 +310,13 @@ export async function splitSessionWithConfiguration(
   }
   await showNewSessionDialog(project, cli, {
     overrides,
-    onStart: chosen => Promise.resolve()
-      .then(() => launchNewSessionNow(project, chosen, { focus: false }))
-      .then(newId => { if (typeof newId === 'string' && newId) put(newId); })
-      .catch((err: unknown) => console.warn('[split] The configured split could not start:', err)),
+    onStart: (chosen) =>
+      Promise.resolve()
+        .then(() => launchNewSessionNow(project, chosen, { focus: false }))
+        .then((newId) => {
+          if (typeof newId === 'string' && newId) put(newId);
+        })
+        .catch((err: unknown) => console.warn('[split] The configured split could not start:', err)),
   });
 }
 
@@ -310,7 +331,11 @@ function splitTerminalItems(session: SplitSourceSession | null | undefined, star
   if (!session) return [here];
   let project: { root: string; folders?: { path: string }[] } | undefined;
   // The projects may not be there yet (a window that just opened): the session's own folder is.
-  try { project = projectHelpers().projectForSession(session)?.project; } catch { project = undefined; }
+  try {
+    project = projectHelpers().projectForSession(session)?.project;
+  } catch {
+    project = undefined;
+  }
   const folders = project ? terminalFolders(project, splitTargetFor(session).projectPath) : [];
   if (folders.length < 2) return [here];
   return folders.map(({ path, hint }, index) => (index === 0 ? { ...here, hint } : { label: 'Terminal', icon, hint, onClick: () => start({ terminal: true, path }) }));
@@ -332,10 +357,10 @@ export function splitKindItems(session: SplitSourceSession | null | undefined, s
   return [
     { label: 'Like this session', hint: own, icon: isTerminal ? terminalIcon : cliIcon(session?.runtime || 'claude'), onClick: () => start(null) },
     { sep: true },
-    ...clis.map(cli => ({ label: label(cli), icon: cliIcon(cli), onClick: () => start({ runtime: cli }) })),
+    ...clis.map((cli) => ({ label: label(cli), icon: cliIcon(cli), onClick: () => start({ runtime: cli }) })),
     ...splitTerminalItems(session, start),
     { sep: true },
-    ...clis.map(cli => ({ label: `${label(cli)}, configure…`, muted: true, onClick: () => start({ runtime: cli, configure: true }) })),
+    ...clis.map((cli) => ({ label: `${label(cli)}, configure…`, muted: true, onClick: () => start({ runtime: cli, configure: true }) })),
   ];
 }
 
@@ -353,15 +378,17 @@ export function splitMenuItems(session: SplitSourceSession | null | undefined): 
   // The layouts of the window the menu is in: the main window's, or a session window's own.
   const scope = tileState.scope;
   const icon = (name: 'split' | 'splitRight' | 'splitDown', size = 14): string => TILE_ICONS[name](size);
-  const run = (label: string, start: () => unknown) => () => Promise.resolve().then(start)
-    .catch((err: unknown) => console.warn(`[split] ${label} failed:`, err));
+  const run = (label: string, start: () => unknown) => () =>
+    Promise.resolve()
+      .then(start)
+      .catch((err: unknown) => console.warn(`[split] ${label} failed:`, err));
   const split = (label: string, direction: string): SplitMenuItem => ({
     label,
     icon: icon(direction === 'right' ? 'splitRight' : direction === 'down' ? 'splitDown' : 'split'),
-    submenu: splitKindItems(session, kind => run(label, () => calls.splitSession(id, { direction, scope, kind }))()),
+    submenu: splitKindItems(session, (kind) => run(label, () => calls.splitSession(id, { direction, scope, kind }))()),
   });
   const items = [split('Split', 'auto'), split('Split right', 'right'), split('Split down', 'down')];
   // Open in new window, or Show window and Bring back (session-window-host.js).
   items.push(...sessionWindowMenuItems(session));
-  return [...items, { sep: true }].map(item => ({ ...item, splitItem: true }));
+  return [...items, { sep: true }].map((item) => ({ ...item, splitItem: true }));
 }

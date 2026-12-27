@@ -46,7 +46,7 @@ test('completeInitialize fills in the folder, the process and the capabilities, 
   };
   const merged = completeInitialize(sent, { rootUri: 'u', folder: '/f', server, pid: 1 });
   assert.deepEqual(merged.capabilities.textDocument, { hover: {} });
-  assert.deepEqual(sent.capabilities.textDocument, { diagnostic: { dynamic: true }, hover: {} }, 'the client\'s own object is not changed');
+  assert.deepEqual(sent.capabilities.textDocument, { diagnostic: { dynamic: true }, hover: {} }, "the client's own object is not changed");
   assert.deepEqual(merged.capabilities.workspace, { symbol: {}, configuration: true, workspaceFolders: true });
   assert.deepEqual(merged.capabilities.window, { showMessage: {}, workDoneProgress: true });
   assert.deepEqual(merged.initializationOptions, { own: true });
@@ -62,7 +62,18 @@ test('answerServerRequest answers what the manager can, and leaves the rest to t
   assert.deepEqual(ask('workspace/configuration', null), []);
   assert.deepEqual(ask('workspace/configuration', {}), []);
   assert.deepEqual(ask('workspace/workspaceFolders'), [{ uri: 'file:///code', name: 'code' }]);
-  for (const method of ['client/registerCapability', 'client/unregisterCapability', 'window/workDoneProgress/create', 'window/showMessageRequest', 'workspace/semanticTokens/refresh', 'workspace/inlayHint/refresh', 'workspace/codeLens/refresh', 'workspace/diagnostic/refresh', 'workspace/inlineValue/refresh', 'workspace/foldingRange/refresh']) {
+  for (const method of [
+    'client/registerCapability',
+    'client/unregisterCapability',
+    'window/workDoneProgress/create',
+    'window/showMessageRequest',
+    'workspace/semanticTokens/refresh',
+    'workspace/inlayHint/refresh',
+    'workspace/codeLens/refresh',
+    'workspace/diagnostic/refresh',
+    'workspace/inlineValue/refresh',
+    'workspace/foldingRange/refresh',
+  ]) {
     assert.equal(ask(method), null, method);
   }
   assert.deepEqual(ask('workspace/applyEdit'), { applied: false, failureReason: 'The editor does not apply edits a server sends on its own' });
@@ -72,7 +83,7 @@ test('answerServerRequest answers what the manager can, and leaves the rest to t
 
 // --- open and start ---
 
-test('open answers for the switch, and a session that is there is described again with its server\'s timeout', async () => {
+test("open answers for the switch, and a session that is there is described again with its server's timeout", async () => {
   const off = makeManager({ isOn: () => false });
   assert.deepEqual(await off.manager.open({ ownerId: 1, filePath: '/code/a.go' }), { unavailable: 'switched-off' });
   assert.equal(off.children.length, 0);
@@ -123,7 +134,11 @@ test('a Windows script is started through the shell, quoted, and a program is st
 });
 
 test('a server that cannot be started leaves the session in error, with the reason', async () => {
-  const { manager, sent, children } = makeManager({ spawn: () => { throw new Error('ENOENT'); } });
+  const { manager, sent, children } = makeManager({
+    spawn: () => {
+      throw new Error('ENOENT');
+    },
+  });
   const info = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
   assert.equal(info.state, 'error');
   assert.equal(info.message, 'Could not start gopls: ENOENT');
@@ -134,7 +149,7 @@ test('a server that cannot be started leaves the session in error, with the reas
   assert.equal(sent.length, 1);
 });
 
-test('a process that fails to start says so once, and only while it is the session\'s process', async () => {
+test("a process that fails to start says so once, and only while it is the session's process", async () => {
   const { manager, children, sent } = makeManager();
   const info = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
   children[0].emit('error', new Error('spawn gopls EACCES'));
@@ -146,7 +161,7 @@ test('a process that fails to start says so once, and only while it is the sessi
   assert.notEqual(states(sent).at(-1).message, 'Could not start gopls: late');
 });
 
-test('output a server should not have sent is logged and the process is killed, unless it is not the session\'s any more', async () => {
+test("output a server should not have sent is logged and the process is killed, unless it is not the session's any more", async () => {
   const { manager, children, logs } = makeManager();
   const info = await manager.open({ ownerId: 1, filePath: '/code/a.go' });
   children[0].stdout.write(Buffer.alloc(9000, 65));
@@ -196,11 +211,17 @@ test('what the client sends is dropped when the session, the owner or the text i
   manager.fromClient(1, sessionId, 'not json');
   manager.fromClient(1, sessionId, 'null');
   manager.fromClient(1, sessionId, '5');
-  assert.deepEqual(child.received.filter((message) => message.method === 'initialize'), []);
+  assert.deepEqual(
+    child.received.filter((message) => message.method === 'initialize'),
+    [],
+  );
   // Before initialize nothing but initialize goes through, whatever it is, and one without an id is not initialize.
   manager.fromClient(1, sessionId, rpc({ method: 'textDocument/didOpen', params: { textDocument: { uri: 'file:///code/a.go' } } }));
   manager.fromClient(1, sessionId, rpc({ method: 'initialize', params: {} }));
-  assert.deepEqual(child.received.filter((message) => message.method), []);
+  assert.deepEqual(
+    child.received.filter((message) => message.method),
+    [],
+  );
   assert.deepEqual(manager.list()[0].openDocs, 0);
 });
 
@@ -240,7 +261,9 @@ test('a write to a server whose input is closed is dropped, and one that throws 
   assert.equal(child.received.length, before);
   const second = await started();
   second.manager.fromClient(1, second.sessionId, rpc({ id: 1, method: 'initialize', params: {} }));
-  second.child.stdin.write = () => { throw new Error('EPIPE'); };
+  second.child.stdin.write = () => {
+    throw new Error('EPIPE');
+  };
   second.manager.fromClient(1, second.sessionId, rpc({ method: 'workspace/didChangeConfiguration', params: {} }));
   assert.equal(second.logs.at(-1), '[lsp go] write failed: EPIPE');
   assert.deepEqual(logs, []);
@@ -263,9 +286,15 @@ test('the requests of the server the manager answers go back to the server, and 
   child.reply({ jsonrpc: '2.0', id: 6, method: 'textDocument/documentLink' });
   child.reply({ jsonrpc: '2.0', method: 'textDocument/publishDiagnostics', params: { uri: 'u' } });
   await tick();
-  assert.deepEqual(child.received.find((message) => message.id === 5), { jsonrpc: '2.0', id: 5, result: [{ uri: 'file:///code', name: 'code' }] });
+  assert.deepEqual(
+    child.received.find((message) => message.id === 5),
+    { jsonrpc: '2.0', id: 5, result: [{ uri: 'file:///code', name: 'code' }] },
+  );
   const forwarded = sent.filter(([, channel]) => channel === 'lsp-message').map(([owner, , id, text]) => [owner, id, JSON.parse(text).method]);
-  assert.deepEqual(forwarded, [[1, sessionId, 'textDocument/documentLink'], [1, sessionId, 'textDocument/publishDiagnostics']]);
+  assert.deepEqual(forwarded, [
+    [1, sessionId, 'textDocument/documentLink'],
+    [1, sessionId, 'textDocument/publishDiagnostics'],
+  ]);
   assert.equal(manager.list()[0].state, 'starting');
 });
 
@@ -277,7 +306,10 @@ test('the log messages of a server are logged when they are errors, and never go
   child.reply({ jsonrpc: '2.0', method: 'window/logMessage', params: null });
   await tick();
   assert.deepEqual(logs, ['[lsp go] it broke']);
-  assert.deepEqual(sent.filter(([, channel]) => channel === 'lsp-message'), []);
+  assert.deepEqual(
+    sent.filter(([, channel]) => channel === 'lsp-message'),
+    [],
+  );
 });
 
 test('the answer to initialize makes the session ready, or says why it is not', async () => {
@@ -291,7 +323,10 @@ test('the answer to initialize makes the session ready, or says why it is not', 
   ok.child.reply({ jsonrpc: '2.0', id: 9, result: {} });
   await tick();
   assert.equal(states(ok.sent).filter((s) => s.state === 'ready').length, 1);
-  for (const [error, message] of [[{ message: 'no workspace' }, 'no workspace'], [{}, 'The server refused to start']]) {
+  for (const [error, message] of [
+    [{ message: 'no workspace' }, 'no workspace'],
+    [{}, 'The server refused to start'],
+  ]) {
     const bad = await started();
     bad.manager.fromClient(1, bad.sessionId, rpc({ id: 2, method: 'initialize', params: {} }));
     bad.child.reply({ jsonrpc: '2.0', id: 2, error });

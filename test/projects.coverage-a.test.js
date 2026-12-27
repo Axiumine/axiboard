@@ -26,8 +26,12 @@ function start(t, { global = {}, ctx = {} } = {}) {
   const db = makeFakeDb({ global: { projectsRoot: root, ...global } });
   const errors = [];
   projects.init({
-    db, log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) }, buildProjectsFromCache: () => [],
-    notifyRendererProjectsChanged() {}, iconsDir: path.join(root, '.project-icons'), ...ctx,
+    db,
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(root, '.project-icons'),
+    ...ctx,
   });
   return { root, db, errors };
 }
@@ -35,7 +39,10 @@ function start(t, { global = {}, ctx = {} } = {}) {
 function makeRepo(t, name) {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), `axiboard-${name}-`));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
-  const git = (...args) => { const r = spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); };
+  const git = (...args) => {
+    const r = spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(r.stderr);
+  };
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');
@@ -48,7 +55,9 @@ function makeRepo(t, name) {
 test('a section another module adds is in the brief; one that fails or says nothing is not, and the failure is logged', async (t) => {
   const env = start(t);
   projects.addBriefSection(() => '## Extra rule\nDo it.\n');
-  projects.addBriefSection(() => { throw new Error('bad section'); });
+  projects.addBriefSection(() => {
+    throw new Error('bad section');
+  });
   projects.addBriefSection(() => 5);
   projects.addBriefSection(() => '   ');
   projects.addBriefSection('not a function');
@@ -62,7 +71,9 @@ test('a section another module adds is in the brief; one that fails or says noth
 test('the modules told of a deleted project hear its id and its folder, and one that fails does not stop the others', async (t) => {
   const env = start(t);
   const heard = [];
-  projects.onProjectDeleted(() => { throw new Error('listener failed'); });
+  projects.onProjectDeleted(() => {
+    throw new Error('listener failed');
+  });
   projects.onProjectDeleted((event) => heard.push(event));
   projects.onProjectDeleted('not a function');
   const { project } = await projects.createProject({ name: 'Deleted' });
@@ -89,7 +100,9 @@ test('a module may keep a project from being deleted, and cleans up with its row
 test('the modules that ask hear that a session was filed under a project, not that it left', async (t) => {
   start(t);
   let heard = 0;
-  hooks.onSessionFiled(() => { heard++; });
+  hooks.onSessionFiled(() => {
+    heard++;
+  });
   const { project } = await projects.createProject({ name: 'Filing' });
   assert.deepEqual(projects.assignSession('s1', project.id), { ok: true });
   assert.equal(heard, 1);
@@ -99,13 +112,19 @@ test('the modules that ask hear that a session was filed under a project, not th
 
 test('templates that cannot be copied are said in the log, and the list is empty', (t) => {
   const templatesDir = path.join(os.tmpdir(), `axiboard-no-templates-${process.pid}`);
-  t.after(() => { fs.rmSync(templatesDir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(templatesDir, { recursive: true, force: true });
+  });
   const env = start(t, { ctx: { templatesDir } });
-  t.mock.method(fs, 'writeFileSync', () => { throw new Error('ENOSPC: no way'); });
+  t.mock.method(fs, 'writeFileSync', () => {
+    throw new Error('ENOSPC: no way');
+  });
   assert.deepEqual(projects.listTemplates().templates, []);
   assert.ok(env.errors.some((line) => line.includes('could not seed templates')));
   t.mock.restoreAll();
-  t.mock.method(fs, 'cpSync', () => { throw new Error('Electron reads no archive with it'); });
+  t.mock.method(fs, 'cpSync', () => {
+    throw new Error('Electron reads no archive with it');
+  });
   assert.equal(projects.listTemplates().templates.length, 3, 'nothing half copied stays in the way of the next time');
 });
 
@@ -132,7 +151,9 @@ test('the pass over every brief at start goes on after a project that fails, and
   const env = start(t);
   const { project } = await projects.createProject({ name: 'One' });
   const real = env.db.listProjects;
-  env.db.listProjects = () => { throw new Error('database is locked'); };
+  env.db.listProjects = () => {
+    throw new Error('database is locked');
+  };
   await projects.syncAllProjectBriefs();
   assert.ok(env.errors.some((line) => line.includes('could not list projects to sync briefs')));
   env.db.listProjects = () => [real()[0], { id: 'broken', name: 'Broken', root: project.root, status: 'active' }, { id: 'worse', name: 'Worse', root: undefined }];

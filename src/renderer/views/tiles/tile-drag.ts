@@ -5,11 +5,26 @@
 // itself leaves the tree (a session that exits, a layout that changes): its listeners sit on the divider's element, and one
 // that is gone never hears the end, which left every pane unclickable.
 
-export interface Rect { x: number; y: number; width: number; height: number }
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 /** A divider of the tree: its element, the place of its split in the tree (a, b…), the rect that split shares out and its direction. */
-export interface Divider { el: HTMLElement; path: string[]; rect: Rect; row: boolean }
+export interface Divider {
+  el: HTMLElement;
+  path: string[];
+  rect: Rect;
+  row: boolean;
+}
 
-interface DragState { divider: Divider; pointerId: number; box: DOMRect; ratio: number | null }
+interface DragState {
+  divider: Divider;
+  pointerId: number;
+  box: DOMRect;
+  ratio: number | null;
+}
 
 /** What the drag asks of the tree. */
 export interface DragHost {
@@ -59,7 +74,9 @@ export class DividerDrag {
     el.removeEventListener('pointercancel', this.finish);
     el.removeEventListener('lostpointercapture', this.finish);
     this.win.removeEventListener('blur', this.end);
-    try { el.releasePointerCapture(done.pointerId); } catch {
+    try {
+      el.releasePointerCapture(done.pointerId);
+    } catch {
       // The pointer is not captured any more (the system took it, or the element is gone): nothing to give back.
     }
     this.host.root.classList.remove('tile-dragging', 'tile-dragging-row', 'tile-dragging-col');
@@ -80,7 +97,9 @@ export class DividerDrag {
     e.preventDefault();
     e.stopPropagation();
     this.drag = { divider, pointerId: e.pointerId, box: host.root.getBoundingClientRect(), ratio: null };
-    try { divider.el.setPointerCapture(e.pointerId); } catch {
+    try {
+      divider.el.setPointerCapture(e.pointerId);
+    } catch {
       // The pointer cannot be captured (it is not active any more): the drag goes on with the events the divider gets.
     }
     divider.el.addEventListener('pointermove', this.move);

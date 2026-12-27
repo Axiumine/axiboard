@@ -8,11 +8,18 @@ const { rendererScript } = require('../testing/renderer-classic');
 
 test('message search handles platform find shortcuts only while the viewer is visible', () => {
   for (const platform of ['MacIntel', 'Win32', 'Linux x86_64']) {
-    let listener, opened = 0, visible = true, prevented = 0;
+    let listener,
+      opened = 0,
+      visible = true,
+      prevented = 0;
     const context = vm.createContext({
-      document: { addEventListener: (_name, fn) => { listener = fn; } },
+      document: {
+        addEventListener: (_name, fn) => {
+          listener = fn;
+        },
+      },
       navigator: { platform },
-      jsonlViewer: { getClientRects: () => visible ? [{}] : [] },
+      jsonlViewer: { getClientRects: () => (visible ? [{}] : []) },
       jsonlViewerBody: {},
     });
     context.window = context;
@@ -20,8 +27,7 @@ test('message search handles platform find shortcuts only while the viewer is vi
     vm.runInContext(transcriptScript({ install: ['installTranscript'] }), context);
     // The viewer's own search maker, replaced through its test seam (R23: it was looked up as the page global).
     context.__axTranscriptModules.default.viewerSeams.createSearch = () => ({ open: () => opened++ });
-    const event = { key: 'f', metaKey: platform === 'MacIntel', ctrlKey: platform !== 'MacIntel',
-      preventDefault: () => prevented++, stopImmediatePropagation() {} };
+    const event = { key: 'f', metaKey: platform === 'MacIntel', ctrlKey: platform !== 'MacIntel', preventDefault: () => prevented++, stopImmediatePropagation() {} };
     listener(event);
     assert.equal(opened, 1, platform);
     assert.equal(prevented, 1);
@@ -41,21 +47,30 @@ test('messages open beside the project list before loading and ignore replies af
   const element = () => ({ style: {}, textContent: '', innerHTML: '' });
   const context = vm.createContext({
     document: { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} },
-    activeTab: 'projects', activeSessionId: null,
+    activeTab: 'projects',
+    activeSessionId: null,
     jsonlSearch: null,
-    placeholder: element(), terminalArea: element(), jsonlViewer: element(),
-    jsonlViewerTitle: element(), jsonlViewerSessionId: element(), jsonlViewerBody: element(),
+    placeholder: element(),
+    terminalArea: element(),
+    jsonlViewer: element(),
+    jsonlViewerTitle: element(),
+    jsonlViewerSessionId: element(),
+    jsonlViewerBody: element(),
     hideAllViewers() {},
-    setActiveSession(id) { context.activeSessionId = id; },
+    setActiveSession(id) {
+      context.activeSessionId = id;
+    },
     projectForSession: () => ({ project: { id: 'project-1' } }),
     enterWorking: (project, session) => entered.push([project.id, session.sessionId]),
-    api: { readSessionJsonl: () => new Promise(resolve => requests.push(resolve)) },
+    api: { readSessionJsonl: () => new Promise((resolve) => requests.push(resolve)) },
   });
   context.window = context;
   vm.runInContext(projects, context);
   vm.runInContext(transcriptScript({ install: ['installTranscript'] }), context);
   // The viewer's one-line messages are React; here, text in the stand-in (its test seam, R23: was setJsonlBodyMessage).
-  context.__axTranscriptModules.default.viewerSeams.setBodyMessage = text => { context.jsonlViewerBody.innerHTML = `<div class="plans-empty">${text}</div>`; };
+  context.__axTranscriptModules.default.viewerSeams.setBodyMessage = (text) => {
+    context.jsonlViewerBody.innerHTML = `<div class="plans-empty">${text}</div>`;
+  };
   const first = context.showJsonlViewer({ sessionId: 'first' });
   assert.deepEqual(entered, [['project-1', 'first']]);
   assert.equal(context.jsonlViewer.style.display, 'flex');

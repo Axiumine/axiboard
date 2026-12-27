@@ -66,7 +66,9 @@ test('commitStaged takes the staged files only, and the message as typed', { ski
     const status = await git.runRaw(['status', '--porcelain'], repo);
     assert.deepEqual(status.split('\n').filter(Boolean).sort(), [' M a.txt', ' M staged.txt', '?? untracked.txt']);
     assert.equal(fs.existsSync(path.join(repo, 'pwned')), false);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('commitStaged makes the first commit of a repository', { skip }, async () => {
@@ -77,7 +79,9 @@ test('commitStaged makes the first commit of a repository', { skip }, async () =
     const result = await run(repo, { message: 'first' });
     assert.equal(result.hash, await head(repo));
     assert.equal(result.branch, 'main');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('commitStaged commits on a detached HEAD and says it has no branch', { skip }, async () => {
@@ -90,7 +94,9 @@ test('commitStaged commits on a detached HEAD and says it has no branch', { skip
     assert.equal(result.branch, null);
     assert.equal(result.hash, await head(repo));
     assert.equal(await git.run(['log', '-1', '--format=%s', 'main'], repo), 'init', 'main did not move');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('commitStaged refuses an empty message, and a repository with nothing staged', { skip }, async () => {
@@ -103,7 +109,9 @@ test('commitStaged refuses an empty message, and a repository with nothing stage
     await assert.rejects(run(repo, { message: 'a\0b' }), /NUL/);
     await assert.rejects(run(repo, { message: 'nothing' }), /Nothing is staged/);
     assert.equal(await head(repo), before);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('commitStaged does not commit when the branch is no longer the one shown', { skip }, async () => {
@@ -117,7 +125,9 @@ test('commitStaged does not commit when the branch is no longer the one shown', 
     await git.run(['checkout', '-q', '--detach'], repo);
     await assert.rejects(run(repo, { message: 'x', expectedBranch: 'main' }), /HEAD is now detached/);
     assert.equal(await head(repo), before);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('a hook that fails stops the commit, and its output is the error', { skip: skipHooks }, async () => {
@@ -134,7 +144,9 @@ test('a hook that fails stops the commit, and its output is the error', { skip: 
     });
     assert.equal(await head(repo), before);
     assert.equal(await git.run(['diff', '--cached', '--name-only'], repo), 'b.txt', 'still staged');
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('a hook that leaves a process running does not hold the commit back', { skip: skipHooks }, async () => {
@@ -147,14 +159,15 @@ test('a hook that leaves a process running does not hold the commit back', { ski
     const result = await run(repo, { message: 'x' });
     assert.equal(result.hash, await head(repo));
     assert.ok(Date.now() - started < 10_000);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
-test('without a git identity the error is git\'s own', { skip }, async () => {
+test("without a git identity the error is git's own", { skip }, async () => {
   const repo = await makeRepo();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-nohome-'));
-  const names = ['HOME', 'USERPROFILE', 'XDG_CONFIG_HOME', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_GLOBAL', 'EMAIL',
-    'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL'];
+  const names = ['HOME', 'USERPROFILE', 'XDG_CONFIG_HOME', 'GIT_CONFIG_NOSYSTEM', 'GIT_CONFIG_GLOBAL', 'EMAIL', 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL'];
   const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   try {
     await git.run(['config', '--unset', 'user.name'], repo);
@@ -196,7 +209,9 @@ test('runGitGraphAction gives a commit its own, longer time, and can stop it', {
     service.cancelGitGraphAction(repo, 'commitStaged');
     assert.match((await running).error, /"commitStaged" was cancelled$/);
     assert.equal(await head(repo), done.hash);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('the History counts the staged files, whatever else is changed', { skip }, async () => {
@@ -213,7 +228,9 @@ test('the History counts the staged files, whatever else is changed', { skip }, 
     graph = await service.getProjectGitGraph(repo, {});
     assert.equal(graph.uncommitted.stagedCount, 2);
     assert.equal(graph.uncommitted.changeCount, 3);
-  } finally { rm(repo); }
+  } finally {
+    rm(repo);
+  }
 });
 
 test('staging in a linked worktree reaches the watch', { skip }, async () => {
@@ -221,8 +238,11 @@ test('staging in a linked worktree reaches the watch', { skip }, async () => {
   const worktree = `${repo}-wt`;
   const events = [];
   service.init({
-    log: { info() {}, error() {} }, git, send: (channel, ...args) => events.push({ channel, args }),
-    repoWatchPollMs: 20, repoWatchDebounceMs: 15,
+    log: { info() {}, error() {} },
+    git,
+    send: (channel, ...args) => events.push({ channel, args }),
+    repoWatchPollMs: 20,
+    repoWatchDebounceMs: 15,
   });
   try {
     await git.run(['worktree', 'add', '-q', '-b', 'side', worktree], repo);

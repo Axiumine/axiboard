@@ -14,7 +14,12 @@ const { createVoiceApp, fakeListening } = require('../testing/voice-app');
 
 const { createRemoteApi } = require(paths.file('remote-api'));
 
-const waitFor = async (isSo) => { for (let turn = 0; turn < 400 && !isSo(); turn += 1) await new Promise((resolve) => { setTimeout(resolve, 5); }); };
+const waitFor = async (isSo) => {
+  for (let turn = 0; turn < 400 && !isSo(); turn += 1)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+};
 
 /** The app with a model: `chats` is what it answers, in order; `terminals`, what the windows say of theirs. */
 async function talking(t, chats = [], settings = { voiceModel: MODEL }, terminals = {}) {
@@ -23,10 +28,15 @@ async function talking(t, chats = [], settings = { voiceModel: MODEL }, terminal
   if (chats.length > 0) ollama.chats = [...chats];
   const world = Object.assign(createWorld({ permissionMode: null }), { place: { view: 'project', projectId: 'app' } });
   const { listening } = fakeListening(settings);
-  const windows = { createPageWindow: () => { throw new Error('no window here'); }, toolWindowSettings: () => ({}) };
+  const windows = {
+    createPageWindow: () => {
+      throw new Error('no window here');
+    },
+    toolWindowSettings: () => ({}),
+  };
   const app = createVoiceApp({ world, listening: { ...listening, ...terminals, env: { OLLAMA_HOST: ollama.address } }, windows });
   const { immediate } = app.voice;
-  return { ...app, world, ollama, settings, immediate, say: text => immediate.said(text, Date.now(), 'hand'), turn: () => immediate.turns().at(-1), asked: () => ollama.asked('/api/chat') };
+  return { ...app, world, ollama, settings, immediate, say: (text) => immediate.said(text, Date.now(), 'hand'), turn: () => immediate.turns().at(-1), asked: () => ollama.asked('/api/chat') };
 }
 
 test('what no table knows goes to the model, whose action asks the user as any other', async (t) => {
@@ -37,12 +47,18 @@ test('what no table knows goes to the model, whose action asks the user as any o
   app.confirmations.answer(question.id, true);
   await waitFor(() => app.launches.length > 0 && app.turn().state === 'done');
   assert.deepEqual([app.launches.map(({ spec }) => spec.initialPrompt), app.turn().state], [['Task:\nFix the login'], 'done']);
-  assert.deepEqual(app.asked()[0].messages.map(({ role }) => role), ['system', 'user']);
+  assert.deepEqual(
+    app.asked()[0].messages.map(({ role }) => role),
+    ['system', 'user'],
+  );
 });
 
 test('after it read what others wrote, a task goes to the board for a plan that only a click approves', async (t) => {
   const plan = JSON.stringify(planSaid());
-  for (const [reads, how] of [[true, 'click'], [false, 'voice-or-click']]) {
+  for (const [reads, how] of [
+    [true, 'click'],
+    [false, 'voice-or-click'],
+  ]) {
     const app = await talking(t, [...(reads ? [said({ calls: [['search_messages', { query: 'oak' }]] })] : []), said({ texts: ['Nessuno.'] }), said({ texts: [plan] })]);
     await app.say('chi parla di oak?');
     await waitFor(() => app.turn().state === 'done');
@@ -62,7 +78,7 @@ test('what a table knows never reaches it, and with no model chosen nothing does
   assert.deepEqual([none.turn().state, none.ollama.seen], ['unknown', []]);
 });
 
-test('a model of Ollama\'s cloud is refused, and gets not a word', async (t) => {
+test("a model of Ollama's cloud is refused, and gets not a word", async (t) => {
   const app = await talking(t, [], { voiceModel: 'qwen3.5:cloud' });
   await app.say('fai sistemare il login a qualcuno');
   assert.deepEqual([app.turn().state, app.asked()], ['failed', []]);
@@ -75,7 +91,17 @@ test('one of several is chosen in the list, and the model goes on with it', asyn
   for (const id of ['one', 'two']) addSession(app.world, id, { title: 'Login', live: {} });
   await app.say('fai andare avanti il login');
   const { id, card, state } = app.turn();
-  assert.deepEqual([state, card.isChoice, card.rows.map(({ text, name }) => [text, name])], ['asks', true, [['', 'Login'], ['', 'Login']]]);
+  assert.deepEqual(
+    [state, card.isChoice, card.rows.map(({ text, name }) => [text, name])],
+    [
+      'asks',
+      true,
+      [
+        ['', 'Login'],
+        ['', 'Login'],
+      ],
+    ],
+  );
   await app.immediate.pick(id, 2);
   const [question] = app.confirmations.list();
   app.confirmations.answer(question.id, true);
@@ -104,7 +130,7 @@ test('"stop" is for the model that is at work, and what is said next takes its p
     const { id } = app.turn();
     await app.say(next);
     await first;
-    const turn = app.immediate.turns().find(one => one.id === id);
+    const turn = app.immediate.turns().find((one) => one.id === id);
     assert.deepEqual([turn.state, turn.outcome], ['done', 'Stopped: nothing more was done.'], next);
     app.ollama.seen = [];
   }
@@ -123,7 +149,7 @@ test('the model is read when the window of the voice opens, before anything is s
 test('the page of the settings reads, downloads and tries a model; nobody else does', async (t) => {
   const app = await talking(t, [said({ calls: [['run_app_command', { command: 'settings' }]] })]);
   const call = (channel, event, ...args) => app.handlers.get(channel)(event, ...args);
-  for (const channel of ['get-local-model', 'try-local-model', 'download-local-model', 'cancel-local-model-download', 'stop-voice-thinking']) assert.ok(!await call(channel, null, MODEL), channel);
+  for (const channel of ['get-local-model', 'try-local-model', 'download-local-model', 'cancel-local-model-download', 'stop-voice-thinking']) assert.ok(!(await call(channel, null, MODEL)), channel);
   assert.deepEqual(app.ollama.seen, []);
   assert.equal((await call('get-local-model', appPageEvent())).problem, null);
   const tried = await call('try-local-model', appPageEvent());

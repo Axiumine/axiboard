@@ -10,10 +10,7 @@ const assert = require('node:assert/strict');
 
 const pr = require(srcPaths.file('pull-requests'));
 const search = require(srcPaths.file('pull-request-search'));
-const {
-  prGlobRegExp, prParseSearch, prGlobMatches, prSearchMatch, prTextsStale, prSearchWhereText, prSearchRanges, prMarkHtml, prFileHit,
-  prPeopleChoices, prPeopleLabel, prTogglePerson, prByPeople, PR_PROMPTS, prRepoRef, prPromptText,
-} = require(srcPaths.file('src/renderer/views/pull-requests/search.ts'));
+const { prGlobRegExp, prParseSearch, prGlobMatches, prSearchMatch, prTextsStale, prSearchWhereText, prSearchRanges, prMarkHtml, prFileHit, prPeopleChoices, prPeopleLabel, prTogglePerson, prByPeople, PR_PROMPTS, prRepoRef, prPromptText } = require(srcPaths.file('src/renderer/views/pull-requests/search.ts'));
 
 const DIR = '/code/widgets';
 
@@ -29,7 +26,7 @@ function setup(answer) {
   return calls;
 }
 
-const json = data => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
+const json = (data) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data }) });
 
 function textsNode(number, extra = {}) {
   return {
@@ -58,8 +55,12 @@ test('texts: one request for several pull requests, one alias each, with their m
   assert.doesNotMatch(calls[0].input.query, /patch|diff/i);
   assert.equal(result.ok, true);
   assert.deepEqual(result.items[0], {
-    number: 12, updatedAt: '2026-03-01T10:00:00Z', body: 'Body of 12',
-    comments: ['A comment', 'Looks fine', 'On line 3'], files: ['db/001.sql', 'src/app.js'], truncated: false,
+    number: 12,
+    updatedAt: '2026-03-01T10:00:00Z',
+    body: 'Body of 12',
+    comments: ['A comment', 'Looks fine', 'On line 3'],
+    files: ['db/001.sql', 'src/app.js'],
+    truncated: false,
   });
   assert.equal(result.items[1].number, 7);
 });
@@ -85,7 +86,7 @@ test('texts: more messages than were read say so', async () => {
   assert.equal(result.items[0].truncated, true);
 });
 
-test('texts: refuses what is not a short list of pull request numbers, and passes GitHub\'s refusal on', async () => {
+test("texts: refuses what is not a short list of pull request numbers, and passes GitHub's refusal on", async () => {
   const calls = setup(() => ({ code: 1, stdout: '', stderr: 'HTTP 502: Bad Gateway' }));
   for (const numbers of [undefined, [], ['1; rm'], [0], [1.5], Array.from({ length: 21 }, (_, i) => i + 1)]) {
     assert.equal((await search.texts(DIR, { numbers })).code, 'bad-request');
@@ -101,15 +102,25 @@ test('texts: refuses what is not a short list of pull request numbers, and passe
 test('a search is words, quoted phrases and file patterns', () => {
   const parsed = prParseSearch('  login "two words" *.sql #12 Login migrations/*.sql ');
   assert.equal(parsed.raw, 'login "two words" *.sql #12 Login migrations/*.sql');
-  assert.deepEqual(parsed.terms.map(t => [t.kind, t.text]), [
-    ['text', 'login'], ['text', 'two words'], ['glob', '*.sql'], ['text', '#12'], ['glob', 'migrations/*.sql'],
-  ]);
+  assert.deepEqual(
+    parsed.terms.map((t) => [t.kind, t.text]),
+    [
+      ['text', 'login'],
+      ['text', 'two words'],
+      ['glob', '*.sql'],
+      ['text', '#12'],
+      ['glob', 'migrations/*.sql'],
+    ],
+  );
   assert.equal(parsed.terms[3].number, 12);
   assert.equal(parsed.terms[2].path, false);
   assert.equal(parsed.terms[4].path, true);
   assert.deepEqual(prParseSearch('').terms, []);
   // A quote left open runs to the end.
-  assert.deepEqual(prParseSearch('"half open').terms.map(t => t.text), ['half open']);
+  assert.deepEqual(
+    prParseSearch('"half open').terms.map((t) => t.text),
+    ['half open'],
+  );
 });
 
 test('a pattern finds files by name, or by the end of their path, case aside', () => {
@@ -133,13 +144,17 @@ test('a pattern finds files by name, or by the end of their path, case aside', (
 
 const PR = { number: 12, title: 'Add the login page', updatedAt: '2026-03-01T10:00:00Z' };
 const TEXTS = {
-  number: 12, updatedAt: '2026-03-01T10:00:00Z', body: 'Uses the session table.',
-  comments: ['Please rename the TABLE', 'ok'], files: ['db/001_sessions.sql', 'src/login.js'],
+  number: 12,
+  updatedAt: '2026-03-01T10:00:00Z',
+  body: 'Uses the session table.',
+  comments: ['Please rename the TABLE', 'ok'],
+  files: ['db/001_sessions.sql', 'src/login.js'],
 };
 
 test('every word must be found: in the title, the number, the description, the comments or the files', () => {
   assert.deepEqual(prSearchMatch(PR, TEXTS, prParseSearch('login')), {
-    match: true, where: { title: true, body: false, comments: 0, files: ['src/login.js'] },
+    match: true,
+    where: { title: true, body: false, comments: 0, files: ['src/login.js'] },
   });
   assert.deepEqual(prSearchMatch(PR, TEXTS, prParseSearch('table')).where, { title: false, body: true, comments: 1, files: [] });
   assert.deepEqual(prSearchMatch(PR, TEXTS, prParseSearch('*.sql')).where.files, ['db/001_sessions.sql']);
@@ -175,7 +190,10 @@ test('where the words were found, in words', () => {
 
 test('the words are marked in text, escaped, overlapping pieces merged; a pattern marks a name whole', () => {
   const s = prParseSearch('log login');
-  assert.deepEqual(prSearchRanges('Login and logout', s), [[0, 5], [10, 13]]);
+  assert.deepEqual(prSearchRanges('Login and logout', s), [
+    [0, 5],
+    [10, 13],
+  ]);
   assert.equal(prMarkHtml('<b>Login</b> & more', s), '&lt;b&gt;<mark class="pr-hit">Login</mark>&lt;/b&gt; &amp; more');
   assert.equal(prMarkHtml('plain', s), 'plain');
   assert.equal(prMarkHtml('001.sql', prParseSearch('*.sql'), { whole: true }), '<mark class="pr-hit">001.sql</mark>');
@@ -189,13 +207,17 @@ test('the words are marked in text, escaped, overlapping pieces merged; a patter
 // --- People ---
 
 test('People lists the authors, the account first, then by how many they wrote; a chosen one stays', () => {
-  const items = [
-    { author: 'bob', authorAvatar: null }, { author: 'carol' }, { author: 'bob', authorAvatar: 'https://a/bob' },
-    { author: 'me', viewerDidAuthor: true }, { author: 'alice' },
-  ];
-  assert.deepEqual(prPeopleChoices(items, ['dave']).map(c => [c.login, c.count, c.you, c.avatar]), [
-    ['me', 1, true, null], ['bob', 2, false, 'https://a/bob'], ['alice', 1, false, null], ['carol', 1, false, null], ['dave', 0, false, null],
-  ]);
+  const items = [{ author: 'bob', authorAvatar: null }, { author: 'carol' }, { author: 'bob', authorAvatar: 'https://a/bob' }, { author: 'me', viewerDidAuthor: true }, { author: 'alice' }];
+  assert.deepEqual(
+    prPeopleChoices(items, ['dave']).map((c) => [c.login, c.count, c.you, c.avatar]),
+    [
+      ['me', 1, true, null],
+      ['bob', 2, false, 'https://a/bob'],
+      ['alice', 1, false, null],
+      ['carol', 1, false, null],
+      ['dave', 0, false, null],
+    ],
+  );
   assert.equal(prPeopleLabel([]), 'Everyone');
   assert.equal(prPeopleLabel(['bob']), 'bob');
   assert.equal(prPeopleLabel(['bob', 'alice']), 'bob, alice');
@@ -210,9 +232,15 @@ test('People lists the authors, the account first, then by how many they wrote; 
 // --- Prompt ---
 
 test('the prompt names the pull requests shown and how to read them with gh', () => {
-  assert.deepEqual(PR_PROMPTS.map(([kind]) => kind), ['numbers', 'titles']);
+  assert.deepEqual(
+    PR_PROMPTS.map(([kind]) => kind),
+    ['numbers', 'titles'],
+  );
   const repo = { nameWithOwner: 'acme/widgets', url: 'https://github.com/acme/widgets' };
-  const list = [{ number: 12, title: 'Add the login page ' }, { number: 7, title: 'Fix the build' }];
+  const list = [
+    { number: 12, title: 'Add the login page ' },
+    { number: 7, title: 'Fix the build' },
+  ];
   const numbers = prPromptText('numbers', list, repo);
   assert.match(numbers, /^Get the information about these 2 pull requests in acme\/widgets on GitHub: #12, #7\.\n/);
   assert.match(numbers, /For each one, read with the GitHub CLI:/);

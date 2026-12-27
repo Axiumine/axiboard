@@ -10,8 +10,16 @@ const { ChangeLog, changesAbout, forgetChanges } = require(paths.file('src/main/
 
 const DAY = 24 * 60 * 60 * 1000;
 const change = (more = {}) => ({
-  sessionId: 'a', projectId: 'p1', tool: 'update_sessions', op: 'rename', targetType: 'session', targetId: 's', targetProjectId: 'p1',
-  before: { name: null }, after: { name: 'New' }, ...more,
+  sessionId: 'a',
+  projectId: 'p1',
+  tool: 'update_sessions',
+  op: 'rename',
+  targetType: 'session',
+  targetId: 's',
+  targetProjectId: 'p1',
+  before: { name: null },
+  after: { name: 'New' },
+  ...more,
 });
 
 test('a change is kept with when, who, what and the two values', () => {
@@ -69,27 +77,30 @@ test('a project that is deleted takes what its sessions did and what was done to
   forgetChanges(database, 'p1', []); // before anything was ever recorded
   const log = new ChangeLog(database);
   const other = { projectId: 'p2', targetProjectId: 'p2' };
-  const gone = [
-    change({ targetProjectId: 'p2' }),
-    change({ projectId: 'p2' }),
-    change({ ...other, targetId: 'mine' }),
-    change({ ...other, sessionId: 'mine' }),
-  ].map(row => log.record(row));
-  const stays = [change(other), change({ ...other, targetType: 'project', targetId: 'mine' })].map(row => log.record(row));
+  const gone = [change({ targetProjectId: 'p2' }), change({ projectId: 'p2' }), change({ ...other, targetId: 'mine' }), change({ ...other, sessionId: 'mine' })].map((row) => log.record(row));
+  const stays = [change(other), change({ ...other, targetType: 'project', targetId: 'mine' })].map((row) => log.record(row));
   forgetChanges(database, 'p1', ['mine']);
-  assert.deepEqual(gone.map(id => log.get(id)), [null, null, null, null]);
-  assert.ok(stays.every(id => log.get(id)));
+  assert.deepEqual(
+    gone.map((id) => log.get(id)),
+    [null, null, null, null],
+  );
+  assert.ok(stays.every((id) => log.get(id)));
 });
 
 test('it lists what a session changed, names the sessions that changed something, and says when that moves', () => {
   let told = 0;
-  const changes = new ChangeLog(memoryDatabase(), Date.now, () => { told += 1; });
+  const changes = new ChangeLog(memoryDatabase(), Date.now, () => {
+    told += 1;
+  });
   const entry = { sessionId: 'a', projectId: null, tool: 't', op: 'star', targetType: 'session', targetId: 'x', targetProjectId: null, before: {}, after: {} };
   const first = changes.record(entry);
   const second = changes.record(entry);
   changes.record({ ...entry, sessionId: 'b' });
   assert.deepEqual(changes.sessions().toSorted(), ['a', 'b']);
-  assert.deepEqual(changes.of('a').map(change => change.id), [second, first]);
+  assert.deepEqual(
+    changes.of('a').map((change) => change.id),
+    [second, first],
+  );
   assert.equal(told, 3);
   changes.markUndone(first);
   changes.rekey('b', 'c', false);
@@ -106,6 +117,9 @@ test('the last changes about a project are those made to it and by its sessions,
   const toMine = log.record(change({ projectId: 'p2' }));
   const byMine = log.record(change({ targetProjectId: null }));
   log.record(change({ projectId: 'p2', targetProjectId: 'p2' }));
-  assert.deepEqual(changesAbout(database, 'p1', 5).map(({ id }) => id), [byMine, toMine, mine]);
+  assert.deepEqual(
+    changesAbout(database, 'p1', 5).map(({ id }) => id),
+    [byMine, toMine, mine],
+  );
   assert.deepEqual(changesAbout(database, 'p1', 1), [log.get(byMine)]);
 });

@@ -30,7 +30,9 @@ export { plainValue } from './flow-value';
 /** The state a scenario starts from: the same on both sides. */
 export function createWorld(document: Document): World {
   const effects: unknown[] = [];
-  const record = (entry: Json): void => { effects.push(entry); };
+  const record = (entry: Json): void => {
+    effects.push(entry);
+  };
   const world: World = {
     effects,
     promptAnswers: [],
@@ -54,8 +56,13 @@ export function createWorld(document: Document): World {
     activePtyIds: new Set(['s1', 's2', 's3']),
     sessionBusyState: new Map<string, boolean>(),
     PICONS: { clock: (size: number) => `<svg class="clock" width="${size}"></svg>` },
-    loadProjects: async () => { record({ loadProjects: true }); },
-    showPromptDialog: async (options) => { record({ prompt: options }); return world.promptAnswers.length ? world.promptAnswers.shift() ?? null : null; },
+    loadProjects: async () => {
+      record({ loadProjects: true });
+    },
+    showPromptDialog: async (options) => {
+      record({ prompt: options });
+      return world.promptAnswers.length ? (world.promptAnswers.shift() ?? null) : null;
+    },
     gitGraphOpenDialog: (options) => fakeGitGraphDialog(document, options),
     saveProjectsUi: () => record({ saveProjectsUi: true }),
     leaveProjectViews: () => record({ leaveProjectViews: true }),
@@ -107,25 +114,45 @@ function fakeGitGraphDialog(document: Document, options: GgOptions): GgHandle {
     overlay.remove();
     document.removeEventListener('keydown', onKey, true);
   };
-  const cancel = (): void => { close(); if (onCancel) onCancel(); };
+  const cancel = (): void => {
+    close();
+    if (onCancel) onCancel();
+  };
   const submit = async (): Promise<void> => {
     if (closed || !onSubmit) return;
     error.textContent = '';
     error.hidden = true;
-    try { await onSubmit(); } catch (err) {
-      if (!closed) { error.textContent = String(fieldOf(err, 'message') || err); error.hidden = false; }
+    try {
+      await onSubmit();
+    } catch (err) {
+      if (!closed) {
+        error.textContent = String(fieldOf(err, 'message') || err);
+        error.hidden = false;
+      }
     }
   };
   function onKey(e: KeyboardEvent): void {
     if (closed) return;
-    if (e.key === 'Escape') { e.stopPropagation(); cancel(); return; }
-    if (e.key === 'Enter') { e.preventDefault(); void submit(); }
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      cancel();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void submit();
+    }
   }
   document.addEventListener('keydown', onKey, true);
   element(dialog.querySelector('.gg-dialog-cancel')).onclick = cancel;
-  element(dialog.querySelector('.gg-dialog-primary')).onclick = () => { void submit(); };
+  element(dialog.querySelector('.gg-dialog-primary')).onclick = () => {
+    void submit();
+  };
   const toFocus = dialog.querySelector(focusSelector || 'input,select,textarea') as HTMLInputElement | null;
-  if (toFocus) { toFocus.focus(); toFocus.select(); }
+  if (toFocus) {
+    toFocus.focus();
+    toFocus.select();
+  }
   return { dialog, close };
 }
 

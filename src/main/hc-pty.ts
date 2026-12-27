@@ -52,7 +52,7 @@ function callAll<T>(listeners: Iterable<(arg: T) => void, unknown, unknown>, arg
 /** Why the core closed a terminal's channel, or null when it does not say. */
 function closeReason(payload: Buffer): ExitInfoIn | null {
   try {
-    return payload.length ? JSON.parse(payload.toString('utf8')) as ExitInfoIn : null;
+    return payload.length ? (JSON.parse(payload.toString('utf8')) as ExitInfoIn) : null;
   } catch {
     return null;
   }
@@ -80,14 +80,24 @@ export class HcPty {
   _wasAttached: boolean;
   _killWhenStarted: boolean;
 
-  constructor(engine: PtyEngine, { cols = 120, rows = 30, address = null, pid = null, labels = {}, log = console }: {
-    cols?: number;
-    rows?: number;
-    address?: string | null;
-    pid?: number | null;
-    labels?: Record<string, string>;
-    log?: HcLog;
-  } = {}) {
+  constructor(
+    engine: PtyEngine,
+    {
+      cols = 120,
+      rows = 30,
+      address = null,
+      pid = null,
+      labels = {},
+      log = console,
+    }: {
+      cols?: number;
+      rows?: number;
+      address?: string | null;
+      pid?: number | null;
+      labels?: Record<string, string>;
+      log?: HcLog;
+    } = {},
+  ) {
     this._engine = engine;
     this._log = log;
     this.cols = cols;
@@ -112,7 +122,9 @@ export class HcPty {
   }
 
   /** The foreground process's name, as node-pty's `process`. */
-  get process(): string { return this._foreground; }
+  get process(): string {
+    return this._foreground;
+  }
 
   onData(fn: (text: string) => void): { dispose: () => boolean } {
     this._dataListeners.add(fn);
@@ -123,7 +135,10 @@ export class HcPty {
   }
 
   _emitData(text: string): void {
-    if (!this._dataListeners.size) { this._early.push(text); return; }
+    if (!this._dataListeners.size) {
+      this._early.push(text);
+      return;
+    }
     callAll(this._dataListeners, text, this._log, 'data');
   }
 
@@ -136,7 +151,10 @@ export class HcPty {
 
   write(data: unknown): void {
     if (this._exited || this._detached) return;
-    if (this.channel === null) { this._hold(String(data)); return; }
+    if (this.channel === null) {
+      this._hold(String(data));
+      return;
+    }
     this._engine._wire().data(this.channel, Buffer.from(String(data), 'utf8'));
   }
 
@@ -160,7 +178,10 @@ export class HcPty {
   /** End the program (hc hangs up, then escalates). Resolves once hc has the request. */
   kill(): Promise<unknown> {
     if (this._exited) return Promise.resolve();
-    if (!this.address) { this._killWhenStarted = true; return Promise.resolve(); }
+    if (!this.address) {
+      this._killWhenStarted = true;
+      return Promise.resolve();
+    }
     return this._engine._call('terminal.kill', { terminal: this.address }).catch(() => {});
   }
 
@@ -189,11 +210,22 @@ export class HcPty {
 
   /** `resumed`: by a reconnection, after a drop. It is part of it, so it cannot wait for it to end. */
   async _attach({ history = 0, resumed = false }: { history?: number; resumed?: boolean } = {}): Promise<void> {
-    const result = await this._engine._call<AttachResult>('terminal.attach', {
-      terminal: this.address, cols: this.cols, rows: this.rows, history, resumed,
-    }, { wait: !resumed });
+    const result = await this._engine._call<AttachResult>(
+      'terminal.attach',
+      {
+        terminal: this.address,
+        cols: this.cols,
+        rows: this.rows,
+        history,
+        resumed,
+      },
+      { wait: !resumed },
+    );
     // A terminal that ended while it was being attached has no use for its channel.
-    if (this._detached || this._exited) { this._engine._wire().closeChannel(result.channel); return; }
+    if (this._detached || this._exited) {
+      this._engine._wire().closeChannel(result.channel);
+      return;
+    }
     this._follow(result);
   }
 

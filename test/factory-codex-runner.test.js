@@ -8,8 +8,19 @@ const assert = require('node:assert/strict');
 const { runCodexStage, codexRefused } = require(srcPaths.file('factory/codex-runner'));
 
 const SPEC = {
-  provider: 'codex', mode: 'judge', cwd: '/work/app', prompt: 'the prompt', model: 'gpt-x', effort: 'high', jsonSchema: '{"type":"object"}', maxBudgetUsd: 2,
-  addDirs: ['/jobs/p1/001'], env: { A: '1' }, launch: { shell: '/bin/zsh' }, timeoutMs: 60000, logFile: '/jobs/p1/001/intake.log',
+  provider: 'codex',
+  mode: 'judge',
+  cwd: '/work/app',
+  prompt: 'the prompt',
+  model: 'gpt-x',
+  effort: 'high',
+  jsonSchema: '{"type":"object"}',
+  maxBudgetUsd: 2,
+  addDirs: ['/jobs/p1/001'],
+  env: { A: '1' },
+  launch: { shell: '/bin/zsh' },
+  timeoutMs: 60000,
+  logFile: '/jobs/p1/001/intake.log',
 };
 const LAYOUT = { commonDir: '/repos/app/.git', gitDir: '/repos/app/.git/worktrees/001', signingKey: '' };
 const line = (object) => `${JSON.stringify(object)}\n`;
@@ -30,10 +41,19 @@ function setup({ chunks = [], shell = {}, files = {}, layout = LAYOUT, now, pric
       for (const chunk of chunks) spec.onStdout(chunk);
       return { code: 0, stdout: chunks.join(''), stderr: '', timedOut: false, cancelled: false, ...shell };
     },
-    binary, home: '/home/me', codexHome: '/home/me/.codex', ...(dataDir === undefined ? {} : { dataDir }),
-    gitLayoutOf: async (worktree) => { calls.layouts.push(worktree); return layout; },
+    binary,
+    home: '/home/me',
+    codexHome: '/home/me/.codex',
+    ...(dataDir === undefined ? {} : { dataDir }),
+    gitLayoutOf: async (worktree) => {
+      calls.layouts.push(worktree);
+      return layout;
+    },
     commandEnvOf: (env) => ({ ...commandEnv, seen: env.A }),
-    writeFile: (file, text) => { calls.written.push([file, text]); store.set(file, text); },
+    writeFile: (file, text) => {
+      calls.written.push([file, text]);
+      store.set(file, text);
+    },
     readFile: (file) => store.get(file) ?? null,
     realpath: (file) => file.replace('/opt/homebrew/bin', '/opt/homebrew/Caskroom/codex/0.177.4/bin').replace('/link/axiboard', '/home/me/.axiboard'),
     appendLog: (file, text) => calls.appended.push([file, text]),
@@ -48,10 +68,23 @@ test('a good judge run: the schema is written, the shell gets codex, its argv an
   const kill = () => {};
   const out = await runCodexStage({ ...SPEC, onKill: kill }, deps);
   assert.deepEqual(out, {
-    ok: true, structured: { decision: 'ACCEPT' }, costUsd: 0, costNotMeasured: true, sessionId: 'thread-1', denials: [], durationMs: out.durationMs, error: null,
-    timedOut: false, cancelled: false, provider: 'codex', usage: { input: 1000, cachedInput: 200, output: 50, reasoning: 10 },
+    ok: true,
+    structured: { decision: 'ACCEPT' },
+    costUsd: 0,
+    costNotMeasured: true,
+    sessionId: 'thread-1',
+    denials: [],
+    durationMs: out.durationMs,
+    error: null,
+    timedOut: false,
+    cancelled: false,
+    provider: 'codex',
+    usage: { input: 1000, cachedInput: 200, output: 50, reasoning: 10 },
   });
-  assert.deepEqual(calls.written, [['/jobs/p1/001/schemas/intake.json', '{"type":"object"}'], ['/jobs/p1/001/intake.last.txt', '']]);
+  assert.deepEqual(calls.written, [
+    ['/jobs/p1/001/schemas/intake.json', '{"type":"object"}'],
+    ['/jobs/p1/001/intake.last.txt', ''],
+  ]);
   const [spec] = calls.run;
   assert.equal(spec.cli, 'codex');
   assert.equal(spec.binary, '/opt/homebrew/bin/codex');
@@ -86,8 +119,18 @@ test('the thread is announced as it starts, the log keeps the events from the fi
   assert.deepEqual(new Set(calls.appended.map(([file]) => file)), new Set(['/jobs/p1/001/intake.log']));
   assert.equal(calls.appended.map(([, chunk]) => chunk).join(''), text);
   const loud = setup({ chunks: events() });
-  loud.deps.appendLog = () => { throw new Error('disk full'); };
-  const out = await runCodexStage({ ...SPEC, onSession: () => { throw new Error('listener'); } }, loud.deps);
+  loud.deps.appendLog = () => {
+    throw new Error('disk full');
+  };
+  const out = await runCodexStage(
+    {
+      ...SPEC,
+      onSession: () => {
+        throw new Error('listener');
+      },
+    },
+    loud.deps,
+  );
   assert.equal(out.ok, true);
   const silent = setup({ chunks: events() });
   delete silent.deps.appendLog;
@@ -105,7 +148,10 @@ test('the events are read from the whole output when no chunk reached the hook, 
   });
   noMessage.store.set('/jobs/p1/001/intake.last.txt', '');
   const original = noMessage.deps.writeFile;
-  noMessage.deps.writeFile = (file, text) => { original(file, text); if (file.endsWith('.last.txt')) noMessage.store.set(file, '{"decision":"ACCEPT"}'); };
+  noMessage.deps.writeFile = (file, text) => {
+    original(file, text);
+    if (file.endsWith('.last.txt')) noMessage.store.set(file, '{"decision":"ACCEPT"}');
+  };
   const out = await runCodexStage(SPEC, noMessage.deps);
   assert.deepEqual(out.structured, { decision: 'ACCEPT' });
   assert.equal(out.sessionId, 't');
@@ -177,10 +223,13 @@ test('the cost is worked out from the tokens when the price list has the model, 
   assert.deepEqual([noList.costUsd, noList.costNotMeasured], [0, true]);
   const noUsage = await runCodexStage(SPEC, setup({ chunks: [line({ type: 'thread.started', thread_id: 't' })], prices, shell: { code: 1 } }).deps);
   assert.deepEqual([noUsage.costUsd, 'usage' in noUsage, noUsage.costNotMeasured], [0, false, true]);
-  const heavyCache = await runCodexStage(SPEC, setup({
-    chunks: [line({ type: 'item.completed', item: { type: 'agent_message', text: '{}' } }), line({ type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 50, output_tokens: 0 } })],
-    prices: { 'gpt-x': { inputUsd: 1, cachedInputUsd: 1, outputUsd: 1 } },
-  }).deps);
+  const heavyCache = await runCodexStage(
+    SPEC,
+    setup({
+      chunks: [line({ type: 'item.completed', item: { type: 'agent_message', text: '{}' } }), line({ type: 'turn.completed', usage: { input_tokens: 10, cached_input_tokens: 50, output_tokens: 0 } })],
+      prices: { 'gpt-x': { inputUsd: 1, cachedInputUsd: 1, outputUsd: 1 } },
+    }).deps,
+  );
   assert.equal(heavyCache.costUsd, 50 / 1_000_000, 'cached tokens are never more than the input');
 });
 
@@ -216,10 +265,13 @@ test('a run that cannot start says why, and starts nothing', async () => {
 test('with no log file the files of the run are named stage', async () => {
   const { deps, calls } = setup({ chunks: events() });
   await runCodexStage({ ...SPEC, logFile: undefined }, deps);
-  assert.deepEqual(calls.written.map(([file]) => file), ['/jobs/p1/001/schemas/stage.json', '/jobs/p1/001/stage.last.txt']);
+  assert.deepEqual(
+    calls.written.map(([file]) => file),
+    ['/jobs/p1/001/schemas/stage.json', '/jobs/p1/001/stage.last.txt'],
+  );
 });
 
-test('a builder is told the app\'s data folder, where it really is, to deny; without one nothing of it is denied, and a judge never gets it', async () => {
+test("a builder is told the app's data folder, where it really is, to deny; without one nothing of it is denied, and a judge never gets it", async () => {
   const builder = { ...SPEC, mode: 'builder', cwd: '/home/me/.axiboard/factory/worktrees/p1/001', logFile: '/jobs/p1/001/build.log' };
   const filesystem = (run) => run.args.find((arg) => arg.startsWith('permissions.builder.filesystem='));
   const withData = setup({ dataDir: '/link/axiboard' });

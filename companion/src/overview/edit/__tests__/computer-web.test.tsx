@@ -14,7 +14,10 @@ const PAGE = `<main><button id="outside">Tab</button><section id="overview-edito
   <div id="overview-widget-plan" role="group" tabindex="0"><button id="remove">Remove</button></div>
   <div id="overview-widget-phases" role="group" tabindex="0"></div><input id="search"></section></main>`;
 
-const ITEMS: Items = [{ id: 'plan', x: 0, y: 0, w: 4, h: 3 }, { id: 'phases', x: 4, y: 0, w: 4, h: 3 }];
+const ITEMS: Items = [
+  { id: 'plan', x: 0, y: 0, w: 4, h: 3 },
+  { id: 'phases', x: 4, y: 0, w: 4, h: 3 },
+];
 const GLOBALS = ['document', 'Element', 'addEventListener', 'removeEventListener'] as const;
 
 let before: [string, PropertyDescriptor | undefined][];
@@ -27,7 +30,10 @@ function Editor({ isOn = true, items = ITEMS, isHeld = false }: { isOn?: boolean
   useStillPage(isHeld);
   return null;
 }
-const show = (props: Parameters<typeof Editor>[0] = {}) => act(async () => { root.render(<Editor {...props} />); });
+const show = (props: Parameters<typeof Editor>[0] = {}) =>
+  act(async () => {
+    root.render(<Editor {...props} />);
+  });
 const at = (id: string) => dom.window.document.getElementById(id) as HTMLElement;
 
 /** Presses a key; whether the page took it for itself. */
@@ -50,7 +56,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await act(async () => { root.unmount(); });
+  await act(async () => {
+    root.unmount();
+  });
   for (const [name, descriptor] of before) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
     else delete (globalThis as Record<string, unknown>)[name];
@@ -66,7 +74,11 @@ describe('the keys of the editor on a computer', () => {
     expect(press('overview-widget-phases', 'ArrowDown', { shiftKey: true })).toBe(true);
     // On a button of the widget they are of the widget too.
     expect(press('remove', 'ArrowUp')).toBe(true);
-    expect(keys.onArrow.mock.calls).toEqual([['phases', 'left', false], ['phases', 'down', true], ['plan', 'up', false]]);
+    expect(keys.onArrow.mock.calls).toEqual([
+      ['phases', 'left', false],
+      ['phases', 'down', true],
+      ['plan', 'up', false],
+    ]);
     press('overview-widget-phases', 'Delete');
     press('overview-widget-phases', 'Backspace');
     expect(keys.onRemove.mock.calls).toEqual([['phases'], ['phases']]);
@@ -88,7 +100,15 @@ describe('the keys of the editor on a computer', () => {
   });
 
   it('do nothing outside of it, in a field, with Alt, or when another took them', () => {
-    for (const [id, key, more] of [['outside', 'z', { metaKey: true }], ['search', 'Backspace', {}], ['search', 'z', { metaKey: true }], ['overview-widget-phases', 'ArrowLeft', { altKey: true }], ['done', 'ArrowLeft', {}], ['overview-widget-phases', 'a', {}]] as const) expect(press(id, key, more)).toBe(false);
+    for (const [id, key, more] of [
+      ['outside', 'z', { metaKey: true }],
+      ['search', 'Backspace', {}],
+      ['search', 'z', { metaKey: true }],
+      ['overview-widget-phases', 'ArrowLeft', { altKey: true }],
+      ['done', 'ArrowLeft', {}],
+      ['overview-widget-phases', 'a', {}],
+    ] as const)
+      expect(press(id, key, more)).toBe(false);
     at('overview-widget-phases').addEventListener('keydown', (event) => event.preventDefault());
     press('overview-widget-phases', 'Delete');
     expect(calls()).toBe(0);

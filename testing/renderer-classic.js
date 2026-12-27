@@ -71,7 +71,11 @@ const STATE_MODULE = path.join(RENDERER, 'app/shell/state.ts');
 function resolveFile(base) {
   const fs = require('node:fs');
   for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, path.join(base, 'index.ts'), path.join(base, 'index.tsx')]) {
-    try { if (fs.statSync(candidate).isFile()) return candidate; } catch { /* next */ }
+    try {
+      if (fs.statSync(candidate).isFile()) return candidate;
+    } catch {
+      /* next */
+    }
   }
   return null;
 }
@@ -97,7 +101,10 @@ function importedNames(importerFile, target) {
         names.add(`${imported.trim()}:${(local || imported).trim()}`);
       }
     }
-    const head = clause.replace(/\{[\s\S]*}/, '').replace(/,\s*$/, '').trim();
+    const head = clause
+      .replace(/\{[\s\S]*}/, '')
+      .replace(/,\s*$/, '')
+      .trim();
     if (head.startsWith('* as ')) names.add(`*:${head.slice(5).trim()}`);
     else if (head) names.add('default');
   }
@@ -145,9 +152,7 @@ function listedNames(rel) {
  * @param {string} rel
  */
 function getterGlobals(rel) {
-  return new Map((PAGE_GLOBAL_IMPORTS[rel] || [])
-    .filter((/** @type {string} */ entry) => entry.includes('() '))
-    .map((/** @type {string} */ entry) => [entry.split('() ')[0], entry.split('() ')[1]]));
+  return new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('() ')).map((/** @type {string} */ entry) => [entry.split('() ')[0], entry.split('() ')[1]]));
 }
 
 /**
@@ -170,11 +175,10 @@ function pageGlobalImportsPlugin(modules) {
         if (!target) return undefined;
         const listed = listedNames(rel);
         const names = [...importedNames(args.importer, target)];
-        const forwarded = names.filter(n => {
+        const forwarded = names.filter((n) => {
           const [imported, local] = n.split(':');
           if (imported === '*') return listed.has(local) || listed.has(`${local}=`);
-          return listed.has(imported) || listed.has(`${imported}=`) || listed.has(`${imported}()`) || listed.has(`${imported}(=)`) || listed.has(`${imported}(wrap)`) || listed.has(`${imported}(object)`) || listed.has(`${imported}{}`)
-            || (target === STATE_MODULE && imported in STATE_DOUBLE);
+          return listed.has(imported) || listed.has(`${imported}=`) || listed.has(`${imported}()`) || listed.has(`${imported}(=)`) || listed.has(`${imported}(wrap)`) || listed.has(`${imported}(object)`) || listed.has(`${imported}{}`) || (target === STATE_MODULE && imported in STATE_DOUBLE);
         });
         if (!forwarded.length) return undefined;
         return { path: `${target}?for=${rel}`, namespace: 'page-global-import', pluginData: { target, rel, names } };
@@ -183,28 +187,36 @@ function pageGlobalImportsPlugin(modules) {
         /** @type {{ target: string, rel: string, names: string[] }} */ const { target, rel, names } = Reflect.get(args, 'pluginData');
         const listed = listedNames(rel);
         const getterOf = getterGlobals(rel);
-        const wrapOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || [])
-          .filter((/** @type {string} */ entry) => entry.includes('(wrap) '))
-          .map((/** @type {string} */ entry) => [entry.split('(wrap) ')[0], entry.split('(wrap) ')[1]]));
-        const objectPrefixOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || [])
-          .filter((/** @type {string} */ entry) => entry.includes('{} '))
-          .map((/** @type {string} */ entry) => [entry.split('{} ')[0], entry.split('{} ')[1]]));
-        const setterOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || [])
-          .filter((/** @type {string} */ entry) => entry.includes('(=) '))
-          .map((/** @type {string} */ entry) => [entry.split('(=) ')[0], entry.split('(=) ')[1]]));
+        const wrapOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('(wrap) ')).map((/** @type {string} */ entry) => [entry.split('(wrap) ')[0], entry.split('(wrap) ')[1]]));
+        const objectPrefixOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('{} ')).map((/** @type {string} */ entry) => [entry.split('{} ')[0], entry.split('{} ')[1]]));
+        const setterOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || []).filter((/** @type {string} */ entry) => entry.includes('(=) ')).map((/** @type {string} */ entry) => [entry.split('(=) ')[0], entry.split('(=) ')[1]]));
         const real = JSON.stringify(`ax-real:${target}`);
         const lines = [FORWARD_HELPERS];
         /** @type {Set<string>} */
         const done = new Set();
-        const once = (/** @type {string} */ name, /** @type {string} */ line) => { if (!done.has(name)) { done.add(name); lines.push(line); } };
+        const once = (/** @type {string} */ name, /** @type {string} */ line) => {
+          if (!done.has(name)) {
+            done.add(name);
+            lines.push(line);
+          }
+        };
         for (const entry of names) {
-          if (entry === 'default') { once('default', `export { default } from ${real};`); continue; }
+          if (entry === 'default') {
+            once('default', `export { default } from ${real};`);
+            continue;
+          }
           const [name = '', local = ''] = entry.split(':');
           if (name === '*') {
             // A namespace that was a page global object (window.SessionConfig): each export is the global's member.
-            if (!listed.has(local) && !listed.has(`${local}=`)) { lines.push(`export * from ${real};`); continue; }
+            if (!listed.has(local) && !listed.has(`${local}=`)) {
+              lines.push(`export * from ${real};`);
+              continue;
+            }
             for (const member of exportNames(target)) {
-              once(member, `export const ${member} = (() => { const o = read(${JSON.stringify(local)}); const v = o == null ? undefined : o[${JSON.stringify(member)}]; return v !== undefined && typeof v !== 'function' ? v : new Proxy(function () {}, { apply(_t, self, args) { const ns = read(${JSON.stringify(local)}); const f = ns == null ? undefined : ns[${JSON.stringify(member)}]; return typeof f === 'function' ? Reflect.apply(f, self, args) : undefined; } }); })();`);
+              once(
+                member,
+                `export const ${member} = (() => { const o = read(${JSON.stringify(local)}); const v = o == null ? undefined : o[${JSON.stringify(member)}]; return v !== undefined && typeof v !== 'function' ? v : new Proxy(function () {}, { apply(_t, self, args) { const ns = read(${JSON.stringify(local)}); const f = ns == null ? undefined : ns[${JSON.stringify(member)}]; return typeof f === 'function' ? Reflect.apply(f, self, args) : undefined; } }); })();`,
+              );
             }
             continue;
           }
@@ -243,9 +255,11 @@ function bundleOptions(modules, globalName) {
   return {
     stdin: {
       contents: [
-        ...modules.map(m => `export * from './${m}';`),
+        ...modules.map((m) => `export * from './${m}';`),
         // R23g: the publishers of the modules' page globals (testing/page-names), each module's under its own name.
-        ...modules.map((m, i) => [i, require('./page-names').mirrorOf(m)]).filter(([, mirror]) => mirror)
+        ...modules
+          .map((m, i) => [i, require('./page-names').mirrorOf(m)])
+          .filter(([, mirror]) => mirror)
           .map(([i, mirror]) => `export * as __axPageNames${i} from ${JSON.stringify(path.relative(RENDERER, String(mirror)).split(path.sep).join('/'))};`),
       ].join('\n'),
       resolveDir: RENDERER,
@@ -273,10 +287,13 @@ function bundleOptions(modules, globalName) {
  */
 function buildWithPageGlobals(options, own) {
   const { execFileSync } = require('node:child_process');
-  return FORWARD_POLYFILLS + execFileSync(process.execPath, [__filename, '--build-json', JSON.stringify({ options, own })], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  return (
+    FORWARD_POLYFILLS +
+    execFileSync(process.execPath, [__filename, '--build-json', JSON.stringify({ options, own })], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+  );
 }
 
 /**
@@ -289,7 +306,9 @@ function modulesScript(modules, globalName) {
   const shims = shellShimsFor(modules);
   const key = `${globalName}:${modules.join(',')}:${shims.join(',')}`;
   const cached = built.get(key);
-  if (cached) { return cached; }
+  if (cached) {
+    return cached;
+  }
   // R23c: a bundle of shell modules alone gets shims for the rest of the shell (testing/module-shims.js).
   // R23d and R23e: any other bundle whose modules import what were page globals reaches them through the test
   // page's globals, as it did by bare name: per importing module, the names of testing/page-global-imports.json
@@ -302,15 +321,17 @@ function modulesScript(modules, globalName) {
     text = buildWithShims(options, shims);
   } else {
     const result = require('esbuild').buildSync({ ...bundleOptions(modules, globalName), metafile: true });
-    const inputs = Object.keys(result.metafile.inputs).map(input => path.resolve(process.cwd(), input));
-    const listed = Object.keys(PAGE_GLOBAL_IMPORTS).some(rel => inputs.includes(path.join(RENDERER, rel)));
+    const inputs = Object.keys(result.metafile.inputs).map((input) => path.resolve(process.cwd(), input));
+    const listed = Object.keys(PAGE_GLOBAL_IMPORTS).some((rel) => inputs.includes(path.join(RENDERER, rel)));
     const { needsForwarding } = require('./forward-globals');
     if (listed || needsForwarding(inputs, '/', modules)) {
       const { execFileSync } = require('node:child_process');
-      text = FORWARD_POLYFILLS + execFileSync(process.execPath, [__filename, '--bundle', JSON.stringify(modules), globalName], {
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024,
-      });
+      text =
+        FORWARD_POLYFILLS +
+        execFileSync(process.execPath, [__filename, '--bundle', JSON.stringify(modules), globalName], {
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024,
+        });
     } else {
       text = result.outputFiles[0].text;
     }
@@ -327,19 +348,51 @@ function modulesScript(modules, globalName) {
  * keymap, the scheduler, replaceable) stay real.
  */
 const SHELL_SHIMS = [
-  'app/shell/state', 'app/shell/activity', 'app/shell/core', 'app/shell/ipc',
-  'app/shell/sidebar-controls', 'app/shell/running', 'app/shell/projects', 'app/shell/open-session', 'app/shell/tabs',
-  'app/shell/init', 'app/shell/status-bar', 'app/nav/nav-back',
-  'terminal/platform', 'terminal/terminal-manager', 'terminal/terminal-themes', 'ui/icons', 'ui/utils',
-  'views/dialogs/session-launch', 'views/files/file-panel', 'views/files/files-view', 'views/grid/grid-view',
-  'views/overview/overview', 'views/overview/panel', 'views/plans/controller', 'views/project-page/project-window',
-  'views/project-page/reveal', 'views/project-page/routing', 'views/projects/list-render',
-  'views/schedules/schedules-model', 'views/session-window/session-window', 'views/sidebar/search-results',
-  'views/sidebar/session-list', 'views/sidebar/sessions/model', 'views/sidebar/sessions/render',
-  'views/split/session-split', 'views/stopped-session/stopped-session', 'views/task-runner/task-runner',
+  'app/shell/state',
+  'app/shell/activity',
+  'app/shell/core',
+  'app/shell/ipc',
+  'app/shell/sidebar-controls',
+  'app/shell/running',
+  'app/shell/projects',
+  'app/shell/open-session',
+  'app/shell/tabs',
+  'app/shell/init',
+  'app/shell/status-bar',
+  'app/nav/nav-back',
+  'terminal/platform',
+  'terminal/terminal-manager',
+  'terminal/terminal-themes',
+  'ui/icons',
+  'ui/utils',
+  'views/dialogs/session-launch',
+  'views/files/file-panel',
+  'views/files/files-view',
+  'views/grid/grid-view',
+  'views/overview/overview',
+  'views/overview/panel',
+  'views/plans/controller',
+  'views/project-page/project-window',
+  'views/project-page/reveal',
+  'views/project-page/routing',
+  'views/projects/list-render',
+  'views/schedules/schedules-model',
+  'views/session-window/session-window',
+  'views/sidebar/search-results',
+  'views/sidebar/session-list',
+  'views/sidebar/sessions/model',
+  'views/sidebar/sessions/render',
+  'views/split/session-split',
+  'views/stopped-session/stopped-session',
+  'views/task-runner/task-runner',
   'views/viewer/viewer-panel',
-  'views/projects/helpers-island', 'views/settings/SettingsPanel', 'views/task-manager/island', 'views/project-flows/island',
-  'views/commands/CommandPalette', 'views/prompt-improver/PromptImproverMain', 'views/stats/island',
+  'views/projects/helpers-island',
+  'views/settings/SettingsPanel',
+  'views/task-manager/island',
+  'views/project-flows/island',
+  'views/commands/CommandPalette',
+  'views/prompt-improver/PromptImproverMain',
+  'views/stats/island',
 ];
 
 /**
@@ -348,8 +401,8 @@ const SHELL_SHIMS = [
  * @returns {string[]}
  */
 function shellShimsFor(modules) {
-  const alone = modules.length > 0 && modules.every(m => m.startsWith('app/shell/') && m !== 'app/shell/install');
-  return alone ? SHELL_SHIMS.filter(m => !modules.includes(m)) : [];
+  const alone = modules.length > 0 && modules.every((m) => m.startsWith('app/shell/') && m !== 'app/shell/install');
+  return alone ? SHELL_SHIMS.filter((m) => !modules.includes(m)) : [];
 }
 
 /**
@@ -401,9 +454,9 @@ function legacyScript(name) {
 function convertedScript() {
   const specs = Object.values(LEGACY);
   return rendererScript({
-    modules: specs.flatMap(spec => spec.modules),
-    install: specs.flatMap(spec => spec.install || []),
-    globals: specs.flatMap(spec => spec.globals || []),
+    modules: specs.flatMap((spec) => spec.modules),
+    install: specs.flatMap((spec) => spec.install || []),
+    globals: specs.flatMap((spec) => spec.globals || []),
   });
 }
 
@@ -428,13 +481,19 @@ if (require.main === module) {
     require('esbuild')
       .build({ ...options, write: false, plugins: testPlugins(own) })
       .then((result) => process.stdout.write(result.outputFiles[0].text))
-      .catch((/** @type {unknown} */ error) => { process.stderr.write(String(Reflect.get(Object(error), 'stack') || error)); process.exit(1); });
+      .catch((/** @type {unknown} */ error) => {
+        process.stderr.write(String(Reflect.get(Object(error), 'stack') || error));
+        process.exit(1);
+      });
   } else if (process.argv[2] === '--bundle') {
     /** @type {string[]} */ const modules = JSON.parse(process.argv[3]);
     require('esbuild')
       .build({ ...bundleOptions(modules, process.argv[4]), plugins: testPlugins(modules) })
       .then((result) => process.stdout.write(result.outputFiles[0].text))
-      .catch((/** @type {unknown} */ error) => { process.stderr.write(String(Reflect.get(Object(error), 'stack') || error)); process.exit(1); });
+      .catch((/** @type {unknown} */ error) => {
+        process.stderr.write(String(Reflect.get(Object(error), 'stack') || error));
+        process.exit(1);
+      });
   } else {
     process.stdout.write(legacyScript(process.argv[2]));
   }

@@ -47,7 +47,9 @@ function SessionDialog({ heading, action, model, uid, plainEnter, onSubmit, onCl
 
   const submit = (): void => {
     let options: Values;
-    try { options = model.getOptions(); } catch (err) {
+    try {
+      options = model.getOptions();
+    } catch (err) {
       setError(messageOf(err));
       return;
     }
@@ -66,11 +68,19 @@ function SessionDialog({ heading, action, model, uid, plainEnter, onSubmit, onCl
     <div className="new-session-overlay">
       <div className="new-session-dialog" role="dialog" aria-modal="true">
         <h3>{heading}</h3>
-        <div className="session-config-fields"><SessionConfigForm model={model} uid={uid} /></div>
-        <div className="session-config-error" role="alert" hidden={error === null}>{error}</div>
+        <div className="session-config-fields">
+          <SessionConfigForm model={model} uid={uid} />
+        </div>
+        <div className="session-config-error" role="alert" hidden={error === null}>
+          {error}
+        </div>
         <div className="new-session-actions">
-          <button type="button" className="new-session-cancel-btn" onClick={() => latest.current.onClose()}>Cancel</button>
-          <button type="button" className="new-session-start-btn" onClick={submit}>{action}</button>
+          <button type="button" className="new-session-cancel-btn" onClick={() => latest.current.onClose()}>
+            Cancel
+          </button>
+          <button type="button" className="new-session-start-btn" onClick={submit}>
+            {action}
+          </button>
         </div>
       </div>
     </div>
@@ -89,7 +99,7 @@ export async function showNewSessionDialog(project: LaunchProject, runtime = 'cl
   const effective = await window.api.getEffectiveSettings(project.projectPath);
   const uid = nextFormUid();
   const model = new FormModel({ runtime, defaults: effective, overrides });
-  openInBody(close => (
+  openInBody((close) => (
     <SessionDialog
       heading={`New ${runtimeLabel(runtime)} Session — ${shortProjectPath(project.projectPath)}`}
       action="Start"
@@ -106,10 +116,7 @@ export async function showNewSessionDialog(project: LaunchProject, runtime = 'cl
 }
 
 /** Resume with options: `resumeWith` gets the session and the ones picked. */
-export async function showResumeSessionDialog(
-  session: LaunchSession & { name?: string | null; aiTitle?: string | null; summary?: string | null },
-  resumeWith: ((session: LaunchSession, options: Values) => unknown) | undefined = openSession,
-): Promise<void> {
+export async function showResumeSessionDialog(session: LaunchSession & { name?: string | null; aiTitle?: string | null; summary?: string | null }, resumeWith: ((session: LaunchSession, options: Values) => unknown) | undefined = openSession): Promise<void> {
   const effective = await window.api.getEffectiveSettings(session.projectPath);
   // Same form as New Session, for the CLI that wrote this session, so a codex
   // session shows and passes codex settings rather than Claude's.
@@ -118,7 +125,7 @@ export async function showResumeSessionDialog(
   const uid = nextFormUid();
   // A session that has not written a transcript yet opens with what its launch chose, so that what is not changed stays as launched.
   const model = new FormModel({ runtime, defaults: effective, overrides: launchSettingsOf(await launchOf(session), runtime), resume: true });
-  openInBody(close => (
+  openInBody((close) => (
     <SessionDialog
       heading={`Resume ${runtimeLabel(runtime)} Session — ${sessionName}`}
       action="Resume"
@@ -126,7 +133,9 @@ export async function showResumeSessionDialog(
       uid={uid}
       plainEnter
       onClose={close}
-      onSubmit={options => { (resumeWith as (session: LaunchSession, options: Values) => unknown)(session, options); }}
+      onSubmit={(options) => {
+        (resumeWith as (session: LaunchSession, options: Values) => unknown)(session, options);
+      }}
     />
   ));
 }
@@ -177,7 +186,9 @@ function useAddProject({ onAdded, onClose }: AddProjectDialogProps) {
   const addRef = useRef(addProject);
   addRef.current = addProject;
 
-  useLayoutEffect(() => { pathInput.current?.focus(); }, []);
+  useLayoutEffect(() => {
+    pathInput.current?.focus();
+  }, []);
   useGlobalEvent('document', 'keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') latest.current.onClose();
     if (e.key === 'Enter') void addRef.current();
@@ -196,15 +207,31 @@ function AddProjectDialog(props: AddProjectDialogProps): ReactElement {
         <div className="add-project-hint">Select a folder. Its sessions appear in the Sessions tab. To start a session in a folder that is already listed, use the + on its header.</div>
         <div className="folder-input-row">
           <input type="text" id="add-project-path" ref={pathInput} placeholder="/path/to/folder" autoComplete="off" spellCheck={false} />
-          <button className="add-project-browse-btn" onClick={async () => {
-            const folder = await window.api.browseFolder();
-            if (folder && pathInput.current) pathInput.current.value = folder;
-          }}>Browse</button>
+          <button
+            className="add-project-browse-btn"
+            onClick={async () => {
+              const folder = await window.api.browseFolder();
+              if (folder && pathInput.current) pathInput.current.value = folder;
+            }}
+          >
+            Browse
+          </button>
         </div>
-        <div className="add-project-error" id="add-project-error" style={display ? { display } : undefined}>{error}</div>
+        <div className="add-project-error" id="add-project-error" style={display ? { display } : undefined}>
+          {error}
+        </div>
         <div className="add-project-actions">
-          <button className="add-project-cancel-btn" onClick={() => latest.current.onClose()}>Cancel</button>
-          <button className="add-project-add-btn" onClick={() => { void addProject(); }}>Add</button>
+          <button className="add-project-cancel-btn" onClick={() => latest.current.onClose()}>
+            Cancel
+          </button>
+          <button
+            className="add-project-add-btn"
+            onClick={() => {
+              void addProject();
+            }}
+          >
+            Add
+          </button>
         </div>
       </div>
     </div>
@@ -213,5 +240,5 @@ function AddProjectDialog(props: AddProjectDialogProps): ReactElement {
 
 /** Add Folder: asks for a path (or browses for one) and adds it; `onAdded` gets the path that was added. */
 export function showAddProjectDialog({ onAdded }: { onAdded?: unknown } = {}): void {
-  openInBody(close => <AddProjectDialog onAdded={onAdded} onClose={close} />);
+  openInBody((close) => <AddProjectDialog onAdded={onAdded} onClose={close} />);
 }

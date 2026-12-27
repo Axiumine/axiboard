@@ -7,11 +7,7 @@
 /** A file or folder the shell lets the app touch: a root it named, and a path inside it ("" for the root). */
 export type FileRef = { root: string; path: string };
 
-export type SocketEvent =
-  | { id: number; type: 'open' }
-  | { id: number; type: 'message'; data: string | Uint8Array }
-  | { id: number; type: 'error' }
-  | { id: number; type: 'close'; code: number; reason: string };
+export type SocketEvent = { id: number; type: 'open' } | { id: number; type: 'message'; data: string | Uint8Array } | { id: number; type: 'error' } | { id: number; type: 'close'; code: number; reason: string };
 
 export type ShellNotification = { id: string; title: string; body: string; data: Record<string, unknown> };
 

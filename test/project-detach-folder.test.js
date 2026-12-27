@@ -18,13 +18,27 @@ async function detach(folder, { choice = { removeWorktree: false }, results = [{
   const calls = { dialog: 0, detached: [], confirms: [], alerts: [], loaded: 0 };
   const answers = [...results];
   const context = vm.createContext({
-    window: { api: {
-      detachProjectFolder: async (id, p, opts) => { calls.detached.push({ id, path: p, ...opts }); return answers.shift() || { ok: true }; },
-    } },
-    confirmDetachFolder: async (p, f) => { calls.dialog++; calls.asked = { project: p.id, folder: f.path }; return choice; },
-    confirm: msg => { calls.confirms.push(msg); return retry; },
-    alert: msg => calls.alerts.push(msg),
-    loadProjects: () => { calls.loaded++; },
+    window: {
+      api: {
+        detachProjectFolder: async (id, p, opts) => {
+          calls.detached.push({ id, path: p, ...opts });
+          return answers.shift() || { ok: true };
+        },
+      },
+    },
+    confirmDetachFolder: async (p, f) => {
+      calls.dialog++;
+      calls.asked = { project: p.id, folder: f.path };
+      return choice;
+    },
+    confirm: (msg) => {
+      calls.confirms.push(msg);
+      return retry;
+    },
+    alert: (msg) => calls.alerts.push(msg),
+    loadProjects: () => {
+      calls.loaded++;
+    },
   });
   installProjectFlows(context);
   await context.detachFolderFlow(project, folder);
@@ -57,8 +71,7 @@ test('a plain folder is detached with nothing removed from disk', async () => {
 
 test('a worktree keeps its checkout unless the dialog says to delete it', async () => {
   assert.deepEqual((await detach(worktree)).detached, [{ id: 'p1', path: '/p/repos/api', removeWorktree: false }]);
-  assert.deepEqual((await detach(worktree, { choice: { removeWorktree: true } })).detached,
-    [{ id: 'p1', path: '/p/repos/api', removeWorktree: true }]);
+  assert.deepEqual((await detach(worktree, { choice: { removeWorktree: true } })).detached, [{ id: 'p1', path: '/p/repos/api', removeWorktree: true }]);
 });
 
 test('a dirty checkout is forced only after the user agrees', async () => {
@@ -106,8 +119,8 @@ test('a folder chip in the header has its own detach button', () => {
 test('a detach button asks about the folder of its own chip', () => {
   const asked = [];
   const context = chipContext(asked);
-  const buttons = [worktree.path, '/gone'].map(p => ({ closest: () => ({ dataset: { path: p } }) }));
+  const buttons = [worktree.path, '/gone'].map((p) => ({ closest: () => ({ dataset: { path: p } }) }));
   context.bindDetachButtons({ id: 'p1', folders: [plain, worktree] }, { querySelectorAll: () => buttons }, '.ws-chip-x');
-  buttons.forEach(b => b.onclick());
+  buttons.forEach((b) => b.onclick());
   assert.deepEqual(JSON.parse(JSON.stringify(asked)), [{ project: 'p1', folder: worktree.path }]);
 });

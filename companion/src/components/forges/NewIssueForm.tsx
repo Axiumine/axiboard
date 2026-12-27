@@ -54,18 +54,30 @@ export function NewIssueForm({ service, repo }: { service: Service; repo: RepoRe
   const [template, setTemplate] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const patch = (next: Partial<Draft>) => { setDraft((was) => ({ ...was, ...next })); setError(''); };
+  const patch = (next: Partial<Draft>) => {
+    setDraft((was) => ({ ...was, ...next }));
+    setError('');
+  };
   const source: ChoiceSource = { service: gitlab ? 'gitlab-issue' : 'github', ref: repo };
   // GitHub makes an issue in the repository's own id, read with its templates.
   const ready = gitlab || !!read.data?.repoId;
 
   const submit = async () => {
-    if (!draft.title.trim()) { setError('Give the issue a title.'); return; }
+    if (!draft.title.trim()) {
+      setError('Give the issue a title.');
+      return;
+    }
     setBusy(true);
     const made = await create(service, repo, read.data?.repoId ?? '', draft);
     setBusy(false);
-    if (made.error) { setError(made.error); return; }
-    if (!made.number) { router.back(); return; }
+    if (made.error) {
+      setError(made.error);
+      return;
+    }
+    if (!made.number) {
+      router.back();
+      return;
+    }
     const params = { number: String(made.number), projectId: repo.projectId, folder: repo.folder, remote: repo.remote ?? '', title: draft.title };
     router.replace({ pathname: gitlab ? '/gitlab/issue/[number]' : '/issues/[number]', params });
   };

@@ -88,13 +88,26 @@ describe('the checks and the model list', () => {
 describe('whileBusy', () => {
   it('raises the flag for the work and puts it down when the work answers', async () => {
     const flags: boolean[] = [];
-    await expect(whileBusy((busy) => flags.push(busy), async () => { expect(flags).toEqual([true]); return 'done'; })).resolves.toBe('done');
+    await expect(
+      whileBusy(
+        (busy) => flags.push(busy),
+        async () => {
+          expect(flags).toEqual([true]);
+          return 'done';
+        },
+      ),
+    ).resolves.toBe('done');
     expect(flags).toEqual([true, false]);
   });
 
   it('puts the flag down when the work throws, so no button stays dead', async () => {
     const flags: boolean[] = [];
-    await expect(whileBusy((busy) => flags.push(busy), () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+    await expect(
+      whileBusy(
+        (busy) => flags.push(busy),
+        () => Promise.reject(new Error('boom')),
+      ),
+    ).rejects.toThrow('boom');
     expect(flags).toEqual([true, false]);
   });
 });

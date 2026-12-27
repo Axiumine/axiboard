@@ -10,7 +10,10 @@ const mockRequest = jest.fn<(method: string, params: unknown[]) => Promise<unkno
 jest.mock('@/store/connection', () => ({ request: (method: string, params: unknown[]) => mockRequest(method, params) }));
 
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-beforeEach(() => { alert.mockClear(); mockRequest.mockReset().mockResolvedValue(null); });
+beforeEach(() => {
+  alert.mockClear();
+  mockRequest.mockReset().mockResolvedValue(null);
+});
 
 it('says once why the computer does not take the keys, and again after some were taken', async () => {
   mockRequest.mockRejectedValue(new Error('This session may use the screen'));

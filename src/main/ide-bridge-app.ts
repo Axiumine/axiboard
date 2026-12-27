@@ -78,7 +78,9 @@ export function createAppSide(deps: AppSideDeps) {
       }
     },
     message(raw: unknown): void {
-      [raw].filter(isFromApp).forEach(m => { onAppMessage(deps, m); }); // one that is not a message of the app is dropped
+      [raw].filter(isFromApp).forEach((m) => {
+        onAppMessage(deps, m);
+      }); // one that is not a message of the app is dropped
     },
     gone(socket: net.Socket): void {
       if (!link.lost(socket)) return;

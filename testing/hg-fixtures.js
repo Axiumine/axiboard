@@ -16,9 +16,11 @@ process.env.HGUSER = 'Test <test@example.com>';
 fs.writeFileSync(process.env.HGRCPATH, '');
 process.on('exit', () => fs.rmSync(scratch, { recursive: true, force: true }));
 
-const HG = (process.env.PATH ?? '').split(path.delimiter)
-  .map((dir) => path.join(dir, process.platform === 'win32' ? 'hg.exe' : 'hg'))
-  .find((file) => fs.existsSync(file)) ?? '';
+const HG =
+  (process.env.PATH ?? '')
+    .split(path.delimiter)
+    .map((dir) => path.join(dir, process.platform === 'win32' ? 'hg.exe' : 'hg'))
+    .find((file) => fs.existsSync(file)) ?? '';
 const skip = !HG && 'hg not installed';
 /** For the tests that stand a shell script in for hg, or make links. */
 const skipPosix = skip || (process.platform === 'win32' && 'needs a POSIX shell and links');
@@ -31,7 +33,9 @@ const skipPosix = skip || (process.platform === 'win32' && 'needs a POSIX shell 
  */
 function hg(repo, args, allow = []) {
   const result = spawnSync(HG, ['--noninteractive', '--config=ui.merge=internal:merge', ...args], {
-    cwd: repo, encoding: 'utf8', env: { ...process.env, HGPLAIN: '1' },
+    cwd: repo,
+    encoding: 'utf8',
+    env: { ...process.env, HGPLAIN: '1' },
   });
   if (result.status !== 0 && !allow.includes(result.status ?? -1)) throw new Error(`hg ${args.join(' ')}: ${result.stderr}`);
   return result.stdout;
@@ -112,7 +116,9 @@ function fakeHg(t, body) {
   fs.writeFileSync(path.join(bin, 'hg'), `#!/bin/sh\nREAL_HG='${HG}'\n${body}\n`, { mode: 0o755 });
   const before = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${before}`;
-  t.after(() => { process.env.PATH = before; });
+  t.after(() => {
+    process.env.PATH = before;
+  });
 }
 
 module.exports = { skip, skipPosix, hg, write, read, exists, tempDir, commit, makeRepo, mergingRepo, fakeHg };

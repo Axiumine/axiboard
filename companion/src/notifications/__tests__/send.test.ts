@@ -19,13 +19,21 @@ jest.mock('expo-file-system', () => ({
   Paths: {},
   File: class {
     uri: string;
-    constructor(uri: string) { this.uri = uri; }
+    constructor(uri: string) {
+      this.uri = uri;
+    }
     open() {
       let bytes = new TextEncoder().encode(this.uri);
       return {
         size: bytes.length,
-        readBytes: (length: number) => { const piece = bytes.slice(0, length); bytes = bytes.slice(length); return piece; },
-        close: () => { mockClosed.push(this.uri); },
+        readBytes: (length: number) => {
+          const piece = bytes.slice(0, length);
+          bytes = bytes.slice(length);
+          return piece;
+        },
+        close: () => {
+          mockClosed.push(this.uri);
+        },
       };
     }
   },
@@ -42,9 +50,7 @@ const draft = { ...EMPTY, text: 'Look' };
 beforeEach(() => {
   mockClosed.length = 0;
   mockRequest.mockReset();
-  mockRequest.mockImplementation(async (method, params) => (method === 'send-notification'
-    ? { sent: 2 }
-    : { ok: true, ...(params[1].last ? { file: { id: `id of ${params[0]}`, name: params[0], size: 1 } } : {}) }));
+  mockRequest.mockImplementation(async (method, params) => (method === 'send-notification' ? { sent: 2 } : { ok: true, ...(params[1].last ? { file: { id: `id of ${params[0]}`, name: params[0], size: 1 } } : {}) }));
   useDownload.setState({ current: null });
   useCenterDialogs.setState({ shown: { kind: 'send' }, draft: EMPTY });
 });
@@ -117,7 +123,10 @@ describe('the Send dialog', () => {
     dialogs().change({ text: 'Look' });
     await sendDraft();
     expect([dialogs().shown, dialogs().draft.text]).toEqual([{ kind: 'send', problem: 'It was not sent: There is no device to send it to' }, 'Look']);
-    mockRequest.mockImplementation(async () => { cancelDownload(); return { ok: true, file: { id: 'a' } }; });
+    mockRequest.mockImplementation(async () => {
+      cancelDownload();
+      return { ok: true, file: { id: 'a' } };
+    });
     dialogs().addFiles([file('a.pdf'), file('b.mp4')]);
     await sendDraft();
     expect([dialogs().shown, dialogs().draft.files.length]).toEqual([{ kind: 'send' }, 2]);

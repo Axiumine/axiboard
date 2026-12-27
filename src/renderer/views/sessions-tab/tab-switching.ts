@@ -42,7 +42,10 @@ function showCards(host: SwitchHost, project: TabProject | null | undefined): vo
   own.setSessionsTabMode(project, 'cards');
   if (own.projectCardsOpen(project)) {
     // Still open, the page around them gone (another tab of the sidebar took it): it comes back.
-    if (!host.working()) { host.enterWorking(project); own.syncSessionsBar(); }
+    if (!host.working()) {
+      host.enterWorking(project);
+      own.syncSessionsBar();
+    }
     return;
   }
   // Another page (or the overview of every session) gives way; then the page is the project's, working.
@@ -55,10 +58,7 @@ export const isShellSession = (session: TabSession | null | undefined): boolean 
 
 /** The session asked for, else the one remembered, else the one in focus, else the first. */
 function pickSession(candidates: TabSession[], asked: string | null, remembered: TabSession | null | undefined): TabSession | null {
-  return (asked && candidates.find(s => s.sessionId === asked))
-    || (candidates.some(s => s.sessionId === remembered?.sessionId) ? remembered : null)
-    || (candidates.some(s => s.sessionId === app.activeSessionId) ? candidates.find(s => s.sessionId === app.activeSessionId) : null)
-    || candidates[0] || null;
+  return (asked && candidates.find((s) => s.sessionId === asked)) || (candidates.some((s) => s.sessionId === remembered?.sessionId) ? remembered : null) || (candidates.some((s) => s.sessionId === app.activeSessionId) ? candidates.find((s) => s.sessionId === app.activeSessionId) : null) || candidates[0] || null;
 }
 
 /**
@@ -72,7 +72,7 @@ function showSessionOf(host: SwitchHost, project: TabProject, mode: Exclude<Sess
   own.setSessionsTabMode(project, mode);
   const open = own.projectOpenSessions(project);
   const remembered = host.remembered(project);
-  const candidates = mode === 'chat' ? open.filter(s => !isShellSession(s)) : open;
+  const candidates = mode === 'chat' ? open.filter((s) => !isShellSession(s)) : open;
   const pick = pickSession(candidates, sessionId, remembered);
   if (own.projectCardsOpen(project)) host.closeCards();
   // The chat view goes before the session is shown: its terminal is fitted (and its layout drawn) on screen.
@@ -100,9 +100,12 @@ function leaveCards(host: SwitchHost, projectId: string | null, sessionId: strin
   const ours = !sessionId || (owner !== undefined && owner === projectId);
   if (ours) own.setSessionsTabMode(projectId, 'terminal');
   host.closeCards();
-  if (sessionId) { host.showSession(sessionId); return; }
+  if (sessionId) {
+    host.showSession(sessionId);
+    return;
+  }
   const tree = app.cachedProjectTree as { projects?: TabProject[] } | null | undefined;
-  const project = (tree?.projects || []).find(p => p.id === projectId);
+  const project = (tree?.projects || []).find((p) => p.id === projectId);
   if (project) own.showProjectTerminal(project);
 }
 

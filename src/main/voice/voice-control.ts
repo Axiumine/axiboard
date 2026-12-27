@@ -29,18 +29,26 @@ const NOBODY = '';
 const STOPPED = 'The user stopped it: nothing was done.';
 
 /** The wait ends when it is stopped, whatever is still looked at. */
-const lookOf = (onStep: OnStep): Look => async (at, look) => {
-  const stop = new AbortController();
-  onStep({ is: 'looks', at, stop });
-  const stopped = new Promise<never>((_, reject) => {
-    stop.signal.addEventListener('abort', () => { reject(new Refusal('Stopped: nothing was done.')); }, { once: true });
-  });
-  try {
-    await Promise.race([look(), stopped]);
-  } finally {
-    onStep({ is: 'looked' });
-  }
-};
+const lookOf =
+  (onStep: OnStep): Look =>
+  async (at, look) => {
+    const stop = new AbortController();
+    onStep({ is: 'looks', at, stop });
+    const stopped = new Promise<never>((_, reject) => {
+      stop.signal.addEventListener(
+        'abort',
+        () => {
+          reject(new Refusal('Stopped: nothing was done.'));
+        },
+        { once: true },
+      );
+    });
+    try {
+      await Promise.race([look(), stopped]);
+    } finally {
+      onStep({ is: 'looked' });
+    }
+  };
 
 export interface VoiceControlDeps {
   confirmations: OpenRequestsDeps['confirmations'];
@@ -63,9 +71,14 @@ export class VoiceControl {
 
   constructor(deps: VoiceControlDeps) {
     this.#deps = deps;
-    this.#requests = new OpenRequests({ confirmations: deps.confirmations, log: deps.log }, {
-      who: 'voice', goOn: 'Tell them that it is on the screen, and wait for what they say.', timeoutMs: ANSWER_MS,
-    });
+    this.#requests = new OpenRequests(
+      { confirmations: deps.confirmations, log: deps.log },
+      {
+        who: 'voice',
+        goOn: 'Tell them that it is on the screen, and wait for what they say.',
+        timeoutMs: ANSWER_MS,
+      },
+    );
   }
 
   readonly tools = (): Tool[] => this.#deps.tools.map(({ tool }) => tool);
@@ -88,7 +101,9 @@ export class VoiceControl {
         throw err;
       }
     };
-    const outcome = await runTool({ tool: found.tool, args, run }, (err) => { log.error('[voice] call failed:', name, err); });
+    const outcome = await runTool({ tool: found.tool, args, run }, (err) => {
+      log.error('[voice] call failed:', name, err);
+    });
     // Never what was asked, or answered.
     log.info(`[voice] ${name}: ${outcome.ok ? 'done' : 'refused'}`);
     return outcome;
@@ -110,7 +125,7 @@ export class VoiceControl {
   }
 
   #contentOf(args: unknown, conversation: VoiceConversation): PlanContent {
-    return planContent(args, asked => this.#deps.sessions.resolve({ ...asked, project: conversation.projectNamed(asked.project) }));
+    return planContent(args, (asked) => this.#deps.sessions.resolve({ ...asked, project: conversation.projectNamed(asked.project) }));
   }
 
   /** Whether what may need a yes is done without: the user allowed it once and for all, or asked for it themselves just now. */

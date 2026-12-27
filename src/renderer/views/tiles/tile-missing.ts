@@ -18,15 +18,10 @@ function shownLayout(layout: TileLayout, listed: Listed): TileLayout | null {
  * The layout of `id` to draw. Archived sessions leave it for good when it mounts, which it may not survive; a session
  * not listed now is only left out of it, and there is none to draw when that session is `id`.
  */
-function drawableLayout(
-  store: TileStore,
-  id: string,
-  scope: string,
-  session: (id: string) => { archived?: unknown } | null | undefined,
-): TileLayout | null {
+function drawableLayout(store: TileStore, id: string, scope: string, session: (id: string) => { archived?: unknown } | null | undefined): TileLayout | null {
   let layout = store.layoutOf(id, scope);
   if (!layout) return null;
-  const tree = pruneTiles(layout.tree, sid => !session(sid)?.archived);
+  const tree = pruneTiles(layout.tree, (sid) => !session(sid)?.archived);
   if (tileIds(tree).length !== tileIds(layout.tree).length) {
     store.set(layout.id, tree, scope);
     layout = store.layoutOf(id, scope);

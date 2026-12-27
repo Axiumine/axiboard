@@ -94,9 +94,7 @@ function discoverRepos({ project, folders }: Scope): HgRepository[] {
 
 /** Shares Axiboard made, or the project attached, whose folder is gone. */
 function missingShares(source: string, folders: Folder[]): string[] {
-  const attached = folders
-    .filter((folder) => folder.mode === 'worktree' && samePath(folder.sourcePath ?? '', source))
-    .map((folder) => folder.path);
+  const attached = folders.filter((folder) => folder.mode === 'worktree' && samePath(folder.sourcePath ?? '', source)).map((folder) => folder.path);
   const known = [...readRecords(source).map((record) => record.path), ...attached].map(realOf);
   return [...new Set(known)].filter((folder) => !isDirectory(folder));
 }
@@ -114,7 +112,12 @@ const NO_STATE = { dirty: null, lastCommit: null, created: null, modified: null 
 async function stateOf(folder: string, head: Head) {
   const [changes, lastCommit] = await Promise.all([hgStatus(folder), lastCommitOf(folder)]);
   const created = createdAt(folder, '.hg');
-  const modified = lastModifiedAt(folder, changes.map((change) => change.path), lastCommit, created);
+  const modified = lastModifiedAt(
+    folder,
+    changes.map((change) => change.path),
+    lastCommit,
+    created,
+  );
   return { dirty: changes.length > 0 || head.merging, lastCommit, created, modified };
 }
 
@@ -126,8 +129,16 @@ function entryOf(folder: string, isMain: boolean, head: Head | null) {
   const on = isMain ? bookmark || branch : bookmark;
   const gone = head ? '' : 'The folder is gone';
   return {
-    path: folder, head: node, branch: on, detached: !!head && !on, bare: false, locked: false, lockReason: '',
-    prunable: !head, prunableReason: gone, isMain,
+    path: folder,
+    head: node,
+    branch: on,
+    detached: !!head && !on,
+    bare: false,
+    locked: false,
+    lockReason: '',
+    prunable: !head,
+    prunableReason: gone,
+    isMain,
   };
 }
 
@@ -155,8 +166,13 @@ async function describeRepository(scope: Scope, repo: HgRepository, template: st
   const isProject = isProjectFolder(scope.project, repo.source);
   const meta = path.join(repo.source, '.hg');
   const base = {
-    id: meta, commonDir: meta, name: isProject ? PROJECT_REPO_NAME : path.basename(repo.source),
-    ...(isProject && { project: true }), mainPath: repo.source, bare: false, nested: repo.nested,
+    id: meta,
+    commonDir: meta,
+    name: isProject ? PROJECT_REPO_NAME : path.basename(repo.source),
+    ...(isProject && { project: true }),
+    mainPath: repo.source,
+    bare: false,
+    nested: repo.nested,
     attachedFolders: repo.attachedFolders,
   };
   try {
@@ -188,12 +204,11 @@ function findCheckout(projectId: string, somePath: unknown): CheckoutContext {
     const found = checkouts.find((checkout) => samePath(checkout, target));
     if (found) return { ...scope, source: repo.source, checkouts, path: found, isMain: found === repo.source };
   }
-  throw new Error('That folder is not a worktree of this project\'s repositories');
+  throw new Error("That folder is not a worktree of this project's repositories");
 }
 
 /** findCheckout as the twins are called: what it throws is a rejection. */
-const requireProjectRepository = (projectId: string, somePath: unknown): Promise<CheckoutContext> =>
-  Promise.resolve().then(() => findCheckout(projectId, somePath));
+const requireProjectRepository = (projectId: string, somePath: unknown): Promise<CheckoutContext> => Promise.resolve().then(() => findCheckout(projectId, somePath));
 
 const folderOf = ({ folders, path: checkout }: CheckoutContext): Folder | null => folders.find((folder) => samePath(folder.path, checkout)) ?? null;
 

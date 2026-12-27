@@ -11,7 +11,7 @@ import { plain } from '../voice/words';
 import { saysThat, type Lasting } from './risk-words';
 
 export const KINDS = ['reads', 'adds', 'deletes', 'moves', 'overwrites', 'publishes'] as const;
-export type Kind = typeof KINDS[number];
+export type Kind = (typeof KINDS)[number];
 export type StepRisk = Lasting | 'unsure';
 
 export const LASTING: readonly Lasting[] = ['deletes', 'moves', 'overwrites', 'publishes'];
@@ -19,6 +19,6 @@ export const LASTING: readonly Lasting[] = ['deletes', 'moves', 'overwrites', 'p
 /** What to mark a step with: what was said of it, and what its words say. */
 export function risksOf(said: readonly Kind[], texts: readonly string[]): StepRisk[] {
   const plainTexts = texts.map(plain);
-  const found = LASTING.filter(kind => said.includes(kind) || plainTexts.some(text => saysThat(kind, text)));
+  const found = LASTING.filter((kind) => said.includes(kind) || plainTexts.some((text) => saysThat(kind, text)));
   return found.length || said.length ? found : ['unsure'];
 }

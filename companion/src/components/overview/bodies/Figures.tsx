@@ -25,8 +25,12 @@ function Inside({ figure, isInline, color }: { figure: Figure; isInline: boolean
   const length = lengthOf(figure);
   return (
     <>
-      <CardText style={[styles.value, isInline && styles.valueInline, length !== 'short' && styles[length], { color }]} numberOfLines={1}>{figure.value}</CardText>
-      <CardText style={[styles.word, isInline && styles.wordInline]} numberOfLines={1}>{figure.label}</CardText>
+      <CardText style={[styles.value, isInline && styles.valueInline, length !== 'short' && styles[length], { color }]} numberOfLines={1}>
+        {figure.value}
+      </CardText>
+      <CardText style={[styles.word, isInline && styles.wordInline]} numberOfLines={1}>
+        {figure.label}
+      </CardText>
     </>
   );
 }
@@ -46,8 +50,17 @@ function FigureBox({ figure, isCut, title, isInline, width, height, onAction }: 
   const box = [styles.figure, isInline && styles.inline, { width, height }];
   const all = [wordsOf(figure), hint].filter(Boolean).join('. ');
   const inside = <Inside figure={figure} isInline={isInline} color={tone && tone !== 'neutral' ? TONES[tone] : colors.text} />;
-  if (!open) return <Whole title={title} text={all} isCut={isCut || !!hint} style={box}>{inside}</Whole>;
-  return <ActionArea action={open} label={all} {...((isCut || hint) && { longPress: wholeText(title, all) })} style={box} onAction={onAction}>{inside}</ActionArea>;
+  if (!open)
+    return (
+      <Whole title={title} text={all} isCut={isCut || !!hint} style={box}>
+        {inside}
+      </Whole>
+    );
+  return (
+    <ActionArea action={open} label={all} {...((isCut || hint) && { longPress: wholeText(title, all) })} style={box} onAction={onAction}>
+      {inside}
+    </ActionArea>
+  );
 }
 
 type MoreFiguresProps = FigurePlace & { rest: readonly Figure[]; title: string; opens: Action | null; onAction: RunAction };
@@ -59,16 +72,37 @@ function MoreFigures({ rest, title, opens, isInline, width, height, onAction }: 
   const box = [styles.figure, isInline && styles.inline, { width, height }];
   const label = `${wordsOf(figure)}: ${rest.map(wordsOf).join(', ')}`;
   const inside: ReactNode = <Inside figure={figure} isInline={isInline} color={colors.textDim} />;
-  if (opens) return <ActionArea action={opens} label={`${label}. Open ${title}`} style={box} onAction={onAction}>{inside}</ActionArea>;
+  if (opens)
+    return (
+      <ActionArea action={opens} label={`${label}. Open ${title}`} style={box} onAction={onAction}>
+        {inside}
+      </ActionArea>
+    );
   return (
     <>
-      <Pressable onPress={() => { if (!isSecondPress()) setIsOpen(true); }} style={({ pressed }) => [box, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={label}>{inside}</Pressable>
+      <Pressable
+        onPress={() => {
+          if (!isSecondPress()) setIsOpen(true);
+        }}
+        style={({ pressed }) => [box, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+      >
+        {inside}
+      </Pressable>
       <Sheet
         visible={isOpen}
         title={title}
         options={rest.map((one) => {
           const { open, hint } = one;
-          return { label: wordsOf(one), ...(hint && { hint }), disabled: !open, onPress: () => { if (open) void onAction(open, {}); } };
+          return {
+            label: wordsOf(one),
+            ...(hint && { hint }),
+            disabled: !open,
+            onPress: () => {
+              if (open) void onAction(open, {});
+            },
+          };
         })}
         onClose={() => setIsOpen(false)}
         closeLabel="Close"
@@ -85,10 +119,14 @@ function Listed({ lines, ...box }: ListedProps) {
   const { figure, width, title, onAction } = box;
   return (
     <View style={{ width }}>
-      <View style={styles.over}><FigureBox isCut={false} {...box} /></View>
+      <View style={styles.over}>
+        <FigureBox isCut={false} {...box} />
+      </View>
       {figure.items?.slice(0, lines).map(({ key, text, open }) => (
         <ActionArea key={key} action={open} label={text} longPress={wholeText(title, text)} style={[styles.item, { height: fit.heights.row }]} onAction={onAction}>
-          <CardText style={styles.name} numberOfLines={1}>{text}</CardText>
+          <CardText style={styles.name} numberOfLines={1}>
+            {text}
+          </CardText>
         </ActionArea>
       ))}
     </View>
@@ -116,7 +154,9 @@ export function Figures({ figures, height, width, title, opens, onAction }: Figu
     const place: FigurePlace = { width: Math.floor((width - (listed.columns - 1) * FIGURES_GAP) / listed.columns), height: fit.heights.figures - LINE_GAP, isInline };
     return (
       <View style={[styles.figures, styles.close]}>
-        {figures.map((figure) => <Listed key={figure.key} figure={figure} lines={listed.lines} title={title} {...place} onAction={onAction} />)}
+        {figures.map((figure) => (
+          <Listed key={figure.key} figure={figure} lines={listed.lines} title={title} {...place} onAction={onAction} />
+        ))}
       </View>
     );
   }

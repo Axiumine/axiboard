@@ -21,24 +21,37 @@ const ROOM_NEEDED = 2.2;
 const MERGE_PAGES = 500;
 
 const PARTS: readonly (readonly [prefix: string, part: DatabasePart])[] = [
-  ['search_', 'search'], ['session_', 'sessions'], ['cache_meta', 'sessions'], ['activity_', 'activity'], ['plan_', 'plans'], ['factory_', 'factory'],
+  ['search_', 'search'],
+  ['session_', 'sessions'],
+  ['cache_meta', 'sessions'],
+  ['activity_', 'activity'],
+  ['plan_', 'plans'],
+  ['factory_', 'factory'],
 ];
 
 const partOf = (table: string): DatabasePart => PARTS.find(([prefix]) => table.startsWith(prefix))?.[1] ?? 'other';
 
 /** The size of the file, and how much of it holds nothing. */
 export function sizeOf(db: Database.Database): Pick<DatabaseSpace, 'bytes' | 'freeBytes'> {
-  const size = db.prepare<[], Pick<DatabaseSpace, 'bytes' | 'freeBytes'>>(`
+  const size = db
+    .prepare<[], Pick<DatabaseSpace, 'bytes' | 'freeBytes'>>(
+      `
     SELECT page_count * page_size AS bytes, freelist_count * page_size AS freeBytes
-    FROM pragma_page_count, pragma_freelist_count, pragma_page_size`).get();
+    FROM pragma_page_count, pragma_freelist_count, pragma_page_size`,
+    )
+    .get();
   return present(size, 'the size of the database');
 }
 
 /** The same with what fills it; an index counts with its table. */
 export function spaceOf(db: Database.Database): DatabaseSpace {
-  const tables = db.prepare<[], { name: string; bytes: number }>(`
+  const tables = db
+    .prepare<[], { name: string; bytes: number }>(
+      `
     SELECT COALESCE(s.tbl_name, d.name) AS name, SUM(d.pgsize) AS bytes
-    FROM dbstat d LEFT JOIN sqlite_schema s ON s.name = d.name WHERE d.aggregate = TRUE GROUP BY 1`).all();
+    FROM dbstat d LEFT JOIN sqlite_schema s ON s.name = d.name WHERE d.aggregate = TRUE GROUP BY 1`,
+    )
+    .all();
   const parts = new Map<DatabasePart, number>();
   for (const { name, bytes } of tables) parts.set(partOf(name), (parts.get(partOf(name)) ?? 0) + bytes);
   return { ...sizeOf(db), parts: [...parts].map(([part, bytes]) => ({ part, bytes })).sort((a, b) => b.bytes - a.bytes) };
@@ -68,7 +81,7 @@ export async function mergeSearch(db: Database.Database, rest: () => Promise<unk
 export function compact(db: Database.Database, free: (dir: string) => number = freeBytesOf): CompactResult {
   const { bytes: before } = sizeOf(db);
   if (free(path.dirname(db.name)) < before * ROOM_NEEDED) {
-    throw new Error(`The disk needs ${Math.ceil(before * ROOM_NEEDED / MB)} MB free to compact the database.`);
+    throw new Error(`The disk needs ${Math.ceil((before * ROOM_NEEDED) / MB)} MB free to compact the database.`);
   }
   db.exec("INSERT INTO search_fts(search_fts) VALUES ('optimize')");
   db.exec('VACUUM');

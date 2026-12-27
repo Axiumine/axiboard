@@ -37,7 +37,8 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
 
   // The tab strip is the ScrollingTabs of ProjectHeader.tsx: Plan and Todos, then the tabs of TailTabs.
-  const strip = between(header, '<ScrollingTabs className="ws-tabs"', '</ScrollingTabs>');
+  // A call too long for its line has its first argument on the next one.
+  const strip = between(header, '<ScrollingTabs className="ws-tabs"', '</ScrollingTabs>').replace(/tab\(\s+/g, 'tab(');
   assert.ok(strip.indexOf("tab('plan'") < strip.indexOf("tab('todos'"), 'the tab strip has Plan, then Todos');
   assert.ok(strip.indexOf("tab('todos'") < strip.indexOf('<TailTabs'), 'and the tail after them');
   const tail = between(header, 'function TailTabs', 'export function ProjectHeader');

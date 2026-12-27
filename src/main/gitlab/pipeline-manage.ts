@@ -76,8 +76,15 @@ function normalizeSchedule(raw: unknown): Schedule | null {
   const id = num(s.id);
   if (id === null) return null;
   return {
-    id, description: str(s.description), ref: str(s.ref), cron: str(s.cron), timezone: str(s.cron_timezone) || 'UTC',
-    nextRunAt: textOrNull(s.next_run_at), active: flag(s.active), owner: personOf(s.owner), lastPipeline: pipelineOf(s.last_pipeline),
+    id,
+    description: str(s.description),
+    ref: str(s.ref),
+    cron: str(s.cron),
+    timezone: str(s.cron_timezone) || 'UTC',
+    nextRunAt: textOrNull(s.next_run_at),
+    active: flag(s.active),
+    owner: personOf(s.owner),
+    lastPipeline: pipelineOf(s.last_pipeline),
   };
 }
 
@@ -86,8 +93,13 @@ function normalizeRunner(raw: unknown): Runner | null {
   const id = num(r.id);
   if (id === null) return null;
   return {
-    id, description: str(r.description) || str(r.name), shared: flag(r.is_shared), type: str(r.runner_type),
-    paused: r.active === false || flag(r.paused), online: flag(r.online), status: str(r.status),
+    id,
+    description: str(r.description) || str(r.name),
+    shared: flag(r.is_shared),
+    type: str(r.runner_type),
+    paused: r.active === false || flag(r.paused),
+    online: flag(r.online),
+    status: str(r.status),
   };
 }
 
@@ -97,9 +109,18 @@ function normalizeDeployment(raw: unknown): Deployment | null {
   if (id === null) return null;
   const job = rec(d.deployable);
   return {
-    id, iid: num(d.iid), status: str(d.status), ref: str(d.ref), sha: str(d.sha), environment: str(rec(d.environment).name),
-    createdAt: textOrNull(d.created_at), updatedAt: textOrNull(d.updated_at), user: personOf(d.user),
-    jobId: num(job.id), jobName: textOrNull(job.name), pipelineId: num(rec(job.pipeline).id),
+    id,
+    iid: num(d.iid),
+    status: str(d.status),
+    ref: str(d.ref),
+    sha: str(d.sha),
+    environment: str(rec(d.environment).name),
+    createdAt: textOrNull(d.created_at),
+    updatedAt: textOrNull(d.updated_at),
+    user: personOf(d.user),
+    jobId: num(job.id),
+    jobName: textOrNull(job.name),
+    pipelineId: num(rec(job.pipeline).id),
   };
 }
 
@@ -108,7 +129,11 @@ function normalizeEnvironment(raw: unknown): Environment | null {
   const id = num(e.id);
   if (id === null) return null;
   return {
-    id, name: str(e.name), externalUrl: textOrNull(e.external_url), state: str(e.state), tier: textOrNull(e.tier),
+    id,
+    name: str(e.name),
+    externalUrl: textOrNull(e.external_url),
+    state: str(e.state),
+    tier: textOrNull(e.tier),
     lastDeployment: e.last_deployment ? normalizeDeployment(e.last_deployment) : null,
   };
 }
@@ -128,10 +153,10 @@ interface Filters {
 }
 
 const ENDPOINTS: Record<Section, (f: Filters) => string> = {
-  schedules: f => `/pipeline_schedules?${queryOf({ per_page: PER_PAGE, page: f.page })}`,
-  runners: f => `/runners?${queryOf({ per_page: PER_PAGE, page: f.page })}`,
-  environments: f => `/environments?${queryOf({ per_page: PER_PAGE, page: f.page, states: f.state })}`,
-  deployments: f => `/deployments?${queryOf({ per_page: PER_PAGE, page: f.page, order_by: 'created_at', sort: 'desc', environment: f.environment })}`,
+  schedules: (f) => `/pipeline_schedules?${queryOf({ per_page: PER_PAGE, page: f.page })}`,
+  runners: (f) => `/runners?${queryOf({ per_page: PER_PAGE, page: f.page })}`,
+  environments: (f) => `/environments?${queryOf({ per_page: PER_PAGE, page: f.page, states: f.state })}`,
+  deployments: (f) => `/deployments?${queryOf({ per_page: PER_PAGE, page: f.page, order_by: 'created_at', sort: 'desc', environment: f.environment })}`,
 };
 
 /** The filters of a page the caller sent, each checked; one that is not valid is left out. */
@@ -144,7 +169,10 @@ function filtersOf(o: Record<string, unknown>): Filters {
 }
 
 const NORMALIZERS: Record<Section, (raw: unknown) => ManageItem | null> = {
-  schedules: normalizeSchedule, runners: normalizeRunner, environments: normalizeEnvironment, deployments: normalizeDeployment,
+  schedules: normalizeSchedule,
+  runners: normalizeRunner,
+  environments: normalizeEnvironment,
+  deployments: normalizeDeployment,
 };
 
 const isSection = (value: unknown): value is Section => typeof value === 'string' && Object.hasOwn(NORMALIZERS, value);
@@ -159,7 +187,9 @@ export async function manage(dir: string, opts: unknown = {}): Promise<{ ok: tru
   if (failure) return failure;
   const answer = await restGet(target, projectEndpoint(target, ENDPOINTS[o.section](filtersOf(o))));
   if (!answer.ok) return answer;
-  const found = arr(answer.json).map(NORMALIZERS[o.section]).filter((item): item is ManageItem => item !== null);
+  const found = arr(answer.json)
+    .map(NORMALIZERS[o.section])
+    .filter((item): item is ManageItem => item !== null);
   const items = o.section === 'schedules' ? await withLastPipelines(target, found.filter(isSchedule)) : found;
   return { ok: true, section: o.section, items, page: pageOf(o.page), nextPage: answer.nextPage };
 }

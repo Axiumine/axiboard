@@ -19,10 +19,15 @@ import { UndoChange } from './undo-change';
 
 export type UserUndo = (sessionId: string, id: number) => Promise<UndoAnswer>;
 
-interface ProjectArgs { op: ProjectOp; project?: string; track?: string; name?: string; status?: string }
+interface ProjectArgs {
+  op: ProjectOp;
+  project?: string;
+  track?: string;
+  name?: string;
+  status?: string;
+}
 
-export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'reads' | 'projects' | 'db'>, Omit<ProjectChangesDeps, 'app' | 'reads' | 'projects' | 'db'>,
-  Omit<AskUserDeps, 'app' | 'db'> {
+export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'reads' | 'projects' | 'db'>, Omit<ProjectChangesDeps, 'app' | 'reads' | 'projects' | 'db'>, Omit<AskUserDeps, 'app' | 'db'> {
   db: SessionChangesDeps['db'] & ProjectChangesDeps['db'] & AskUserDeps['db'];
   projects: SessionChangesDeps['projects'] & ProjectChangesDeps['projects'];
   reads: SessionChangesDeps['reads'] & ProjectChangesDeps['reads'];
@@ -87,13 +92,13 @@ class ChangeControl {
     const { projects, reads, refuse, scope } = this.deps;
     if (wanted === undefined) return reads.projectOfSession(callerId) ?? refuse(NO_PROJECT);
     const rows = projects.listProjects();
-    const project = rows.find(row => row.id === wanted) ?? rows.find(row => sameName(row.name, wanted)) ?? refuse(`No project named "${wanted}".`);
+    const project = rows.find((row) => row.id === wanted) ?? rows.find((row) => sameName(row.name, wanted)) ?? refuse(`No project named "${wanted}".`);
     return scope.mayLookInto(callerId, project.id) ? project : refuse(NOT_YOURS);
   }
 
   private chooseTrack(project: Project, wanted: string): string {
     const tracks = this.deps.projects.listTracks(project.id);
-    const found = tracks.find(row => row.id === wanted) ?? tracks.find(row => sameName(row.name, wanted));
+    const found = tracks.find((row) => row.id === wanted) ?? tracks.find((row) => sameName(row.name, wanted));
     return found?.id ?? this.deps.refuse(`No track named "${wanted}" in ${project.name}.`);
   }
 
@@ -101,7 +106,13 @@ class ChangeControl {
     const added = await this.projects.addTrack(project.id, name);
     if ('error' in added) return this.deps.refuse(added.error);
     const changeId = this.record(callerId, {
-      tool: 'update_project', op: 'add_track', targetType: 'track', targetId: added.trackId, targetProjectId: project.id, before: {}, after: { name },
+      tool: 'update_project',
+      op: 'add_track',
+      targetType: 'track',
+      targetId: added.trackId,
+      targetProjectId: project.id,
+      before: {},
+      after: { name },
     });
     return { project: { id: project.id, name: project.name }, track: { id: added.trackId, name }, changeId };
   }
@@ -156,7 +167,14 @@ class ChangeControl {
     if ('unchanged' in result) return { ...this.named(project, target), unchanged: true };
     const { before, after, targetProjectId, pausedSchedules } = result;
     const changeId = this.record(caller.id, {
-      tool: 'update_project', op: args.op, targetType: target.trackId ? 'track' : 'project', targetId: target.trackId ?? project.id, targetProjectId, before, after, confirmed,
+      tool: 'update_project',
+      op: args.op,
+      targetType: target.trackId ? 'track' : 'project',
+      targetId: target.trackId ?? project.id,
+      targetProjectId,
+      before,
+      after,
+      confirmed,
     });
     return { ...this.named(project, target), changeId, ...(pausedSchedules === undefined ? {} : { pausedSchedules }) };
   }
@@ -164,7 +182,9 @@ class ChangeControl {
 
 /** The undo the window has for the user: the same one, saying why not to them. */
 function userUndo(deps: ChangeControlDeps): UserUndo {
-  const refuse = (message: string): never => { throw new Error(message); };
+  const refuse = (message: string): never => {
+    throw new Error(message);
+  };
   const { undo } = new ChangeControl({ ...deps, refuse, byUser: true });
   return async (sessionId, id) => {
     try {

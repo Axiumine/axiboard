@@ -17,16 +17,31 @@ const key = e({ id: 's', command: 'Ctrl+C', name: 'Ctrl+C', kind: 'shortcut' });
 const all = [clear, compact, review, mcp, flag, cliCmd, key];
 
 test('the tabs table is exported, and an entry without a known kind is a command', () => {
-  assert.deepEqual(M.TABS.map((t) => t.id), ['commands', 'custom', 'mcp', 'cli', 'shortcuts']);
+  assert.deepEqual(
+    M.TABS.map((t) => t.id),
+    ['commands', 'custom', 'mcp', 'cli', 'shortcuts'],
+  );
   assert.equal(M.tabOf(undefined), 'commands');
   assert.equal(M.tabOf({ kind: 'odd' }), 'commands');
   assert.equal(M.tabOf(review), 'custom');
   assert.deepEqual(M.tabsFor(null), []);
-  assert.deepEqual(M.tabsFor({ entries: all, target: 'agent' }).map((t) => t.id), ['commands', 'custom', 'mcp', 'cli', 'shortcuts']);
+  assert.deepEqual(
+    M.tabsFor({ entries: all, target: 'agent' }).map((t) => t.id),
+    ['commands', 'custom', 'mcp', 'cli', 'shortcuts'],
+  );
   assert.equal(M.tabsFor({ entries: all, target: 'terminal' })[0].id, 'cli');
-  assert.deepEqual(M.tabsFor({ entries: [cliCmd, clear], target: 'terminal' }).map((t) => t.id), ['cli', 'commands']);
-  assert.deepEqual(M.tabsFor({ entries: [cliCmd, clear], target: 'agent' }).map((t) => t.id), ['commands', 'cli']);
-  assert.deepEqual(M.tabsFor({ entries: [cliCmd], target: 'terminal' }).map((t) => t.id), ['cli']);
+  assert.deepEqual(
+    M.tabsFor({ entries: [cliCmd, clear], target: 'terminal' }).map((t) => t.id),
+    ['cli', 'commands'],
+  );
+  assert.deepEqual(
+    M.tabsFor({ entries: [cliCmd, clear], target: 'agent' }).map((t) => t.id),
+    ['commands', 'cli'],
+  );
+  assert.deepEqual(
+    M.tabsFor({ entries: [cliCmd], target: 'terminal' }).map((t) => t.id),
+    ['cli'],
+  );
 });
 
 test('a search ranks by name, word, part of a name, then description, within a tab', () => {
@@ -47,8 +62,14 @@ test('a search ranks by name, word, part of a name, then description, within a t
 
 test('with an order of tabs the matches stay grouped by tab, and a tab not listed goes last', () => {
   const entries = [e({ id: 'a', command: '/mcp', name: 'mcp' }), e({ id: 'b', command: 'claude mcp', name: 'mcp', kind: 'cli' }), e({ id: 'c', command: '/mcp2', name: 'mcp2', kind: 'mcp' })];
-  assert.deepEqual(M.searchCommands(entries, 'mcp', { tabs: ['cli', 'commands'] }).map((x) => x.id), ['b', 'a', 'c']);
-  assert.deepEqual(M.searchCommands(entries, 'mcp').map((x) => x.id), ['a', 'b', 'c']);
+  assert.deepEqual(
+    M.searchCommands(entries, 'mcp', { tabs: ['cli', 'commands'] }).map((x) => x.id),
+    ['b', 'a', 'c'],
+  );
+  assert.deepEqual(
+    M.searchCommands(entries, 'mcp').map((x) => x.id),
+    ['a', 'b', 'c'],
+  );
 });
 
 test('what is typed at the start of a prompt is a command when the catalog starts its commands so', () => {
@@ -164,9 +185,17 @@ test('the badges of an entry say where it comes from and what it does', () => {
   assert.deepEqual(M.badgesOf(review), [{ id: 'source', label: 'User: my-plugin' }]);
   assert.deepEqual(M.badgesOf(e({ source: 'project' })), [{ id: 'source', label: 'Project' }]);
   const flags = M.badgesOf(e({ flags: ['endsSession', 'replacesConversation', 'account', 'writesFiles', 'opensMenu', 'runsTask'] }));
-  assert.deepEqual(flags.map((b) => [b.id, b.label]), [
-    ['danger', 'Ends the session'], ['danger', 'New conversation'], ['danger', 'Account'], ['danger', 'Writes files'], ['menu', 'Opens a menu'], ['task', 'Runs a task'],
-  ]);
+  assert.deepEqual(
+    flags.map((b) => [b.id, b.label]),
+    [
+      ['danger', 'Ends the session'],
+      ['danger', 'New conversation'],
+      ['danger', 'Account'],
+      ['danger', 'Writes files'],
+      ['menu', 'Opens a menu'],
+      ['task', 'Runs a task'],
+    ],
+  );
   assert.deepEqual(M.badgesOf(e({ requires: '2.0.0' }), '1.0.0'), [{ id: 'newer', label: 'Needs v2.0.0' }]);
   assert.deepEqual(M.badgesOf(e({ requires: '2.0.0' }), '2.0.0'), [{ id: 'requires', label: 'Since v2.0.0' }]);
 });

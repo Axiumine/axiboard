@@ -11,15 +11,31 @@ import { first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
 interface Config {
-  title: string; bodyHtml: string; primaryLabel: string; modifierEnterOnly: boolean;
-  canSubmit(): boolean; onBusyCancel(): unknown; onCancel(): void; onSubmit(): Promise<void>; onIdle(): void;
+  title: string;
+  bodyHtml: string;
+  primaryLabel: string;
+  modifierEnterOnly: boolean;
+  canSubmit(): boolean;
+  onBusyCancel(): unknown;
+  onCancel(): void;
+  onSubmit(): Promise<void>;
+  onIdle(): void;
 }
-interface Opened { config: Config; dialog: HTMLElement; showError: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }
+interface Opened {
+  config: Config;
+  dialog: HTMLElement;
+  showError: ReturnType<typeof vi.fn>;
+  close: ReturnType<typeof vi.fn>;
+}
 
-const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const tick = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const original = {
-  open: pageDeps.gitGraphOpenDialog, toast: pageDeps.gitCommitToastStandIn,
-  graph: pageDeps.gitGraphRefreshAfterCommit, changes: pageDeps.gitChangesRefreshAfterCommit,
+  open: pageDeps.gitGraphOpenDialog,
+  toast: pageDeps.gitCommitToastStandIn,
+  graph: pageDeps.gitGraphRefreshAfterCommit,
+  changes: pageDeps.gitChangesRefreshAfterCommit,
 };
 let opened: Opened[];
 let toasts: string[];
@@ -33,12 +49,20 @@ const REPO = { path: '/work/shop', git: true, branch: 'main', head: 'abc', chang
 
 function setApi(extra: Record<string, unknown> = {}): { calls: unknown[][] } {
   const calls: unknown[][] = [];
-  Object.assign(window, { api: {
-    getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [REPO] }),
-    runGitGraphAction: (...args: unknown[]) => { calls.push(['run', ...args]); return Promise.resolve({ ok: true, hash: 'abcdef123456', branch: 'main' }); },
-    cancelGitGraphAction: (...args: unknown[]) => { calls.push(['cancel', ...args]); return Promise.resolve(); },
-    ...extra,
-  } });
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [REPO] }),
+      runGitGraphAction: (...args: unknown[]) => {
+        calls.push(['run', ...args]);
+        return Promise.resolve({ ok: true, hash: 'abcdef123456', branch: 'main' });
+      },
+      cancelGitGraphAction: (...args: unknown[]) => {
+        calls.push(['cancel', ...args]);
+        return Promise.resolve();
+      },
+      ...extra,
+    },
+  });
   return { calls };
 }
 
@@ -56,14 +80,22 @@ beforeEach(() => {
     opened.push(entry);
     return entry;
   });
-  pageDeps.gitCommitToastStandIn = (text) => { toasts.push(text); };
-  pageDeps.gitGraphRefreshAfterCommit = (id) => { refreshed.push(`graph:${id}`); };
-  pageDeps.gitChangesRefreshAfterCommit = (id) => { refreshed.push(`changes:${id}`); };
+  pageDeps.gitCommitToastStandIn = (text) => {
+    toasts.push(text);
+  };
+  pageDeps.gitGraphRefreshAfterCommit = (id) => {
+    refreshed.push(`graph:${id}`);
+  };
+  pageDeps.gitChangesRefreshAfterCommit = (id) => {
+    refreshed.push(`changes:${id}`);
+  };
 });
 afterEach(() => {
   Object.assign(pageDeps, {
-    gitGraphOpenDialog: original.open, gitCommitToastStandIn: original.toast,
-    gitGraphRefreshAfterCommit: original.graph, gitChangesRefreshAfterCommit: original.changes,
+    gitGraphOpenDialog: original.open,
+    gitCommitToastStandIn: original.toast,
+    gitGraphRefreshAfterCommit: original.graph,
+    gitChangesRefreshAfterCommit: original.changes,
   });
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -79,7 +111,10 @@ function open(repoPath = '/work/shop'): { done: Promise<CommitResult | null>; at
   return { done, at, id, input, primary };
 }
 
-const type = (input: HTMLTextAreaElement, text: string): void => { input.value = text; input.oninput?.(new InputEvent('input')); };
+const type = (input: HTMLTextAreaElement, text: string): void => {
+  input.value = text;
+  input.oninput?.(new InputEvent('input'));
+};
 
 test('the dialog names the folder, reads the repository, and shows its branch and what is staged', async () => {
   setApi();
@@ -92,7 +127,7 @@ test('the dialog names the folder, reads the repository, and shows its branch an
   await tick();
   expect(at.dialog.querySelector('.git-commit-branch')?.textContent).toBe('Branch: main');
   expect(at.dialog.querySelector('.git-commit-count')?.textContent).toBe('1 staged file');
-  expect((first(at.dialog, '.git-commit-detached')).hidden).toBe(true);
+  expect(first(at.dialog, '.git-commit-detached').hidden).toBe(true);
   expect(at.dialog.querySelector('.git-commit-hint')?.textContent).toContain('Ctrl+Enter commits');
 });
 
@@ -162,7 +197,7 @@ test('the message is kept for the folder until it is committed, and emptying it 
   type(first.input, 'wip');
   const again = openCommitDialog({ projectId: first.id, repoPath: '/work/shop' });
   const reopened = unchecked<Opened>(opened.at(-1));
-  expect((must(reopened.dialog.querySelector<HTMLTextAreaElement>('textarea'))).value).toBe('wip');
+  expect(must(reopened.dialog.querySelector<HTMLTextAreaElement>('textarea')).value).toBe('wip');
   type(must(reopened.dialog.querySelector<HTMLTextAreaElement>('textarea')), '');
   void openCommitDialog({ projectId: first.id, repoPath: '/work/shop' });
   expect(must(must(opened.at(-1)).dialog.querySelector<HTMLTextAreaElement>('textarea')).value).toBe('');
@@ -192,17 +227,17 @@ test('on a detached head the commit expects HEAD, and with no branch name it exp
   await tick();
   type(detached.input, 'one');
   await detached.at.config.onSubmit();
-  expect((unchecked<{ expectedBranch?: string }>(calls[0]?.[4])).expectedBranch).toBe('HEAD');
+  expect(unchecked<{ expectedBranch?: string }>(calls[0]?.[4]).expectedBranch).toBe('HEAD');
   setApi({ getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [{ ...REPO, branch: '' }] }) });
   const first = open();
   await tick();
   type(first.input, 'two');
   const { calls: others } = setApi({ getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [{ ...REPO, branch: '' }] }) });
   await first.at.config.onSubmit();
-  expect((unchecked<{ expectedBranch?: string }>(others[0]?.[4])).expectedBranch).toBeUndefined();
+  expect(unchecked<{ expectedBranch?: string }>(others[0]?.[4]).expectedBranch).toBeUndefined();
 });
 
-test('a commit that fails stays in the dialog with git\'s words and the message, and reads the repository again', async () => {
+test("a commit that fails stays in the dialog with git's words and the message, and reads the repository again", async () => {
   for (const answer of [{ ok: false, error: 'hook failed' }, { error: 'hook failed' }, null]) {
     setApi({ runGitGraphAction: () => Promise.resolve(answer) });
     const { at, input, id } = open();
@@ -236,7 +271,12 @@ test('cancelling a commit under way asks main to stop it, and cancelling the dia
 test('an input action may add an element to the dialog, draw into the slot itself, change the message, or fail', async () => {
   setApi();
   const context: { current: CommitInputContext | null } = { current: null };
-  builder = (given) => { context.current = given; const button = document.createElement('button'); button.id = 'extra'; return button; };
+  builder = (given) => {
+    context.current = given;
+    const button = document.createElement('button');
+    button.id = 'extra';
+    return button;
+  };
   const withElement = open();
   expect(withElement.at.dialog.querySelector('.git-commit-input-actions #extra')).not.toBeNull();
   await tick();
@@ -251,7 +291,9 @@ test('an input action may add an element to the dialog, draw into the slot itsel
   builder = () => undefined;
   expect(open().at.dialog.querySelector('.git-commit-input-actions')?.children).toHaveLength(0);
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  builder = () => { throw new Error('builder broke'); };
+  builder = () => {
+    throw new Error('builder broke');
+  };
   open();
   expect(error).toHaveBeenCalledWith('[git-commit] an input action failed', expect.any(Error));
 });

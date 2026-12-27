@@ -18,25 +18,35 @@ function Thumbnail({ item, onRetry, onEdit, onRemove }: { item: AttachmentItem; 
       {canEdit(item) ? (
         <Pressable onPress={onEdit} style={styles.image} accessibilityRole="button" accessibilityLabel={`Crop or draw on ${item.name}, ${label}`}>
           <Image source={{ uri: item.uri }} style={styles.image} contentFit="cover" />
-          <View style={styles.pencil}><Ionicons name="pencil" size={11} color={fixed.white} /></View>
+          <View style={styles.pencil}>
+            <Ionicons name="pencil" size={11} color={fixed.white} />
+          </View>
         </Pressable>
       ) : image ? (
         <Image source={{ uri: item.uri }} style={styles.image} contentFit="cover" />
       ) : (
         <View style={styles.file}>
           <Ionicons name="document-text-outline" size={22} color={colors.textDim} />
-          <Text style={styles.fileName} numberOfLines={2}>{item.name}</Text>
+          <Text style={styles.fileName} numberOfLines={2}>
+            {item.name}
+          </Text>
         </View>
       )}
       {item.state === 'uploading' ? (
-        <View style={[styles.overlay, styles.dim]} pointerEvents="none"><ActivityIndicator color={colors.text} /></View>
+        <View style={[styles.overlay, styles.dim]} pointerEvents="none">
+          <ActivityIndicator color={colors.text} />
+        </View>
       ) : null}
       {item.state === 'done' ? (
-        <View style={styles.check}><Ionicons name="checkmark" size={12} color={colors.onRunning} /></View>
+        <View style={styles.check}>
+          <Ionicons name="checkmark" size={12} color={colors.onRunning} />
+        </View>
       ) : null}
       {item.state === 'failed' ? (
         item.retryable === false ? (
-          <View style={[styles.overlay, styles.failed]}><Text style={styles.failedText}>{item.error}</Text></View>
+          <View style={[styles.overlay, styles.failed]}>
+            <Text style={styles.failedText}>{item.error}</Text>
+          </View>
         ) : (
           <Pressable onPress={onRetry} style={[styles.overlay, styles.failed]} accessibilityRole="button" accessibilityLabel={`Retry ${item.name}`}>
             <Ionicons name="refresh" size={20} color={fixed.white} />
@@ -58,10 +68,22 @@ export function AttachmentStrip({ attachments, hint }: { attachments: Attachment
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} keyboardShouldPersistTaps="always">
         {attachments.items.map((item) => (
-          <Thumbnail key={item.id} item={item} onRetry={() => attachments.retry(item.id)} onEdit={() => { void attachments.edit(item.id); }} onRemove={() => attachments.remove(item.id)} />
+          <Thumbnail
+            key={item.id}
+            item={item}
+            onRetry={() => attachments.retry(item.id)}
+            onEdit={() => {
+              void attachments.edit(item.id);
+            }}
+            onRemove={() => attachments.remove(item.id)}
+          />
         ))}
       </ScrollView>
-      {hint ? <Text style={styles.hint} numberOfLines={2}>{hint}</Text> : null}
+      {hint ? (
+        <Text style={styles.hint} numberOfLines={2}>
+          {hint}
+        </Text>
+      ) : null}
     </View>
   );
 }

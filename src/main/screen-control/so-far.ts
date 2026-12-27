@@ -29,7 +29,9 @@ export class SoFar {
   }
 
   /** The window after what was done last. */
-  see(now: Shot): void { this.#changes.see(now); }
+  see(now: Shot): void {
+    this.#changes.see(now);
+  }
 
   /** Null when it does not wait for the user's click. */
   asks(meant: Meant, marks: readonly StepRisk[]): Doubt | null {

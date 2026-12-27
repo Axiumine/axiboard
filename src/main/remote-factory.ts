@@ -28,11 +28,7 @@ import type { FactoryActionAnswer, FactoryJobFileDto, FactoryJobFileOptions, Fac
 
 /** What the phone's methods use of the engine, and the projects it may name. */
 interface RemoteFactoryDeps {
-  engine: Pick<
-    FactoryEngine,
-    | 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy' | 'providerConsent' | 'consent' | 'revoke' | 'trustBot' | 'offerOpencode' | 'seen'
-    | 'workItems' | 'saveSettings' | 'preflight' | 'readFile'
-  >;
+  engine: Pick<FactoryEngine, 'state' | 'enqueue' | 'act' | 'pause' | 'stopAll' | 'setMark' | 'setAutonomy' | 'providerConsent' | 'consent' | 'revoke' | 'trustBot' | 'offerOpencode' | 'seen' | 'workItems' | 'saveSettings' | 'preflight' | 'readFile'>;
   /** The names of a job's files. */
   files: Pick<JobFiles, 'list'>;
   /** The OpenRouter key, kept by the app: it can be set and forgotten from here, and is never read back. */
@@ -69,7 +65,7 @@ function depsFor(projectId: string): RemoteFactoryDeps | Bad {
 }
 
 /** The job's stage on the computer now, or undefined for a job it does not know. */
-const stageOf = (deps: RemoteFactoryDeps, projectId: string, jobId: string) => deps.engine.state(projectId).jobs.find(job => job.id === jobId)?.stage;
+const stageOf = (deps: RemoteFactoryDeps, projectId: string, jobId: string) => deps.engine.state(projectId).jobs.find((job) => job.id === jobId)?.stage;
 
 /** The level of work a phone queues: the one it names, else the project's, but an older phone (it names none) never merges alone. */
 function phoneLevel(projectLevel: FactoryLevel, asked: FactoryLevel | null | undefined): FactoryLevel {
@@ -91,21 +87,30 @@ type Perform<Op extends FactoryRemoteAction['op']> = (deps: RemoteFactoryDeps, p
 
 const PERFORM: { [Op in FactoryRemoteAction['op']]: Perform<Op> } = {
   job: ({ engine }, projectId, { jobId, action }) => engine.act(projectId, jobId, action),
-  enqueue: ({ engine }, projectId, { keys, level, folder }) =>
-    engine.enqueue(projectId, keys, { level: phoneLevel(engine.state(projectId).settings.level, level), ...(folder === undefined ? {} : { folder }) }),
-  pause: ({ engine }, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
-  mark: ({ engine }, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
-  'stop-all': ({ engine }, projectId) => { engine.stopAll(projectId); return { ok: true }; },
-  autonomy: ({ engine }, projectId, { from, to, typed, runNow }) =>
-    levelProblem(autonomyOfSettings(engine.state(projectId).settings), from, to)
-    ?? engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
+  enqueue: ({ engine }, projectId, { keys, level, folder }) => engine.enqueue(projectId, keys, { level: phoneLevel(engine.state(projectId).settings.level, level), ...(folder === undefined ? {} : { folder }) }),
+  pause: ({ engine }, projectId, { on }) => {
+    engine.pause(projectId, on);
+    return { ok: true };
+  },
+  mark: ({ engine }, projectId, { key, on }) => {
+    engine.setMark(projectId, key, on);
+    return { ok: true };
+  },
+  'stop-all': ({ engine }, projectId) => {
+    engine.stopAll(projectId);
+    return { ok: true };
+  },
+  autonomy: ({ engine }, projectId, { from, to, typed, runNow }) => levelProblem(autonomyOfSettings(engine.state(projectId).settings), from, to) ?? engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
   consent: ({ engine }, projectId, { what, typed }) => engine.consent(projectId, what, typed),
   revoke: ({ engine }, projectId, { what }) => engine.revoke(projectId, what),
   'provider-consent': ({ engine }, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),
   'opencode-offered': ({ engine }, projectId, { on }) => engine.offerOpencode(projectId, on),
   'provider-key': ({ openrouter }, _projectId, { key }) => openrouter?.setKey(key) ?? NO_OPENROUTER,
   'trust-bot': ({ engine }, projectId, { login }) => engine.trustBot(projectId, login),
-  seen: ({ engine }, projectId) => { engine.seen(projectId); return { ok: true }; },
+  seen: ({ engine }, projectId) => {
+    engine.seen(projectId);
+    return { ok: true };
+  },
 };
 
 /** An action on a job asks for the stage the phone saw, when it says: a job that moved on is left alone. */
@@ -149,7 +154,7 @@ function namesOutsideFolder(deps: RemoteFactoryDeps, projectId: string, patch: F
   const { settings } = deps.engine.state(projectId);
   const known = new Set([...deps.projectFolders(projectId), ...Object.keys(settings.folders), ...(settings.defaultFolder ? [settings.defaultFolder] : [])]);
   const named = [...(patch.defaultFolder ? [patch.defaultFolder] : []), ...Object.keys(patch.folders ?? {})];
-  return named.some(folder => !known.has(folder));
+  return named.some((folder) => !known.has(folder));
 }
 
 function saveSettings(_client: unknown, projectId: string, patch: FactorySettingsPatchDto) {

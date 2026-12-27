@@ -70,7 +70,14 @@ async function checkAgent(cli: Agent, deps: AgentDeps): Promise<InstallationFind
   const { path: shell, args = [], isWsl } = deps.shell();
   if (isWsl) return { state: 'unknown', text: 'Sessions start inside WSL, where it cannot be checked from here.' };
   const { code, stdout, timedOut } = await deps.run({
-    cli, binary: cli, args: ['--version'], typed: `${cli} --version`, cwd: deps.computer.home, env: deps.env, timeoutMs: LIMIT_MS, launch: { shell, extraArgs: [...args] },
+    cli,
+    binary: cli,
+    args: ['--version'],
+    typed: `${cli} --version`,
+    cwd: deps.computer.home,
+    env: deps.env,
+    timeoutMs: LIMIT_MS,
+    launch: { shell, extraArgs: [...args] },
   });
   if (timedOut) return LATE;
   if (code < 0) return { state: 'unknown', text: 'Your shell stopped before it said a version.' };
@@ -79,5 +86,4 @@ async function checkAgent(cli: Agent, deps: AgentDeps): Promise<InstallationFind
   return version === undefined ? { state: 'unknown', text: 'It starts, but it did not say its version.' } : started(cli, version, deps);
 }
 
-export const agentParts = (deps: AgentDeps): PartCheck[] =>
-  (['claude', 'codex', 'opencode'] as const).map(cli => ({ id: cli, label: NAMES[cli], check: () => checkAgent(cli, deps) }));
+export const agentParts = (deps: AgentDeps): PartCheck[] => (['claude', 'codex', 'opencode'] as const).map((cli) => ({ id: cli, label: NAMES[cli], check: () => checkAgent(cli, deps) }));

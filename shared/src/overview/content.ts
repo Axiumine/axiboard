@@ -27,7 +27,7 @@ const allOf = ({ text, state, detail, meta }: Row): string => [text, state, deta
 
 /** What stands around the rows, the first to give way last in the list. */
 function partsOf({ addTodo, heading, figures }: RowsBody): ('field' | 'line' | 'figures')[] {
-  return [addTodo ? 'field' as const : null, heading ? 'line' as const : null, figures ? 'figures' as const : null].filter((part) => part !== null);
+  return [addTodo ? ('field' as const) : null, heading ? ('line' as const) : null, figures ? ('figures' as const) : null].filter((part) => part !== null);
 }
 
 /** The line that says there are no rows. */
@@ -68,7 +68,11 @@ type Placed = Fit & {
   lines: number;
 };
 
-interface RowsRoom { room: number | null; total: number; heightOf: (row: Row) => number }
+interface RowsRoom {
+  room: number | null;
+  total: number;
+  heightOf: (row: Row) => number;
+}
 
 /**
  * The rows that fit in `room`, with the height `heightOf` gives each when its detail takes one line. A detail has more lines
@@ -77,8 +81,20 @@ interface RowsRoom { room: number | null; total: number; heightOf: (row: Row) =>
 function placeIn(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: RowsRoom & { room: number }): Placed {
   const firstOpen = rows.findIndex((row) => !isDone(row));
   const counts = { total: total + headingsIn(rows), done: Math.max(0, firstOpen) };
-  const placeWith = (lines: number): Fit => withoutHeadings(fit.fitRows(room, rows.map((row) => heightOf(row) + (linesOf(row, lines) - 1) * fit.heights.under), counts), rows);
-  const short = fit.fitRows(room, rows.map(() => fit.heights.row), counts);
+  const placeWith = (lines: number): Fit =>
+    withoutHeadings(
+      fit.fitRows(
+        room,
+        rows.map((row) => heightOf(row) + (linesOf(row, lines) - 1) * fit.heights.under),
+        counts,
+      ),
+      rows,
+    );
+  const short = fit.fitRows(
+    room,
+    rows.map(() => fit.heights.row),
+    counts,
+  );
   const placed = placeWith(1);
   let lines = Math.max(1, ...rows.map((row) => row.lines ?? 1));
   while (lines > 1 && placeWith(lines).count < placed.count) lines -= 1;
@@ -90,8 +106,7 @@ function placeIn(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: 
 }
 
 /** Without a room there are no rows, nor their count. */
-const placeRows = (fit: CardFit, rows: readonly Row[], { room, ...rest }: RowsRoom): Placed =>
-  (room === null ? { from: 0, count: 0, more: 0, allShort: true, lines: 1 } : placeIn(fit, rows, { room, ...rest }));
+const placeRows = (fit: CardFit, rows: readonly Row[], { room, ...rest }: RowsRoom): Placed => (room === null ? { from: 0, count: 0, more: 0, allShort: true, lines: 1 } : placeIn(fit, rows, { room, ...rest }));
 
 /** “+3 more”; when no row has room beside it, only how many there are to see. */
 function moreText({ more, shown, isLeast }: { more: number; shown: number; isLeast: boolean }): string {
@@ -108,7 +123,7 @@ const heightOf = ({ share, second }: Bar): number => Math.max(share, second?.sha
 /** The columns whose text is in sight, the tallest and the last: there is no room for all. */
 function columnsWithText(bars: readonly Bar[]): ReadonlySet<number> {
   const tallest = Math.max(...bars.map(heightOf));
-  return new Set([bars.findIndex(bar => heightOf(bar) === tallest), bars.length - 1]);
+  return new Set([bars.findIndex((bar) => heightOf(bar) === tallest), bars.length - 1]);
 }
 
 /** The letters that fit over one of two columns that stand side by side. */

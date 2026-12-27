@@ -22,7 +22,9 @@ export * from './worktrees-data';
 export function pathBasename(p: string): string;
 export function pathBasename(p: string | null | undefined): string | null | undefined;
 export function pathBasename(p: string | null | undefined): string | null | undefined {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+  const parts = String(p || '')
+    .split(/[\\/]/)
+    .filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -96,7 +98,7 @@ export function wtGroupKey(group: WorktreeRepo): string {
 /** Whether a selection (folder paths, as History and Pull Requests keep it) names this repository: any folder it is attached as. */
 export function wtGroupSelected(group: WorktreeRepo, paths: readonly (string | null | undefined)[] | null | undefined): boolean {
   const list = paths || [];
-  return list.includes(group.id) || (group.attachedFolders || []).some(folder => list.includes(folder));
+  return list.includes(group.id) || (group.attachedFolders || []).some((folder) => list.includes(folder));
 }
 
 /** The selection that shows this repository alone, as a click on its tab's name makes. */
@@ -110,19 +112,19 @@ export function wtShownGroups(state: WorktreesState): WorktreeRepo[] {
   const groups = state.repositories || [];
   if (groups.length <= 1) return groups;
   const paths = [...(state.selectedRepos || []), ...(state.selectedRepo ? [state.selectedRepo] : [])];
-  const shown = groups.filter(group => wtGroupSelected(group, paths));
+  const shown = groups.filter((group) => wtGroupSelected(group, paths));
   return shown.length ? shown : [groups[0]];
 }
 
 /** The tabs' items: one per repository. */
 export function wtTabRepos(groups: readonly WorktreeRepo[] | null | undefined): RepoTabRepo[] {
-  return (groups || []).map(group => ({ path: wtGroupKey(group), label: group.name, title: group.mainPath }));
+  return (groups || []).map((group) => ({ path: wtGroupKey(group), label: group.name, title: group.mainPath }));
 }
 
 /** The selection in the tabs' terms: the keys of the repositories shown, and the primary's. */
 export function wtTabSelection(state: WorktreesState): { primary: string | null; paths: string[] } {
   const shown = wtShownGroups(state);
-  const primary = shown.find(group => wtGroupSelected(group, [state.selectedRepo])) || shown[0];
+  const primary = shown.find((group) => wtGroupSelected(group, [state.selectedRepo])) || shown[0];
   return { primary: primary ? wtGroupKey(primary) : null, paths: shown.map(wtGroupKey) };
 }
 
@@ -135,49 +137,63 @@ export function wtGroupColors(project: WorktreesProject | null | undefined, stat
 
 /** The main worktree stays first; the rest follow the chosen order. Missing times sort last. */
 export function wtSortWorktrees(worktrees: readonly Worktree[], order: string | undefined): Worktree[] {
-  const main = worktrees.filter(wt => wt.isMain);
-  const rest = worktrees.filter(wt => !wt.isMain);
+  const main = worktrees.filter((wt) => wt.isMain);
+  const rest = worktrees.filter((wt) => !wt.isMain);
   const byName = (a: Worktree, b: Worktree) => wtLabel(a).localeCompare(wtLabel(b), undefined, { numeric: true, sensitivity: 'base' });
-  const byTime = (field: 'created' | 'modified', direction: number) => (a: Worktree, b: Worktree): number => {
-    const x = a[field];
-    const y = b[field];
-    if (x == null && y == null) return 0;
-    if (x == null) return 1;
-    if (y == null) return -1;
-    return direction * (x - y);
-  };
+  const byTime =
+    (field: 'created' | 'modified', direction: number) =>
+    (a: Worktree, b: Worktree): number => {
+      const x = a[field];
+      const y = b[field];
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return direction * (x - y);
+    };
   if (order === 'nameAsc') rest.sort(byName);
   else if (order === 'nameDesc') rest.sort((a, b) => byName(b, a));
   else if (order === 'createdDesc') rest.sort(byTime('created', -1));
   else if (order === 'createdAsc') rest.sort(byTime('created', 1));
   else if (order === 'modifiedDesc') rest.sort(byTime('modified', -1));
   else if (order === 'modifiedAsc') rest.sort(byTime('modified', 1));
-  else if (order === 'changesFirst') rest.sort((a, b) => (Number(!!b.dirty) - Number(!!a.dirty)) || byTime('modified', -1)(a, b));
+  else if (order === 'changesFirst') rest.sort((a, b) => Number(!!b.dirty) - Number(!!a.dirty) || byTime('modified', -1)(a, b));
   return [...main, ...rest];
 }
 
 /** Whether the filter combo's choice keeps `wt`. `running` maps a worktree's path to its running sessions. */
 export function wtFilterMatches(wt: Worktree, filter: string | undefined, running: LiveByPath | null = null): boolean {
   switch (filter) {
-    case 'changes': return !!wt.dirty;
-    case 'unpushed': return (wt.ahead || 0) > 0;
-    case 'running': return (running?.get(wt.path) || []).length > 0;
-    case 'attached': return !!wt.attached;
-    case 'unattached': return !wt.attached;
-    case 'locked': return !!wt.locked;
-    case 'missing': return !wt.exists;
+    case 'changes':
+      return !!wt.dirty;
+    case 'unpushed':
+      return (wt.ahead || 0) > 0;
+    case 'running':
+      return (running?.get(wt.path) || []).length > 0;
+    case 'attached':
+      return !!wt.attached;
+    case 'unattached':
+      return !wt.attached;
+    case 'locked':
+      return !!wt.locked;
+    case 'missing':
+      return !wt.exists;
     case 'claude':
     case 'codex':
-    case 'axiboard': return wt.kind === filter;
-    default: return true;
+    case 'axiboard':
+      return wt.kind === filter;
+    default:
+      return true;
   }
 }
 
 export function wtMatches(wt: Worktree, query: string | null | undefined): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
-  return [wt.branch, wt.path, wt.head, WT_KIND_LABELS[String(wt.kind)], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing']
-    .some(value => String(value || '').toLowerCase().includes(q));
+  return [wt.branch, wt.path, wt.head, WT_KIND_LABELS[String(wt.kind)], wt.lockReason, wt.locked ? 'locked' : '', wt.exists ? '' : 'missing'].some((value) =>
+    String(value || '')
+      .toLowerCase()
+      .includes(q),
+  );
 }
 
 export interface VisibleRepository {
@@ -197,22 +213,19 @@ export type WtShown = Partial<{
  * query that names a repository keeps all its worktrees the filter combo
  * keeps; a repository with nothing left is hidden while filtering.
  */
-export function wtVisibleRepositories(
-  repositories: readonly WorktreeRepo[] | null | undefined,
-  query: string | null | undefined,
-  order: string | undefined,
-  shown: WtShown = {},
-): VisibleRepository[] {
+export function wtVisibleRepositories(repositories: readonly WorktreeRepo[] | null | undefined, query: string | null | undefined, order: string | undefined, shown: WtShown = {}): VisibleRepository[] {
   const { filter = 'all', running = null } = shown;
-  const q = String(query || '').trim().toLowerCase();
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
   const filtering = !!filter && filter !== 'all';
-  return (repositories || []).map((repo) => {
-    const repoMatches = q && (repo.name.toLowerCase().includes(q) || repo.mainPath.toLowerCase().includes(q));
-    const worktrees = (repo.worktrees || [])
-      .filter(wt => !q || repoMatches || wtMatches(wt, q))
-      .filter(wt => !filtering || wtFilterMatches(wt, filter, running));
-    return { repo, worktrees: wtSortWorktrees(worktrees, order) };
-  }).filter(group => group.worktrees.length || (!filtering && (!q || group.repo.name.toLowerCase().includes(q))));
+  return (repositories || [])
+    .map((repo) => {
+      const repoMatches = q && (repo.name.toLowerCase().includes(q) || repo.mainPath.toLowerCase().includes(q));
+      const worktrees = (repo.worktrees || []).filter((wt) => !q || repoMatches || wtMatches(wt, q)).filter((wt) => !filtering || wtFilterMatches(wt, filter, running));
+      return { repo, worktrees: wtSortWorktrees(worktrees, order) };
+    })
+    .filter((group) => group.worktrees.length || (!filtering && (!q || group.repo.name.toLowerCase().includes(q))));
 }
 
 /** Where the running sessions come from: the shell's activePtyIds and sessionMap (app/shell/state.ts). */
@@ -334,7 +347,7 @@ export function wtRunningSessionItems(live: readonly LiveSession[] | null | unde
   const rank = (session: LiveSession) => WT_ACTIVITY_ORDER.indexOf(wtSessionActivity(session));
   return [...(live || [])]
     .sort((a, b) => rank(a) - rank(b) || String(b.modified || '').localeCompare(String(a.modified || '')))
-    .map(session => ({
+    .map((session) => ({
       label: wtSessionTitle(session),
       icon: String(pageDeps.cliIcon(session, 14) ?? ''),
       hint: wtSessionHint(session),
@@ -420,11 +433,7 @@ export interface WtListGroup {
   rows: WtListRow[];
 }
 
-export type WtListModel =
-  | { kind: 'no-repositories' }
-  | { kind: 'no-match'; query: string | undefined }
-  | { kind: 'filter-empty'; title: string; query: string | undefined }
-  | { kind: 'groups'; order: string; groups: WtListGroup[] };
+export type WtListModel = { kind: 'no-repositories' } | { kind: 'no-match'; query: string | undefined } | { kind: 'filter-empty'; title: string; query: string | undefined } | { kind: 'groups'; order: string; groups: WtListGroup[] };
 
 /** What wtListHtml(project, state) paints, as data. */
 export function wtListModel(project: WorktreesProject | null | undefined, state: WorktreesState, env: WtEnv = {}): WtListModel {

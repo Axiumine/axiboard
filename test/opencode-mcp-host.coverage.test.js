@@ -10,15 +10,23 @@ const { EventEmitter } = require('node:events');
 const { createOpencodeMcpHost } = require(srcPaths.file('opencode-mcp-host'));
 
 const APP = '/Users/demo/app';
-const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve)); };
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+};
 
 function fakeTimers() {
   let now = 0;
   const pending = new Set();
   return {
     now: () => now,
-    setTimeout(fn, ms) { const timer = { at: now + ms, fn }; pending.add(timer); return timer; },
-    clearTimeout(timer) { pending.delete(timer); },
+    setTimeout(fn, ms) {
+      const timer = { at: now + ms, fn };
+      pending.add(timer);
+      return timer;
+    },
+    clearTimeout(timer) {
+      pending.delete(timer);
+    },
     async advance(ms) {
       await settle();
       const end = now + ms;
@@ -44,11 +52,16 @@ function fakeWebSocket(failures) {
   class FakeSocket extends EventEmitter {
     constructor(url) {
       super();
-      if (refused < failures) { refused += 1; throw new Error('Invalid URL'); }
+      if (refused < failures) {
+        refused += 1;
+        throw new Error('Invalid URL');
+      }
       Object.assign(this, { url, sent: [], readyState: 0 });
       made.push(this);
     }
-    close() { this.readyState = 3; }
+    close() {
+      this.readyState = 3;
+    }
   }
   FakeSocket.made = made;
   return FakeSocket;
@@ -65,8 +78,14 @@ function makeHost({ failures = 0, request, handleRpc = async () => null, realpat
   };
   const log = { info() {}, warn() {}, error() {}, debug() {} };
   const host = createOpencodeMcpHost({
-    service, handleRpc, callerOf: () => ({ ok: true, callerId: 'a' }), name: 'axiboard',
-    WebSocket, realpath, timers, log,
+    service,
+    handleRpc,
+    callerOf: () => ({ ok: true, callerId: 'a' }),
+    name: 'axiboard',
+    WebSocket,
+    realpath,
+    timers,
+    log,
   });
   return { host, timers, WebSocket };
 }
@@ -84,8 +103,15 @@ test('a WebSocket that cannot be made is tried again 100 ms later', async () => 
 
 test('a folder released before the service answered gets no connection, and a host that is closed makes none', async () => {
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
-  const made = makeHost({ request: async () => { await gate; return { status: 200, body: { data: [] } }; } });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const made = makeHost({
+    request: async () => {
+      await gate;
+      return { status: 200, body: { data: [] } };
+    },
+  });
   made.host.retain(APP, 'launch-1');
   await settle();
   made.host.release(APP, 'launch-1');

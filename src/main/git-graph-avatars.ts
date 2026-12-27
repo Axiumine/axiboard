@@ -57,12 +57,7 @@ export interface AvatarHttpResponse {
   body: Buffer;
 }
 
-export type HttpsGetOverride = (
-  hostname: string,
-  requestPath: string,
-  headers: Record<string, string>,
-  address: string,
-) => AvatarHttpResponse | Promise<AvatarHttpResponse>;
+export type HttpsGetOverride = (hostname: string, requestPath: string, headers: Record<string, string>, address: string) => AvatarHttpResponse | Promise<AvatarHttpResponse>;
 
 export type ResolveOverride = (hostname: string) => string | string[] | Promise<string | string[]>;
 
@@ -116,12 +111,18 @@ export function init(ctx: AvatarInitContext = {}): void {
   log = ctx.log || console;
   httpsGetOverride = ctx.httpsGet || null;
   resolveOverride = ctx.resolve || null;
-  if (dataDir) { try { fs.mkdirSync(dataDir, { recursive: true }); } catch {} }
+  if (dataDir) {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true });
+    } catch {}
+  }
 }
 
 function ensureDataDir(): string {
   if (!dataDir) throw new Error('git-graph-avatars: not initialised with a dataDir');
-  try { fs.mkdirSync(dataDir, { recursive: true }); } catch {}
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+  } catch {}
   return dataDir;
 }
 
@@ -136,26 +137,26 @@ function isPrivateIPv4(address: string): boolean {
   const m = address.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (!m) return false;
   const parts = m.slice(1).map(Number);
-  if (parts.some(p => p > 255)) return false;
+  if (parts.some((p) => p > 255)) return false;
   const value = ipv4ToInt(parts);
   const inRange = (base: number[], maskBits: number): boolean => {
     const mask = (~0 << (32 - maskBits)) >>> 0;
     return (value & mask) === (ipv4ToInt(base) & mask);
   };
   return (
-    inRange([10, 0, 0, 0], 8) ||      // RFC1918
-    inRange([172, 16, 0, 0], 12) ||   // RFC1918
-    inRange([192, 168, 0, 0], 16) ||  // RFC1918
-    inRange([127, 0, 0, 0], 8) ||     // loopback
-    inRange([169, 254, 0, 0], 16) ||  // link-local
-    inRange([0, 0, 0, 0], 8) ||       // "this" network
-    inRange([100, 64, 0, 0], 10) ||   // shared address space (CGNAT)
-    inRange([224, 0, 0, 0], 4) ||     // multicast
-    inRange([192, 0, 0, 0], 24) ||    // IETF protocol assignments
-    inRange([192, 0, 2, 0], 24) ||    // documentation (TEST-NET-1)
-    inRange([198, 18, 0, 0], 15) ||   // benchmarking
+    inRange([10, 0, 0, 0], 8) || // RFC1918
+    inRange([172, 16, 0, 0], 12) || // RFC1918
+    inRange([192, 168, 0, 0], 16) || // RFC1918
+    inRange([127, 0, 0, 0], 8) || // loopback
+    inRange([169, 254, 0, 0], 16) || // link-local
+    inRange([0, 0, 0, 0], 8) || // "this" network
+    inRange([100, 64, 0, 0], 10) || // shared address space (CGNAT)
+    inRange([224, 0, 0, 0], 4) || // multicast
+    inRange([192, 0, 0, 0], 24) || // IETF protocol assignments
+    inRange([192, 0, 2, 0], 24) || // documentation (TEST-NET-1)
+    inRange([198, 18, 0, 0], 15) || // benchmarking
     inRange([198, 51, 100, 0], 24) || // documentation (TEST-NET-2)
-    inRange([203, 0, 113, 0], 24)     // documentation (TEST-NET-3)
+    inRange([203, 0, 113, 0], 24) // documentation (TEST-NET-3)
   );
 }
 
@@ -195,16 +196,22 @@ function rawDnsLookup(hostname: string): Promise<string[]> {
   }
   return new Promise<string[]>((resolve, reject) => {
     dns.lookup(hostname, { all: true, order: 'verbatim' }, (err, addresses) => {
-      if (err) { reject(err); return; }
-      if (!addresses || !addresses.length) { reject(new Error(`No DNS records for ${hostname}`)); return; }
-      resolve(addresses.map(a => a.address));
+      if (err) {
+        reject(err);
+        return;
+      }
+      if (!addresses || !addresses.length) {
+        reject(new Error(`No DNS records for ${hostname}`));
+        return;
+      }
+      resolve(addresses.map((a) => a.address));
     });
   });
 }
 
 export async function resolvePinnedAddress(hostname: string): Promise<string> {
   const addresses = await rawDnsLookup(hostname);
-  const unsafe = addresses.find(address => isPrivateOrReservedIp(address));
+  const unsafe = addresses.find((address) => isPrivateOrReservedIp(address));
   if (unsafe) throw new Error(`Refusing to contact ${hostname}: resolves to a private/reserved address (${unsafe})`);
   return addresses[0];
 }
@@ -244,7 +251,7 @@ export function isAllowedRequestHost(host: string, repoConfig?: AvatarRepoConfig
 
 export function isAllowedAssetHost(host: string): boolean {
   if (ALLOWED_ASSET_HOSTS.has(host)) return true;
-  return ALLOWED_ASSET_HOST_SUFFIXES.some(suffix => host.endsWith(suffix));
+  return ALLOWED_ASSET_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 
 // --- SSRF-safe HTTPS GET, pinned to a pre-validated address ---
@@ -257,24 +264,30 @@ async function httpsGetPinned(hostname: string, requestPath: string, headers: Re
   const address = await resolvePinnedAddress(hostname);
   if (httpsGetOverride) return httpsGetOverride(hostname, requestPath, headers, address);
   return new Promise<AvatarHttpResponse>((resolve, reject) => {
-    const req = https.request({
-      host: address,
-      servername: hostname, // TLS SNI + cert validation still checks the real hostname
-      path: requestPath,
-      method: 'GET',
-      headers: { Host: hostname, 'User-Agent': 'Axiboard-GitGraph', ...headers },
-      timeout: REQUEST_TIMEOUT_MS,
-      rejectUnauthorized: true,
-    }, (res) => {
-      const chunks: Buffer[] = [];
-      let total = 0;
-      res.on('data', (chunk: Buffer) => {
-        total += chunk.length;
-        if (total > MAX_RESPONSE_BYTES) { req.destroy(new Error('Avatar response too large')); return; }
-        chunks.push(chunk);
-      });
-      res.on('end', () => resolve({ statusCode: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
-    });
+    const req = https.request(
+      {
+        host: address,
+        servername: hostname, // TLS SNI + cert validation still checks the real hostname
+        path: requestPath,
+        method: 'GET',
+        headers: { Host: hostname, 'User-Agent': 'Axiboard-GitGraph', ...headers },
+        timeout: REQUEST_TIMEOUT_MS,
+        rejectUnauthorized: true,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let total = 0;
+        res.on('data', (chunk: Buffer) => {
+          total += chunk.length;
+          if (total > MAX_RESPONSE_BYTES) {
+            req.destroy(new Error('Avatar response too large'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on('end', () => resolve({ statusCode: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+      },
+    );
     req.on('timeout', () => req.destroy(new Error('Avatar request timed out')));
     req.on('error', reject);
     req.end();
@@ -312,11 +325,21 @@ export async function fetchSafely(hostname: string, requestPath: string, { heade
 // --- Cache ---
 
 export function cacheKeyFor(email: unknown): string {
-  return crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex');
+  return crypto
+    .createHash('sha256')
+    .update(
+      String(email || '')
+        .trim()
+        .toLowerCase(),
+    )
+    .digest('hex');
 }
 
 function extFromContentType(contentType: unknown): string {
-  const type = String(contentType || '').split(';')[0].trim().toLowerCase();
+  const type = String(contentType || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
   if (type === 'image/png') return '.png';
   if (type === 'image/jpeg' || type === 'image/jpg') return '.jpg';
   if (type === 'image/gif') return '.gif';
@@ -327,7 +350,7 @@ function extFromContentType(contentType: unknown): string {
 function findCachedFile(key: string): string | null {
   const dir = ensureDataDir();
   const entries = fs.readdirSync(dir);
-  const match = entries.find(name => name.startsWith(key + '.'));
+  const match = entries.find((name) => name.startsWith(key + '.'));
   return match ? path.join(dir, match) : null;
 }
 
@@ -341,7 +364,9 @@ function saveToCache(key: string, buffer: Buffer, contentType: unknown): string 
 export function clearCache(): { ok: true } {
   const dir = ensureDataDir();
   for (const name of fs.readdirSync(dir)) {
-    try { fs.unlinkSync(path.join(dir, name)); } catch {}
+    try {
+      fs.unlinkSync(path.join(dir, name));
+    } catch {}
   }
   return { ok: true };
 }
@@ -366,7 +391,11 @@ async function lookupGitLab(host: string, email: string): Promise<LookedUpAvatar
   const res = await fetchSafely(host, `/api/v4/avatar?email=${encodeURIComponent(email)}`);
   if (res.statusCode !== 200) return null;
   let parsed: { avatar_url?: string; items?: Array<{ avatar_url?: string } | undefined> } | null;
-  try { parsed = JSON.parse(res.body.toString('utf8')); } catch { return null; }
+  try {
+    parsed = JSON.parse(res.body.toString('utf8'));
+  } catch {
+    return null;
+  }
   const avatarUrl = parsed && parsed.avatar_url;
   if (!avatarUrl) return null;
   const url = new URL(avatarUrl);
@@ -384,7 +413,11 @@ async function lookupGitHub(email: string): Promise<LookedUpAvatar | null> {
   });
   if (res.statusCode !== 200) return null;
   let parsed: { avatar_url?: string; items?: Array<{ avatar_url?: string } | undefined> } | null;
-  try { parsed = JSON.parse(res.body.toString('utf8')); } catch { return null; }
+  try {
+    parsed = JSON.parse(res.body.toString('utf8'));
+  } catch {
+    return null;
+  }
   const avatarUrl = parsed && parsed.items && parsed.items[0] && parsed.items[0].avatar_url;
   if (!avatarUrl) return null;
   const url = new URL(avatarUrl);

@@ -11,10 +11,14 @@ import { PrdConversation } from './conversation';
 import { PullOverlap } from './overlap';
 import type { OverlapAsk } from './overlap';
 
-afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(window, 'api');
+});
 
 const found = (count: number, incomplete = false): Overlaps => ({
-  ok: true, incomplete,
+  ok: true,
+  incomplete,
   items: Array.from({ length: count }, (_, i) => ({ number: 12 + i, title: 'Add meeting filters', url: `https://example.test/${12 + i}`, files: i ? ['a.ts'] : ['a.ts', 'b.ts', 'c.ts'] })),
 });
 
@@ -45,7 +49,7 @@ describe('the line', () => {
     expect(container.querySelector('summary')?.textContent).toBe('2 open pull requests change the same files');
     expect(container.textContent).toContain('#12 Add meeting filters · 3 shared files');
     expect(container.textContent).toContain('#13 Add meeting filters · 1 shared file');
-    expect([...container.querySelectorAll('li')].map(li => li.textContent)).toEqual(['a.ts', 'b.ts', 'c.ts', 'a.ts']);
+    expect([...container.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['a.ts', 'b.ts', 'c.ts', 'a.ts']);
     expect(container.textContent).not.toMatch(/conflict|compared/i);
     fireEvent.click(present(container.querySelector('button'), 'link'));
     expect(fake.openExternal).toHaveBeenCalledWith('https://example.test/12');
@@ -64,7 +68,10 @@ describe('the line', () => {
     const ask = fresh();
     const first = await draw(ask);
     const details = present(first.container.querySelector('details'), 'details');
-    act(() => { details.open = true; fireEvent(details, new Event('toggle')); });
+    act(() => {
+      details.open = true;
+      fireEvent(details, new Event('toggle'));
+    });
     first.unmount();
     fake.getOverlappingPulls.mockReturnValue(new Promise(() => {}));
     const again = render(<PullOverlap projectId="p1" folder="/repo" ask={ask} />);
@@ -74,12 +81,20 @@ describe('the line', () => {
   test('the switch turned off takes it away at once, and a page painted again does not bring it back', async () => {
     let change: (event: unknown) => void = () => {};
     const fake = api(() => Promise.resolve(found(1)));
-    Object.assign(fake, { onGlobalSettingsChanged: (cb: (event: unknown) => void) => { change = cb; } });
+    Object.assign(fake, {
+      onGlobalSettingsChanged: (cb: (event: unknown) => void) => {
+        change = cb;
+      },
+    });
     const ask = fresh();
     const first = await draw(ask);
-    act(() => { change({ settings: { overlappingPulls: true } }); });
+    act(() => {
+      change({ settings: { overlappingPulls: true } });
+    });
     expect(first.container.querySelector('details')).not.toBeNull();
-    act(() => { change({ settings: { overlappingPulls: false } }); });
+    act(() => {
+      change({ settings: { overlappingPulls: false } });
+    });
     expect(first.container.innerHTML).toBe('');
     first.unmount();
     fake.getOverlappingPulls.mockReturnValue(new Promise(() => {}));
@@ -98,7 +113,12 @@ describe('the line', () => {
 
   test('an answer that comes after the page is gone is kept, not drawn', async () => {
     let give: (value: Overlaps) => void = () => {};
-    api(() => new Promise<Overlaps>((resolve) => { give = resolve; }));
+    api(
+      () =>
+        new Promise<Overlaps>((resolve) => {
+          give = resolve;
+        }),
+    );
     const ask = fresh();
     const view = render(<PullOverlap projectId="p1" folder="/repo" ask={ask} />);
     view.unmount();
@@ -109,12 +129,10 @@ describe('the line', () => {
   });
 });
 
-test.each([['OPEN', 'line'], ['MERGED', '']])('the conversation of a pull request that is %s shows "%s"', (state, shown) => {
-  const view = render(
-    <PrdConversation
-      conv={{ pr: { state }, items: [], threads: [] }} pr={{ number: 1, state }}
-      d={{ openThreads: new Set(), shownHidden: new Set(), editors: new Set() }} drafts={new Map()} overlap={<b id="slot">line</b>}
-    />,
-  );
+test.each([
+  ['OPEN', 'line'],
+  ['MERGED', ''],
+])('the conversation of a pull request that is %s shows "%s"', (state, shown) => {
+  const view = render(<PrdConversation conv={{ pr: { state }, items: [], threads: [] }} pr={{ number: 1, state }} d={{ openThreads: new Set(), shownHidden: new Set(), editors: new Set() }} drafts={new Map()} overlap={<b id="slot">line</b>} />);
   expect(view.container.querySelector('#slot')?.textContent ?? '').toBe(shown);
 });

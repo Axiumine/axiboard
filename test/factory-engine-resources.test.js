@@ -96,7 +96,7 @@ test('the load is measured over the cores, and the memory is a floor: each holds
   }
 });
 
-test('the limits are the project\'s own settings', async () => {
+test("the limits are the project's own settings", async () => {
   const h = rig({ resources: { maxLoadPerCpu: 2, minFreeMemoryMb: 100 } }, { load: 6, cpus: 4, freeMb: 150 });
   building(h, 1);
   building(h, 2);
@@ -176,7 +176,11 @@ test('the tab hears when the factory starts and stops waiting for the machine, a
 });
 
 test('a machine that cannot be read is logged, and holds nothing back', async () => {
-  const h = createRig({ machine: () => { throw new Error('no vm_stat'); } });
+  const h = createRig({
+    machine: () => {
+      throw new Error('no vm_stat');
+    },
+  });
   h.enable({ concurrency: 2 });
   h.deps.stages.impl.build = async (job, input) => ({ outcome: { stage: 'build', status: 'READY' }, output: { status: 'READY' }, costUsd: 0, sessionId: input.sessionId });
   building(h, 1);

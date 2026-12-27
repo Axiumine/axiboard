@@ -37,14 +37,4 @@ export {
   prunePlanFilters,
   planPlaceLabel,
 } from '../../../../shared/src/plans-list-model';
-export type {
-  Plan,
-  PlanChoice,
-  PlanListKind,
-  PlanFilterKind,
-  PlanListPrefs,
-  PlanGroup,
-  PlanFilterChoice,
-  PlanFilterChoices,
-  PlanStorage,
-} from '../../../../shared/src/plans-list-model';
+export type { Plan, PlanChoice, PlanListKind, PlanFilterKind, PlanListPrefs, PlanGroup, PlanFilterChoice, PlanFilterChoices, PlanStorage } from '../../../../shared/src/plans-list-model';

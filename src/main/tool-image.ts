@@ -48,5 +48,11 @@ export function imageResult({ text, bytes }: ImageAnswer, givesImages: boolean):
   const mimeType = mimeTypeOf(bytes);
   if (!mimeType) return textResult(NO_IMAGE, true);
   if (bytes.length > MAX_IMAGE_BYTES) return textResult(`The image is too big to be sent: ${inMegabytes(bytes.length)} MB, of ${MAX_IMAGE_BYTES / 1_000_000} MB at most.`, true);
-  return { content: [{ type: 'text', text }, { type: 'image', data: bytes.toString('base64'), mimeType }], isError: false };
+  return {
+    content: [
+      { type: 'text', text },
+      { type: 'image', data: bytes.toString('base64'), mimeType },
+    ],
+    isError: false,
+  };
 }

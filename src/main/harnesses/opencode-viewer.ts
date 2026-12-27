@@ -82,7 +82,7 @@ export function partsOf(data: MessageData | null | undefined): Array<Part | null
 function resultText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
-  return (content as Array<Part | null | undefined>).map(c => (c && c.type === 'text' && typeof c.text === 'string' ? c.text : '')).join('');
+  return (content as Array<Part | null | undefined>).map((c) => (c && c.type === 'text' && typeof c.text === 'string' ? c.text : '')).join('');
 }
 
 function entry(type: string, timestamp: string | null, content: unknown, extra?: { isApiErrorMessage?: boolean }): ViewerEntry {
@@ -101,10 +101,14 @@ function shellEntries(seq: number, data: MessageData, timestamp: string | null):
   const callId = data.shellID || `shell-${seq}`;
   const out = [entry('assistant', timestamp, { type: 'tool_use', id: callId, name: 'Bash', input: { command: data.command || '' } })];
   if (data.status && data.status !== 'running') {
-    out.push(entry('user', timestamp, {
-      type: 'tool_result', tool_use_id: callId, content: typeof data.output === 'string' ? data.output : '',
-      is_error: data.status === 'error' || (Number.isFinite(data.exit) && data.exit !== 0),
-    }));
+    out.push(
+      entry('user', timestamp, {
+        type: 'tool_result',
+        tool_use_id: callId,
+        content: typeof data.output === 'string' ? data.output : '',
+        is_error: data.status === 'error' || (Number.isFinite(data.exit) && data.exit !== 0),
+      }),
+    );
   }
   return out;
 }
@@ -121,7 +125,7 @@ function outcomeEntries(state: NonNullable<Part['state']>, callId: string | null
   const { status } = state;
   if (status !== 'completed' && status !== 'error') return [];
   const failed = status === 'error';
-  const text = failed ? (state.error?.message || resultText(state.content)) : resultText(state.content);
+  const text = failed ? state.error?.message || resultText(state.content) : resultText(state.content);
   return [entry('user', timestamp, { type: 'tool_result', tool_use_id: callId, content: text || '', is_error: failed })];
 }
 

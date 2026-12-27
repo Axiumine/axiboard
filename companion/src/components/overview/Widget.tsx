@@ -65,5 +65,4 @@ function WidgetView({ id, frame, project, sources, now, sight, run }: Omit<Widge
 }
 
 /** Drawn again when it moved, its project changed, one of its own sources did, or time went by: out of sight it keeps the time it was drawn at, until it comes back. */
-export const Widget = memo<WidgetProps>(WidgetView, (a, b) =>
-  a.frame === b.frame && a.project === b.project && (a.now === b.now || !b.isOnScreen) && a.sight === b.sight && sourcesOf(a.id).every((name) => a.sources[name] === b.sources[name]));
+export const Widget = memo<WidgetProps>(WidgetView, (a, b) => a.frame === b.frame && a.project === b.project && (a.now === b.now || !b.isOnScreen) && a.sight === b.sight && sourcesOf(a.id).every((name) => a.sources[name] === b.sources[name]));

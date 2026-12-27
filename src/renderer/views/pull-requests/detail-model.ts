@@ -8,7 +8,6 @@ import type { PrConversation, PrdTab, PrHead, PrMessage, PrThread, PrTimelineIte
 import type { DetailAnswer } from './pr-api';
 import type { FilesEntry, Pr, PrRepoData, PrTabState, Project } from './tab-model';
 
-
 /** A pull request as the list has it. */
 export type DetailPr = Pr;
 
@@ -70,7 +69,12 @@ export type DetailCtx = {
 
 export type MenuItem = Record<string, unknown>;
 
-export const PR_DETAIL_TABS: [string, string][] = [['conversation', 'Conversation'], ['commits', 'Commits'], ['checks', 'Checks'], ['files', 'Files changed']];
+export const PR_DETAIL_TABS: [string, string][] = [
+  ['conversation', 'Conversation'],
+  ['commits', 'Commits'],
+  ['checks', 'Checks'],
+  ['files', 'Files changed'],
+];
 
 export const PR_DETAIL_TAB_KEY = 'pullRequests.detailTab';
 
@@ -79,21 +83,41 @@ export const PR_DETAIL_STALE_MS = 60_000;
 export const PR_CHECKS_POLL_MS = 15_000;
 
 export const PR_REACTIONS: [string, string][] = [
-  ['THUMBS_UP', '👍'], ['THUMBS_DOWN', '👎'], ['LAUGH', '😄'], ['HOORAY', '🎉'],
-  ['CONFUSED', '😕'], ['HEART', '❤️'], ['ROCKET', '🚀'], ['EYES', '👀'],
+  ['THUMBS_UP', '👍'],
+  ['THUMBS_DOWN', '👎'],
+  ['LAUGH', '😄'],
+  ['HOORAY', '🎉'],
+  ['CONFUSED', '😕'],
+  ['HEART', '❤️'],
+  ['ROCKET', '🚀'],
+  ['EYES', '👀'],
 ];
 
-export const PR_HIDE_REASONS: [string, string][] = [['OUTDATED', 'Outdated'], ['RESOLVED', 'Resolved'], ['DUPLICATE', 'Duplicate'], ['OFF_TOPIC', 'Off-topic'], ['SPAM', 'Spam'], ['ABUSE', 'Abuse']];
-
+export const PR_HIDE_REASONS: [string, string][] = [
+  ['OUTDATED', 'Outdated'],
+  ['RESOLVED', 'Resolved'],
+  ['DUPLICATE', 'Duplicate'],
+  ['OFF_TOPIC', 'Off-topic'],
+  ['SPAM', 'Spam'],
+  ['ABUSE', 'Abuse'],
+];
 
 export function prDetailTab(): string {
   let stored: string | null = null;
-  try { stored = localStorage.getItem(PR_DETAIL_TAB_KEY); } catch { /* no storage */ }
+  try {
+    stored = localStorage.getItem(PR_DETAIL_TAB_KEY);
+  } catch {
+    /* no storage */
+  }
   return stored !== null && PR_DETAIL_TABS.some(([key]) => key === stored) ? stored : 'conversation';
 }
 
 export function setPrDetailTab(tab: string): void {
-  try { localStorage.setItem(PR_DETAIL_TAB_KEY, tab); } catch { /* no storage */ }
+  try {
+    localStorage.setItem(PR_DETAIL_TAB_KEY, tab);
+  } catch {
+    /* no storage */
+  }
 }
 
 /** What one open pull request keeps: the tab shown, each tab's data, what is open in it, the editors open. */
@@ -105,19 +129,19 @@ export function prdState(data: { detail?: Map<number, DetailState>; drafts?: Map
     d = {
       tab: prDetailTab(),
       conversation: null, // { loading } | { pr, items, threads, hasNextPage, endCursor, loadedAt } | { error }
-      commits: null,      // { list, totalCount, truncated } …
-      checks: null,       // { list, summary, rollup } …
-      viewed: null,       // { map } …
+      commits: null, // { list, totalCount, truncated } …
+      checks: null, // { list, summary, rollup } …
+      viewed: null, // { map } …
       openCommits: new Set(),
-      commitFiles: new Map(),  // oid → { loading } | { files, truncated } | { error }
-      commitOpen: new Map(),   // oid → Set of file paths shown open
+      commitFiles: new Map(), // oid → { loading } | { files, truncated } | { error }
+      commitOpen: new Map(), // oid → Set of file paths shown open
       commitFolders: new Map(),
-      logs: new Map(),         // job id → { loading } | { text, truncated } | { error }
+      logs: new Map(), // job id → { loading } | { text, truncated } | { error }
       openLogs: new Set(),
-      openThreads: new Set(),  // resolved threads shown open
-      shownHidden: new Set(),  // hidden comments shown anyway
-      editors: new Set(),      // keys of the editors open (the description, a comment, a thread's reply)
-      busy: new Set(),         // what is being changed right now (a reaction, a resolve…)
+      openThreads: new Set(), // resolved threads shown open
+      shownHidden: new Set(), // hidden comments shown anyway
+      editors: new Set(), // keys of the editors open (the description, a comment, a thread's reply)
+      busy: new Set(), // what is being changed right now (a reaction, a resolve…)
       pending: false,
       pollTimer: null,
       paint: 0,
@@ -162,13 +186,15 @@ export function prdLabelStyle(color: string | null | undefined): string {
   const b = channel(4);
   const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   const mix = light < 0.55 ? 0.5 : 0.1;
-  const text = [r, g, b].map(v => Math.round(v + (255 - v) * mix));
+  const text = [r, g, b].map((v) => Math.round(v + (255 - v) * mix));
   return `--label-bg:rgba(${r},${g},${b},0.18);--label-border:rgba(${r},${g},${b},0.45);--label-text:rgb(${text.join(',')})`;
 }
 
-
 export function prdStopPoll(d: Pick<DetailState, 'pollTimer'>): void {
-  if (d.pollTimer) { clearTimeout(d.pollTimer); d.pollTimer = null; }
+  if (d.pollTimer) {
+    clearTimeout(d.pollTimer);
+    d.pollTimer = null;
+  }
 }
 
 export type AnyEntry = ConversationEntry | CommitsEntryD | ChecksEntryD | ViewedEntry;
@@ -198,9 +224,9 @@ export function prdCommentType(message: PrMessage): string {
 
 /** The branches Change base offers: the default first, never the head or the current base. */
 export function prBaseChoices(result: { branches?: string[]; defaultBranch?: string }, pr: { head?: string; base?: string }): string[] {
-  const names = (result.branches || []).filter(name => name !== pr.head && name !== pr.base);
+  const names = (result.branches || []).filter((name) => name !== pr.head && name !== pr.base);
   const def = result.defaultBranch;
-  if (def && names.includes(def)) return [def, ...names.filter(n => n !== def)];
+  if (def && names.includes(def)) return [def, ...names.filter((n) => n !== def)];
   return names;
 }
 

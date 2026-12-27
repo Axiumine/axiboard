@@ -16,26 +16,30 @@ const col = (a: TileNode, b: TileNode): TileNode => ({ split: 'col', ratio: 0.5,
 /** A session whose last event was at `time`. */
 const at = (sessionId: string, time = 0, extra: Partial<PSession> = {}): PSession => ({ sessionId, time, ...extra });
 const timeOf = (session: PSession): number => unchecked<number>(session.time);
-const ids = (sessions: readonly PSession[]): string[] => sessions.map(s => s.sessionId);
+const ids = (sessions: readonly PSession[]): string[] => sessions.map((s) => s.sessionId);
 const split = (id: string, head: PSession, ...others: PSession[]): SplitGroup => ({ id, head, sessions: [head, ...others] });
 
-interface Section { key: string; sessions: PSession[]; ordered?: boolean; splits?: SplitGroup[] }
+interface Section {
+  key: string;
+  sessions: PSession[];
+  ordered?: boolean;
+  splits?: SplitGroup[];
+}
 /** What the sections show once the groups are whole: each one's key, its sessions, the groups it holds. */
-const kept = (sections: Section[], ...splits: SplitGroup[]): [string, string[], string[]][] =>
-  keepSplitsWhole(sections, splits, timeOf).map(s => [s.key, ids(s.sessions), (s.splits ?? []).map(g => g.id)]);
+const kept = (sections: Section[], ...splits: SplitGroup[]): [string, string[], string[]][] => keepSplitsWhole(sections, splits, timeOf).map((s) => [s.key, ids(s.sessions), (s.splits ?? []).map((g) => g.id)]);
 
 describe('the groups of a list', () => {
   const sessions = [at('a'), at('b'), at('c'), at('d')];
 
   test('the panes in reading order: the one at the top left is the first, and names the group', () => {
     const groups = splitsOf([{ id: 'L1', tree: row(col(leaf('c'), leaf('a')), leaf('b')) }], sessions);
-    expect(groups.map(g => [g.id, g.head.sessionId, ids(g.sessions)])).toEqual([['L1', 'c', ['c', 'a', 'b']]]);
+    expect(groups.map((g) => [g.id, g.head.sessionId, ids(g.sessions)])).toEqual([['L1', 'c', ['c', 'a', 'b']]]);
   });
 
   test('an archived session, or one the list does not have, is not in it: the next pane names it', () => {
     const listed = [at('a', 0, { archived: 1 }), at('b'), at('c')];
     const groups = splitsOf([{ id: 'L1', tree: row(leaf('a'), row(leaf('gone'), col(leaf('b'), leaf('c')))) }], listed);
-    expect(groups.map(g => [g.head.sessionId, ids(g.sessions)])).toEqual([['b', ['b', 'c']]]);
+    expect(groups.map((g) => [g.head.sessionId, ids(g.sessions)])).toEqual([['b', ['b', 'c']]]);
   });
 
   test('one session alone is no group', () => {
@@ -51,8 +55,7 @@ describe('the place of a group', () => {
 
   test('a new session beside an old one does not go on top: the group stands where its first session would', () => {
     const [first, fresh] = [at('first', 10), at('fresh', 90)];
-    expect(kept([{ key: 'now', sessions: [fresh, at('x', 50), first, at('y', 5)] }], split('L1', first, fresh)))
-      .toEqual([['now', ['x', 'first', 'fresh', 'y'], ['L1']]]);
+    expect(kept([{ key: 'now', sessions: [fresh, at('x', 50), first, at('y', 5)] }], split('L1', first, fresh))).toEqual([['now', ['x', 'first', 'fresh', 'y'], ['L1']]]);
   });
 
   test('it is never cut in two: all of it goes in the first section that has one of its sessions', () => {
@@ -75,7 +78,10 @@ describe('the place of a group', () => {
       { key: 'pinned', ordered: true, sessions: [at('p1', 5), star, at('p2', 70)] },
       { key: 'now', sessions: [head] },
     ];
-    expect(kept(sections, split('L1', head, star))).toEqual([['pinned', ['p1', 'head', 'star', 'p2'], ['L1']], ['now', [], []]]);
+    expect(kept(sections, split('L1', head, star))).toEqual([
+      ['pinned', ['p1', 'head', 'star', 'p2'], ['L1']],
+      ['now', [], []],
+    ]);
   });
 
   test('two sessions of a group in an ordered section are there once, and one whose group is elsewhere is not', () => {
@@ -92,8 +98,7 @@ describe('the place of a group', () => {
 
   test('two groups of a section keep the order of their first sessions', () => {
     const [a, b, c, d] = [at('a', 10), at('b', 80), at('c', 20), at('d', 5)];
-    expect(kept([{ key: 'now', sessions: [b, c, a, d] }], split('L1', a, b), split('L2', c, d)))
-      .toEqual([['now', ['c', 'd', 'a', 'b'], ['L1', 'L2']]]);
+    expect(kept([{ key: 'now', sessions: [b, c, a, d] }], split('L1', a, b), split('L2', c, d))).toEqual([['now', ['c', 'd', 'a', 'b'], ['L1', 'L2']]]);
   });
 
   test('a group no section has changes nothing', () => {
@@ -104,8 +109,7 @@ describe('the place of a group', () => {
 describe('the rows of a list', () => {
   const [a, b, c, d] = [at('a', 40), at('b', 30), at('c', 20), at('d', 10)];
   /** The rows of a list of `limit`: a session's id, or a group's sessions. */
-  const shown = (sessions: PSession[], limit: number, ...splits: SplitGroup[]): (string | string[])[] =>
-    shownItems({ sessions, splits }, limit, timeOf).map(item => ('split' in item ? ids(item.split.sessions) : item.session.sessionId));
+  const shown = (sessions: PSession[], limit: number, ...splits: SplitGroup[]): (string | string[])[] => shownItems({ sessions, splits }, limit, timeOf).map((item) => ('split' in item ? ids(item.split.sessions) : item.session.sessionId));
 
   test('a group stands in the place of its sessions, the others are rows of their own', () => {
     expect(shown([a, b, c, d], Infinity, split('L1', b, c))).toEqual(['a', ['b', 'c'], 'd']);
@@ -116,7 +120,7 @@ describe('the rows of a list', () => {
   });
 
   test('a group is never cut: with one of its sessions come the others', () => {
-    expect([1, 2, 3].map(limit => shown([a, b, c, d], limit, split('L1', b, c)))).toEqual([['a'], ['a', ['b', 'c']], ['a', ['b', 'c']]]);
+    expect([1, 2, 3].map((limit) => shown([a, b, c, d], limit, split('L1', b, c)))).toEqual([['a'], ['a', ['b', 'c']], ['a', ['b', 'c']]]);
   });
 
   test('a new session beside an old one is not left among the older ones, where its page stands', () => {
@@ -126,13 +130,13 @@ describe('the rows of a list', () => {
 
   test('whether a list shows a session', () => {
     const list = { sessions: [a, b, c, d], splits: [split('L1', b, c)] };
-    expect(['a', 'b', 'c', 'd', 'nobody'].map(id => listShows(list, 2, timeOf, id))).toEqual([true, true, true, false, false]);
+    expect(['a', 'b', 'c', 'd', 'nobody'].map((id) => listShows(list, 2, timeOf, id))).toEqual([true, true, true, false, false]);
   });
 });
 
 test('the heading opens the session on screen, else the first that runs, else the one that names it', () => {
   const group = split('L1', at('a'), at('b'), at('c'));
-  const opened = (active: string | null, ...running: string[]): string => splitTarget(group, active, id => running.includes(id)).sessionId;
+  const opened = (active: string | null, ...running: string[]): string => splitTarget(group, active, (id) => running.includes(id)).sessionId;
   expect(opened('c', 'a', 'b')).toBe('c');
   expect(opened('elsewhere', 'b', 'c')).toBe('b');
   expect(opened(null)).toBe('a');

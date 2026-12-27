@@ -23,10 +23,16 @@ test('a right click in a page opens the menu it has items for, and nothing when 
   const popups = [];
   const written = [];
   webPage.setupWebPages({
-    app, session,
+    app,
+    session,
     shell: { openExternal: () => Promise.resolve() },
     clipboard: { writeText: (text) => written.push(text) },
-    Menu: { buildFromTemplate: (items) => { built.push(items); return { popup: () => popups.push(items.length) }; } },
+    Menu: {
+      buildFromTemplate: (items) => {
+        built.push(items);
+        return { popup: () => popups.push(items.length) };
+      },
+    },
     log: { warn() {} },
   });
   const guest = new EventEmitter();

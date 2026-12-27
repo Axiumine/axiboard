@@ -39,7 +39,10 @@ function watcherOf(gitWatch: VcsWiring['gitWatch']): (dir: string) => Promise<un
 
 /** Registers get-project-vcs; gives the projects side the Git tab's handlers are to call, and the watcher. */
 function wireVcs(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guarded'>, { db, git, gitWatch, send, graph }: VcsWiring) {
-  ipcMain.handle('get-project-vcs', guarded((id: unknown) => projectVcs(db, id)));
+  ipcMain.handle(
+    'get-project-vcs',
+    guarded((id: unknown) => projectVcs(db, id)),
+  );
   hgGraph.init({ send });
   return { projects: routeByVcs(git, createHgProjects({ db, send, graph })), watchRepo: watcherOf(gitWatch), stopWatches: hgGraph.stopAllRepoWatches };
 }

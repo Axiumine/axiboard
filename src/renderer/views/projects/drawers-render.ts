@@ -19,7 +19,6 @@ import type { PProject } from './types';
 import { afterOverview } from '../overview/edit/leave';
 import { byIdInPage, queryAllInPage } from '../sidebar/owner-document';
 
-
 /** Open or close the sessions drawer under a project row. */
 export function toggleProjectDrawer(projectId: string): void {
   const project = E.findTreeProject(projectId);
@@ -52,11 +51,11 @@ function setDrawerContent(el: Element, key: string, content: () => ReactElement)
   const model = listModel();
   const container = E.projectsContent;
   if (!model || !container || !container.contains(el)) return false;
-  const open = model.entries.some(entry => (key === 'other' ? entry.kind === 'other-drawer' : entry.kind === 'drawer' && entry.id === key));
+  const open = model.entries.some((entry) => (key === 'other' ? entry.kind === 'other-drawer' : entry.kind === 'drawer' && entry.id === key));
   if (!open) return false;
   model.drawers.set(key, content());
   // Its rows are drawn again: they lose the marks of a drag, as the replaced ones did.
-  resetOrderRowMarks(group => group === `pinned:${key}`);
+  resetOrderRowMarks((group) => group === `pinned:${key}`);
   return true;
 }
 
@@ -120,7 +119,7 @@ export function refreshProjectDrawers(): void {
   if (!projectsContent) return;
   // One render for all of them.
   let changed = false;
-  projectsContent.querySelectorAll<HTMLElement>('.proj-drawer[data-project-id]').forEach(el => {
+  projectsContent.querySelectorAll<HTMLElement>('.proj-drawer[data-project-id]').forEach((el) => {
     const project = E.findTreeProject(String(el.dataset.projectId));
     if (!project) return;
     loadProjectCounts(project);
@@ -170,12 +169,17 @@ export function workingSessionNavRows(): Array<Element | { dataset: { sessionId:
   const drawer = byIdInPage('proj-drawer-' + project.id);
   if (drawer) return [...drawer.querySelectorAll('.pane-session[data-session-id]')];
   return standIn('groupSessions', groupSessions)(project, standIn('paneGroupMode', paneGroupMode)(project))
-    .flatMap(group => group.sessions)
-    .map(session => ({ dataset: { sessionId: session.sessionId } }));
+    .flatMap((group) => group.sessions)
+    .map((session) => ({ dataset: { sessionId: session.sessionId } }));
 }
 
 export function selectProject(id: string, { tab }: { tab?: string } = {}): void {
-  afterOverview(() => { selectProjectNow(id, tab); }, { projectId: id, tab });
+  afterOverview(
+    () => {
+      selectProjectNow(id, tab);
+    },
+    { projectId: id, tab },
+  );
 }
 
 function selectProjectNow(id: string, tab: string | undefined): void {
@@ -184,8 +188,8 @@ function selectProjectNow(id: string, tab: string | undefined): void {
   const active = E.activeSessionId ? E.sessionMap.get(E.activeSessionId) : null;
   if (active && E.projectForSession(active)?.project?.id !== id) {
     E.setActiveSession(null);
-    document.querySelectorAll('.terminal-container.visible').forEach(el => el.classList.remove('visible'));
-    queryAllInPage('.session-item.active, .pane-session.here').forEach(el => el.classList.remove('active', 'here'));
+    document.querySelectorAll('.terminal-container.visible').forEach((el) => el.classList.remove('visible'));
+    queryAllInPage('.session-item.active, .pane-session.here').forEach((el) => el.classList.remove('active', 'here'));
     if (E.terminalHeader !== undefined) E.terminalHeader.style.display = 'none';
   }
   E.projectsUi.selectedProjectId = id;

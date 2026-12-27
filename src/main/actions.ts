@@ -68,7 +68,7 @@ export async function workflows(dir: string, { remote = null }: { remote?: strin
     ok: true,
     ...pr.targetSummary(target),
     repo: info.repo,
-    workflows: AM.sortWorkflows(list.items.map(normalizeWorkflow).filter(w => w.state !== 'deleted')),
+    workflows: AM.sortWorkflows(list.items.map(normalizeWorkflow).filter((w) => w.state !== 'deleted')),
     lockfile: !!lockfile.ok,
     totalCount: list.total,
     truncated: list.truncated,
@@ -86,8 +86,7 @@ async function workflowNamed(target: Target, name: string) {
   const list = await restPages<GhWorkflow>(target, `${repoPath(target)}/actions/workflows`, 'workflows');
   if (!list.ok) return list;
   const wanted = String(name).toLowerCase();
-  const found = list.items.find(w => String(w.name || '').toLowerCase() === wanted)
-    || list.items.find(w => AM.fileName(w.path).toLowerCase() === wanted);
+  const found = list.items.find((w) => String(w.name || '').toLowerCase() === wanted) || list.items.find((w) => AM.fileName(w.path).toLowerCase() === wanted);
   return { ok: true as const, id: found ? found.id : null };
 }
 
@@ -125,11 +124,11 @@ export async function runs(dir: string, { remote = null, workflowId = null, page
   return {
     ok: true,
     ...summary,
-    workflowId: workflow ? (validId(workflow) || workflow) : null,
+    workflowId: workflow ? validId(workflow) || workflow : null,
     page: pageNo,
     perPage: size,
     total: (answer.json && answer.json.total_count) || 0,
-    runs: list.map(r => normalizeRun(r, target)),
+    runs: list.map((r) => normalizeRun(r, target)),
     text: parsed.text,
     fresh: answer.fresh,
     rate: rateNow(),
@@ -144,10 +143,7 @@ export async function job(dir: string, { remote = null, jobId }: { remote?: stri
   if (!id) return bad('Not a job');
   const { target, failure } = await withTarget(dir, remote);
   if (failure) return failure;
-  const [jobAnswer, annotations] = await Promise.all([
-    restJson<GhJob>(target, `${repoPath(target)}/actions/jobs/${id}`),
-    restPages<GhAnnotation | null>(target, `${repoPath(target)}/check-runs/${id}/annotations`, null, { max: 3 }),
-  ]);
+  const [jobAnswer, annotations] = await Promise.all([restJson<GhJob>(target, `${repoPath(target)}/actions/jobs/${id}`), restPages<GhAnnotation | null>(target, `${repoPath(target)}/check-runs/${id}/annotations`, null, { max: 3 })]);
   if (!jobAnswer.ok) return { ...reword(jobAnswer, 'GitHub does not know this job, or your account cannot see it.'), ...pr.targetSummary(target) };
   return {
     ok: true,
@@ -235,9 +231,13 @@ export async function dispatchForm(dir: string, { remote = null, workflowId, ref
   answer.fields = file.parsed.dispatch;
   answer.available = meta.state === 'active';
   if (!answer.available) answer.reason = 'The workflow is disabled: enable it to run it.';
-  if (answer.fields.some(f => f.type === 'environment')) {
+  if (answer.fields.some((f) => f.type === 'environment')) {
     const envs = await restJson<{ environments?: ({ name?: string } | null)[] }>(target, `${repoPath(target)}/environments?per_page=100`);
-    if (envs.ok) answer.environments = ((envs.json && envs.json.environments) || []).filter(present).map(e => e.name).filter((n): n is string => !!n);
+    if (envs.ok)
+      answer.environments = ((envs.json && envs.json.environments) || [])
+        .filter(present)
+        .map((e) => e.name)
+        .filter((n): n is string => !!n);
   }
   return answer;
 }
@@ -255,10 +255,14 @@ export async function refs(dir: string, { remote = null, query = null }: { remot
   if (query !== null && query !== undefined && (typeof query !== 'string' || query.length > MAX_QUERY)) return bad('Not a search');
   const { target, failure } = await withTarget(dir, remote);
   if (failure) return failure;
-  const answer = await pr.graphql(target, REFS_QUERY, { owner: target.owner, repo: target.repo, query: query || null }) as GqlAnswer<{ repository: { defaultBranchRef?: { name?: string } | null; heads?: GqlRefs; tags?: GqlRefs } }>;
+  const answer = (await pr.graphql(target, REFS_QUERY, { owner: target.owner, repo: target.repo, query: query || null })) as GqlAnswer<{ repository: { defaultBranchRef?: { name?: string } | null; heads?: GqlRefs; tags?: GqlRefs } }>;
   if (!answer.ok) return reword(answer);
   const repository = answer.data.repository;
-  const names = (connection?: GqlRefs) => ((connection && connection.nodes) || []).filter(present).map(n => n.name).filter((n): n is string => !!n);
+  const names = (connection?: GqlRefs) =>
+    ((connection && connection.nodes) || [])
+      .filter(present)
+      .map((n) => n.name)
+      .filter((n): n is string => !!n);
   const defaultBranch = (repository.defaultBranchRef && repository.defaultBranchRef.name) || null;
   const branches = names(repository.heads);
   if (defaultBranch && !branches.includes(defaultBranch) && (!query || defaultBranch.toLowerCase().includes(String(query).toLowerCase()))) branches.unshift(defaultBranch);

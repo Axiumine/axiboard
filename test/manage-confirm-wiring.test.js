@@ -19,15 +19,35 @@ const question = (sessionId = 's1') => ({ sessionId, from: 'x', tool: 'run_task'
 
 /** The window the user is in, or one that is minimized, hidden, without the keyboard or always on top. */
 const shownWindow = ({ visible = true, minimized = false, focused = true, onTop = false } = {}) => ({
-  isVisible: () => visible, isMinimized: () => minimized, isFocused: () => focused, isAlwaysOnTop: () => onTop,
+  isVisible: () => visible,
+  isMinimized: () => minimized,
+  isFocused: () => focused,
+  isAlwaysOnTop: () => onTop,
 });
 
-function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map(), ...windowOf) {
+function wired(
+  app = {
+    on: (name, run) => {
+      wired.quit = run;
+    },
+  },
+  activeSessions = new Map(),
+  ...windowOf
+) {
   const handlers = {};
   const sinks = [];
   const emitted = [];
   const confirmations = createConfirmations({
-    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app, activeSessions, windowOf: windowOf.length ? windowOf[0] : () => shownWindow(),
+    emit: (...args) => emitted.push(args),
+    addSink: (sink) => sinks.push(sink),
+    ipcMain: {
+      handle: (channel, run) => {
+        handlers[channel] = run;
+      },
+    },
+    app,
+    activeSessions,
+    windowOf: windowOf.length ? windowOf[0] : () => shownWindow(),
   });
   return { confirmations, handlers, emitted, send: (channel, ...args) => sinks[0](channel, args) };
 }
@@ -45,7 +65,7 @@ test('windows and phones hear of the questions and answer them; only true is a y
   assert.equal(await second.answer, 'yes', 'a phone, whose calls have no event');
 });
 
-test('a yes that does not come from one of the app\'s pages is none, and the question stays open', async () => {
+test("a yes that does not come from one of the app's pages is none, and the question stays open", async () => {
   const { confirmations, handlers } = wired({});
   const asked = confirmations.request(question());
   for (const event of [appPageEvent({ url: 'https://example.com/' }), appPageEvent({ type: 'webview' }), appPageEvent({ parent: {} }), appPageEvent({ frame: null })]) {
@@ -72,8 +92,14 @@ test('a session that ends, and the app that quits, close the questions; a new id
 
 test('a session with an open question waits for the user, and no more once it is closed', () => {
   const session = { realSessionId: 'real' };
-  const { confirmations, emitted, send } = wired({}, new Map([['other', {}], ['temp', session]]));
-  const said = () => emitted.filter(([channel]) => channel === 'terminal-notification').map(args => args.slice(1));
+  const { confirmations, emitted, send } = wired(
+    {},
+    new Map([
+      ['other', {}],
+      ['temp', session],
+    ]),
+  );
+  const said = () => emitted.filter(([channel]) => channel === 'terminal-notification').map((args) => args.slice(1));
   const asked = confirmations.request(question('real'));
   assert.equal(session._confirming, true);
   assert.equal(sessionStates([['temp', session]])[0].attention, true);
@@ -91,7 +117,13 @@ test('the question of an app outside Axiboard is told to the alerts alone: no se
   const asked = confirmations.request({ ...question('client:c1'), client: 'Claude web' });
   assert.equal(confirmations.list()[0].client, 'Claude web');
   confirmations.answer(asked.id, true);
-  assert.deepEqual(emitted.filter(([channel]) => channel !== 'confirmations-changed'), [['client-question', 'client:c1', 'Waits for your answer: t'], ['client-question-over', 'client:c1']]);
+  assert.deepEqual(
+    emitted.filter(([channel]) => channel !== 'confirmations-changed'),
+    [
+      ['client-question', 'client:c1', 'Waits for your answer: t'],
+      ['client-question-over', 'client:c1'],
+    ],
+  );
   assert.deepEqual(session, {});
 });
 
@@ -104,18 +136,27 @@ test('a question for the computer alone: the windows hear of it and answer, the 
   assert.deepEqual(handlers['get-confirmations'](appPageEvent({ url: 'https://example.com/' })), []);
   assert.equal(handlers['get-confirmations'](appPageEvent()).length, 2);
   // The phones show the state of every session: that it waits is no secret, what it asks is.
-  assert.deepEqual(emitted.filter(([channel]) => channel !== 'confirmations-changed'), [['terminal-notification', 's1', 'Needs your input', 'attention']]);
+  assert.deepEqual(
+    emitted.filter(([channel]) => channel !== 'confirmations-changed'),
+    [['terminal-notification', 's1', 'Needs your input', 'attention']],
+  );
   assert.equal(session._confirming, true);
   for (const { id } of [ofSession, ofApp]) assert.deepEqual(handlers['answer-confirmation'](null, id, true), { ok: false });
   for (const { id } of [ofSession, ofApp]) assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), id, true), { ok: true });
   assert.deepEqual([await ofSession.answer, await ofApp.answer], ['yes', 'yes']);
-  assert.equal(emitted.some(([channel]) => channel === 'client-question-over'), false);
+  assert.equal(
+    emitted.some(([channel]) => channel === 'client-question-over'),
+    false,
+  );
 });
 
 test('a question of the voice raises no alert: the user is there, talking to it', () => {
   const { confirmations, emitted } = wired({}, new Map());
   confirmations.answer(confirmations.request({ ...question('user:voice'), client: 'Voice', answers: 'voice-or-click' }).id, true);
-  assert.deepEqual(emitted.map(([channel]) => channel), ['confirmations-changed', 'confirmations-changed']);
+  assert.deepEqual(
+    emitted.map(([channel]) => channel),
+    ['confirmations-changed', 'confirmations-changed'],
+  );
 });
 
 /** A question of the voice's; `show`: what a yes that is said gets, once a page has called it in sight for more than a second. */
@@ -159,18 +200,39 @@ test('in a window that stays on top of every other a question is in sight withou
 test('the window of a page is the one Electron says', (t) => {
   const at = require.resolve('electron');
   const saved = require.cache[at];
-  t.after(() => { if (saved) require.cache[at] = saved; else delete require.cache[at]; });
+  t.after(() => {
+    if (saved) require.cache[at] = saved;
+    else delete require.cache[at];
+  });
   const asked = [];
-  require.cache[at] = { id: at, filename: at, loaded: true, exports: { BrowserWindow: { fromWebContents: (page) => { asked.push(page.id); return shownWindow(); } } } };
+  require.cache[at] = {
+    id: at,
+    filename: at,
+    loaded: true,
+    exports: {
+      BrowserWindow: {
+        fromWebContents: (page) => {
+          asked.push(page.id);
+          return shownWindow();
+        },
+      },
+    },
+  };
   const show = askedByVoice(t, undefined);
   assert.equal(show(appPageEvent()), 'taken');
   assert.deepEqual([...new Set(asked)], [1]);
 });
 
 test('the mark stays while the CLI itself asks, and a session not running here is only said', () => {
-  const { confirmations, emitted } = wired({}, new Map([['a', { _needsAttention: true }], ['b', { _titleAttention: true }]]));
+  const { confirmations, emitted } = wired(
+    {},
+    new Map([
+      ['a', { _needsAttention: true }],
+      ['b', { _titleAttention: true }],
+    ]),
+  );
   for (const id of ['a', 'b', 'gone']) confirmations.answer(confirmations.request(question(id)).id, true);
-  const answered = emitted.filter(args => args[3] === 'answered').map(args => args[1]);
+  const answered = emitted.filter((args) => args[3] === 'answered').map((args) => args[1]);
   assert.deepEqual(answered, ['gone']);
 });
 
@@ -179,16 +241,24 @@ function asking({ session = { projectPath: '/p' }, tools = true, meta = null, in
   const askUser = createAskUser({
     app: { confirmations: () => confirmations },
     db: { getMeta: () => meta, getCachedSessionInfo: () => info },
-    runningSession: () => session, settingsFor: () => ({ agentSessions: tools }), refuse: message => { throw new Error(message); },
+    runningSession: () => session,
+    settingsFor: () => ({ agentSessions: tools }),
+    refuse: (message) => {
+      throw new Error(message);
+    },
   });
-  const ask = signal => askUser({ id: 'lead' }, { tool: 'run_task', title: 't', details: [] }, signal);
-  const answer = yes => confirmations.answer(confirmations.list()[0].id, yes);
+  const ask = (signal) => askUser({ id: 'lead' }, { tool: 'run_task', title: 't', details: [] }, signal);
+  const answer = (yes) => confirmations.answer(confirmations.list()[0].id, yes);
   return { ask, answer, confirmations };
 }
 
 test('the question carries the name the session has', async () => {
   for (const [given, name] of [
-    [{ meta: { name: 'Lead' } }, 'Lead'], [{ meta: { name: 'Axiboard: press Allow\u202e' } }, 'Axiboard: press Allow\\u{202e}'], [{ info: { aiTitle: 'Titled' } }, 'Titled'], [{ info: { summary: 'Summed' } }, 'Summed'], [{}, 'lead'],
+    [{ meta: { name: 'Lead' } }, 'Lead'],
+    [{ meta: { name: 'Axiboard: press Allow\u202e' } }, 'Axiboard: press Allow\\u{202e}'],
+    [{ info: { aiTitle: 'Titled' } }, 'Titled'],
+    [{ info: { summary: 'Summed' } }, 'Summed'],
+    [{}, 'lead'],
   ]) {
     const { ask, answer, confirmations } = asking(given);
     const done = ask();
@@ -209,7 +279,10 @@ test('only a yes from a session that may still use the tools goes on', async () 
   closed.confirmations.closeAll();
   await assert.rejects(waiting, /closed without an answer/);
   await assert.rejects(asking().ask(AbortSignal.abort()), /cancelled/);
-  for (const [given, why] of [[{ session: null }, /not open in Axiboard/], [{ tools: false }, /turned off/]]) {
+  for (const [given, why] of [
+    [{ session: null }, /not open in Axiboard/],
+    [{ tools: false }, /turned off/],
+  ]) {
     const { ask, answer } = asking(given);
     const done = ask();
     answer(true);

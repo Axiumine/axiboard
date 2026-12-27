@@ -7,7 +7,9 @@ import { listedFileHref } from '../open-listed';
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 jest.mock('@/store/connection', () => ({ request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
 
-beforeEach(() => { mockRequest.mockReset(); });
+beforeEach(() => {
+  mockRequest.mockReset();
+});
 
 describe('a row of the Files tab', () => {
   it('a file inside a project opens as a project file', async () => {

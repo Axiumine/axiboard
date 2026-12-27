@@ -20,7 +20,10 @@ beforeEach(() => {
   api.getProjectPlan.mockResolvedValue({ ok: true, plan: { phases: [{ id: 'one' }, { id: 'old', archivedAt: '2026-01-01T00:00:00Z' }] } });
   window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { localStorage.clear(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  localStorage.clear();
+  Reflect.deleteProperty(window, 'api');
+});
 
 test('it is unfolded, also when the user had folded it, and one row takes it into sight, once', async () => {
   const state = planState(project);
@@ -39,7 +42,10 @@ test('it is unfolded, also when the user had folded it, and one row takes it int
   expect([takeWantedPhase(project.id, 'one'), takeWantedPhase(project.id, 'one')]).toEqual([true, false]);
 });
 
-test.each([['old', true], ['one', false]])('the archive that was hidden is shown for a phase that is there (%s: %s)', async (id, isShown) => {
+test.each([
+  ['old', true],
+  ['one', false],
+])('the archive that was hidden is shown for a phase that is there (%s: %s)', async (id, isShown) => {
   keepShowsArchived(false);
   must(await wantPhase(project, id))();
   expect(showsArchived()).toBe(isShown);

@@ -80,7 +80,9 @@ export function clampTerminalFontSize(value: unknown): number {
 export function terminalFontSize(): number {
   if (currentTerminalFontSize === null) {
     let saved: string | null = null;
-    try { saved = localStorage.getItem(TERMINAL_FONT_SIZE_KEY); } catch {}
+    try {
+      saved = localStorage.getItem(TERMINAL_FONT_SIZE_KEY);
+    } catch {}
     currentTerminalFontSize = clampTerminalFontSize(saved);
   }
   return currentTerminalFontSize;
@@ -150,15 +152,17 @@ function applyTerminalZoom(entry: ZoomEntry): void {
       // back, once it has measured the new cells, puts it right. A line down
       // first: at the very top, going up alone would move nothing. Only the last
       // change does so: an earlier one holds a place that is no longer right.
-      const change = entry.zoomChange = (entry.zoomChange || 0) + 1;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (change !== entry.zoomChange || !element.isConnected) return;
-        try {
-          terminal.scrollLines(1);
-          terminal.scrollLines(-terminal.buffer.active.length);
-          terminal.scrollToLine(atBottom ? terminal.buffer.active.baseY : line);
-        } catch {}
-      }));
+      const change = (entry.zoomChange = (entry.zoomChange || 0) + 1);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (change !== entry.zoomChange || !element.isConnected) return;
+          try {
+            terminal.scrollLines(1);
+            terminal.scrollLines(-terminal.buffer.active.length);
+            terminal.scrollToLine(atBottom ? terminal.buffer.active.baseY : line);
+          } catch {}
+        }),
+      );
     } catch {}
   });
 }
@@ -168,7 +172,9 @@ export function setTerminalFontSize(value: unknown): void {
   const size = clampTerminalFontSize(value);
   if (size === terminalFontSize()) return;
   currentTerminalFontSize = size;
-  try { localStorage.setItem(TERMINAL_FONT_SIZE_KEY, String(size)); } catch {}
+  try {
+    localStorage.setItem(TERMINAL_FONT_SIZE_KEY, String(size));
+  } catch {}
   for (const entry of zoomableTerminals) applyTerminalZoom(entry);
 }
 
@@ -203,7 +209,9 @@ export function createZoomWheelListener({ mac = false, onStep, onWheel }: { mac?
  */
 export function createTerminalZoomAddon(entry: ZoomEntry, { mac = false, onWheel }: { mac?: boolean; onWheel?: () => void } = {}): { activate(): void; dispose(): void } {
   const listener = createZoomWheelListener({
-    mac, onWheel, onStep: step => setTerminalFontSize(terminalFontSize() + step),
+    mac,
+    onWheel,
+    onStep: (step) => setTerminalFontSize(terminalFontSize() + step),
   });
   let observer: IntersectionObserver | null = null;
   return {

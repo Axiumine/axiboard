@@ -35,10 +35,28 @@ const LEXICALS = ['PROJECT_WINDOW', 'SESSION_WINDOW', 'isMac', 'ICONS'];
 const APP_VALUES = ['activePtyIds', 'activeSessionId', 'gridViewActive', 'cachedProjects'];
 /** The calls of page-deps.ts a context's stub replaces, by the page's own name. */
 const SEAM_CALLS = [
-  'showContextMenu', 'attachFolderAsk', 'showNewSessionDialog', 'launchTerminalSession', 'resolveDefaultSessionOptions',
-  'launchTargetFor', 'setProjectTab', 'selectedProject', 'projectTab', 'projectGitView', 'setProjectGitView', 'showProjectTab',
-  'renderOverview', 'gitTabState', 'gitGraphState', 'gitGraphSaveUiPrefs', 'gitDiffLines', 'fileIconHtml', 'knOpenImpact',
-  'sessionTitle', 'sessionActivity', 'cliIcon',
+  'showContextMenu',
+  'attachFolderAsk',
+  'showNewSessionDialog',
+  'launchTerminalSession',
+  'resolveDefaultSessionOptions',
+  'launchTargetFor',
+  'setProjectTab',
+  'selectedProject',
+  'projectTab',
+  'projectGitView',
+  'setProjectGitView',
+  'showProjectTab',
+  'renderOverview',
+  'gitTabState',
+  'gitGraphState',
+  'gitGraphSaveUiPrefs',
+  'gitDiffLines',
+  'fileIconHtml',
+  'knOpenImpact',
+  'sessionTitle',
+  'sessionActivity',
+  'cliIcon',
 ];
 
 /** @type {import('jsdom').JSDOM | null} */
@@ -134,14 +152,19 @@ function bindPage(context) {
   for (const name of APP_VALUES) {
     const before = app[name];
     app[name] = readGlobal(context, name);
-    restores.push(() => { app[name] = before; });
+    restores.push(() => {
+      app[name] = before;
+    });
   }
   // The bridge's sessionMap holds the context's sessions for the call.
   const bridgeMap = state.sessionMap();
   const saved = [...bridgeMap.entries()];
   bridgeMap.clear();
   copyEntries(readGlobal(context, 'sessionMap'), bridgeMap);
-  restores.push(() => { bridgeMap.clear(); for (const [id, session] of saved) bridgeMap.set(id, session); });
+  restores.push(() => {
+    bridgeMap.clear();
+    for (const [id, session] of saved) bridgeMap.set(id, session);
+  });
 
   const seam = deps.pageDeps;
   /**
@@ -151,7 +174,9 @@ function bindPage(context) {
   const point = (name, value) => {
     const before = seam[name];
     seam[name] = value;
-    restores.push(() => { seam[name] = before; });
+    restores.push(() => {
+      seam[name] = before;
+    });
   };
   for (const name of SEAM_CALLS) {
     const stub = readGlobal(context, name);
@@ -166,7 +191,9 @@ function bindPage(context) {
   }
   const selectStub = readGlobal(context, 'selectSession');
   selectSessionStub = isFn(selectStub) ? selectStub : null;
-  restores.push(() => { selectSessionStub = null; });
+  restores.push(() => {
+    selectSessionStub = null;
+  });
   // What the old code did with no such page function.
   if (typeof readGlobal(context, 'sessionTitle') !== 'function') point('sessionTitle', (/** @type {Record<'name' | 'summary' | 'sessionId', unknown>} */ session) => session.name || session.summary || session.sessionId);
   if (typeof readGlobal(context, 'sessionActivity') !== 'function') point('sessionActivity', () => '');
@@ -180,13 +207,19 @@ function bindPage(context) {
   // The rows and calls a page without the Git Graph, Impact or the Git states leaves out.
   const has = deps.pageHas;
   for (const [flag, global] of [
-    ['gitGraph', 'renderProjectGitGraphTab'], ['impact', 'knOpenImpact'], ['gitTabState', 'gitTabState'],
-    ['gitGraphState', 'gitGraphState'], ['gitGraphSaveUiPrefs', 'gitGraphSaveUiPrefs'],
-    ['fileIcons', 'fileIconHtml'], ['gitDiffLines', 'gitDiffLines'],
+    ['gitGraph', 'renderProjectGitGraphTab'],
+    ['impact', 'knOpenImpact'],
+    ['gitTabState', 'gitTabState'],
+    ['gitGraphState', 'gitGraphState'],
+    ['gitGraphSaveUiPrefs', 'gitGraphSaveUiPrefs'],
+    ['fileIcons', 'fileIconHtml'],
+    ['gitDiffLines', 'gitDiffLines'],
   ]) {
     const before = has[flag];
     has[flag] = typeof readGlobal(context, global) === 'function';
-    restores.push(() => { has[flag] = before; });
+    restores.push(() => {
+      has[flag] = before;
+    });
   }
   return restores;
 }
@@ -237,20 +270,21 @@ function installWorktrees(context) {
    * Runs `fn` against the context's window, document and page globals.
    * @param {Fn} fn
    */
-  const wrap = (fn) => /** @this {unknown} */ function (/** @type {unknown[]} */ ...args) {
-    const restores = [override('window', win), override('document', context.document)];
-    for (const name of LEXICALS) {
-      const value = readGlobal(context, name);
-      if (value !== undefined) restores.push(override(name, value));
-    }
-    restores.push(...bindPage(context));
-    try {
-      // @ts-ignore: the legacy functions did not use `this`
-      return fn.apply(this, args);
-    } finally {
-      for (const restore of restores.reverse()) restore();
-    }
-  };
+  const wrap = (fn) =>
+    /** @this {unknown} */ function (/** @type {unknown[]} */ ...args) {
+      const restores = [override('window', win), override('document', context.document)];
+      for (const name of LEXICALS) {
+        const value = readGlobal(context, name);
+        if (value !== undefined) restores.push(override(name, value));
+      }
+      restores.push(...bindPage(context));
+      try {
+        // @ts-ignore: the legacy functions did not use `this`
+        return fn.apply(this, args);
+      } finally {
+        for (const restore of restores.reverse()) restore();
+      }
+    };
 
   /**
    * A menu's items with their clicks bound to the page too: the tests click an
@@ -258,27 +292,27 @@ function installWorktrees(context) {
    * @param {MenuItem[]} items
    * @returns {MenuItem[]}
    */
-  const bindItems = (items) => items.map((item) => {
-    const bound = { ...item };
-    if (typeof item.onClick === 'function') bound.onClick = wrap(item.onClick);
-    if (Array.isArray(item.submenu)) bound.submenu = bindItems(item.submenu);
-    return bound;
-  });
+  const bindItems = (items) =>
+    items.map((item) => {
+      const bound = { ...item };
+      if (typeof item.onClick === 'function') bound.onClick = wrap(item.onClick);
+      if (Array.isArray(item.submenu)) bound.submenu = bindItems(item.submenu);
+      return bound;
+    });
   /** @param {(...args: unknown[]) => MenuItem[]} build */
-  const menuOf = (build) => (/** @type {unknown[]} */ ...args) => bindItems(build(...args));
+  const menuOf =
+    (build) =>
+    (/** @type {unknown[]} */ ...args) =>
+      bindItems(build(...args));
 
   const actions = actionsModule.createWorktreeActions({ tabState });
 
   /** @type {import('./vm').WorktreeHelper[]} */
-  const pure = [
-    'wtSortWorktrees', 'wtFilterMatches', 'wtMatches', 'wtSessionsByWorktree',
-    'wtShortPath', 'wtGroupKey', 'wtGroupSelected', 'wtSelectionForGroup', 'wtShownGroups', 'wtTabRepos',
-    'wtTabSelection', 'wtGroupColors', 'wtLabel', 'wtPlural',
-  ];
+  const pure = ['wtSortWorktrees', 'wtFilterMatches', 'wtMatches', 'wtSessionsByWorktree', 'wtShortPath', 'wtGroupKey', 'wtGroupSelected', 'wtSelectionForGroup', 'wtShownGroups', 'wtTabRepos', 'wtTabSelection', 'wtGroupColors', 'wtLabel', 'wtPlural'];
   /** @type {Record<string, Fn>} */
   const wrapped = {
     // Pure helpers, under their legacy names.
-    ...Object.fromEntries(pure.map(/** @returns {[string, Fn]} */ name => [name, list[name]])),
+    ...Object.fromEntries(pure.map(/** @returns {[string, Fn]} */ (name) => [name, list[name]])),
     // The legacy signature: the filter and the running sessions are two arguments.
     wtVisibleRepositories: (/** @type {unknown[]} */ ...args) => {
       const [repositories, query, order, filter, running] = args;
@@ -291,8 +325,7 @@ function installWorktrees(context) {
     wtSessionMenuItems: menuOf(menus.wtSessionMenuItems),
     wtChangesVerdict: changes.wtChangesVerdict,
     wtChangesBodyHtml: changes.wtChangesBodyHtml,
-    wtMergedListHtml: (/** @type {unknown} */ result, /** @type {unknown} */ repo, /** @type {unknown} */ live) =>
-      changes.wtMergedListHtml(result, repo, live, homeDir()),
+    wtMergedListHtml: (/** @type {unknown} */ result, /** @type {unknown} */ repo, /** @type {unknown} */ live) => changes.wtMergedListHtml(result, repo, live, homeDir()),
     wtPatternsText: changes.wtPatternsText,
     wtPreviewTemplate: create.wtPreviewTemplate,
     wtRefFolderName: create.wtRefFolderName,
@@ -301,8 +334,7 @@ function installWorktrees(context) {
     wtSyncSelection: tab.wtSyncSelection,
     wtOpenInGitGraph: actions.openInGitGraph,
     // The row as legacy wtRowHtml(wt, key, live, repo, order) painted it.
-    wtRowHtml: (/** @type {unknown} */ wt, /** @type {string} */ key, /** @type {unknown} */ live = [], /** @type {unknown} */ repo = null, /** @type {string} */ order = 'default') =>
-      renderToStaticMarkup(React.createElement(rowsView.WorktreeRow, { wt, rowKey: key, live, repo, order, env: { homeDir: homeDir() } })),
+    wtRowHtml: (/** @type {unknown} */ wt, /** @type {string} */ key, /** @type {unknown} */ live = [], /** @type {unknown} */ repo = null, /** @type {string} */ order = 'default') => renderToStaticMarkup(React.createElement(rowsView.WorktreeRow, { wt, rowKey: key, live, repo, order, env: { homeDir: homeDir() } })),
     // The list as legacy wtListHtml(project, state): it also kept the rows by key in state.rows.
     wtListHtml: (/** @type {unknown} */ project, /** @type {import('./vm').WorktreesTabState} */ state) => {
       const env = { homeDir: homeDir() };
@@ -310,15 +342,10 @@ function installWorktrees(context) {
       return renderToStaticMarkup(React.createElement(rowsView.WorktreesList, { project, state, env }));
     },
     // The repository tabs' markup as the legacy view painted it above the list.
-    wtTabsHtml: (/** @type {unknown} */ project, /** @type {import('./vm').WorktreesTabState} */ state) =>
-      repoTabs.gitRepoTabsHtml(list.wtTabRepos(state.repositories), list.wtTabSelection(state), { multi: true, colors: list.wtGroupColors(project, state) }),
+    wtTabsHtml: (/** @type {unknown} */ project, /** @type {import('./vm').WorktreesTabState} */ state) => repoTabs.gitRepoTabsHtml(list.wtTabRepos(state.repositories), list.wtTabSelection(state), { multi: true, colors: list.wtGroupColors(project, state) }),
     // The legacy groups the list paints: filtered and sorted, with the sessions running in each.
-    wtGroups: (/** @type {import('./vm').WorktreesTabState} */ state) => list.wtVisibleRepositories(
-      list.wtShownGroups(state), state.query, state.settings?.sortOrder || 'default',
-      { filter: state.filter, running: list.wtSessionsByWorktree(state.repositories || []) },
-    ),
-    wtPickRepository: (/** @type {{ id: unknown }} */ project, /** @type {unknown} */ anchor, /** @type {Fn} */ fn) =>
-      menus.wtPickRepository(tabState(project.id), anchor, fn, homeDir()),
+    wtGroups: (/** @type {import('./vm').WorktreesTabState} */ state) => list.wtVisibleRepositories(list.wtShownGroups(state), state.query, state.settings?.sortOrder || 'default', { filter: state.filter, running: list.wtSessionsByWorktree(state.repositories || []) }),
+    wtPickRepository: (/** @type {{ id: unknown }} */ project, /** @type {unknown} */ anchor, /** @type {Fn} */ fn) => menus.wtPickRepository(tabState(project.id), anchor, fn, homeDir()),
   };
 
   for (const name of Object.keys(wrapped)) {

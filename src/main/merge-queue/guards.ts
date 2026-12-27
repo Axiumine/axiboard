@@ -55,10 +55,11 @@ interface Hook {
   before: string | null;
 }
 
-const hooksIn = (commonDir: string): Hook[] => NAMES.map((name) => {
-  const file = path.join(commonDir, 'hooks', name);
-  return { name, file, before: read(file) };
-});
+const hooksIn = (commonDir: string): Hook[] =>
+  NAMES.map((name) => {
+    const file = path.join(commonDir, 'hooks', name);
+    return { name, file, before: read(file) };
+  });
 
 /** Why no hooks would be installed in this repository, or null when they would. */
 export async function noGuards(git: RunGit, { root, commonDir }: Repository, engine: EngineKind): Promise<string | null> {

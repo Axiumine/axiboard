@@ -5,14 +5,29 @@ import { installBridge } from '../../state/bridge';
 import type { ProjectsUi } from './types';
 
 const parse = <T>(storage: () => string | null, fallback: T): T => {
-  try { return JSON.parse(storage() || '{}') as T; } catch { return fallback; }
+  try {
+    return JSON.parse(storage() || '{}') as T;
+  } catch {
+    return fallback;
+  }
 };
 
 // The sidebar's open drawers outlive a restart, so they live in localStorage; the
 // rest of the state stays in sessionStorage. Storage may be unavailable.
-const readKept = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
+const readKept = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
 const writeKept = (key: string, value: string | null): void => {
-  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* storage may be unavailable */ }
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* storage may be unavailable */
+  }
 };
 
 /** The signal (state.signals) of another project being selected. */
@@ -42,7 +57,13 @@ export function createProjectsUi(): ProjectsUi {
     trackByProject: parse(() => sessionStorage.getItem('projects.track'), {}),
     // How every drawer groups its sessions: 'time', 'track' or 'state'. One
     // choice for all projects, set from the combo beside the search field.
-    groupMode: (() => { try { return localStorage.getItem('projects.groupMode') || 'time'; } catch { return 'time'; } })(),
+    groupMode: (() => {
+      try {
+        return localStorage.getItem('projects.groupMode') || 'time';
+      } catch {
+        return 'time';
+      }
+    })(),
     // projectId -> true while its sessions drawer is open in the sidebar. Kept
     // across a reload of the window and across a restart.
     expandedProjects: parse(() => readKept('projects.expanded'), {}),
@@ -77,7 +98,11 @@ export function saveProjectsUi(ui: ProjectsUi): void {
   // Tab selection belongs to each project and intentionally resets on restart.
   sessionStorage.removeItem('projects.tab');
   sessionStorage.setItem('projects.track', JSON.stringify(ui.trackByProject));
-  try { localStorage.setItem('projects.groupMode', ui.groupMode); } catch { /* storage may be unavailable */ }
+  try {
+    localStorage.setItem('projects.groupMode', ui.groupMode);
+  } catch {
+    /* storage may be unavailable */
+  }
   sessionStorage.setItem('projects.archivedOpen', JSON.stringify(ui.archivedOpen));
   writeKept('projects.expanded', JSON.stringify(ui.expandedProjects));
   writeKept('projects.otherOpen', ui.otherOpen ? '1' : null);

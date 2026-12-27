@@ -18,12 +18,18 @@ function nextStep({ mode, phase }: UpdaterState): Step {
   const openPage = { label: 'Open Download Page', run: () => window.api.updaterDownload() };
   if (mode === 'off') return openPage;
   switch (phase) {
-    case 'checking': return { label: 'Check for Updates' };
-    case 'available': return mode === 'manual' ? openPage : { label: 'Download', run: () => window.api.updaterDownload() };
-    case 'downloading': return { label: 'Downloading…' };
-    case 'ready': return { label: 'Restart to Update', run: () => window.api.updaterInstall() };
-    case 'installing': return { label: 'Restarting…' };
-    default: return { label: 'Check for Updates', run: () => window.api.updaterCheck() };
+    case 'checking':
+      return { label: 'Check for Updates' };
+    case 'available':
+      return mode === 'manual' ? openPage : { label: 'Download', run: () => window.api.updaterDownload() };
+    case 'downloading':
+      return { label: 'Downloading…' };
+    case 'ready':
+      return { label: 'Restart to Update', run: () => window.api.updaterInstall() };
+    case 'installing':
+      return { label: 'Restarting…' };
+    default:
+      return { label: 'Check for Updates', run: () => window.api.updaterCheck() };
   }
 }
 
@@ -53,9 +59,13 @@ export function UpdateField(): React.ReactElement {
   const [state, setState] = React.useState<UpdaterState | null>(null);
   useIpcEvent(follow, setState);
   React.useEffect(() => {
-    void window.api.getAppVersion().then((version) => { setCurrent(`v${version}`); });
+    void window.api.getAppVersion().then((version) => {
+      setCurrent(`v${version}`);
+    });
     // What the updater says meanwhile is newer than this answer.
-    void window.api.getUpdaterState().then((now) => { setState((told) => told ?? now); });
+    void window.api.getUpdaterState().then((now) => {
+      setState((told) => told ?? now);
+    });
   }, []);
   const at = state ?? { mode: 'auto', phase: 'idle' };
   const words = progress(at);
@@ -67,12 +77,28 @@ export function UpdateField(): React.ReactElement {
         <span className="settings-label">Version</span>
         <div className="settings-description">
           <span id="sv-current-version">{current}</span>{' '}
-          <span id="sv-update-status" role="status">{words ? `— ${words}` : ''}</span>{' '}
-          {page ? <a href={page.url} target="_blank" rel="noreferrer" className="update-notes-link">{page.text}</a> : null}
+          <span id="sv-update-status" role="status">
+            {words ? `— ${words}` : ''}
+          </span>{' '}
+          {page ? (
+            <a href={page.url} target="_blank" rel="noreferrer" className="update-notes-link">
+              {page.text}
+            </a>
+          ) : null}
         </div>
       </div>
       <div className="settings-field-control">
-        <button type="button" className="settings-check-updates-btn" id="sv-check-updates-btn" disabled={!run} onClick={() => { void run?.(); }}>{label}</button>
+        <button
+          type="button"
+          className="settings-check-updates-btn"
+          id="sv-check-updates-btn"
+          disabled={!run}
+          onClick={() => {
+            void run?.();
+          }}
+        >
+          {label}
+        </button>
       </div>
     </div>
   );

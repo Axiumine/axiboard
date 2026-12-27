@@ -12,7 +12,10 @@ import { openPipeline, s } from './parts';
 
 type Row = { id: number; key: string; value: string; type: 'env_var' | 'file'; options: string[]; description: string };
 
-const TYPES = [{ key: 'env_var', label: 'Variable' }, { key: 'file', label: 'File' }] as const;
+const TYPES = [
+  { key: 'env_var', label: 'Variable' },
+  { key: 'file', label: 'File' },
+] as const;
 
 let rowIds = 0;
 const rowOf = (key = '', value = '', options: string[] = [], description = ''): Row => ({ id: ++rowIds, key, value, type: 'env_var', options, description });
@@ -35,7 +38,9 @@ function VariableRow({ row, onChange, onRemove }: { row: Row; onChange: (next: R
       )}
       {row.description ? <Hint>{row.description}</Hint> : null}
       <Chips items={TYPES} selected={row.type} onSelect={(type) => onChange({ ...row, type })} />
-      <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel="Remove the variable"><Text style={s.link}>Remove</Text></Pressable>
+      <Pressable onPress={onRemove} accessibilityRole="button" accessibilityLabel="Remove the variable">
+        <Text style={s.link}>Remove</Text>
+      </Pressable>
     </View>
   );
 }
@@ -55,19 +60,31 @@ export function RunPipelineForm({ gitlabRef }: { gitlabRef: GitlabRef }) {
   if (ok && ok.ref !== seen) {
     setSeen(ok.ref);
     setRows(offered(ok.variables, rows));
-    if (!typed) { setTyped(ok.ref); setPicked(ok.ref); }
+    if (!typed) {
+      setTyped(ok.ref);
+      setPicked(ok.ref);
+    }
   }
 
-  const pick = (name: string) => { setTyped(name); setPicked(name); };
+  const pick = (name: string) => {
+    setTyped(name);
+    setPicked(name);
+  };
   const submit = async () => {
     const at = typed.trim();
-    if (!at) { setError('Pick the branch or the tag to run on.'); return; }
+    if (!at) {
+      setError('Pick the branch or the tag to run on.');
+      return;
+    }
     setBusy(true);
     setError('');
     const variables = rows.filter((row) => row.key.trim()).map((row) => ({ key: row.key.trim(), value: row.value, variableType: row.type }));
     const answer = await editPipelines(gitlabRef, { kind: 'run', ref: at, variables });
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitLab did not run the pipeline.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitLab did not run the pipeline.');
+      return;
+    }
     setGitlabNotice(gitlabRef.projectId, { kind: 'ok', text: answer.message || 'Done.' });
     router.back();
     if (answer.pipelineId) openPipeline(gitlabRef, answer.pipelineId);
@@ -81,7 +98,9 @@ export function RunPipelineForm({ gitlabRef }: { gitlabRef: GitlabRef }) {
       <View style={s.buttons}>
         {names.map((name) => (
           <Pressable key={name} onPress={() => pick(name)} style={({ pressed }) => [s.button, typed === name && s.primary, pressed && s.pressed]} accessibilityRole="button">
-            <Text style={[s.buttonText, typed === name && s.primaryText]} numberOfLines={1}>{name}</Text>
+            <Text style={[s.buttonText, typed === name && s.primaryText]} numberOfLines={1}>
+              {name}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -93,7 +112,9 @@ export function RunPipelineForm({ gitlabRef }: { gitlabRef: GitlabRef }) {
       {rows.map((row) => (
         <VariableRow key={row.id} row={row} onChange={(next) => setRows(rows.map((r) => (r.id === row.id ? next : r)))} onRemove={() => setRows(rows.filter((r) => r.id !== row.id))} />
       ))}
-      <Pressable onPress={() => setRows([...rows, rowOf()])} accessibilityRole="button"><Text style={s.link}>Add a variable</Text></Pressable>
+      <Pressable onPress={() => setRows([...rows, rowOf()])} accessibilityRole="button">
+        <Text style={s.link}>Add a variable</Text>
+      </Pressable>
       {error ? <ErrorText>{error}</ErrorText> : null}
       <PrimaryButton label="Run pipeline" busy={busy} busyLabel="Starting…" onPress={submit} />
     </ScrollView>

@@ -60,7 +60,10 @@ function getAppTheme(id: unknown): AppTheme | null {
 // ── Recolouring ────────────────────────────────────────────────────
 
 const BORDER_PROPERTY = /^(?:border|outline|column-rule)(?:-|$)|-border(?:-color)?$/;
-const kebab = (name: unknown): string => String(name).replace(/[A-Z]/g, c => `-${c.toLowerCase()}`).toLowerCase();
+const kebab = (name: unknown): string =>
+  String(name)
+    .replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+    .toLowerCase();
 const isAccentLiteral = (c: Rgba): boolean => c.r === 128 && c.g === 136 && c.b === 255;
 
 /** One colour of the app in the theme's terms. */
@@ -117,7 +120,10 @@ function closeParen(text: string, open: number): number {
   let depth = 0;
   for (let i = open; i < text.length; i++) {
     const j = skipQuoted(text, i);
-    if (j > i) { i = j - 1; continue; }
+    if (j > i) {
+      i = j - 1;
+      continue;
+    }
     if (text[i] === '(') depth++;
     else if (text[i] === ')' && --depth === 0) return i + 1;
   }
@@ -134,7 +140,10 @@ function scanValue(value: string, offset: number, slotOf: (color: string) => Slo
   };
   while (i < value.length) {
     const quoted = skipQuoted(value, i);
-    if (quoted > i) { i = quoted; continue; }
+    if (quoted > i) {
+      i = quoted;
+      continue;
+    }
     hash.lastIndex = i;
     const h = hash.exec(value);
     if (h) {
@@ -144,7 +153,10 @@ function scanValue(value: string, offset: number, slotOf: (color: string) => Slo
     }
     word.lastIndex = i;
     const w = word.exec(value);
-    if (!w) { i++; continue; }
+    if (!w) {
+      i++;
+      continue;
+    }
     const name = w[0].toLowerCase();
     let end = word.lastIndex;
     if (value[end] === '(') {
@@ -183,7 +195,12 @@ function fillOf(value: string): FillInfo | null {
 }
 
 /** A scan under way: the sheet, the colours found, the rules open and the fill of each rule seen. */
-interface Scan { css: string; uses: Use[]; fills: Map<string, FillInfo | null>; stack: Block[] }
+interface Scan {
+  css: string;
+  uses: Use[];
+  fills: Map<string, FillInfo | null>;
+  stack: Block[];
+}
 
 /** Adds the declaration css.slice(start, end) holds, if it is one, to the open rule. */
 function declare({ css, stack }: Scan, start: number, end: number): void {
@@ -195,15 +212,18 @@ function declare({ css, stack }: Scan, start: number, end: number): void {
 
 /** Gives the slots of a rule that closed. */
 function finish({ css, uses, fills }: Scan, { selector, declarations }: Block): void {
-  const selectors = selector.replace(/\/\*[\s\S]*?\*\//g, '').split(',').map(s => s.trim().replace(/\s+/g, ' '));
-  const background = declarations.filter(d => d.property === 'background' || d.property === 'background-color').pop();
+  const selectors = selector
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split(',')
+    .map((s) => s.trim().replace(/\s+/g, ' '));
+  const background = declarations.filter((d) => d.property === 'background' || d.property === 'background-color').pop();
   let fill: FillInfo | null | undefined = null;
   if (background) {
     fill = fillOf(background.value);
     for (const s of selectors) if (s && s.search(STATES) < 0) fills.set(s, fill);
   } else if (selector) {
-    const inherited = selectors.map(s => (s.search(STATES) < 0 ? null : fills.get(s.replace(STATES, ''))));
-    if (inherited.every(f => f && !f.paper)) fill = inherited[0];
+    const inherited = selectors.map((s) => (s.search(STATES) < 0 ? null : fills.get(s.replace(STATES, ''))));
+    if (inherited.every((f) => f && !f.paper)) fill = inherited[0];
   }
   for (const { property, value, start, end } of declarations) {
     if (SKIPPED.test(property)) continue;
@@ -223,10 +243,10 @@ function finish({ css, uses, fills }: Scan, { selector, declarations }: Block): 
       if (fill && color && color.a > 0 && toLch(color).C < NEUTRAL_CHROMA) {
         // Grey, white or black text on a solid fill: whatever reads on the fill as it is now.
         const on: { accent: true } | { color: string } = fill.color ? { color: fill.color } : { accent: true };
-        scanValue(value, start, text => ({ kind: 'onFill', text, alpha: color.a, fill: on }), uses);
+        scanValue(value, start, (text) => ({ kind: 'onFill', text, alpha: color.a, fill: on }), uses);
       } else {
         const border = BORDER_PROPERTY.test(kebab(property));
-        scanValue(value, start, text => (border ? { kind: 'border', text } : { kind: 'plain', text }), uses);
+        scanValue(value, start, (text) => (border ? { kind: 'border', text } : { kind: 'plain', text }), uses);
       }
     }
   }
@@ -255,7 +275,10 @@ function scanColors(css: string): Use[] {
   let depth = 0;
   for (let i = 0; i < css.length; i++) {
     const quoted = skipQuoted(css, i);
-    if (quoted > i) { i = quoted - 1; continue; }
+    if (quoted > i) {
+      i = quoted - 1;
+      continue;
+    }
     const c = css[i];
     if (c === '(') depth++;
     else if (c === ')') depth = Math.max(0, depth - 1);
@@ -279,20 +302,29 @@ function scanColors(css: string): Use[] {
 }
 
 /** What a theme's recolor needs beside its colour mapping. */
-interface Painter { recolor: Recolor; accent: Rgba; bg: string; light: boolean }
+interface Painter {
+  recolor: Recolor;
+  accent: Rgba;
+  bg: string;
+  light: boolean;
+}
 const painters = new WeakMap<Recolor, Painter>();
 
 /** What `painter` puts in a slot. */
 function paintSlot(slot: Slot, { recolor, accent, bg, light }: Painter): string {
   switch (slot.kind) {
-    case 'plain': return recolor.color(slot.text);
-    case 'border': return recolor.color(slot.text, 'border');
+    case 'plain':
+      return recolor.color(slot.text);
+    case 'border':
+      return recolor.color(slot.text, 'border');
     case 'onFill': {
       const under = 'accent' in slot.fill ? toHex(accent) : recolor.color(slot.fill.color, 'background-color');
       return toHex(withAlpha(themeColor(readableOn(under, bg)), slot.alpha));
     }
-    case 'accentDecl': return toHex(accent);
-    case 'scheme': return light ? 'light' : slot.text;
+    case 'accentDecl':
+      return toHex(accent);
+    case 'scheme':
+      return light ? 'light' : slot.text;
   }
 }
 
@@ -307,7 +339,9 @@ function slotColor(theme: AppTheme | null, slot: Slot): string {
  * declarations for :root (`--name: value;`, one per line, in the manifest's order).
  */
 function themeVariables(theme: AppTheme | null, manifest: Readonly<Record<string, Slot>>): string {
-  return Object.entries(manifest).map(([name, slot]) => `${name}: ${slotColor(theme, slot)};`).join('\n');
+  return Object.entries(manifest)
+    .map(([name, slot]) => `${name}: ${slotColor(theme, slot)};`)
+    .join('\n');
 }
 
 /** A style sheet, a list of declarations or a single value, recoloured. */
@@ -367,7 +401,7 @@ function createRecolor(theme: AppTheme | null): Recolor {
         const next = mapColor(base, accent, parsed, name);
         const same = next.r === parsed.r && next.g === parsed.g && next.b === parsed.b && next.a === parsed.a;
         // A hex colour stays one (code may append to it), a function stays a function.
-        out = same ? value : (/^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next));
+        out = same ? value : /^\s*(?:rgb|hsl)/i.test(value) ? toFunction(next) : toHex(next);
       }
       colors.set(slot, out);
     }
@@ -412,25 +446,4 @@ function lezerTags(names: readonly string[], tags: Readonly<Record<string, unkno
 
 const LICENSE_NOTICES = DATA.LICENSE_NOTICES;
 
-export {
-  DEFAULT_THEME_ID,
-  DEFAULT_THEME_NAME,
-  DEFAULT_ACCENT,
-  LICENSE_NOTICES,
-  listAppThemes,
-  getAppTheme,
-  isLight,
-  accentOf,
-  createRecolor,
-  regionColors,
-  terminalPalette,
-  editorPalette,
-  codeRules,
-  lezerTags,
-  readableOn,
-  contrastRatio,
-  parseColor,
-  scanColors,
-  slotColor,
-  themeVariables,
-};
+export { DEFAULT_THEME_ID, DEFAULT_THEME_NAME, DEFAULT_ACCENT, LICENSE_NOTICES, listAppThemes, getAppTheme, isLight, accentOf, createRecolor, regionColors, terminalPalette, editorPalette, codeRules, lezerTags, readableOn, contrastRatio, parseColor, scanColors, slotColor, themeVariables };

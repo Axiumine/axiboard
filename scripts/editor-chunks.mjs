@@ -17,14 +17,28 @@
 
 /** The packages an add-on shares with the editor. */
 export const SHARED_MODULES = [
-  '@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/commands', '@codemirror/search',
-  '@codemirror/autocomplete', '@codemirror/lint', '@lezer/common', '@lezer/highlight', '@lezer/lr', 'marked',
+  '@codemirror/state',
+  '@codemirror/view',
+  '@codemirror/language',
+  '@codemirror/commands',
+  '@codemirror/search',
+  '@codemirror/autocomplete',
+  '@codemirror/lint',
+  '@lezer/common',
+  '@lezer/highlight',
+  '@lezer/lr',
+  'marked',
   // The languages the editor has, that the add-on's languages build on (PHP and Vue on HTML, Sass on CSS …).
-  '@codemirror/lang-html', '@codemirror/lang-css', '@codemirror/lang-javascript', '@lezer/javascript', '@lezer/html', '@lezer/css',
+  '@codemirror/lang-html',
+  '@codemirror/lang-css',
+  '@codemirror/lang-javascript',
+  '@lezer/javascript',
+  '@lezer/html',
+  '@lezer/css',
 ];
 
 /** @param {string} s */
-const escape = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 /**
  * A package from SHARED_MODULES among the files bundled, if any.
@@ -32,7 +46,7 @@ const escape = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
  * @returns {string[]}
  */
 export function strayShared(inputs) {
-  return Object.keys(inputs).filter(file => SHARED_MODULES.some(name => file.includes(`node_modules/${name}/`)));
+  return Object.keys(inputs).filter((file) => SHARED_MODULES.some((name) => file.includes(`node_modules/${name}/`)));
 }
 
 const ADDON_INPUT = /^src\/renderer\/editor\/addons\/([\w-]+)\.ts$/;
@@ -52,18 +66,20 @@ export function editorChunkProblems(meta, addons) {
   /** @type {Set<string>} */
   const found = new Set();
   for (const [output, { inputs }] of Object.entries(meta.outputs)) {
-    const names = Object.keys(inputs).map(file => ADDON_INPUT.exec(file)?.[1]).filter(name => name !== undefined);
+    const names = Object.keys(inputs)
+      .map((file) => ADDON_INPUT.exec(file)?.[1])
+      .filter((name) => name !== undefined);
     if (!names.length) continue;
     for (const name of names) found.add(name);
     const stray = strayShared(inputs);
     if (stray.length) problems.push(`${output} (the editor's ${names.join(', ')}) carries its own copy of shared modules:\n  ${stray.join('\n  ')}`);
-    const pages = Object.keys(inputs).filter(file => file.startsWith('src/renderer/') && !file.startsWith('src/renderer/editor/addons/'));
+    const pages = Object.keys(inputs).filter((file) => file.startsWith('src/renderer/') && !file.startsWith('src/renderer/editor/addons/'));
     if (pages.length) problems.push(`${output} (the editor's ${names.join(', ')}) is not a chunk of its own: it has ${pages[0]}`);
   }
   for (const name of addons) if (!found.has(name)) problems.push(`the editor's ${name} add-on is in no chunk`);
   for (const name of SHARED_MODULES) {
     const where = Object.entries(meta.outputs)
-      .filter(([, { inputs }]) => Object.keys(inputs).some(file => new RegExp(`(^|/)node_modules/${escape(name)}/`).test(file)))
+      .filter(([, { inputs }]) => Object.keys(inputs).some((file) => new RegExp(`(^|/)node_modules/${escape(name)}/`).test(file)))
       .map(([output]) => output);
     if (where.length > 1) problems.push(`${name} is in ${where.length} outputs, not one: ${where.join(', ')}`);
   }

@@ -19,7 +19,15 @@ async function initGit(project: PProject): Promise<void> {
 export function vcsMenuItems(project: PProject, tabItem: (project: PProject, tab: string, icon: string) => MenuItem): MenuEntry[] {
   const { git, hg } = vcsOf(project.id);
   return [
-    git ? tabItem(project, 'git', PICONS.branch(14)) : { label: 'Initialize Git in the project folder', icon: PICONS.branch(14), onClick: () => { void initGit(project); } },
+    git
+      ? tabItem(project, 'git', PICONS.branch(14))
+      : {
+          label: 'Initialize Git in the project folder',
+          icon: PICONS.branch(14),
+          onClick: () => {
+            void initGit(project);
+          },
+        },
     ...(hg ? [tabItem(project, 'hg', PICONS.branch(14))] : []),
   ];
 }

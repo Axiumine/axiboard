@@ -43,7 +43,9 @@ function onChanged(row: ProjectRow, name: string): void {
   try {
     if (isPlanFile(name)) onPlanFileChanged(row.id, name);
     else state.planCtx?.send?.('project-note-changed', row.id, hasNote(row.root));
-  } catch (err) { state.log.error?.('[projects] plan watch failed', err); }
+  } catch (err) {
+    state.log.error?.('[projects] plan watch failed', err);
+  }
 }
 
 /** What the watcher of a folder does with its events: the files of the plan and the note, once they are quiet. */
@@ -77,7 +79,11 @@ function startPlanWatcher(row: ProjectRow): void {
 }
 
 function closeWatcher(watcher: fs.FSWatcher): void {
-  try { watcher.close(); } catch { /* it is closed already */ }
+  try {
+    watcher.close();
+  } catch {
+    /* it is closed already */
+  }
 }
 
 /** A project whose plan is still in files tries the move again: a folder that was not there at startup comes back. */
@@ -92,7 +98,7 @@ export function refreshPlanWatchers(): void {
   const ctx = state.planCtx;
   if (!ctx) return;
   const rows = state.db.listProjects();
-  const live = new Set(rows.map(r => r.id));
+  const live = new Set(rows.map((r) => r.id));
   for (const [id, entry] of planWatchers) {
     if (live.has(id)) continue;
     closeWatcher(entry.watcher);

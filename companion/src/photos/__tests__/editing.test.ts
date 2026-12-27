@@ -10,7 +10,9 @@ jest.mock('../keep', () => ({ keepJpeg: async (base64: string) => ({ uri: `file:
 const photo = (name: string): PendingAttachment => ({ uri: `file:///${name}`, name, mimeType: 'image/jpeg', size: 10 });
 
 describe('editing photos', () => {
-  beforeEach(() => { usePhotoEditing.setState({ job: null }); });
+  beforeEach(() => {
+    usePhotoEditing.setState({ job: null });
+  });
 
   it('waits for the editor, and gives back what it gives', async () => {
     const answer = editPhotos([photo('a.jpg')], { fresh: true });
@@ -53,7 +55,12 @@ describe('the photo page', () => {
     const scripts = photoScripts('0', 'image/jpeg', base64);
     expect(scripts[0]).toBe('window.ax.begin("0","image/jpeg");true;');
     expect(scripts.at(-1)).toBe('window.ax.end("0");true;');
-    expect(scripts.slice(1, -1).map((script) => script.slice('window.ax.part("0","'.length, -'");true;'.length)).join('')).toBe(base64);
+    expect(
+      scripts
+        .slice(1, -1)
+        .map((script) => script.slice('window.ax.part("0","'.length, -'");true;'.length))
+        .join(''),
+    ).toBe(base64);
     expect(scripts.length).toBeGreaterThan(3);
   });
 

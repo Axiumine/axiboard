@@ -36,7 +36,7 @@ const PROVIDER_CONSENT: Readonly<Record<ConsentProvider, ProviderConsentText>> =
     title: 'Send code through OpenCode',
     intro: "Stages you set to OpenCode run through the OpenCode CLI on this computer, on the model you choose. What they read goes to that model's provider.",
     points: [
-      'Where the code goes: to the provider of each model you choose (for an OpenRouter model, OpenRouter and the company that serves it), under that provider\'s terms.',
+      "Where the code goes: to the provider of each model you choose (for an OpenRouter model, OpenRouter and the company that serves it), under that provider's terms.",
       "Free models: the provider's data policy is not guaranteed, they may keep what you send, and OpenRouter allows about 50 free requests a day.",
       'Which stages: only the ones you set to OpenCode in the settings. Every other stage stays on Claude Code.',
       'The builder, if you set it to OpenCode, edits, runs commands and commits without a system sandbox: its shell can read and write outside the worktree.',

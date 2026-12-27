@@ -17,16 +17,24 @@ export function dismissIndex(buttons: readonly AlertButton[]): number | null {
 export default class Alert {
   static alert(title: string, message?: string, buttons?: AlertButton[], options?: AlertOptions): void {
     const all: AlertButton[] = buttons?.length ? buttons : [{ text: 'OK' }];
-    if (!shell) { console.warn(title, message ?? ''); return; }
-    shell.ask({
-      title,
-      message,
-      buttons: all.map((button) => button.text || 'OK'),
-      cancel: dismissIndex(all),
-      warning: all.some((button) => button.style === 'destructive'),
-    }).then((pressed) => {
-      if (pressed === null) options?.onDismiss?.();
-      else all[pressed]?.onPress?.();
-    }, () => {});
+    if (!shell) {
+      console.warn(title, message ?? '');
+      return;
+    }
+    shell
+      .ask({
+        title,
+        message,
+        buttons: all.map((button) => button.text || 'OK'),
+        cancel: dismissIndex(all),
+        warning: all.some((button) => button.style === 'destructive'),
+      })
+      .then(
+        (pressed) => {
+          if (pressed === null) options?.onDismiss?.();
+          else all[pressed]?.onPress?.();
+        },
+        () => {},
+      );
   }
 }

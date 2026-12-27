@@ -19,7 +19,10 @@ function runFixture(name, extra = {}) {
     const env = { ...process.env, ...extra };
     delete env.NODE_TEST_CONTEXT;
     const result = spawnSync(process.execPath, ['--test', ...TEST_FLAGS, '--test-timeout=1000', fixture(name)], {
-      cwd: root, env, encoding: 'utf8', timeout: 20000,
+      cwd: root,
+      env,
+      encoding: 'utf8',
+      timeout: 20000,
     });
     return { result, seconds: (Date.now() - started) / 1000, out: `${result.stdout}\n${result.stderr}` };
   });

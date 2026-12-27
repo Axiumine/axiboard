@@ -49,17 +49,20 @@ async function makeRepo({ commit = true, files = { 'f.txt': 'one\ntwo\nthree\n' 
 /** Puts a `git` of this script first on the PATH; `exec "$REAL_GIT"` runs the real one. */
 function fakeGit(script) {
   const bin = tmp('axiboard-fake-git-');
-  const real = realPath.split(path.delimiter).map(dir => path.join(dir, 'git')).find(file => fs.existsSync(file));
+  const real = realPath
+    .split(path.delimiter)
+    .map((dir) => path.join(dir, 'git'))
+    .find((file) => fs.existsSync(file));
   fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nREAL_GIT='${real}'\n${script}\n`, { mode: 0o755 });
   process.env.PATH = `${bin}${path.delimiter}${realPath}`;
 }
 
 const write = (repo, name, text) => fs.writeFileSync(path.join(repo, name), text);
-const setPlatform = value => Object.defineProperty(process, 'platform', { value, configurable: true });
+const setPlatform = (value) => Object.defineProperty(process, 'platform', { value, configurable: true });
 
 test('a git that fails with no words of its own is named by its command, and keeps its exit code', async () => {
   mock.method(cp, 'execFile', (file, args, options, done) => done(Object.assign(new Error(''), { code: 7 }), '', ''));
-  await assert.rejects(git.run(['status'], '/nowhere'), error => error.message === 'git status failed' && error.code === 7 && error.stderr === '');
+  await assert.rejects(git.run(['status'], '/nowhere'), (error) => error.message === 'git status failed' && error.code === 7 && error.stderr === '');
   mock.restoreAll();
   mock.method(cp, 'execFile', (file, args, options, done) => done(Object.assign(new Error('spawn git EACCES'), { code: 'EACCES' }), '', ''));
   await assert.rejects(git.run(['status'], '/nowhere'), { message: 'spawn git EACCES', code: 'EACCES' });
@@ -67,7 +70,14 @@ test('a git that fails with no words of its own is named by its command, and kee
 
 test('a worktree list is read whatever its records end with, and a field before the first record is skipped', () => {
   const list = git.parseWorktreeList('HEAD stray\0worktree /a\0HEAD 1\0branch refs/heads/x\0\0worktree /b\0HEAD 2\0detached\0worktree /c');
-  assert.deepEqual(list.map(w => [w.path, w.head, w.branch, w.detached, w.isMain]), [['/a', '1', 'x', false, true], ['/b', '2', '', true, false], ['/c', '', '', false, false]]);
+  assert.deepEqual(
+    list.map((w) => [w.path, w.head, w.branch, w.detached, w.isMain]),
+    [
+      ['/a', '1', 'x', false, true],
+      ['/b', '2', '', true, false],
+      ['/c', '', '', false, false],
+    ],
+  );
 });
 
 test('a worktree is moved with force, and removed though git cannot prune afterwards', async () => {
@@ -85,7 +95,10 @@ test('a worktree is moved with force, and removed though git cannot prune afterw
 test('a remote branch of a remote that is not listed names the remote by its first folder', async () => {
   const repo = await makeRepo();
   await git.run(['update-ref', 'refs/remotes/ghost/feature', 'HEAD'], repo);
-  assert.deepEqual((await git.listBranches(repo)).remote.map(b => [b.name, b.remote]), [['ghost/feature', 'ghost']]);
+  assert.deepEqual(
+    (await git.listBranches(repo)).remote.map((b) => [b.name, b.remote]),
+    [['ghost/feature', 'ghost']],
+  );
 });
 
 test('no branch is merged into a commit that has none of them, and a repository with no main or master has no default branch', async () => {
@@ -105,7 +118,10 @@ test('the last commit has its subject, an empty one when there is none, and null
 });
 
 test('a log line with no subject or stat, a repository with no commit and a limit of nothing are read as they are', async () => {
-  assert.deepEqual(git.parseLogWithStat('\x1eaaa\u0000aa\u0000An\u0000100').map(c => [c.hash, c.subject, c.files, c.time]), [['aaa', '', 0, 100000]]);
+  assert.deepEqual(
+    git.parseLogWithStat('\x1eaaa\u0000aa\u0000An\u0000100').map((c) => [c.hash, c.subject, c.files, c.time]),
+    [['aaa', '', 0, 100000]],
+  );
   assert.equal((await git.unpushedCommits(await makeRepo({ commit: false }))).kind, 'none');
   const unpushed = await git.unpushedCommits(await makeRepo(), { fallbackBase: 'main', limit: 0 });
   assert.deepEqual([unpushed.kind, unpushed.base, unpushed.total], ['local', 'main', 0]);
@@ -113,13 +129,26 @@ test('a log line with no subject or stat, a repository with no commit and a limi
 
 test('a rename with no source and a path in conflict are read from the status', () => {
   const changes = git.parsePorcelain('R  new.txt\0\0UU both.txt\0');
-  assert.deepEqual(changes.map(c => [c.path, c.oldPath, c.status]), [['new.txt', null, 'renamed'], ['both.txt', null, 'conflicted']]);
+  assert.deepEqual(
+    changes.map((c) => [c.path, c.oldPath, c.status]),
+    [
+      ['new.txt', null, 'renamed'],
+      ['both.txt', null, 'conflicted'],
+    ],
+  );
 });
 
 test('a checkout says which operation is in progress, that it is detached, and a plain folder is no repository', async () => {
   assert.deepEqual(await git.snapshot(tmp()), { git: false });
   const repo = await makeRepo();
-  for (const [name, operation] of [['rebase-merge', 'rebase'], ['rebase-apply', 'rebase'], ['MERGE_HEAD', 'merge'], ['CHERRY_PICK_HEAD', 'cherry-pick'], ['REVERT_HEAD', 'revert'], ['BISECT_LOG', 'bisect']]) {
+  for (const [name, operation] of [
+    ['rebase-merge', 'rebase'],
+    ['rebase-apply', 'rebase'],
+    ['MERGE_HEAD', 'merge'],
+    ['CHERRY_PICK_HEAD', 'cherry-pick'],
+    ['REVERT_HEAD', 'revert'],
+    ['BISECT_LOG', 'bisect'],
+  ]) {
     const marker = path.join(repo, '.git', name);
     fs.writeFileSync(marker, '');
     assert.equal((await git.snapshot(repo, { commitLimit: 0 })).operation, operation, name);
@@ -189,7 +218,11 @@ test('every changed line of a renamed file that is not staged yet stages the fil
   await git.run(['add', '-N', 'g.txt'], repo);
   const side = await git.sideDiff(repo, 'g.txt', 'unstaged');
   assert.equal(side.change.oldPath, 'f.txt');
-  const changed = side.diff.split('\n').map((line, i) => [line, i]).filter(([line]) => /^\+[^+]/.test(line)).map(([, i]) => i);
+  const changed = side.diff
+    .split('\n')
+    .map((line, i) => [line, i])
+    .filter(([line]) => /^\+[^+]/.test(line))
+    .map(([, i]) => i);
   assert.deepEqual(await git.stageLines(repo, 'g.txt', 'unstaged', side.diffId, changed), { whole: true });
   assert.equal(await git.run(['diff', '--cached', '--name-status'], repo), 'R100\tf.txt\tg.txt');
 });
@@ -224,5 +257,5 @@ test('discarding needs files, and an untracked one needs a way to the Trash; a g
   await assert.rejects(git.discardFiles(repo, ['u.txt']), /cannot be moved to the Trash here/);
   write(repo, 'f.txt', 'changed\n');
   fakeGit('case "$*" in *restore*) exit 5;; esac\nexec "$REAL_GIT" "$@"');
-  await assert.rejects(git.discardFiles(repo, ['f.txt']), error => error.message === 'git --literal-pathspecs failed' && error.code === 5);
+  await assert.rejects(git.discardFiles(repo, ['f.txt']), (error) => error.message === 'git --literal-pathspecs failed' && error.code === 5);
 });

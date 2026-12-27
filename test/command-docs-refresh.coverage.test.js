@@ -24,13 +24,19 @@ function fakeCatalog({ addressOf = (source) => source.url } = {}) {
     commandsOf: (cli) => (cli === 'x' ? { SOURCES: [{ id: 'page', url: 'https://docs.example.com/page' }, { id: 'built', url: 'https://docs.example.com/built', buildOnly: true }, { id: 'none' }] } : null),
     sourceUrl: (cli, source) => addressOf(source),
     samePages: () => false,
-    buildCli: (cli, pages) => { built.push(pages); return { parser: 'parser-1', generatedAt: '2026-11-25T00:00:00.000Z', entries: [{ id: 'a' }, { id: 'b' }] }; },
+    buildCli: (cli, pages) => {
+      built.push(pages);
+      return { parser: 'parser-1', generatedAt: '2026-11-25T00:00:00.000Z', entries: [{ id: 'a' }, { id: 'b' }] };
+    },
   };
   return { catalog, built };
 }
 
 const NOW = Date.UTC(2026, 10, 25, 8);
-const serving = (asked) => async (url) => { asked.push(url); return { ok: true, status: 200, text: async () => `text of ${url}` }; };
+const serving = (asked) => async (url) => {
+  asked.push(url);
+  return { ok: true, status: 200, text: async () => `text of ${url}` };
+};
 
 test('only the sources with an address that the build does not make are fetched, and with nothing packed the pages are kept', async (t) => {
   const cacheDir = tempDir(t);
@@ -70,7 +76,10 @@ test('without a cache folder the parts are kept in memory only, and the version 
   const { catalog } = fakeCatalog();
   const options = [];
   const build = catalog.buildCli;
-  catalog.buildCli = (cli, pages, given) => { options.push(given); return build(cli, pages); };
+  catalog.buildCli = (cli, pages, given) => {
+    options.push(given);
+    return build(cli, pages);
+  };
   const refresher = createDocsRefresher({ catalog, fetchImpl: serving([]), versionOf: () => '1.2.3', now: () => NOW });
   assert.equal(await refresher.maybeRefresh('x'), 'updated');
   assert.equal(options[0].version, '1.2.3');

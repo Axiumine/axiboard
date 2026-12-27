@@ -20,12 +20,22 @@ const badgeTitle = (linked: Linked): string => linked.map(({ session }) => call.
 
 function clickBadge(linked: Linked, e: { stopPropagation(): void; currentTarget: Element }): void {
   e.stopPropagation();
-  if (linked.length === 1) { more.selectSession(present(linked[0], 'linked session').session); return; }
-  call.showContextMenu([{ head: 'Sessions that worked on this' }, ...linked.map(({ session, link }) => ({
-    label: call.sessionTitle(session), icon: more.cliIcon(session, 13),
-    hint: `${link.kind === 'started' ? 'started' : 'ticked'} · ${formatDate(new Date(link.at))}`,
-    onClick: () => more.selectSession(session),
-  }))], { anchor: e.currentTarget });
+  if (linked.length === 1) {
+    more.selectSession(present(linked[0], 'linked session').session);
+    return;
+  }
+  call.showContextMenu(
+    [
+      { head: 'Sessions that worked on this' },
+      ...linked.map(({ session, link }) => ({
+        label: call.sessionTitle(session),
+        icon: more.cliIcon(session, 13),
+        hint: `${link.kind === 'started' ? 'started' : 'ticked'} · ${formatDate(new Date(link.at))}`,
+        onClick: () => more.selectSession(session),
+      })),
+    ],
+    { anchor: e.currentTarget },
+  );
 }
 
 interface LinkedBadgeProps {
@@ -39,7 +49,9 @@ export function LinkedBadge({ data, kind, text }: LinkedBadgeProps): ReactElemen
   const linked = own.linkedSessions(data, kind, text);
   if (!linked.length) return null;
   return (
-    <button type="button" className="ws-plan-links" title={badgeTitle(linked)} onClick={(e: MouseEvent<HTMLButtonElement>) => clickBadge(linked, e)}>{badgeText(linked)}</button>
+    <button type="button" className="ws-plan-links" title={badgeTitle(linked)} onClick={(e: MouseEvent<HTMLButtonElement>) => clickBadge(linked, e)}>
+      {badgeText(linked)}
+    </button>
   );
 }
 

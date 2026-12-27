@@ -12,7 +12,11 @@ let consoleError: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   sent = [];
-  setApi({ reportPageError: (entry) => { sent.push(entry); } });
+  setApi({
+    reportPageError: (entry) => {
+      sent.push(entry);
+    },
+  });
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -33,11 +37,7 @@ describe('reportError', () => {
     reportError('promise', 'refused');
     reportError('promise', { code: 7 });
     reportError('step', new Error(''));
-    expect(sent).toEqual([
-      { kind: 'promise', where: '', message: 'refused', stack: undefined },
-      { kind: 'promise', where: '', message: '[object Object]', stack: undefined },
-      expect.objectContaining({ kind: 'step', message: 'Error' }),
-    ]);
+    expect(sent).toEqual([{ kind: 'promise', where: '', message: 'refused', stack: undefined }, { kind: 'promise', where: '', message: '[object Object]', stack: undefined }, expect.objectContaining({ kind: 'step', message: 'Error' })]);
     expect(consoleError).toHaveBeenCalledWith('[page] promise', 'refused');
   });
 
@@ -46,7 +46,11 @@ describe('reportError', () => {
     expect(() => reportError('script', new Error('a'))).not.toThrow();
     setApi({});
     expect(() => reportError('script', new Error('b'))).not.toThrow();
-    setApi({ reportPageError: () => { throw new Error('channel closed'); } });
+    setApi({
+      reportPageError: () => {
+        throw new Error('channel closed');
+      },
+    });
     expect(() => reportError('script', new Error('c'))).not.toThrow();
     expect(consoleError).toHaveBeenCalledWith('[page] the error could not be sent to the log', expect.objectContaining({ message: 'channel closed' }));
   });
@@ -65,11 +69,7 @@ describe('installErrorReports', () => {
     const rejection = new Event('unhandledrejection');
     Object.defineProperty(rejection, 'reason', { value: new Error('nobody caught it') });
     window.dispatchEvent(rejection);
-    expect(sent).toEqual([
-      expect.objectContaining({ kind: 'script', where: 'islands-index.js:12:5', message: 'boom' }),
-      { kind: 'script', where: '', message: 'plain text', stack: undefined },
-      expect.objectContaining({ kind: 'promise', message: 'nobody caught it' }),
-    ]);
+    expect(sent).toEqual([expect.objectContaining({ kind: 'script', where: 'islands-index.js:12:5', message: 'boom' }), { kind: 'script', where: '', message: 'plain text', stack: undefined }, expect.objectContaining({ kind: 'promise', message: 'nobody caught it' })]);
   });
 
   test('a window with no events is left alone, and is not counted as installed', async () => {

@@ -49,9 +49,7 @@
       {
         "hash": "#uncommitted",
         "shortHash": "",
-        "parents": [
-          "m1"
-        ],
+        "parents": ["m1"],
         "authorName": "*",
         "authorEmail": "",
         "authorDate": "2026-01-01T15:30:00.000Z",
@@ -71,9 +69,7 @@
       {
         "hash": "st2abcdef12",
         "shortHash": "st2abcde",
-        "parents": [
-          "c1"
-        ],
+        "parents": ["c1"],
         "authorName": "",
         "authorEmail": "",
         "authorDate": "2026-01-01T00:00:00Z",
@@ -93,28 +89,21 @@
       {
         "hash": "m1",
         "shortHash": "m1",
-        "parents": [
-          "c2",
-          "f1"
-        ],
+        "parents": ["c2", "f1"],
         "subject": "Commit m1",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
         "authorDate": "2025-12-31T10:00:00Z",
         "commitDate": "2025-12-31T10:00:00Z",
         "refs": {
-          "heads": [
-            "main"
-          ],
+          "heads": ["main"],
           "remotes": [
             {
               "remote": "origin",
               "name": "main"
             }
           ],
-          "tags": [
-            "v1.0"
-          ]
+          "tags": ["v1.0"]
         },
         "isHead": true,
         "kind": "commit"
@@ -122,18 +111,14 @@
       {
         "hash": "f1",
         "shortHash": "f1",
-        "parents": [
-          "c1"
-        ],
+        "parents": ["c1"],
         "subject": "Commit f1",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
         "authorDate": "2025-12-30T10:00:00Z",
         "commitDate": "2025-12-30T10:00:00Z",
         "refs": {
-          "heads": [
-            "feature/x"
-          ],
+          "heads": ["feature/x"],
           "remotes": [
             {
               "remote": "origin",
@@ -147,9 +132,7 @@
       {
         "hash": "st0abcdef12",
         "shortHash": "st0abcde",
-        "parents": [
-          "c2"
-        ],
+        "parents": ["c2"],
         "authorName": "",
         "authorEmail": "",
         "authorDate": "2025-12-29T12:00:00Z",
@@ -169,9 +152,7 @@
       {
         "hash": "c2",
         "shortHash": "c2",
-        "parents": [
-          "c1"
-        ],
+        "parents": ["c1"],
         "subject": "Commit c2",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
@@ -209,28 +190,21 @@
       {
         "hash": "m1",
         "shortHash": "m1",
-        "parents": [
-          "c2",
-          "f1"
-        ],
+        "parents": ["c2", "f1"],
         "subject": "Commit m1",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
         "authorDate": "2025-12-31T10:00:00Z",
         "commitDate": "2025-12-31T10:00:00Z",
         "refs": {
-          "heads": [
-            "main"
-          ],
+          "heads": ["main"],
           "remotes": [
             {
               "remote": "origin",
               "name": "main"
             }
           ],
-          "tags": [
-            "v1.0"
-          ]
+          "tags": ["v1.0"]
         },
         "isHead": true,
         "kind": "commit"
@@ -238,18 +212,14 @@
       {
         "hash": "f1",
         "shortHash": "f1",
-        "parents": [
-          "c1"
-        ],
+        "parents": ["c1"],
         "subject": "Commit f1",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
         "authorDate": "2025-12-30T10:00:00Z",
         "commitDate": "2025-12-30T10:00:00Z",
         "refs": {
-          "heads": [
-            "feature/x"
-          ],
+          "heads": ["feature/x"],
           "remotes": [
             {
               "remote": "origin",
@@ -263,9 +233,7 @@
       {
         "hash": "c2",
         "shortHash": "c2",
-        "parents": [
-          "c1"
-        ],
+        "parents": ["c1"],
         "subject": "Commit c2",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
@@ -362,28 +330,21 @@
       {
         "hash": "r1:m1",
         "shortHash": "m1",
-        "parents": [
-          "r1:c2",
-          "r1:f1"
-        ],
+        "parents": ["r1:c2", "r1:f1"],
         "subject": "Commit m1",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
         "authorDate": "2025-12-31T10:00:00Z",
         "commitDate": "2025-12-31T10:00:00Z",
         "refs": {
-          "heads": [
-            "main"
-          ],
+          "heads": ["main"],
           "remotes": [
             {
               "remote": "origin",
               "name": "main"
             }
           ],
-          "tags": [
-            "v1.0"
-          ]
+          "tags": ["v1.0"]
         },
         "isHead": true,
         "sha": "m1",
@@ -393,18 +354,14 @@
       {
         "hash": "r1:f1",
         "shortHash": "f1",
-        "parents": [
-          "r1:c1"
-        ],
+        "parents": ["r1:c1"],
         "subject": "Commit f1",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
         "authorDate": "2025-12-30T10:00:00Z",
         "commitDate": "2025-12-30T10:00:00Z",
         "refs": {
-          "heads": [
-            "feature/x"
-          ],
+          "heads": ["feature/x"],
           "remotes": [
             {
               "remote": "origin",
@@ -420,9 +377,7 @@
       {
         "hash": "r1:c2",
         "shortHash": "c2",
-        "parents": [
-          "r1:c1"
-        ],
+        "parents": ["r1:c1"],
         "subject": "Commit c2",
         "authorName": "Ada",
         "authorEmail": "ada@example.com",
@@ -490,28 +445,21 @@
         {
           "hash": "r0:m1",
           "shortHash": "m1",
-          "parents": [
-            "r0:c2",
-            "r0:f1"
-          ],
+          "parents": ["r0:c2", "r0:f1"],
           "subject": "Commit m1",
           "authorName": "Ada",
           "authorEmail": "ada@example.com",
           "authorDate": "2025-12-31T10:00:00Z",
           "commitDate": "2025-12-31T10:00:00Z",
           "refs": {
-            "heads": [
-              "main"
-            ],
+            "heads": ["main"],
             "remotes": [
               {
                 "remote": "origin",
                 "name": "main"
               }
             ],
-            "tags": [
-              "v1.0"
-            ]
+            "tags": ["v1.0"]
           },
           "isHead": true,
           "kind": "commit",
@@ -541,18 +489,14 @@
         {
           "hash": "r0:f1",
           "shortHash": "f1",
-          "parents": [
-            "r0:c1"
-          ],
+          "parents": ["r0:c1"],
           "subject": "Commit f1",
           "authorName": "Ada",
           "authorEmail": "ada@example.com",
           "authorDate": "2025-12-30T10:00:00Z",
           "commitDate": "2025-12-30T10:00:00Z",
           "refs": {
-            "heads": [
-              "feature/x"
-            ],
+            "heads": ["feature/x"],
             "remotes": [
               {
                 "remote": "origin",
@@ -588,28 +532,21 @@
         {
           "hash": "r0:m1",
           "shortHash": "m1",
-          "parents": [
-            "r0:c2",
-            "r0:f1"
-          ],
+          "parents": ["r0:c2", "r0:f1"],
           "subject": "Commit m1",
           "authorName": "Ada",
           "authorEmail": "ada@example.com",
           "authorDate": "2025-12-31T10:00:00Z",
           "commitDate": "2025-12-31T10:00:00Z",
           "refs": {
-            "heads": [
-              "main"
-            ],
+            "heads": ["main"],
             "remotes": [
               {
                 "remote": "origin",
                 "name": "main"
               }
             ],
-            "tags": [
-              "v1.0"
-            ]
+            "tags": ["v1.0"]
           },
           "isHead": true,
           "kind": "commit",
@@ -639,18 +576,14 @@
         {
           "hash": "r0:f1",
           "shortHash": "f1",
-          "parents": [
-            "r0:c1"
-          ],
+          "parents": ["r0:c1"],
           "subject": "Commit f1",
           "authorName": "Ada",
           "authorEmail": "ada@example.com",
           "authorDate": "2025-12-30T10:00:00Z",
           "commitDate": "2025-12-30T10:00:00Z",
           "refs": {
-            "heads": [
-              "feature/x"
-            ],
+            "heads": ["feature/x"],
             "remotes": [
               {
                 "remote": "origin",
@@ -873,20 +806,7 @@
     "<span class=\"gg-signature-badge gg-signature-good\" title=\"Good signature from <x>\">●</span>"
   ],
   "the constants": [
-    [
-      "#74cf86",
-      "#8992dc",
-      "#e0aa63",
-      "#df7180",
-      "#5fb3d9",
-      "#c77dd4",
-      "#d9c15f",
-      "#5fd9c0",
-      "#d98f5f",
-      "#8fd95f",
-      "#b58fe8",
-      "#e85f8f"
-    ],
+    ["#74cf86", "#8992dc", "#e0aa63", "#df7180", "#5fb3d9", "#c77dd4", "#d9c15f", "#5fd9c0", "#d98f5f", "#8fd95f", "#b58fe8", "#e85f8f"],
     28,
     16,
     "#808094",

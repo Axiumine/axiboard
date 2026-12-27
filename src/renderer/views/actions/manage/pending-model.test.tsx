@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Pending jobs page's data: reasons, the columns and the kept choice, the time a job has waited.
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  COLUMNS, COLUMNS_STORAGE_KEY, DEFAULT_COLUMNS, REASONS, cleanColumns, gridTemplate, loadColumns, reasonInfo, saveColumns, toggleColumn, waitedFor,
-} from './pending-model';
+import { COLUMNS, COLUMNS_STORAGE_KEY, DEFAULT_COLUMNS, REASONS, cleanColumns, gridTemplate, loadColumns, reasonInfo, saveColumns, toggleColumn, waitedFor } from './pending-model';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -13,11 +11,13 @@ afterEach(() => {
 
 describe('the reasons', () => {
   test('each reason main gives has its words, and only the two no runner can serve will not start by themselves', () => {
-    expect(Object.keys(REASONS).sort((a, b) => a.localeCompare(b))).toEqual([
-      'concurrency', 'github_hosted', 'idle_runner_available', 'no_jobs', 'no_runner', 'runners_busy', 'runners_offline', 'unknown', 'waiting_approval',
-    ]);
+    expect(Object.keys(REASONS).sort((a, b) => a.localeCompare(b))).toEqual(['concurrency', 'github_hosted', 'idle_runner_available', 'no_jobs', 'no_runner', 'runners_busy', 'runners_offline', 'unknown', 'waiting_approval']);
     expect(reasonInfo('runners_busy').text).toBe('Runners busy');
-    expect(Object.keys(REASONS).filter(k => reasonInfo(k).stuck).sort((a, b) => a.localeCompare(b))).toEqual(['no_runner', 'runners_offline']);
+    expect(
+      Object.keys(REASONS)
+        .filter((k) => reasonInfo(k).stuck)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(['no_runner', 'runners_offline']);
   });
 
   test('a reason from a newer version shows as its own key', () => {
@@ -26,12 +26,12 @@ describe('the reasons', () => {
 });
 
 describe('the columns', () => {
-  test('Axirunners\' columns are shown at first, in its order, and the extra ones wait to be asked for', () => {
+  test("Axirunners' columns are shown at first, in its order, and the extra ones wait to be asked for", () => {
     expect(DEFAULT_COLUMNS).toEqual(['waiting', 'reason', 'workflow', 'job', 'branch', 'event', 'actor', 'labels', 'link']);
-    expect(COLUMNS.filter(c => !c.shown).map(c => c.key)).toEqual(['state', 'title', 'repository', 'owner']);
+    expect(COLUMNS.filter((c) => !c.shown).map((c) => c.key)).toEqual(['state', 'title', 'repository', 'owner']);
   });
 
-  test('a list of keys comes to the known columns, once each, in the table\'s order', () => {
+  test("a list of keys comes to the known columns, once each, in the table's order", () => {
     expect(cleanColumns(['link', 'job', 'job', 'nope', 7, null, 'waiting'])).toEqual(['waiting', 'job', 'link']);
     expect(cleanColumns([])).toEqual([]);
   });
@@ -43,7 +43,7 @@ describe('the columns', () => {
     expect(toggleColumn(['job'], 'job')).toEqual(['job']);
   });
 
-  test('the grid has one track for each column shown, in the table\'s order', () => {
+  test("the grid has one track for each column shown, in the table's order", () => {
     expect(gridTemplate(['link', 'waiting'])).toBe('84px 64px');
     expect(gridTemplate([])).toBe('');
   });
@@ -68,8 +68,12 @@ describe('the choice kept between visits', () => {
   });
 
   test('storage that cannot be used gives the defaults and loses the choice without a word', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     expect(loadColumns()).toEqual([...DEFAULT_COLUMNS]);
     expect(() => saveColumns(['job'])).not.toThrow();
   });

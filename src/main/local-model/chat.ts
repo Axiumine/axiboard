@@ -11,7 +11,10 @@ import { problem } from './problem';
 import { ask } from './wire';
 
 /** A call as the model wrote it: nothing of it was checked. */
-export interface ToolCall { name: string; args: Record<string, unknown> }
+export interface ToolCall {
+  name: string;
+  args: Record<string, unknown>;
+}
 
 export type ChatMessage =
   | { role: 'system'; content: string }
@@ -65,9 +68,13 @@ const toolFor = ({ name, description, inputSchema }: Tool): object => ({ type: '
 /** The body of /api/chat. The same request has the same beginning, to the letter: Ollama reads only what is new in it. */
 export function bodyOf({ model, messages, tools, format, think = false, keepAlive, maxTokens, isSecondTry = false }: ChatRequest): object {
   return {
-    model, stream: true, think, keep_alive: keepAlive,
+    model,
+    stream: true,
+    think,
+    keep_alive: keepAlive,
     messages: messages.map(messageFor),
-    ...(tools && { tools: tools.map(toolFor) }), ...(format && { format }),
+    ...(tools && { tools: tools.map(toolFor) }),
+    ...(format && { format }),
     options: { temperature: isSecondTry ? 0.5 : 0, seed: 1, num_ctx: CONTEXT, num_batch: BATCH, num_predict: maxTokens },
   };
 }

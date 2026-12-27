@@ -29,11 +29,15 @@ export interface CbmProcess {
   kill(signal?: NodeJS.Signals): unknown;
 }
 
-type SpawnImpl = (command: string, args: string[], options: {
-  cwd: string | undefined;
-  env: NodeJS.ProcessEnv;
-  stdio: ['pipe', 'pipe', 'pipe'];
-}) => CbmProcess;
+type SpawnImpl = (
+  command: string,
+  args: string[],
+  options: {
+    cwd: string | undefined;
+    env: NodeJS.ProcessEnv;
+    stdio: ['pipe', 'pipe', 'pipe'];
+  },
+) => CbmProcess;
 
 interface Logger {
   warn?: (...args: unknown[]) => void;
@@ -61,7 +65,11 @@ interface Pending {
   timer: NodeJS.Timeout;
 }
 
-interface BinaryInfo { path: string; version: string; source: string | undefined }
+interface BinaryInfo {
+  path: string;
+  version: string;
+  source: string | undefined;
+}
 
 export interface Session {
   settings: Settings;
@@ -98,7 +106,7 @@ const spawnNode: SpawnImpl = (command, args, options) => childProcess.spawn(comm
 /** The options with their defaults; an option given as undefined takes its default too. */
 function settingsOf(options: CbmClientOptions): Settings {
   const given: CbmClientOptions = { ...options };
-  for (const key of keysOf(given).filter(name => given[name] === undefined)) Reflect.deleteProperty(given, key);
+  for (const key of keysOf(given).filter((name) => given[name] === undefined)) Reflect.deleteProperty(given, key);
   return {
     env: () => process.env,
     spawnImpl: spawnNode,
@@ -146,7 +154,7 @@ export function findBinaryOf(session: Session, { fresh = false }: { fresh?: bool
 
 export function crashed(session: Session): void {
   const at = session.settings.now();
-  session.crashes = session.crashes.filter(t => at - t < CRASH_WINDOW_MS).concat(at);
+  session.crashes = session.crashes.filter((t) => at - t < CRASH_WINDOW_MS).concat(at);
   if (session.crashes.length >= CRASH_LIMIT) session.halted = true;
 }
 

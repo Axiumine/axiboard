@@ -50,7 +50,9 @@ export const paletteCalls: Required<Pick<MainGlobals, 'commandCatalogTarget' | '
   showSession: (id) => showSession(id),
   commandCatalogTarget: () => mainCommandPalette()?.target() ?? null,
   commandCatalogState: (sessionId) => mainCommandPalette()?.state(sessionId) ?? 'idle',
-  focusCommandTerminal: (sessionId) => { mainCommandPalette()?.focusTerminal(sessionId); },
+  focusCommandTerminal: (sessionId) => {
+    mainCommandPalette()?.focusTerminal(sessionId);
+  },
 };
 
 const g = (): MainGlobals => ({
@@ -94,7 +96,11 @@ export function readSessionPrompt(entry: Entry | null, cli: string): Read {
 export function sessionLabel(session: Session | null): { title: string; folder: string } {
   const raw = (session && (session.name || session.aiTitle || session.summary)) || 'New session';
   const title = g().cleanDisplayName(raw) || raw;
-  const folder = String((session && session.projectPath) || '').split(/[\\/]+/).filter(Boolean).slice(-2).join('/');
+  const folder = String((session && session.projectPath) || '')
+    .split(/[\\/]+/)
+    .filter(Boolean)
+    .slice(-2)
+    .join('/');
   return { title, folder };
 }
 
@@ -120,7 +126,7 @@ export function applyToSession({ sessionId, cli, how, readText, readConfident, t
     return there === 'empty' ? { ok: true } : { ok: false, error: there };
   }
   if (!entry || entry.closed || (globals.activePtyIds !== undefined && !globals.activePtyIds.has(sessionId))) {
-    return { ok: false, error: 'The session\'s terminal is not open in the main window.' };
+    return { ok: false, error: "The session's terminal is not open in the main window." };
   }
   const keys = globals.TuiPromptReader.typeKeys(String(text || '').trim());
   if (!keys) return { ok: false, error: 'There is nothing to put in the session.' };
@@ -135,9 +141,9 @@ export function applyToSession({ sessionId, cli, how, readText, readConfident, t
     const state = globals.commandCatalogState(sessionId);
     if (state === 'attention') return { ok: false, error: 'The CLI is waiting for your answer.' };
     if (state === 'busy') return { ok: false, error: 'The CLI is working: wait for the turn to end, or insert it.' };
-    if (!readConfident) return { ok: false, error: 'The terminal\'s prompt could not be read for sure: insert or copy it.' };
+    if (!readConfident) return { ok: false, error: "The terminal's prompt could not be read for sure: insert or copy it." };
     const now = readSessionPrompt(entry, cli);
-    if (!now.confident || now.text !== readText) return { ok: false, error: 'The terminal\'s prompt changed since it was read: insert or copy it.' };
+    if (!now.confident || now.text !== readText) return { ok: false, error: "The terminal's prompt changed since it was read: insert or copy it." };
     if (readText) {
       api().sendInput(sessionId, globals.TuiPromptReader.clearKeys(readText));
       setTimeout(() => api().sendInput(sessionId, keys), PROMPT_IMPROVER_TYPE_AFTER_MS);
@@ -162,13 +168,15 @@ function mainHost(controller: () => PromptImproverController): ImproverHost {
       const state = g().commandCatalogState(controller().sessionId(d));
       if (state === 'attention') return 'The CLI is waiting for your answer.';
       if (state === 'busy') return 'The CLI is working: wait for the turn to end, or insert it.';
-      if (!d.read.confident) return 'The terminal\'s prompt could not be read for sure: insert or copy it.';
+      if (!d.read.confident) return "The terminal's prompt could not be read for sure: insert or copy it.";
       const now = readSessionPrompt(d.entry as Entry | null, d.cli);
-      if (!now.confident || now.text !== d.read.text) return 'The terminal\'s prompt changed since it was read: insert or copy it.';
+      if (!now.confident || now.text !== d.read.text) return "The terminal's prompt changed since it was read: insert or copy it.";
       return null;
     },
     apply: (request) => applyToSession(request),
-    closed: (d, focus) => { if (focus) g().focusCommandTerminal(d.sessionId); },
+    closed: (d, focus) => {
+      if (focus) g().focusCommandTerminal(d.sessionId);
+    },
   };
 }
 
@@ -177,12 +185,20 @@ function Overlay({ controller }: { controller: PromptImproverController }) {
   const snap = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   if (!snap.dialog) return null;
   // The dialog opens in this page's body and brings the main window forward when the user is in the sidebar's (ui/overlay-target.ts).
-  return <OverlayPortal kind="dialog"><OverlayBody controller={controller} /></OverlayPortal>;
+  return (
+    <OverlayPortal kind="dialog">
+      <OverlayBody controller={controller} />
+    </OverlayPortal>
+  );
 }
 
 function OverlayBody({ controller }: { controller: PromptImproverController }) {
   const [el, setEl] = React.useState<HTMLDivElement | null>(null);
-  return <div className="add-project-overlay gg-dialog-overlay" data-react-owned=""><div ref={setEl}>{el ? <ImproverDialog controller={controller} el={el} /> : null}</div></div>;
+  return (
+    <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
+      <div ref={setEl}>{el ? <ImproverDialog controller={controller} el={el} /> : null}</div>
+    </div>
+  );
 }
 
 type Published = {
@@ -238,12 +254,23 @@ function openImprover(made: PromptImproverController): void {
 /** Follows the settings, and applies what a window of its own asks; what unsubscribes. */
 function followMain(made: PromptImproverController, update: () => void): unknown[] {
   const offs: unknown[] = [];
-  offs.push(api()?.onPromptImproverSettingsChanged?.((settings) => { made.settings = settings; update(); }));
-  offs.push(api()?.onPromptImproverApplyRequest?.((request) => {
-    let result: { ok: boolean; error?: string };
-    try { result = applyToSession(request || NO_REQUEST); } catch (err) { result = { ok: false, error: reasonOf(err) }; }
-    api().promptImproverApplied(request ? request.id : undefined, result);
-  }));
+  offs.push(
+    api()?.onPromptImproverSettingsChanged?.((settings) => {
+      made.settings = settings;
+      update();
+    }),
+  );
+  offs.push(
+    api()?.onPromptImproverApplyRequest?.((request) => {
+      let result: { ok: boolean; error?: string };
+      try {
+        result = applyToSession(request || NO_REQUEST);
+      } catch (err) {
+        result = { ok: false, error: reasonOf(err) };
+      }
+      api().promptImproverApplied(request ? request.id : undefined, result);
+    }),
+  );
   return offs;
 }
 
@@ -265,7 +292,9 @@ function improveButton(open: () => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.id = 'prompt-improver-btn';
   button.type = 'button';
-  followKeys('improve-prompt', (keys) => { button.title = `Improve prompt${keys}`; });
+  followKeys('improve-prompt', (keys) => {
+    button.title = `Improve prompt${keys}`;
+  });
   button.setAttribute('aria-label', 'Improve prompt');
   button.setAttribute('aria-haspopup', 'dialog');
   button.innerHTML = g().ICONS.sparkle(16);
@@ -319,7 +348,9 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
   return {
     controller: made,
     dispose: () => {
-      offs.forEach((off) => { if (typeof off === 'function') off(); });
+      offs.forEach((off) => {
+        if (typeof off === 'function') off();
+      });
       stopKey();
       made.close({ focus: false });
       if (mainImprover === fns) mainImprover = null;

@@ -18,8 +18,7 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 export type CatalogCli = 'claude' | 'codex' | 'opencode';
 export type CommandKind = 'slash' | 'cli' | 'flag' | 'skill' | 'custom' | 'mcp' | 'shortcut';
-export type CommandFlag = 'endsSession' | 'replacesConversation' | 'account' | 'writesFiles'
-  | 'opensMenu' | 'runsTask' | 'runsWhileBusy';
+export type CommandFlag = 'endsSession' | 'replacesConversation' | 'account' | 'writesFiles' | 'opensMenu' | 'runsTask' | 'runsWhileBusy';
 export type CommandSource = 'official-docs' | 'cli-source' | 'cli-completion' | 'project' | 'user' | 'plugin' | 'config';
 
 export interface CommandDoc {
@@ -160,7 +159,7 @@ const SIGILS: readonly ('/' | '$' | '@')[] = ['/', '$', '@'];
  */
 function typedCommand(text: string, catalog?: Pick<CommandCatalog, 'entries' | 'target'> | null): { sigil: '/' | '$' | '@'; query: string } | null {
   const m = /^([/$@])(\S*)$/.exec(String(text || ''));
-  const sigil = m && SIGILS.find(known => known === m[1]);
+  const sigil = m && SIGILS.find((known) => known === m[1]);
   if (!m || !sigil) return null;
   if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(sigil))) return null;
   return { sigil, query: m[2] };
@@ -351,25 +350,4 @@ function usageText(used: SkillUse | undefined, now: number): string {
   return used.lastUsedAt ? `${times} · last ${timeAgo(used.lastUsedAt, now)}` : times;
 }
 
-export {
-  timeAgo,
-  usageText,
-  TABS,
-  tabOf,
-  tabsFor,
-  searchCommands,
-  typedCommand,
-  suggestionsFor,
-  insertionFor,
-  canRun,
-  needsConfirm,
-  stateNotice,
-  applyToDraft,
-  appendToLine,
-  versionAtLeast,
-  availability,
-  badgesOf,
-  cleanText,
-  safeName,
-  cliLabel,
-};
+export { timeAgo, usageText, TABS, tabOf, tabsFor, searchCommands, typedCommand, suggestionsFor, insertionFor, canRun, needsConfirm, stateNotice, applyToDraft, appendToLine, versionAtLeast, availability, badgesOf, cleanText, safeName, cliLabel };

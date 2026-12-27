@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 function show(withField: boolean): void {
-  openDialog(close => (
+  openDialog((close) => (
     <DialogFrame title="Allow it" onClose={close} onSubmit={submit}>
       {withField ? <input aria-label="Project name" /> : null}
       <DialogActions label="Allow" disabled={false} onCancel={close} onSubmit={submit} />

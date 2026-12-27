@@ -77,7 +77,8 @@ export abstract class ViewerPreview extends ViewerState {
       return { kind: 'json', key, tree: parsed.root, state: this._jsonState, firstRender };
     }
     return {
-      kind: 'json-error', key,
+      kind: 'json-error',
+      key,
       message: `This file is not valid JSON: ${parsed.message} (line ${parsed.line}, column ${parsed.column}).`,
       onJump: () => {
         // Going to fix one broken file is not a choice to stop reading JSON as a tree.
@@ -149,7 +150,7 @@ export abstract class ViewerPreview extends ViewerState {
     const view = this.previewEl;
     if (view.className !== 'markdown-preview' || !view.scrollTop) return null;
     const top = view.getBoundingClientRect().top;
-    const block = Array.from(view.children).find(child => child.getBoundingClientRect().bottom > top);
+    const block = Array.from(view.children).find((child) => child.getBoundingClientRect().bottom > top);
     if (!block) return null;
     const { top: blockTop, height } = block.getBoundingClientRect();
     const offset = blockTop - top;
@@ -178,11 +179,12 @@ export abstract class ViewerPreview extends ViewerState {
   showAnchor(anchor: string | undefined): void {
     if (!anchor || !this.previewMode) return;
     const headings = [...this.previewEl.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-    const slugs = headingSlugs(headings.map(h => h.textContent));
+    const slugs = headingSlugs(headings.map((h) => h.textContent));
     const at = slugs.indexOf(anchor.toLowerCase());
-    const found = (at < 0 ? undefined : headings[at])
+    const found =
+      (at < 0 ? undefined : headings[at]) ||
       // An anchor written in the file as HTML.
-      || [...this.previewEl.querySelectorAll('[id], a[name]')].find(el => el.id === anchor || el.getAttribute('name') === anchor);
+      [...this.previewEl.querySelectorAll('[id], a[name]')].find((el) => el.id === anchor || el.getAttribute('name') === anchor);
     // Only the preview scrolls (scrollIntoView would move the boxes around it too).
     if (found) this.previewEl.scrollTop += found.getBoundingClientRect().top - this.previewEl.getBoundingClientRect().top;
   }

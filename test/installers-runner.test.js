@@ -20,7 +20,10 @@ const ONE = { url: 'https://github.com/app/one', description: 'One.', category: 
 const TWO = { url: 'https://github.com/app/two', description: 'Two.', category: 'Tools' };
 const ID = 'default:github.com/app/one';
 const ID_TWO = 'default:github.com/app/two';
-const settled = () => new Promise(resolve => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 function harness(t, { settings = {}, context = {}, disabled = [], now = true } = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-installers-'));
@@ -35,22 +38,25 @@ function harness(t, { settings = {}, context = {}, disabled = [], now = true } =
       if (context instanceof Error) throw context;
       return { runtime: cli, projectPath: `/work/${sessionId}`, env: { KEY: 'v' }, launch: { shell: '/bin/zsh' }, ...context };
     },
-    isCliEnabled: cli => !disabled.includes(cli),
-    run: spec => new Promise((resolve) => {
-      const call = { spec, answer: out => resolve({ code: 0, stdout: '', stderr: '', timedOut: false, cancelled: false, ...out }) };
-      runs.push(call);
-      spec.onKill?.(() => call.answer({ code: -1, cancelled: true }));
-    }),
-    changed: () => { state.changes += 1; },
+    isCliEnabled: (cli) => !disabled.includes(cli),
+    run: (spec) =>
+      new Promise((resolve) => {
+        const call = { spec, answer: (out) => resolve({ code: 0, stdout: '', stderr: '', timedOut: false, cancelled: false, ...out }) };
+        runs.push(call);
+        spec.onKill?.(() => call.answer({ code: -1, cancelled: true }));
+      }),
+    changed: () => {
+      state.changes += 1;
+    },
     ended: (...args) => state.ended.push(args),
     newOpencodeId: () => 'ses_helper',
-    hideSession: id => state.hidden.push(id),
+    hideSession: (id) => state.hidden.push(id),
     log: { warn: (...args) => state.warnings.push(args.join(' ')) },
     tmpDir,
     ...(now && { now: () => ++state.clock }),
   });
-  const claudeSays = text => ({ stdout: JSON.stringify({ type: 'result', subtype: 'success', result: text }) });
-  return { store, runner, runs, state, tmpDir, claudeSays, runOf: id => store.runs()[id] };
+  const claudeSays = (text) => ({ stdout: JSON.stringify({ type: 'result', subtype: 'success', result: text }) });
+  return { store, runner, runs, state, tmpDir, claudeSays, runOf: (id) => store.runs()[id] };
 }
 
 test('Claude Code runs once in the folder of the session, with every permission and no session left', async (t) => {
@@ -81,7 +87,10 @@ test('Codex answers in a file, which goes afterwards', async (t) => {
   const { spec } = h.runs[0];
   const outFile = spec.args[spec.args.indexOf('-o') + 1];
   assert.equal(path.dirname(outFile), h.tmpDir);
-  assert.deepEqual(spec.args.filter(arg => arg !== outFile), ['exec', '--ephemeral', '--skip-git-repo-check', '--dangerously-bypass-approvals-and-sandbox', '-o', '-']);
+  assert.deepEqual(
+    spec.args.filter((arg) => arg !== outFile),
+    ['exec', '--ephemeral', '--skip-git-repo-check', '--dangerously-bypass-approvals-and-sandbox', '-o', '-'],
+  );
   assert.equal(spec.env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE, 'axiboard_installer');
   fs.writeFileSync(outFile, 'Already in ~/.codex.\nRESULT: already installed\n');
   h.runs[0].answer({});
@@ -106,7 +115,7 @@ test("OpenCode's session is hidden, only its last words count, and it is deleted
   await settled();
   assert.deepEqual(h.runs[0].spec.args, ['run', '--session', 'ses_helper', '--format', 'json', '--auto']);
   assert.deepEqual(h.state.hidden, ['ses_helper']);
-  const say = text => JSON.stringify({ type: 'text', part: { text } });
+  const say = (text) => JSON.stringify({ type: 'text', part: { text } });
   h.runs[0].answer({ stdout: `${say('Reading the docs.')}\n${say('Done.\nRESULT: installed')}\n` });
   await settled();
   assert.deepEqual([h.runOf(ID).status, h.runOf(ID).summary], ['installed', 'Done.']);
@@ -229,6 +238,29 @@ test('what cannot start says why, and leaves nothing running', async (t) => {
   const lost = harness(t, { context: new Error('no shell') });
   assert.deepEqual(await lost.runner.start(ID, { sessionId: 's1', cli: 'claude' }), { ok: false, error: 'no shell' });
   assert.equal(lost.runner.cancel(ID), false);
+});
+
+test('an install that cannot be recorded is logged, and the next one in line still runs', async (t) => {
+  const h = harness(t);
+  const setRun = h.store.setRun.bind(h.store);
+  let failed = false;
+  h.store.setRun = (id, run) => {
+    if (run.status === 'running' && !failed) {
+      failed = true;
+      throw new Error('database is full');
+    }
+    setRun(id, run);
+  };
+  assert.deepEqual(await h.runner.start(ID, { sessionId: 's1', cli: 'claude' }), { ok: true });
+  await settled();
+  assert.deepEqual(h.state.warnings, ['[installers] Error: database is full']);
+  assert.equal(h.runs.length, 0, 'no CLI is started for it');
+  await h.runner.start(ID_TWO, { sessionId: 's1', cli: 'claude' });
+  await settled();
+  assert.equal(h.runs.length, 1);
+  h.runs[0].answer(h.claudeSays('RESULT: installed'));
+  await settled();
+  assert.equal(h.runOf(ID_TWO).status, 'installed');
 });
 
 test('when the app quits, what runs is stopped and nothing more is written', async (t) => {

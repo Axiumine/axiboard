@@ -18,9 +18,19 @@ export type { ApplyRequest, ImproverState };
 
 export type Dialog = {
   windowMode: boolean;
-  sessionId: string; cli: string; title: string | undefined; folder: string | undefined;
-  engine: string; read: Read; original: string; improved: string | null;
-  ms: number; mode: string; running: boolean; error: string | null; expanded: boolean;
+  sessionId: string;
+  cli: string;
+  title: string | undefined;
+  folder: string | undefined;
+  engine: string;
+  read: Read;
+  original: string;
+  improved: string | null;
+  ms: number;
+  mode: string;
+  running: boolean;
+  error: string | null;
+  expanded: boolean;
   canReplace?: boolean;
   /** The session's terminal entry in the main window, for its id now and Replace. */
   entry: { session?: { sessionId?: string } } | null;
@@ -50,14 +60,20 @@ const api = (): ImproverApi => window.api;
 export const improverModel = (): typeof ImproverModel => ImproverModel;
 
 export function improverExpanded(): boolean {
-  try { return localStorage.getItem(PROMPT_IMPROVER_MAX_KEY) === '1'; } catch { return false; }
+  try {
+    return localStorage.getItem(PROMPT_IMPROVER_MAX_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 function setImproverExpanded(on: boolean): void {
   try {
     if (on) localStorage.setItem(PROMPT_IMPROVER_MAX_KEY, '1');
     else localStorage.removeItem(PROMPT_IMPROVER_MAX_KEY);
-  } catch { /* as the legacy view */ }
+  } catch {
+    /* as the legacy view */
+  }
 }
 
 export type Snapshot = { dialog: Dialog | null; seq: number };
@@ -78,7 +94,9 @@ export class PromptImproverController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getSnapshot = (): Snapshot => this.snapshot;
@@ -94,10 +112,20 @@ export class PromptImproverController {
     const M = improverModel();
     const settings = this.settings || M.DEFAULT_SETTINGS;
     return {
-      windowMode, entry, sessionId: state.sessionId, cli: state.cli, title: state.title, folder: state.folder,
+      windowMode,
+      entry,
+      sessionId: state.sessionId,
+      cli: state.cli,
+      title: state.title,
+      folder: state.folder,
       engine: state.engine || M.engineFor(settings, state.cli),
-      read: state.read, original: state.original, improved: state.improved == null ? null : state.improved,
-      ms: state.ms || 0, mode: state.mode || settings.context, running: false, error: null,
+      read: state.read,
+      original: state.original,
+      improved: state.improved == null ? null : state.improved,
+      ms: state.ms || 0,
+      mode: state.mode || settings.context,
+      running: false,
+      error: null,
       expanded: !windowMode && improverExpanded(),
     };
   }
@@ -107,7 +135,12 @@ export class PromptImproverController {
     const onKey = (e: KeyEvent) => {
       if (this.dialog !== d) return;
       if (e.key === 'Escape') {
-        if (d.running) { e.stopPropagation(); e.preventDefault(); this.stop(d); return; }
+        if (d.running) {
+          e.stopPropagation();
+          e.preventDefault();
+          this.stop(d);
+          return;
+        }
         if (d.windowMode) return;
         e.stopPropagation();
         e.preventDefault();
@@ -131,7 +164,10 @@ export class PromptImproverController {
     const d = this.dialog;
     if (!d) return;
     this.dialog = null;
-    if (d.running) api().cancelPromptImprovement(d.sessionId).catch(() => {});
+    if (d.running)
+      api()
+        .cancelPromptImprovement(d.sessionId)
+        .catch(() => {});
     this.stopKeyListener?.();
     this.stopKeyListener = null;
     if (d.windowMode) {
@@ -177,7 +213,9 @@ export class PromptImproverController {
   }
 
   stop(d: Dialog): void {
-    api().cancelPromptImprovement(this.sessionId(d)).catch(() => {});
+    api()
+      .cancelPromptImprovement(this.sessionId(d))
+      .catch(() => {});
   }
 
   again(d: Dialog): void {
@@ -197,11 +235,23 @@ export class PromptImproverController {
   async openWindow(d: Dialog): Promise<void> {
     if (d.running) return;
     const state = {
-      sessionId: this.sessionId(d), cli: d.cli, title: d.title, folder: d.folder, read: d.read,
-      original: d.original, improved: d.improved, mode: d.mode, engine: d.engine, ms: d.ms,
+      sessionId: this.sessionId(d),
+      cli: d.cli,
+      title: d.title,
+      folder: d.folder,
+      read: d.read,
+      original: d.original,
+      improved: d.improved,
+      mode: d.mode,
+      engine: d.engine,
+      ms: d.ms,
     };
     let res: { ok?: boolean; error?: string } | null;
-    try { res = await api().openPromptImproverWindow(state); } catch (err) { res = { ok: false, error: err ? messageIn(err) : undefined }; }
+    try {
+      res = await api().openPromptImproverWindow(state);
+    } catch (err) {
+      res = { ok: false, error: err ? messageIn(err) : undefined };
+    }
     if (!res || !res.ok) {
       d.error = (res && res.error) || 'The window could not open.';
       this.render();
@@ -221,7 +271,11 @@ export class PromptImproverController {
     }
     const request: ApplyRequest = { sessionId: this.sessionId(d), cli: d.cli, how, readText: d.read.text, readConfident: !!d.read.confident, text };
     let res: { ok: boolean; error?: string } | null;
-    try { res = await this.host.apply(request); } catch (err) { res = { ok: false, error: err ? messageIn(err) : undefined }; }
+    try {
+      res = await this.host.apply(request);
+    } catch (err) {
+      res = { ok: false, error: err ? messageIn(err) : undefined };
+    }
     if (this.dialog !== d) return;
     if (!res || !res.ok) {
       d.error = (res && res.error) || 'Not done.';

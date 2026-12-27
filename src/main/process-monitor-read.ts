@@ -5,10 +5,7 @@
 
 import { codeOf, fieldsOf } from '../common/unknown-values';
 import type { MonitorContext } from './process-monitor-context';
-import {
-  parseCommandLines, parseEnvironmentValue, parseFootprint, parseMeminfo, parsePsTable, parseVmStat, parseWindowsTable,
-  type ProcessInfo, type ProcessTable,
-} from './process-monitor-parsers';
+import { parseCommandLines, parseEnvironmentValue, parseFootprint, parseMeminfo, parsePsTable, parseVmStat, parseWindowsTable, type ProcessInfo, type ProcessTable } from './process-monitor-parsers';
 import { collectTree, type TreeProcess } from './process-monitor-tree';
 
 // A footprint is read again once it is this old; reading it costs far more than `ps`.
@@ -29,9 +26,13 @@ export async function snapshot({ platform, exec, env }: MonitorContext): Promise
 export async function commandLines({ platform, exec, env }: MonitorContext, pids: number[]): Promise<Map<number, string>> {
   if (!pids.length) return new Map();
   if (platform === 'win32') {
-    const filter = pids.map(pid => `ProcessId=${pid}`).join(' OR ');
+    const filter = pids.map((pid) => `ProcessId=${pid}`).join(' OR ');
     const script = `Get-CimInstance Win32_Process -Filter "${filter}" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`;
-    try { return parseCommandLines(await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script])); } catch { return new Map(); }
+    try {
+      return parseCommandLines(await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]));
+    } catch {
+      return new Map();
+    }
   }
   try {
     return parseCommandLines(await exec('ps', ['-o', 'pid=,args=', '-p', pids.map(Number).join(',')], { env }));
@@ -56,7 +57,7 @@ async function readFootprints(ctx: MonitorContext, procs: ProcessInfo[]): Promis
   const { exec, env } = ctx;
   let stdout: unknown;
   try {
-    stdout = await exec('footprint', ['--noCategories', '-f', 'bytes', ...procs.flatMap(proc => ['-p', String(proc.pid)])], { env });
+    stdout = await exec('footprint', ['--noCategories', '-f', 'bytes', ...procs.flatMap((proc) => ['-p', String(proc.pid)])], { env });
   } catch (err) {
     // A process that ended in between makes it fail, after printing the others.
     if (codeOf(err) === 'ENOENT') ctx.footprintMissing = true;
@@ -84,7 +85,7 @@ export async function footprints(ctx: MonitorContext, procs: ProcessInfo[]): Pro
       ctx.footprintCache.set(proc.pid, { bytes, name: proc.name, at });
     }
   }
-  const live = new Set(procs.map(proc => proc.pid));
+  const live = new Set(procs.map((proc) => proc.pid));
   for (const pid of ctx.footprintCache.keys()) if (!live.has(pid)) ctx.footprintCache.delete(pid);
   return sizes;
 }
@@ -92,22 +93,22 @@ export async function footprints(ctx: MonitorContext, procs: ProcessInfo[]): Pro
 /** The Claude Code under `rootPid`: a process of that name, or a node running its script. */
 async function claudeUnder(ctx: MonitorContext, rootPid: number): Promise<TreeProcess | undefined> {
   const tree = collectTree(await snapshot(ctx), rootPid).sort((a, b) => a.depth - b.depth);
-  const claude = tree.find(proc => proc.name === 'claude');
+  const claude = tree.find((proc) => proc.name === 'claude');
   if (claude) return claude;
-  const lines = await commandLines(ctx, tree.filter(proc => proc.name === 'node').map(proc => proc.pid));
-  return tree.find(proc => CLAUDE_SCRIPT.test(lines.get(proc.pid) || ''));
+  const lines = await commandLines(
+    ctx,
+    tree.filter((proc) => proc.name === 'node').map((proc) => proc.pid),
+  );
+  return tree.find((proc) => CLAUDE_SCRIPT.test(lines.get(proc.pid) || ''));
 }
 
 /** One variable of the environment of a process, and no other. */
 async function environmentValue({ platform, exec, env, readFile }: MonitorContext, pid: string, name: string): Promise<string | null> {
   if (platform === 'linux') {
-    const entry = (await readFile(`/proc/${pid}/environ`)).split('\0').find(item => item.startsWith(`${name}=`));
+    const entry = (await readFile(`/proc/${pid}/environ`)).split('\0').find((item) => item.startsWith(`${name}=`));
     return entry?.slice(name.length + 1) || null;
   }
-  const [args, all] = await Promise.all([
-    exec('ps', ['-ww', '-o', 'args=', '-p', pid], { env }),
-    exec('ps', ['eww', '-o', 'args=', '-p', pid], { env }),
-  ]);
+  const [args, all] = await Promise.all([exec('ps', ['-ww', '-o', 'args=', '-p', pid], { env }), exec('ps', ['eww', '-o', 'args=', '-p', pid], { env })]);
   return parseEnvironmentValue(all, args, name);
 }
 
@@ -146,7 +147,9 @@ export async function systemMemory(ctx: MonitorContext): Promise<{ totalBytes: n
   let usedBytes: number | null = null;
   try {
     usedBytes = await usedAsReported(ctx);
-  } catch { /* the system's own count of free memory is used */ }
+  } catch {
+    /* the system's own count of free memory is used */
+  }
   if (usedBytes === null) usedBytes = Math.max(0, totalBytes - freemem());
   return { totalBytes, usedBytes: Math.min(totalBytes, usedBytes) };
 }

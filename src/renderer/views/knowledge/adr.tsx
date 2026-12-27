@@ -55,13 +55,10 @@ export function knAdrState(s: KnTabState, folder: string): AdrView {
 
 export async function knLoadAdr(project: KnProject, folder: string, d: AdrView): Promise<void> {
   d.loading = true;
-  const [got, outline] = await Promise.all([
-    knCall('knowledgeAdr', project.id, folder, { mode: 'get' }),
-    knCall('knowledgeAdr', project.id, folder, { mode: 'outline' }),
-  ]);
+  const [got, outline] = await Promise.all([knCall('knowledgeAdr', project.id, folder, { mode: 'get' }), knCall('knowledgeAdr', project.id, folder, { mode: 'outline' })]);
   d.loading = false;
   d.error = got?.error || null;
-  d.content = got?.error ? null : (typeof got?.content === 'string' ? got.content : '');
+  d.content = got?.error ? null : typeof got?.content === 'string' ? got.content : '';
   d.outline = outline?.error ? null : KnowledgeModel.adrOutline(outline);
 }
 
@@ -92,10 +89,21 @@ interface AdrEditorParts {
 function useAdrEditor({ slot, area, hostRef, editable }: Readonly<AdrEditorParts>, d: AdrView, changed: () => void): void {
   useWhileDrawn(() => {
     const host = slot.current;
-    if (!editable || !host) { area.current?.focus(); return undefined; }
+    if (!editable || !host) {
+      area.current?.focus();
+      return undefined;
+    }
     // The app's editor, in Markdown: find and replace, go to a heading, the rest.
     const getText = editorGlobal('cmGetText');
-    const editor = editable(host, { doc: d.draft, language: 'markdown', wrap: true, onChange: () => { d.draft = getText ? getText(editor) : ''; changed(); } });
+    const editor = editable(host, {
+      doc: d.draft,
+      language: 'markdown',
+      wrap: true,
+      onChange: () => {
+        d.draft = getText ? getText(editor) : '';
+        changed();
+      },
+    });
     // Cmd/Ctrl+S saves, as the Save button.
     const onKeySave = (e: Event): void => {
       e.stopPropagation();
@@ -104,8 +112,53 @@ function useAdrEditor({ slot, area, hostRef, editable }: Readonly<AdrEditorParts
     };
     host.addEventListener('cm-save', onKeySave);
     editor.focus();
-    return () => { host.removeEventListener('cm-save', onKeySave); editor.destroy(); };
+    return () => {
+      host.removeEventListener('cm-save', onKeySave);
+      editor.destroy();
+    };
   });
+}
+
+interface AdrEditFootProps {
+  d: AdrView;
+  full: () => void;
+  /** The size of the text being written. */
+  bytes: number;
+  save: RefObject<HTMLButtonElement | null>;
+  onSave: (e: MouseEvent<HTMLButtonElement>) => Promise<void>;
+}
+
+/** Under the text: its size against the limit, Cancel and Save. */
+function AdrEditFoot({ d, full, bytes, save, onSave }: Readonly<AdrEditFootProps>) {
+  return (
+    <div className="kn-adr-foot">
+      <span className={`ws-help${bytes > 8000 ? ' kn-error-text' : ''}`} data-kn-bytes="">{`${knNumber(bytes)} / 8,000 bytes`}</span>
+      <span className="kn-spacer" />
+      <button
+        type="button"
+        className="ws-ghost ws-ghost--sm"
+        data-kn-act="cancel"
+        onClick={() => {
+          d.editing = false;
+          full();
+        }}
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        className="ws-btn ws-btn--primary"
+        data-kn-act="save"
+        disabled={bytes > 8000}
+        ref={save}
+        onClick={(e) => {
+          void onSave(e);
+        }}
+      >
+        Save
+      </button>
+    </div>
+  );
 }
 
 /** The record being written: the editor (or a textarea), its size against the limit, Cancel and Save. */
@@ -136,12 +189,68 @@ function AdrEdit({ project, folder, d, hostRef, full }: { project: KnProject; fo
 
   return (
     <div className="kn-adr-edit">
-      {init.editable
-        ? <div className="kn-adr-text kn-adr-editor" ref={slot} />
-        : <textarea className="ws-input mono kn-adr-text" data-kn-field="draft" spellCheck aria-label="Decision record" defaultValue={init.draft} ref={area} onChange={(e) => { d.draft = e.target.value; changed(); }} />}
-      <div className="kn-adr-foot"><span className={`ws-help${bytes > 8000 ? ' kn-error-text' : ''}`} data-kn-bytes="">{`${knNumber(bytes)} / 8,000 bytes`}</span><span className="kn-spacer" />
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="cancel" onClick={() => { d.editing = false; full(); }}>Cancel</button>
-        <button type="button" className="ws-btn ws-btn--primary" data-kn-act="save" disabled={bytes > 8000} ref={save} onClick={(e) => { void onSave(e); }}>Save</button></div>
+      {init.editable ? (
+        <div className="kn-adr-text kn-adr-editor" ref={slot} />
+      ) : (
+        <textarea
+          className="ws-input mono kn-adr-text"
+          data-kn-field="draft"
+          spellCheck
+          aria-label="Decision record"
+          defaultValue={init.draft}
+          ref={area}
+          onChange={(e) => {
+            d.draft = e.target.value;
+            changed();
+          }}
+        />
+      )}
+      <AdrEditFoot d={d} full={full} bytes={bytes} save={save} onSave={onSave} />
+    </div>
+  );
+}
+
+/** A folder with no record: what one is, and the button that starts it from the template. */
+function AdrEmpty({ d, full }: Readonly<{ d: AdrView; full: () => void }>) {
+  return (
+    <KnNotice
+      title="No decision record yet"
+      text="The ADR is the folder's architecture decisions in Markdown, kept by codebase-memory-mcp beside the graph (not in the repository). Agents read it with manage_adr; decisions found in the repository's own docs show up as ADR nodes in the graph."
+      actions={
+        <button
+          type="button"
+          className="ws-btn ws-btn--primary"
+          data-kn-act="start"
+          onClick={() => {
+            d.editing = true;
+            d.draft = KN_ADR_TEMPLATE;
+            full();
+          }}
+        >
+          <KnIcon name="plus" size={12} />
+          <span>Start one</span>
+        </button>
+      }
+    />
+  );
+}
+
+/** The record read: its headings, then its text as Markdown. */
+function AdrRecord({ d }: Readonly<{ d: AdrView }>) {
+  const toc =
+    d.outline && d.outline.headings.length ? (
+      <nav className="kn-adr-toc">
+        {d.outline.headings.map((h, i) => (
+          <span className="kn-adr-toc-item" style={{ paddingLeft: `${(h.level - 1) * 12}px` }} key={i}>
+            {h.title}
+          </span>
+        ))}
+      </nav>
+    ) : null;
+  return (
+    <div className="kn-adr">
+      {toc}
+      <article className="kn-adr-body markdown-body" dangerouslySetInnerHTML={{ __html: knMarkdownHtml(d.content) }} />
     </div>
   );
 }
@@ -152,31 +261,40 @@ const AdrPageView = memo(function AdrPageView({ project, folder, state: s, hostR
   useOnceAfterDraw(() => {
     // Legacy: drawing the view without the record reads it, once (a draw while it reads does not).
     if (d.content == null && !d.loading && !d.error) {
-      void knLoadAdr(project, folder, d).then(() => { if (viewConnected(hostRef)) full(); });
+      void knLoadAdr(project, folder, d).then(() => {
+        if (viewConnected(hostRef)) full();
+      });
     }
   });
-  if (loadsNow || d.loading) return <div className="kn-page"><div className="kn-loading">Reading the decision record…</div></div>;
+  if (loadsNow || d.loading)
+    return (
+      <div className="kn-page">
+        <div className="kn-loading">Reading the decision record…</div>
+      </div>
+    );
 
   // The Edit button is drawn for a record that has text only.
-  const edit = () => { d.editing = true; d.draft = present(d.content, 'decision record'); full(); };
+  const edit = () => {
+    d.editing = true;
+    d.draft = present(d.content, 'decision record');
+    full();
+  };
   let content: ReactNode;
   if (d.editing) content = <AdrEdit project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
   else if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
-  else if (!d.content || !d.content.trim()) {
-    content = (
-      <KnNotice title="No decision record yet" text="The ADR is the folder's architecture decisions in Markdown, kept by codebase-memory-mcp beside the graph (not in the repository). Agents read it with manage_adr; decisions found in the repository's own docs show up as ADR nodes in the graph."
-        actions={<button type="button" className="ws-btn ws-btn--primary" data-kn-act="start" onClick={() => { d.editing = true; d.draft = KN_ADR_TEMPLATE; full(); }}><KnIcon name="plus" size={12} /><span>Start one</span></button>} />
-    );
-  } else {
-    const toc = d.outline && d.outline.headings.length
-      ? <nav className="kn-adr-toc">{d.outline.headings.map((h, i) => <span className="kn-adr-toc-item" style={{ paddingLeft: `${(h.level - 1) * 12}px` }} key={i}>{h.title}</span>)}</nav>
-      : null;
-    content = <div className="kn-adr">{toc}<article className="kn-adr-body markdown-body" dangerouslySetInnerHTML={{ __html: knMarkdownHtml(d.content) }} /></div>;
-  }
+  else if (!d.content || !d.content.trim()) content = <AdrEmpty d={d} full={full} />;
+  else content = <AdrRecord d={d} />;
   return (
     <div className="kn-page">
-      <div className="kn-section-title"><span>{`Architecture decisions of ${pathBasename(folder)}`}</span>
-        {!d.editing && d.content && d.content.trim() ? <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="edit" onClick={edit}><KnIcon name="pencil" size={11} /><span>Edit</span></button> : null}</div>
+      <div className="kn-section-title">
+        <span>{`Architecture decisions of ${pathBasename(folder)}`}</span>
+        {!d.editing && d.content && d.content.trim() ? (
+          <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="edit" onClick={edit}>
+            <KnIcon name="pencil" size={11} />
+            <span>Edit</span>
+          </button>
+        ) : null}
+      </div>
       {content}
     </div>
   );

@@ -13,14 +13,20 @@ export interface Scenario {
   run(d: Driver): Promise<void>;
 }
 
-export const flush = async (d: Driver) => { await d.settle(); await d.settle(); };
+export const flush = async (d: Driver) => {
+  await d.settle();
+  await d.settle();
+};
 
 /** The tab open on the full project, all folders indexed. */
 export async function ready(d: Driver, view?: string, status: unknown = fullStatus()): Promise<void> {
   d.status(status);
   await d.open();
   await flush(d);
-  if (view) { await d.click(`[data-kn-view="${view}"]`); await flush(d); }
+  if (view) {
+    await d.click(`[data-kn-view="${view}"]`);
+    await flush(d);
+  }
 }
 
 export const VIEW_IDS = ['overview', 'search', 'trace', 'impact', 'query', 'adr', 'coverage', 'compare', 'lens', 'settings'];

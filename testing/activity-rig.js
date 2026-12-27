@@ -30,16 +30,19 @@ function activityDb() {
 }
 
 /** @returns {CallEvent} */
-const call = (/** @type {string} */ id, /** @type {string} */ time, /** @type {string} */ tool, /** @type {string | string[]} */ target = '') => (
-  { kind: 'call', id, at: time, tool, targets: Array.isArray(target) ? target : [target], agent: null });
+const call = (/** @type {string} */ id, /** @type {string} */ time, /** @type {string} */ tool, /** @type {string | string[]} */ target = '') => ({ kind: 'call', id, at: time, tool, targets: Array.isArray(target) ? target : [target], agent: null });
 /** A call made by a subagent: `by('ag1', call(...))`. */
 const by = (/** @type {string | null} */ agent, /** @type {CallEvent} */ event) => ({ ...event, agent });
 /** @returns {ResultEvent} */
-const result = (/** @type {string} */ id, /** @type {string} */ time, /** @type {ResultEvent['state']} */ state = 'ok', /** @type {number | undefined} */ durationMs = undefined) => (
-  { kind: 'result', id, at: time, state, ...(durationMs !== undefined && { durationMs }) });
+const result = (/** @type {string} */ id, /** @type {string} */ time, /** @type {ResultEvent['state']} */ state = 'ok', /** @type {number | undefined} */ durationMs = undefined) => ({ kind: 'result', id, at: time, state, ...(durationMs !== undefined && { durationMs }) });
 /** @returns {UsageEvent} */
 const usage = (/** @type {string} */ time, /** @type {string} */ model, /** @type {Partial<UsageEvent['tokens']>} */ tokens = {}, /** @type {Partial<UsageEvent>} */ extra = {}) => ({
-  kind: 'usage', at: time, model, responses: 1, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0, ...tokens }, ...extra,
+  kind: 'usage',
+  at: time,
+  model,
+  responses: 1,
+  tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cacheWriteLong: 0, ...tokens },
+  ...extra,
 });
 
 /**

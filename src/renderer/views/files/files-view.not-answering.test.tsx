@@ -4,9 +4,7 @@
 // for it, a click and the menu look again before they open, and the drafts' rows the same.
 import { fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
-import {
-  alertOnTarget, confirmOnTarget, api, page, view, file, NONE, fresh, rows, rowFor, item, lastMenu, editor, settle, setUpFilesView,
-} from '../../../../testing/page-doubles/cov12-files-view';
+import { alertOnTarget, confirmOnTarget, api, page, view, file, NONE, fresh, rows, rowFor, item, lastMenu, editor, settle, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
 import { callsOf } from '../../../../testing/must';
 
 setUpFilesView();
@@ -78,7 +76,9 @@ describe('a file that does not answer', () => {
     await withOneAway();
     api.getOpenedFiles.mockResolvedValue(lists({}));
     fireEvent.contextMenu(rowFor('/p/a.md'));
-    await lastMenu().items.find((entry) => entry.label === 'Open here')?.onClick?.();
+    await lastMenu()
+      .items.find((entry) => entry.label === 'Open here')
+      ?.onClick?.();
     await settle();
     expect(api.readFileForPanel).toHaveBeenCalledWith('/p/a.md');
     expect(editor().tabs.map((tab) => tab.path)).toContain('/p/a.md');

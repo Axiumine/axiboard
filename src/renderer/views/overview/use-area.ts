@@ -14,10 +14,12 @@ export function useOfWidth<T extends string | number>(ref: RefObject<HTMLElement
   const [value, setValue] = useState(start);
   useLayoutEffect(() => {
     const element = present(ref.current, 'element to measure');
-    const measure = (width: number): void => { if (width > 0) setValue(read(width)); };
+    const measure = (width: number): void => {
+      if (width > 0) setValue(read(width));
+    };
     measure(element.getBoundingClientRect().width);
     if (typeof ResizeObserver !== 'function') return undefined;
-    const observer = new ResizeObserver(entries => measure(present(entries.at(-1), 'width').contentRect.width));
+    const observer = new ResizeObserver((entries) => measure(present(entries.at(-1), 'width').contentRect.width));
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref, read]);
@@ -41,7 +43,7 @@ export function useOnScreen(area: RefObject<HTMLElement | null>, ids: readonly s
       setSeen(new Set(ids));
       return undefined;
     }
-    setSeen(before => new Set(ids.filter(id => before.has(id))));
+    setSeen((before) => new Set(ids.filter((id) => before.has(id))));
     const observer = new IntersectionObserver((entries) => {
       setSeen((before) => {
         const next = new Set(before);

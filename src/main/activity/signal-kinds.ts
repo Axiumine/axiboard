@@ -7,17 +7,17 @@ import type { SignalKind } from '../../../shared/src/activity-types';
 
 /** Commands that only look, or wait: run often, and worth no tool of their own. */
 const LOOKING = ['ls', 'cat', 'echo', 'pwd', 'head', 'tail', 'which', 'grep', 'rg', 'find', 'sed -n', 'sleep', 'git status', 'git log', 'git diff', 'git show', 'git branch'];
-const LOOKS = LOOKING.map(command => `a.gist = '${command}' OR a.gist LIKE '${command} %'`).join(' OR ');
+const LOOKS = LOOKING.map((command) => `a.gist = '${command}' OR a.gist LIKE '${command} %'`).join(' OR ');
 
 /** How a script written in the command starts, for LIKE: `_` is the letter of an option before it (python3 -I - <<EOF). */
 const PYTHON = [' -c%', ' -_ -c%', ' - %<<%', ' -_ - %<<%'];
 const SCRIPTS: Record<string, string[]> = {
-  python: [...PYTHON.map(start => `python3${start}`), ...PYTHON.map(start => `python${start}`)],
+  python: [...PYTHON.map((start) => `python3${start}`), ...PYTHON.map((start) => `python${start}`)],
   node: ['node -e%', 'node -p%', 'node --input-type%', 'node - %<<%'],
   ruby: ['ruby -e%'],
   perl: ['perl -e%'],
 };
-const startsWith = (starts: string[]): string => starts.map(start => `a.gist LIKE '${start}'`).join(' OR ');
+const startsWith = (starts: string[]): string => starts.map((start) => `a.gist LIKE '${start}'`).join(' OR ');
 const RUNNER = ['CASE', ...Object.entries(SCRIPTS).map(([runner, starts]) => `WHEN ${startsWith(starts)} THEN '${runner}'`), 'END'].join(' ');
 
 /** From how many characters an answer is a large one: some thousands of tokens of the context. */
@@ -32,7 +32,7 @@ export const KINDS: Record<SignalKind, { subject: string; where: string; having:
   },
   'failing-tool': { subject: 'a.tool', where: '1', having: "COUNT(*) >= 10 AND SUM(a.state = 'error') * 10 >= COUNT(*)" },
   // Failed, and the same tried again within ten minutes.
-  'retried': {
+  retried: {
     subject: "CASE WHEN COALESCE(a.gist, a.target) = '' THEN a.tool ELSE COALESCE(a.gist, a.target) END",
     where: `a.state = 'error' AND EXISTS (SELECT 1 FROM activity_actions n WHERE n.sessionId = a.sessionId AND n.tool = a.tool AND n.at > a.at
       AND n.at < strftime('%Y-%m-%dT%H:%M:%fZ', a.at, '+10 minutes') AND n.agent IS a.agent AND COALESCE(n.gist, n.target) = COALESCE(a.gist, a.target))`,
@@ -47,10 +47,9 @@ export const KINDS: Record<SignalKind, { subject: string; where: string; having:
 export const SIGNAL_KINDS: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'large-output', 'retried', 'failing-tool', 'reread-file'];
 
 /** The signals of large answers come last, and by themselves: a project may not keep the sizes. */
-export const TOLD_FIRST: readonly SignalKind[] = SIGNAL_KINDS.filter(kind => kind !== 'large-output');
+export const TOLD_FIRST: readonly SignalKind[] = SIGNAL_KINDS.filter((kind) => kind !== 'large-output');
 
-export const isSignalKind = (value: unknown): value is SignalKind => SIGNAL_KINDS.some(kind => kind === value);
+export const isSignalKind = (value: unknown): value is SignalKind => SIGNAL_KINDS.some((kind) => kind === value);
 
 /** The actions of a signal, whose subject is `@subject`. Of a tool that fails, only the calls that did. */
-export const ofSignal = (kind: SignalKind): string => (
-  `${KINDS[kind].where} AND (${KINDS[kind].subject}) = @subject${kind === 'failing-tool' ? " AND a.state = 'error'" : ''}`);
+export const ofSignal = (kind: SignalKind): string => `${KINDS[kind].where} AND (${KINDS[kind].subject}) = @subject${kind === 'failing-tool' ? " AND a.state = 'error'" : ''}`;

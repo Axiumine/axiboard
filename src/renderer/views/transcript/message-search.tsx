@@ -57,7 +57,8 @@ const statusOf = (f: Finding): FindStatus => ({ total: f.matches.length, active:
 function clear(f: Finding): void {
   f.page.CSS.highlights.delete('message-find');
   f.page.CSS.highlights.delete('message-find-active');
-  f.matches = []; f.active = -1;
+  f.matches = [];
+  f.active = -1;
 }
 
 function goTo(f: Finding, index: number): void {
@@ -92,7 +93,11 @@ function search(f: Finding, query: Parameters<FindEngine['search']>[0]): ReturnT
   clear(f);
   if (!query) return NO_MATCHES;
   let pattern: RegExp;
-  try { pattern = TextSearchLib.documentRegExp(query); } catch { return NO_MATCHES; }
+  try {
+    pattern = TextSearchLib.documentRegExp(query);
+  } catch {
+    return NO_MATCHES;
+  }
   for (const entry of f.of ? f.of.entries() : f.body.children) {
     const { nodes, text } = textOfEntry(entry);
     for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - f.matches.length))) {
@@ -110,14 +115,17 @@ function search(f: Finding, query: Parameters<FindEngine['search']>[0]): ReturnT
 /** The text selected in the viewer, to search for; none when it is of several lines. */
 function selectedIn(body: HTMLElement): string {
   const selection = window.getSelection();
-  const text = selection?.rangeCount && body.contains(selection.anchorNode) && body.contains(selection.focusNode)
-    ? selection.toString() : '';
+  const text = selection?.rangeCount && body.contains(selection.anchorNode) && body.contains(selection.focusNode) ? selection.toString() : '';
   return text.includes('\n') ? '' : text;
 }
 
 /** The matches in the viewer's messages, each entry searched on its own so a match cannot cross messages. */
 function createMessageFindEngine(body: HTMLElement, of?: SearchOf): FindEngine {
-  const reveal = of?.reveal ?? ((range: Range) => { scrollBodyTo(body, range); });
+  const reveal =
+    of?.reveal ??
+    ((range: Range) => {
+      scrollBodyTo(body, range);
+    });
   const f: Finding = { body, of, page: window, reveal, matches: [], active: -1 };
   return {
     search: (query) => search(f, query),
@@ -138,11 +146,16 @@ export function createMessageSearch(viewer: HTMLElement, body: HTMLElement, of?:
   const controller = createFindController(engine, { delay: 100 });
   // The bar is React, portalled to the end of the viewer from a root of its own (never in the page).
   const root = document.createElement('div');
-  mountIsland(root, createPortal(
-    <FindWidget controller={controller} className={of?.className ?? 'message-search-bar'} label={of?.label ?? 'Find in messages'} />, viewer), { sync: true });
+  mountIsland(root, createPortal(<FindWidget controller={controller} className={of?.className ?? 'message-search-bar'} label={of?.label ?? 'Find in messages'} />, viewer), { sync: true });
   return {
-    open() { controller.open(); },
-    close(focus = true) { controller.close({ focus }); },
-    refresh() { controller.refresh(); },
+    open() {
+      controller.open();
+    },
+    close(focus = true) {
+      controller.close({ focus });
+    },
+    refresh() {
+      controller.refresh();
+    },
   };
 }

@@ -4,9 +4,7 @@
 // menu of a message, a change from a button, a reaction, and the rest of the timeline.
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  prdCloseEditor, prdEditorProps, prdFocusEditor, prdLoadMoreTimeline, prdMessageMenuItems, prdSimpleChange, prdToggleReaction,
-} from './detail';
+import { prdCloseEditor, prdEditorProps, prdFocusEditor, prdLoadMoreTimeline, prdMessageMenuItems, prdSimpleChange, prdToggleReaction } from './detail';
 import type { DetailCtx } from './detail';
 import type { PrMessage } from './conversation';
 import { pageDeps } from './page-deps';
@@ -92,7 +90,7 @@ describe('the composer', () => {
     expect(open.state.notice).toEqual({ kind: 'ok', text: 'Closed it.' });
   });
 
-  test('Reopen needs no text; the answer\'s own words are shown when GitHub refuses', async () => {
+  test("Reopen needs no text; the answer's own words are shown when GitHub refuses", async () => {
     open = openDetail({ render: false });
     const run = action(prdEditorProps(open.ctx, 'composer:7'));
     open.api.runPullRequestAction.mockResolvedValueOnce({ ok: false, error: 'merge conflict' });
@@ -189,7 +187,7 @@ describe('a reply and an edit', () => {
     open = openDetail({ render: false });
     open.detail.innerHTML = '<div class="pr-editor" data-editor="other"><textarea>no</textarea></div><div class="pr-editor" data-editor="composer:7"><textarea>hello</textarea></div>';
     prdFocusEditor(open.ctx, 'composer:7');
-    const area = (instance(one('[data-editor="composer:7"] textarea'), HTMLTextAreaElement));
+    const area = instance(one('[data-editor="composer:7"] textarea'), HTMLTextAreaElement);
     expect(document.activeElement).toBe(area);
     expect(area.selectionStart).toBe(5);
     prdFocusEditor(open.ctx, 'missing');
@@ -200,18 +198,18 @@ describe('a reply and an edit', () => {
 });
 
 describe('the menu of a message', () => {
-  const labels = (items: Record<string, unknown>[]) => items.map(item => (item.sep ? '-' : item.label));
-  const click = (items: Record<string, unknown>[], label: string) => (unchecked<() => unknown>(items.find(item => item.label === label)?.onClick))();
+  const labels = (items: Record<string, unknown>[]) => items.map((item) => (item.sep ? '-' : item.label));
+  const click = (items: Record<string, unknown>[], label: string) => unchecked<() => unknown>(items.find((item) => item.label === label)?.onClick)();
 
   test('a comment one can change has every entry, with the danger one after a separator', () => {
     open = openDetail({ render: false });
     const items = prdMessageMenuItems(open.ctx, msg());
     expect(labels(items)).toEqual(['Copy link', 'Quote reply', 'Edit', 'Hide', 'Open on GitHub', '-', 'Delete…']);
-    expect(items.find(item => item.label === 'Delete…')?.danger).toBe(true);
-    expect((unchecked<{ label: string }[]>(items.find(item => item.label === 'Hide')?.submenu)).map(i => i.label)).toEqual(['Outdated', 'Resolved', 'Duplicate', 'Off-topic', 'Spam', 'Abuse']);
+    expect(items.find((item) => item.label === 'Delete…')?.danger).toBe(true);
+    expect(unchecked<{ label: string }[]>(items.find((item) => item.label === 'Hide')?.submenu).map((i) => i.label)).toEqual(['Outdated', 'Resolved', 'Duplicate', 'Off-topic', 'Spam', 'Abuse']);
   });
 
-  test('the description has Edit description, never Hide or Delete, and its link is the pull request\'s', () => {
+  test("the description has Edit description, never Hide or Delete, and its link is the pull request's", () => {
     open = openDetail({ render: false });
     const items = prdMessageMenuItems(open.ctx, msg({ kind: 'description', id: 'PR_7', url: undefined }));
     expect(labels(items)).toEqual(['Copy link', 'Quote reply', 'Edit description', 'Open on GitHub']);
@@ -221,7 +219,7 @@ describe('the menu of a message', () => {
     expect(open.api.openExternal).toHaveBeenCalledWith('https://github.com/acme/widgets/pull/7');
   });
 
-  test('the description falls back to the list\'s url when the conversation has none', () => {
+  test("the description falls back to the list's url when the conversation has none", () => {
     open = openDetail({ render: false, conversation: conversationEntry({}, { url: undefined }) });
     const items = prdMessageMenuItems(open.ctx, msg({ kind: 'description', url: undefined }));
     click(items, 'Copy link');
@@ -237,18 +235,21 @@ describe('the menu of a message', () => {
     expect(labels(prdMessageMenuItems(open.ctx, msg({ kind: 'review', can: { delete: true } })))).toEqual(['Copy link', 'Quote reply', 'Open on GitHub']);
   });
 
-  test('Copy link and Open on GitHub use the page\'s api; a window without one does nothing', () => {
+  test("Copy link and Open on GitHub use the page's api; a window without one does nothing", () => {
     open = openDetail({ render: false });
     const items = prdMessageMenuItems(open.ctx, msg());
     click(items, 'Copy link');
     click(items, 'Open on GitHub');
     expect(open.api.writeClipboard).toHaveBeenCalledWith('https://github.com/acme/widgets/pull/7#issuecomment-1');
     expect(open.api.openExternal).toHaveBeenCalledWith('https://github.com/acme/widgets/pull/7#issuecomment-1');
-    (unchecked<{ api?: unknown }>(window)).api = undefined;
-    expect(() => { click(items, 'Copy link'); click(items, 'Open on GitHub'); }).not.toThrow();
+    unchecked<{ api?: unknown }>(window).api = undefined;
+    expect(() => {
+      click(items, 'Copy link');
+      click(items, 'Open on GitHub');
+    }).not.toThrow();
   });
 
-  test('Quote reply quotes into the composer (after what is there), or into the reply of the comment\'s thread when it takes one', () => {
+  test("Quote reply quotes into the composer (after what is there), or into the reply of the comment's thread when it takes one", () => {
     open = openDetail({ render: false, conversation: conversationEntry({ threads: [thread(), thread({ id: 'PRRT_2', can: { reply: false }, comments: [comment({ id: 'PRRC_2', kind: 'review-comment' })] })] }) });
     click(prdMessageMenuItems(open.ctx, msg({ body: 'first' })), 'Quote reply');
     expect(open.data.drafts.get('composer:7')).toBe('> first\n\n');
@@ -270,7 +271,7 @@ describe('the menu of a message', () => {
     expect(open.data.drafts.get('composer:7')).toContain('> orphan');
   });
 
-  test('Edit opens the message\'s editor with its text, keeping a draft that is there', () => {
+  test("Edit opens the message's editor with its text, keeping a draft that is there", () => {
     open = openDetail({ render: false });
     click(prdMessageMenuItems(open.ctx, msg()), 'Edit');
     expect([...open.d.editors]).toEqual(['edit:IC_1']);
@@ -285,11 +286,14 @@ describe('the menu of a message', () => {
   test('Hide (with its reason) and Unhide change the comment through GitHub', async () => {
     open = openDetail({ render: false });
     const items = prdMessageMenuItems(open.ctx, msg());
-    const reasons = unchecked<{ label: string; onClick(): unknown }[]>(items.find(item => item.label === 'Hide')?.submenu);
+    const reasons = unchecked<{ label: string; onClick(): unknown }[]>(items.find((item) => item.label === 'Hide')?.submenu);
     await reasons[3]?.onClick();
     click(prdMessageMenuItems(open.ctx, msg({ minimized: 'SPAM' })), 'Unhide');
     await settle();
-    expect(editsOf(open)).toEqual([{ kind: 'comment-hide', id: 'IC_1', reason: 'OFF_TOPIC' }, { kind: 'comment-unhide', id: 'IC_1' }]);
+    expect(editsOf(open)).toEqual([
+      { kind: 'comment-hide', id: 'IC_1', reason: 'OFF_TOPIC' },
+      { kind: 'comment-unhide', id: 'IC_1' },
+    ]);
   });
 
   test('Delete… opens the dialog of that comment', () => {
@@ -297,15 +301,17 @@ describe('the menu of a message', () => {
     click(prdMessageMenuItems(open.ctx, msg()), 'Delete…');
     expect(document.querySelector('.gg-dialog h3')?.textContent).toBe('Delete comment');
     expect(document.querySelector('.gg-dialog-hint b')?.textContent).toBe('dev-two');
-    act(() => { fireEvent.click(one('.gg-dialog-cancel')); });
+    act(() => {
+      fireEvent.click(one('.gg-dialog-cancel'));
+    });
     expect(document.querySelector('.gg-dialog')).toBeNull();
   });
 
-  test('without the page\'s icons the entries have none', () => {
+  test("without the page's icons the entries have none", () => {
     open = openDetail({ render: false });
     pageDeps.PICONS = () => unchecked(undefined);
     const items = prdMessageMenuItems(open.ctx, msg());
-    expect(items.filter(item => !item.sep).map(item => item.icon)).toEqual(['', '', '', '', '', '']);
+    expect(items.filter((item) => !item.sep).map((item) => item.icon)).toEqual(['', '', '', '', '', '']);
   });
 });
 
@@ -328,9 +334,15 @@ describe('a change from a button and a reaction', () => {
 
   const react = (ctx: DetailCtx, message: PrMessage, content = 'THUMBS_UP') => prdToggleReaction(ctx, message, content);
 
-  test('a reaction is shown at once: yours comes off, someone else\'s gets yours, a new one is added; the last one goes', async () => {
+  test("a reaction is shown at once: yours comes off, someone else's gets yours, a new one is added; the last one goes", async () => {
     open = openDetail({ render: false });
-    const message = msg({ reactions: [{ content: 'THUMBS_UP', count: 2, mine: true }, { content: 'HEART', count: 1, mine: false }, { content: 'EYES', count: 1, mine: true }] });
+    const message = msg({
+      reactions: [
+        { content: 'THUMBS_UP', count: 2, mine: true },
+        { content: 'HEART', count: 1, mine: false },
+        { content: 'EYES', count: 1, mine: true },
+      ],
+    });
     const off = react(open.ctx, message);
     expect(message.reactions?.[0]).toEqual({ content: 'THUMBS_UP', count: 1, mine: false });
     await off;
@@ -341,11 +353,13 @@ describe('a change from a button and a reaction', () => {
     expect(message.reactions?.at(-1)).toEqual({ content: 'ROCKET', count: 1, mine: true });
     await added;
     const last = react(open.ctx, message, 'EYES');
-    expect(message.reactions?.map(r => r.content)).toEqual(['THUMBS_UP', 'HEART', 'ROCKET']);
+    expect(message.reactions?.map((r) => r.content)).toEqual(['THUMBS_UP', 'HEART', 'ROCKET']);
     await last;
     expect(editsOf(open)).toEqual([
-      { kind: 'unreact', subjectId: 'IC_1', content: 'THUMBS_UP' }, { kind: 'react', subjectId: 'IC_1', content: 'HEART' },
-      { kind: 'react', subjectId: 'IC_1', content: 'ROCKET' }, { kind: 'unreact', subjectId: 'IC_1', content: 'EYES' },
+      { kind: 'unreact', subjectId: 'IC_1', content: 'THUMBS_UP' },
+      { kind: 'react', subjectId: 'IC_1', content: 'HEART' },
+      { kind: 'react', subjectId: 'IC_1', content: 'ROCKET' },
+      { kind: 'unreact', subjectId: 'IC_1', content: 'EYES' },
     ]);
     expect(open.d.busy.size).toBe(0);
   });
@@ -385,7 +399,7 @@ describe('the rest of the timeline', () => {
     await pending;
     expect(open.api.getPullRequestConversation).toHaveBeenCalledWith(open.project.id, '/work/demo-repo', { number: 7, after: 'c1' });
     expect(open.d.conversation).toMatchObject({ loadingMore: false, hasNextPage: true, endCursor: 'c2' });
-    expect(open.d.conversation?.items?.map(item => item.id)).toEqual(['IC_1', 'IC_9']);
+    expect(open.d.conversation?.items?.map((item) => item.id)).toEqual(['IC_1', 'IC_9']);
   });
 
   test('an answer with no timeline ends the list; a conversation with no items yet starts one', async () => {
@@ -404,16 +418,16 @@ describe('the rest of the timeline', () => {
   test('nothing is asked with no conversation, one loading more, or no next page; a replaced conversation is left as it is', async () => {
     open = openDetail({ render: false, conversation: null });
     await prdLoadMoreTimeline(open.ctx);
-    (fieldsOf(open.d)).conversation = conversationEntry({ hasNextPage: true, loadingMore: true });
+    fieldsOf(open.d).conversation = conversationEntry({ hasNextPage: true, loadingMore: true });
     await prdLoadMoreTimeline(open.ctx);
-    (fieldsOf(open.d)).conversation = conversationEntry({ hasNextPage: false });
+    fieldsOf(open.d).conversation = conversationEntry({ hasNextPage: false });
     await prdLoadMoreTimeline(open.ctx);
     expect(open.api.getPullRequestConversation).not.toHaveBeenCalled();
     const first = conversationEntry({ hasNextPage: true });
-    (fieldsOf(open.d)).conversation = first;
+    fieldsOf(open.d).conversation = first;
     const pending = prdLoadMoreTimeline(open.ctx);
     const replaced = conversationEntry();
-    (fieldsOf(open.d)).conversation = replaced;
+    fieldsOf(open.d).conversation = replaced;
     await pending;
     expect(open.d.conversation).toBe(replaced);
     expect(first.loadingMore).toBe(true);

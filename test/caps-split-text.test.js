@@ -40,17 +40,28 @@ test('an escape that starts no colour sequence stays in what gh said', () => {
 
 test('a tool part with no state is shown as a call with no outcome', () => {
   const entries = toViewerEntries([{ type: 'assistant', seq: 1, time_created: 0, data: { content: [{ type: 'tool', id: 'c1', name: 'bash' }] } }]);
-  assert.deepEqual(entries.map((e) => e.message.content), [[{ type: 'tool_use', id: 'c1', name: 'bash', input: '' }]]);
+  assert.deepEqual(
+    entries.map((e) => e.message.content),
+    [[{ type: 'tool_use', id: 'c1', name: 'bash', input: '' }]],
+  );
 });
 
 test('the messages are read with the peek that was asked, and with none when none was', () => {
   const asked = [];
   const deps = {
     db: { getMeta: () => ({ squadId: 's1', squadName: 'dev' }) },
-    squads: { unread: (...args) => { asked.push(args); return []; } },
+    squads: {
+      unread: (...args) => {
+        asked.push(args);
+        return [];
+      },
+    },
   };
   const tools = createSquadTools(deps, {});
   tools.readMessages({ id: 'a' }, {});
   tools.readMessages({ id: 'a' }, { peek: true });
-  assert.deepEqual(asked, [['s1', 'dev', {}], ['s1', 'dev', { peek: true }]]);
+  assert.deepEqual(asked, [
+    ['s1', 'dev', {}],
+    ['s1', 'dev', { peek: true }],
+  ]);
 });

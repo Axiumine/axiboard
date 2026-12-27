@@ -26,12 +26,19 @@ const texts = (items: ChatItem[]) => items.map((item) => ('text' in item ? item.
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
   return { promise, resolve, reject };
 }
 
 /** Runs `fn` inside act and lets what it settled run on. */
-const settle = (fn: () => void) => act(async () => { fn(); await Promise.resolve(); });
+const settle = (fn: () => void) =>
+  act(async () => {
+    fn();
+    await Promise.resolve();
+  });
 
 beforeEach(() => {
   hub.reset();
@@ -165,7 +172,10 @@ describe('useChatTranscript: reading', () => {
   test('a read of a session left meanwhile is dropped, whether it answers or fails', async () => {
     const slow = deferred<unknown>();
     const failing = deferred<unknown>();
-    api.readSessionTail.mockReturnValueOnce(slow.promise).mockReturnValueOnce(failing.promise).mockResolvedValue({ entries: [entry('s3')], cursor: 1 });
+    api.readSessionTail
+      .mockReturnValueOnce(slow.promise)
+      .mockReturnValueOnce(failing.promise)
+      .mockResolvedValue({ entries: [entry('s3')], cursor: 1 });
     const { result, rerender } = renderHook(({ id }: { id: string }) => useChatTranscript(id), { initialProps: { id: 's1' } });
     rerender({ id: 's2' });
     await settle(() => slow.resolve({ entries: [entry('stale')], cursor: 9 }));

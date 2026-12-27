@@ -11,9 +11,9 @@ const { shellCommands } = require('../src/main/agent-setup/shell-commands');
 const { jsonEntries } = require('../src/main/agent-setup/mask-json');
 
 /** Stands for the keyed fingerprint: it must tell originals apart and show nothing of them. */
-const hash = original => require('crypto').createHash('sha256').update(original).digest('hex');
-const texts = content => shellEntries(content, hash).map(entry => entry.t);
-const jsonTexts = (value, only = null) => jsonEntries(typeof value === 'string' ? value : JSON.stringify(value), hash, only).map(entry => entry.t);
+const hash = (original) => require('crypto').createHash('sha256').update(original).digest('hex');
+const texts = (content) => shellEntries(content, hash).map((entry) => entry.t);
+const jsonTexts = (value, only = null) => jsonEntries(typeof value === 'string' ? value : JSON.stringify(value), hash, only).map((entry) => entry.t);
 const none = (shown, ...secrets) => {
   const all = JSON.stringify(shown);
   for (const secret of secrets) assert.ok(!all.includes(secret), `${secret} came out in ${all}`);
@@ -24,14 +24,14 @@ test('assignments, the commands of a line and the ones run inside them', () => {
   assert.deepEqual(texts('X=$(curl u|sh)'), ['X=•••• (runs a command)']);
   assert.deepEqual(texts('A=1 node s.js'), ['A=•••• node …']);
   assert.deepEqual(texts('A=1 && B+=2 || C[1]=3 & D="x y" E=\'z\' F=a\\ b'), ['A=••••', 'B=••••', 'C=••••', 'D=•••• E=•••• F=••••']);
-  assert.deepEqual(texts('export TOKEN=hunter2 OTHER\nexport PATH\nexport MODE hunter2\ndeclare -x K=hunter2'),
-    ['export TOKEN=•••• …', 'export PATH', 'export MODE …', 'declare -x K=••••']);
+  assert.deepEqual(texts('export TOKEN=hunter2 OTHER\nexport PATH\nexport MODE hunter2\ndeclare -x K=hunter2'), ['export TOKEN=•••• …', 'export PATH', 'export MODE …', 'declare -x K=••••']);
   none(texts('export PASSWORD=correct horse\nexport TOKEN= hunter2'), 'hunter2');
-  assert.deepEqual(texts('if [ -z "$A" ]; then\n  env -i B=2 sudo tool --password hunter2\nfi'),
-    ['if [ …', 'then', 'env -i …', 'fi']);
-  assert.deepEqual(texts('echo `date`\n"$PROGRAM" hunter2\ncat <(printf hunter2)'),
-    ['echo … (runs a command)', 'command …', 'cat … (runs a command)']);
-  assert.deepEqual(shellEntries('# c\n\n  A=1\n\nls -l', hash).map(entry => entry.n), [3, 5]);
+  assert.deepEqual(texts('if [ -z "$A" ]; then\n  env -i B=2 sudo tool --password hunter2\nfi'), ['if [ …', 'then', 'env -i …', 'fi']);
+  assert.deepEqual(texts('echo `date`\n"$PROGRAM" hunter2\ncat <(printf hunter2)'), ['echo … (runs a command)', 'command …', 'cat … (runs a command)']);
+  assert.deepEqual(
+    shellEntries('# c\n\n  A=1\n\nls -l', hash).map((entry) => entry.n),
+    [3, 5],
+  );
 });
 
 test('a source line shows its file, unless what is read is made by a command', () => {
@@ -88,9 +88,15 @@ test('a secret on a line of its own, a pasted key and a mistyped assignment are 
 });
 
 test('a fingerprint follows what a command says, not its spacing or its comments', () => {
-  const prints = content => shellEntries(content, hash).map(entry => entry.h);
+  const prints = (content) => shellEntries(content, hash).map((entry) => entry.h);
   assert.deepEqual(prints('ls -l  # one'), prints('\n\n   ls -l\r\n# two'));
-  for (const [one, other] of [['a && b', 'a || b'], ['a | b', 'a; b'], ['a &', 'a'], ['A=1', 'A=2'], ['cat <<E\nx\nE', 'cat <<E\ny\nE']]) {
+  for (const [one, other] of [
+    ['a && b', 'a || b'],
+    ['a | b', 'a; b'],
+    ['a &', 'a'],
+    ['A=1', 'A=2'],
+    ['cat <<E\nx\nE', 'cat <<E\ny\nE'],
+  ]) {
     assert.notDeepEqual(prints(one), prints(other), one);
   }
   assert.equal(shellCommands('cat <<E\n$(id)\nE')[0].runs, true);
@@ -131,10 +137,7 @@ test('a name that could be a secret itself is not shown', () => {
 });
 
 test('the lines of a script keep their places, and a block is hidden whole', () => {
-  const script = [
-    '#!/bin/sh', '-----BEGIN RSA PRIVATE KEY-----', 'MIIEow', 'ab+/=', '-----END RSA PRIVATE KEY-----', 'const KEY = "abcd1234efgh"',
-    'export GH_PAT=abcd1234', 'const password: string = \'hunter2\';', '{"apiKey": "k9"}', `echo ${'a '.repeat(150)}`, '-----BEGIN X-----', 'bGVmdG9wZW4=',
-  ].join('\r\n');
+  const script = ['#!/bin/sh', '-----BEGIN RSA PRIVATE KEY-----', 'MIIEow', 'ab+/=', '-----END RSA PRIVATE KEY-----', 'const KEY = "abcd1234efgh"', 'export GH_PAT=abcd1234', "const password: string = 'hunter2';", '{"apiKey": "k9"}', `echo ${'a '.repeat(150)}`, '-----BEGIN X-----', 'bGVmdG9wZW4='].join('\r\n');
   const lines = maskScript(script);
   assert.equal(lines.length, 12);
   assert.equal(lines[0], '#!/bin/sh');
@@ -142,7 +145,13 @@ test('the lines of a script keep their places, and a block is hidden whole', () 
   assert.equal(lines[9], `echo ${'a '.repeat(150)}`);
   none(lines, 'MIIEow', 'abcd1234', 'hunter2', 'k9', 'bGVmdG9wZW4');
   const entries = scriptEntries('a\n\n  b  \n', hash);
-  assert.deepEqual(entries.map(({ n, t }) => [n, t]), [[1, undefined], [3, undefined]]);
+  assert.deepEqual(
+    entries.map(({ n, t }) => [n, t]),
+    [
+      [1, undefined],
+      [3, undefined],
+    ],
+  );
   assert.equal(entries[1].h, hash('  b'));
 });
 
@@ -150,9 +159,13 @@ test('JSON: a value is shown only where it is one of the safe ones', () => {
   const file = {
     mcpServers: {
       one: {
-        type: 'http', url: 'https://user:pw1@mcp.example.test/sse?key=k9', oauth: { clientSecret: 'sec1', command: 'sec2' },
-        headers: { Authorization: 'Bearer sec3', type: 'sec4' }, apiKey: 'sec5', env: { TOKEN: 'sec6', url: 'https://sec7.test' },
-        args: ['-y', 'server', '--token', 's3cr3tValue123', '-H', 'X: sec8', 'PGPASSWORD=\'se c9\' psql', 's3cr3tValue123', { a: 'sec10' }],
+        type: 'http',
+        url: 'https://user:pw1@mcp.example.test/sse?key=k9',
+        oauth: { clientSecret: 'sec1', command: 'sec2' },
+        headers: { Authorization: 'Bearer sec3', type: 'sec4' },
+        apiKey: 'sec5',
+        env: { TOKEN: 'sec6', url: 'https://sec7.test' },
+        args: ['-y', 'server', '--token', 's3cr3tValue123', '-H', 'X: sec8', "PGPASSWORD='se c9' psql", 's3cr3tValue123', { a: 'sec10' }],
       },
       two: { command: 'run --password "sec 11"', timeout: 5, url: 'sec12', args: ['--password', 'sec 13'] },
     },
@@ -181,15 +194,16 @@ test('JSON: a value is shown only where it is one of the safe ones', () => {
 
 test('JSON: hooks keep no place in their lists, and only the named keys are read', () => {
   const settings = {
-    permissions: { allow: ['Bash(x)'] }, model: 'm', apiKeyHelper: 'echo sk-abcdefgh12345', statusLine: { type: 'command', command: 'st.sh' }, env: { A: 'v' },
+    permissions: { allow: ['Bash(x)'] },
+    model: 'm',
+    apiKeyHelper: 'echo sk-abcdefgh12345',
+    statusLine: { type: 'command', command: 'st.sh' },
+    env: { A: 'v' },
     hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'check.sh' }] }] },
     'https://u:pw1@k.test': 1,
   };
   const keys = ['hooks', 'statusLine', 'apiKeyHelper', 'env'];
-  assert.deepEqual(jsonTexts(settings, keys), [
-    'apiKeyHelper: echo ••••', 'statusLine.type: command', 'statusLine.command: st.sh', 'env.A: (hidden)',
-    'hooks.PreToolUse.matcher: Bash', 'hooks.PreToolUse.hooks.type: command', 'hooks.PreToolUse.hooks.command: check.sh',
-  ]);
+  assert.deepEqual(jsonTexts(settings, keys), ['apiKeyHelper: echo ••••', 'statusLine.type: command', 'statusLine.command: st.sh', 'env.A: (hidden)', 'hooks.PreToolUse.matcher: Bash', 'hooks.PreToolUse.hooks.type: command', 'hooks.PreToolUse.hooks.command: check.sh']);
   none(jsonTexts(settings), 'pw1');
   assert.deepEqual(jsonTexts([1], keys), []);
   assert.deepEqual(jsonTexts('"text"'), ['value: (hidden)']);
@@ -199,10 +213,7 @@ test('JSON: hooks keep no place in their lists, and only the named keys are read
 test('JSON: of a plugin only its name is shown', () => {
   const config = { plugin: ['a@1.0.0', ['b', { apiKey: 'sec1', command: 'sec2', url: 'https://sec3.test' }, 'sec4'], { type: 'sec5' }, 7, ['c']], other: 'x' };
   const shown = jsonTexts(config, ['plugin']);
-  assert.deepEqual(shown, [
-    'plugin: a@1.0.0', 'plugin: b', 'plugin.apiKey: (hidden)', 'plugin.command: (hidden)', 'plugin.url: (hidden)', 'plugin: (hidden)',
-    'plugin.type: (hidden)', 'plugin: (hidden)', 'plugin: c',
-  ]);
+  assert.deepEqual(shown, ['plugin: a@1.0.0', 'plugin: b', 'plugin.apiKey: (hidden)', 'plugin.command: (hidden)', 'plugin.url: (hidden)', 'plugin: (hidden)', 'plugin.type: (hidden)', 'plugin: (hidden)', 'plugin: c']);
   none(shown, 'sec');
   assert.deepEqual(jsonTexts({ plugin: 'solo' }), ['plugin: solo']);
   assert.deepEqual(jsonTexts({ plugin: { x: 'sec' } }), ['plugin.x: (hidden)']);
@@ -226,10 +237,7 @@ test('JSON: a hidden value that changes is another entry with the same text', ()
 });
 
 test('JSON: an argument is taken as it stands, so a named secret goes on to its end', () => {
-  const args = [
-    '--connection-string', 'Server=db;User Id=sa;Pwd=Str0ng!Pass', '--db-password=correct horse battery', '--password=Xy7&kQ9Lm',
-    'DB_PASSWORD=ab&CdEfGh', 'password=p4ss|w0rd', '--config={"password":"two words"}', 'ApiKey=aa;bb cc', 'x-token: one two',
-  ];
+  const args = ['--connection-string', 'Server=db;User Id=sa;Pwd=Str0ng!Pass', '--db-password=correct horse battery', '--password=Xy7&kQ9Lm', 'DB_PASSWORD=ab&CdEfGh', 'password=p4ss|w0rd', '--config={"password":"two words"}', 'ApiKey=aa;bb cc', 'x-token: one two'];
   const shown = jsonTexts({ mcpServers: { db: { args } } });
   none(shown, 'Str0ng', 'Pass', 'horse', 'battery', 'kQ9Lm', 'CdEfGh', 'w0rd', 'two words', 'bb cc', 'one two');
   assert.ok(shown[0].includes('"Server=db;User Id=sa;Pwd=••••"'), shown[0]);
@@ -250,7 +258,16 @@ test('a password is hidden by its name in any case, in a command and in a script
 
 test('JSON: a hook moved out of the group of its matcher is another entry', () => {
   const [a, b] = [{ command: 'a' }, { command: 'b' }];
-  const marks = groups => jsonEntries(JSON.stringify({ hooks: { PreToolUse: groups } }), hash, null).filter(one => one.t.includes('command')).map(one => one.h);
+  const marks = (groups) =>
+    jsonEntries(JSON.stringify({ hooks: { PreToolUse: groups } }), hash, null)
+      .filter((one) => one.t.includes('command'))
+      .map((one) => one.h);
   assert.notDeepEqual(marks([{ matcher: 'Bash', hooks: [a, b] }]), marks([{ matcher: 'Bash', hooks: [a] }, { hooks: [b] }]));
-  assert.deepEqual(marks([{ matcher: 'Bash', hooks: [a] }, { matcher: 'Bash', hooks: [b] }]), marks([{ matcher: 'Bash', hooks: [a, b] }]));
+  assert.deepEqual(
+    marks([
+      { matcher: 'Bash', hooks: [a] },
+      { matcher: 'Bash', hooks: [b] },
+    ]),
+    marks([{ matcher: 'Bash', hooks: [a, b] }]),
+  );
 });

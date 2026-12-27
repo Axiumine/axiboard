@@ -13,7 +13,11 @@ export default function GitlabRunScreen() {
   const supported = useCapability('get-gitlab-run-form');
   const ref = refFrom(params);
   if (!supported || !ref) {
-    return <View style={formStyles.center}><Text style={formStyles.empty}>Running a pipeline needs a newer Axiboard on the computer.</Text></View>;
+    return (
+      <View style={formStyles.center}>
+        <Text style={formStyles.empty}>Running a pipeline needs a newer Axiboard on the computer.</Text>
+      </View>
+    );
   }
   return <RunPipelineForm gitlabRef={ref} />;
 }

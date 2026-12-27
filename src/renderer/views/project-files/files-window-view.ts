@@ -20,7 +20,10 @@ export function filesViewKey(projectId: string): string {
 }
 
 interface LeftView {
-  at: number; root: string; trees: { root: string; expanded: string[]; selected: string | null | undefined }[]; files: unknown;
+  at: number;
+  root: string;
+  trees: { root: string; expanded: string[]; selected: string | null | undefined }[];
+  files: unknown;
   side: { root: string; rel: string } | null;
 }
 
@@ -47,11 +50,15 @@ export function leaveFilesViewForWindow(project: Project): void {
   const view: LeftView = {
     at: Date.now(),
     root,
-    trees: [...filesUi(project).roots.values()].map(tree => ({ root: tree.root, expanded: [...tree.expanded], selected: tree.selected })),
+    trees: [...filesUi(project).roots.values()].map((tree) => ({ root: tree.root, expanded: [...tree.expanded], selected: tree.selected })),
     files,
     side: sideFile(project.id),
   };
-  try { localStorage.setItem(filesViewKey(project.id), JSON.stringify(view)); } catch { /* a full store: the window opens as it was */ }
+  try {
+    localStorage.setItem(filesViewKey(project.id), JSON.stringify(view));
+  } catch {
+    /* a full store: the window opens as it was */
+  }
 }
 
 const isLeftView = (value: unknown): value is LeftView => !!value;
@@ -62,7 +69,9 @@ function takeLeft(key: string): LeftView | null {
   try {
     left = JSON.parse(localStorage.getItem(key) || 'null');
     localStorage.removeItem(key);
-  } catch { /* unreadable: nothing was left */ }
+  } catch {
+    /* unreadable: nothing was left */
+  }
   if (!isLeftView(left)) return null;
   const fresh = Date.now() - left.at < FILES_VIEW_MAX_AGE_MS;
   return fresh ? left : null;
@@ -100,7 +109,10 @@ function onStoredView(event: StorageEvent): void {
   if (!inProjectWindow() || own?.tab !== 'files') return;
   if (!event.newValue || event.key !== filesViewKey(own.projectId)) return;
   const project = env.findTreeProject(own.projectId);
-  if (project) drawWithFilesViewFromMain(project, () => { env.renderOverview(); });
+  if (project)
+    drawWithFilesViewFromMain(project, () => {
+      env.renderOverview();
+    });
 }
 
 /** The project's window follows the view the main window leaves in localStorage (once for a window). */

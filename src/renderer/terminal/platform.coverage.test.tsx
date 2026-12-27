@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 /** The test's window, kept: some tests stub the global away. */
 const win: object = window;
 
-
 beforeEach(() => {
   vi.resetModules();
 });

@@ -13,17 +13,29 @@ export const wtBranchWord = (projectId: string | null | undefined): string => (w
 // Mercurial has no locks, and knows no upstream to count unpushed commits against.
 const NOT_FOR_HG = new Set(['unpushed', 'locked']);
 
-export const wtFiltersFor = (projectId: string): typeof WT_FILTERS =>
-  (wtIsHg(projectId) ? WT_FILTERS.filter(([key]) => !NOT_FOR_HG.has(key)) : WT_FILTERS);
+export const wtFiltersFor = (projectId: string): typeof WT_FILTERS => (wtIsHg(projectId) ? WT_FILTERS.filter(([key]) => !NOT_FOR_HG.has(key)) : WT_FILTERS);
 
-export const wtSortsFor = (projectId: string): typeof WT_SORT_ORDERS =>
-  (wtIsHg(projectId) ? WT_SORT_ORDERS.map(([key, label]) => [key, key === 'default' ? 'Repository order' : label] as const) : WT_SORT_ORDERS);
+export const wtSortsFor = (projectId: string): typeof WT_SORT_ORDERS => (wtIsHg(projectId) ? WT_SORT_ORDERS.map(([key, label]) => [key, key === 'default' ? 'Repository order' : label] as const) : WT_SORT_ORDERS);
 
 /** The words of the New worktree dialog. Mercurial has no remote branches to check out. */
 export function wtCreateWords(hg: boolean): { modes: [string, string][]; name: string; pick: string; tab: string } {
   if (hg) {
-    return { modes: [['new', 'New bookmark'], ['existing', 'Existing bookmark'], ['detached', 'Detached']], name: 'Bookmark name', pick: 'Bookmark', tab: 'Mercurial' };
+    return {
+      modes: [
+        ['new', 'New bookmark'],
+        ['existing', 'Existing bookmark'],
+        ['detached', 'Detached'],
+      ],
+      name: 'Bookmark name',
+      pick: 'Bookmark',
+      tab: 'Mercurial',
+    };
   }
-  const modes: [string, string][] = [['new', 'New branch'], ['existing', 'Existing branch'], ['remote', 'Remote branch'], ['detached', 'Detached']];
+  const modes: [string, string][] = [
+    ['new', 'New branch'],
+    ['existing', 'Existing branch'],
+    ['remote', 'Remote branch'],
+    ['detached', 'Detached'],
+  ];
   return { modes, name: 'Branch name', pick: 'Branch', tab: 'Git' };
 }

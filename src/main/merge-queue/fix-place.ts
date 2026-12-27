@@ -29,14 +29,17 @@ export interface FixPlaceDeps {
 /** The linked worktree that has the branch checked out. */
 async function worktreeOf(git: RunGit, repository: string, branch: string): Promise<string | null> {
   const { stdout } = await git(['worktree', 'list', '--porcelain'], repository);
-  const found = stdout.split('\n\n').map(block => block.split('\n')).find(lines => lines.includes(`branch refs/heads/${branch}`));
+  const found = stdout
+    .split('\n\n')
+    .map((block) => block.split('\n'))
+    .find((lines) => lines.includes(`branch refs/heads/${branch}`));
   const folder = found?.[0]?.slice('worktree '.length);
   return folder && folder !== repository ? folder : null;
 }
 
 async function freeWorktree({ git }: FixPlaceDeps, { repository, entry, running }: PlaceAsked): Promise<string | null> {
   const folder = entry.branch ? await worktreeOf(git, repository, entry.branch) : null;
-  if (!folder || !fs.existsSync(folder) || running.some(one => isInside(one.folder, folder))) return null;
+  if (!folder || !fs.existsSync(folder) || running.some((one) => isInside(one.folder, folder))) return null;
   // A later commit or a file that is not committed is somebody's other work: the fixer's land would send it too.
   const head = await git(['rev-parse', 'HEAD'], folder);
   const changed = await git(['status', '--porcelain'], folder);
@@ -56,7 +59,9 @@ async function freeBranch({ git }: FixPlaceDeps, { repository, entry }: PlaceAsk
   return branch;
 }
 
-const refuse = (message: string): never => { throw new QueueError('refused', message); };
+const refuse = (message: string): never => {
+  throw new QueueError('refused', message);
+};
 
 export async function fixPlace(deps: FixPlaceDeps, asked: PlaceAsked): Promise<NewWorktree & { made: boolean }> {
   const old = await freeWorktree(deps, asked);

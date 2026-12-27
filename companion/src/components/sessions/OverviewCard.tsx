@@ -50,9 +50,7 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
  * Stop while it runs and ⋯), its live terminal, and its state, age and context. A session that is not running is a
  * light card with its last message and Resume.
  */
-export const OverviewCard = memo(function OverviewCard({
-  session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop,
-}: Props) {
+export const OverviewCard = memo(function OverviewCard({ session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop }: Props) {
   const context = useContextUsage(session.sessionId);
   const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
@@ -65,8 +63,14 @@ export const OverviewCard = memo(function OverviewCard({
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: dot }]} />
         <View style={styles.titles}>
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
-          {where ? <Text style={styles.where} numberOfLines={1}>{where}</Text> : null}
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {where ? (
+            <Text style={styles.where} numberOfLines={1}>
+              {where}
+            </Text>
+          ) : null}
         </View>
         {live ? <CardButton icon="expand-outline" label={`Maximize ${title}`} onPress={() => onMaximize(session)} /> : null}
         <CardButton icon="enter-outline" label={`Open ${title} in its project`} onPress={() => onOpen(session)} />
@@ -80,7 +84,13 @@ export const OverviewCard = memo(function OverviewCard({
           <Text style={styles.away}>Scroll to this card to show its terminal.</Text>
         ) : (
           <View style={styles.closed}>
-            {preview ? <Text style={styles.preview} numberOfLines={6}>{preview}</Text> : <Text style={styles.away}>Not running.</Text>}
+            {preview ? (
+              <Text style={styles.preview} numberOfLines={6}>
+                {preview}
+              </Text>
+            ) : (
+              <Text style={styles.away}>Not running.</Text>
+            )}
             {onResume ? (
               <Pressable onPress={() => onResume(session)} style={({ pressed }) => [styles.resume, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Resume ${title}`}>
                 <Text style={styles.resumeText}>Resume</Text>
@@ -90,7 +100,9 @@ export const OverviewCard = memo(function OverviewCard({
         )}
       </View>
       <View style={styles.footer}>
-        <Text style={[styles.footerText, state === 'attention' && { color: colors.attention }]} numberOfLines={1}>{footer.join(' · ')}</Text>
+        <Text style={[styles.footerText, state === 'attention' && { color: colors.attention }]} numberOfLines={1}>
+          {footer.join(' · ')}
+        </Text>
         <SessionMarks sessionId={session.sessionId} />
         <ContextMeter usage={context} />
       </View>

@@ -14,15 +14,7 @@ import { Performer, type Done, type On } from './performer';
 import { tryAll } from './try-all';
 
 /** What the app asks. 'stop' takes the permit back too. 'let-go': of what hands that are gone may have left down, with the key they were pressing, those they had lent and, where they say it, what they held. */
-export type Asked =
-  | { do: 'begin'; permit: Permit }
-  | { do: 'under'; at: Point }
-  | { do: 'front' }
-  | { do: 'copies' }
-  | { do: 'raise'; window: string }
-  | { do: 'act'; act: HandAct; on: On }
-  | { do: 'stop' }
-  | { do: 'let-go'; key: string | null; lent: readonly Lent[]; held: readonly Held[] };
+export type Asked = { do: 'begin'; permit: Permit } | { do: 'under'; at: Point } | { do: 'front' } | { do: 'copies' } | { do: 'raise'; window: string } | { do: 'act'; act: HandAct; on: On } | { do: 'stop' } | { do: 'let-go'; key: string | null; lent: readonly Lent[]; held: readonly Held[] };
 
 export type Answer = { id: number; error: string } | { id: number; target: Target | null } | { id: number; done: Done } | { id: number; copies: number | null } | { id: number };
 /** 'waits': it was told to end, and something is down that the system does not let go up yet. */
@@ -35,7 +27,10 @@ const TELL_MS = 100;
 const AGAIN_MS = 50;
 
 /** What the hands tell before they do it, for the one that would have to let go in their place: the keys they lend, and all they hold. */
-export interface Tells { lends: (lent: readonly Lent[]) => void; holds: (held: readonly Held[]) => void }
+export interface Tells {
+  lends: (lent: readonly Lent[]) => void;
+  holds: (held: readonly Held[]) => void;
+}
 
 interface ServerDeps {
   /** Opened at the first question, so that what is wrong with the system's library is an answer. */
@@ -48,7 +43,10 @@ interface ServerDeps {
 /** What changes nothing. */
 const LOOKS: readonly Asked['do'][] = ['under', 'front', 'copies'];
 
-interface Opened { native: NativeHands; performer: Performer }
+interface Opened {
+  native: NativeHands;
+  performer: Performer;
+}
 
 const isAsked = (message: unknown): message is Asked & { id: number } => isRecord(message) && typeof message.id === 'number' && typeof message.do === 'string';
 
@@ -71,12 +69,16 @@ export class HandServer {
     // It ends what is being done, so it does not wait for it.
     if (message.do === 'stop') this.stop();
     const ending = new AbortController();
-    const say = async (): Promise<void> => { this.deps.say(await this.answer(message, ending.signal)); };
+    const say = async (): Promise<void> => {
+      this.deps.say(await this.answer(message, ending.signal));
+    };
     // Only looking changes nothing for an act that goes on, which may take longer than whoever asks this has time.
     if (LOOKS.includes(message.do)) void say();
     else {
       if (message.do === 'act' || message.do === 'begin') this.asked.add(ending);
-      this.turn = this.turn.then(say).then(() => { this.asked.delete(ending); });
+      this.turn = this.turn.then(say).then(() => {
+        this.asked.delete(ending);
+      });
     }
   }
 
@@ -88,7 +90,8 @@ export class HandServer {
     clearInterval(this.watch);
     if (!this.hands || this.hands.native.letGoOfAll()) return;
     this.deps.say({ event: 'waits' });
-    do await this.deps.pause(AGAIN_MS); while (!this.hands.native.letGoOfAll());
+    do await this.deps.pause(AGAIN_MS);
+    while (!this.hands.native.letGoOfAll());
   }
 
   private stop(): void {
@@ -98,7 +101,11 @@ export class HandServer {
 
   private async answer(message: Asked & { id: number }, ending: AbortSignal): Promise<Answer> {
     const { id } = message;
-    try { return { id, ...await this.do(message, this.opened(), ending) }; } catch (err) { return { id, error: messageOf(err) }; }
+    try {
+      return { id, ...(await this.do(message, this.opened(), ending)) };
+    } catch (err) {
+      return { id, error: messageOf(err) };
+    }
   }
 
   private async do(asked: Asked, { native, performer }: Opened, ending: AbortSignal): Promise<object> {
@@ -107,22 +114,53 @@ export class HandServer {
         performer.allow(ending.aborted ? null : asked.permit);
         this.follow(native);
         return {};
-      case 'under': return { target: native.under(asked.at) };
-      case 'front': return { target: native.front() };
-      case 'copies': return { copies: native.copies() };
-      case 'raise': native.raise(asked.window); return {};
-      case 'act': return { done: await performer.perform(asked.act, asked.on, ending) };
-      case 'stop': return {};
+      case 'under':
+        return { target: native.under(asked.at) };
+      case 'front':
+        return { target: native.front() };
+      case 'copies':
+        return { copies: native.copies() };
+      case 'raise':
+        native.raise(asked.window);
+        return {};
+      case 'act':
+        return { done: await performer.perform(asked.act, asked.on, ending) };
+      case 'stop':
+        return {};
       case 'let-go':
-        tryAll([() => { if (asked.key) native.key(asked.key, false); }, () => { native.letGoOfAll(asked.lent, asked.held); }]);
+        tryAll([
+          () => {
+            if (asked.key) native.key(asked.key, false);
+          },
+          () => {
+            native.letGoOfAll(asked.lent, asked.held);
+          },
+        ]);
         return {};
     }
   }
 
   private opened(): Opened {
     if (this.hands) return this.hands;
-    const native = this.deps.open({ lends: (lent) => { this.deps.say({ event: 'lends', lent }); }, holds: (held) => { this.deps.say({ event: 'holds', held }); } });
-    this.hands = { native, performer: new Performer({ native, pause: this.deps.pause, ours: this.deps.ours, touched: () => { this.tell(); } }) };
+    const native = this.deps.open({
+      lends: (lent) => {
+        this.deps.say({ event: 'lends', lent });
+      },
+      holds: (held) => {
+        this.deps.say({ event: 'holds', held });
+      },
+    });
+    this.hands = {
+      native,
+      performer: new Performer({
+        native,
+        pause: this.deps.pause,
+        ours: this.deps.ours,
+        touched: () => {
+          this.tell();
+        },
+      }),
+    };
     return this.hands;
   }
 
@@ -131,7 +169,9 @@ export class HandServer {
     clearInterval(this.watch);
     // What came before nobody asked for.
     native.touches();
-    this.watch = setInterval(() => { if (!this.asked.size && native.touches() > 0) this.tell(); }, WATCH_MS);
+    this.watch = setInterval(() => {
+      if (!this.asked.size && native.touches() > 0) this.tell();
+    }, WATCH_MS);
   }
 
   private tell(): void {

@@ -12,8 +12,14 @@ const notes = require(srcPaths.file('src/main/gitlab/merge-request-notes'));
 const head = require(srcPaths.file('src/main/gitlab/merge-request-head'));
 
 let current = null;
-afterEach(() => { current?.stop(); current = null; });
-const setup = (routes) => { current = rig([[/^GET user$/, ok({ username: 'ann' })], ...routes]); return current; };
+afterEach(() => {
+  current?.stop();
+  current = null;
+});
+const setup = (routes) => {
+  current = rig([[/^GET user$/, ok({ username: 'ann' })], ...routes]);
+  return current;
+};
 
 const ann = { id: 7, username: 'ann', name: 'Ann Lee', avatar_url: 'https://gitlab.com/a.png' };
 const bob = { id: 8, username: 'bob', name: 'Bob Ray', avatar_url: null };
@@ -23,11 +29,28 @@ const note = (id, extra = {}) => ({ id, body: `body ${id}`, author: ann, created
 
 test('system notes are told by their first words', () => {
   const cases = {
-    'approved this merge request': 'approved', 'unapproved this merge request': 'unapproved', merged: 'merged', 'enabled an automatic merge for abc': 'auto-merge',
-    'closed': 'closed', 'reopened': 'reopened', 'marked this merge request as **draft**': 'draft', 'added 2 commits\n\n* abc - x': 'commit', 'added 1 commit': 'commit',
-    'force pushed the branch': 'commit', 'assigned to @bob': 'assignee', 'requested review from @bob': 'reviewer', 'added ~bug label': 'label', 'removed ~"a b" label': 'label',
-    'changed milestone to %1.0': 'milestone', 'changed title from **a** to **b**': 'title', 'changed the description': 'description', 'changed target branch to `dev`': 'branch',
-    'resolved all threads': 'resolved', 'mentioned in issue #4': 'mention', 'something new': 'other', 'added a file': 'other',
+    'approved this merge request': 'approved',
+    'unapproved this merge request': 'unapproved',
+    merged: 'merged',
+    'enabled an automatic merge for abc': 'auto-merge',
+    closed: 'closed',
+    reopened: 'reopened',
+    'marked this merge request as **draft**': 'draft',
+    'added 2 commits\n\n* abc - x': 'commit',
+    'added 1 commit': 'commit',
+    'force pushed the branch': 'commit',
+    'assigned to @bob': 'assignee',
+    'requested review from @bob': 'reviewer',
+    'added ~bug label': 'label',
+    'removed ~"a b" label': 'label',
+    'changed milestone to %1.0': 'milestone',
+    'changed title from **a** to **b**': 'title',
+    'changed the description': 'description',
+    'changed target branch to `dev`': 'branch',
+    'resolved all threads': 'resolved',
+    'mentioned in issue #4': 'mention',
+    'something new': 'other',
+    'added a file': 'other',
   };
   for (const [body, type] of Object.entries(cases)) assert.equal(notes.eventType(body), type, body);
 });
@@ -36,10 +59,14 @@ test('discussions become a timeline of comments, threads and events', () => {
   const discussions = [
     { id: 'aa11bb22', individual_note: true, notes: [note(1)] },
     { id: 'bb22cc33', individual_note: true, notes: [note(2, { system: true, body: 'approved this merge request', author: bob })] },
-    { id: 'cc33dd44', individual_note: false, notes: [
-      note(3, { resolvable: true, resolved: true, resolved_by: bob, resolved_at: '2026-12-03T00:00:00Z', position: { new_path: 'a.go', old_path: 'a.go', new_line: 12, old_line: null } }),
-      note(4, { resolvable: true, resolved: true, author: bob, resolved_by: bob, resolved_at: '2026-12-03T00:00:00Z', created_at: '2026-12-01T11:00:00.000Z', updated_at: '2026-12-01T12:00:00.000Z' }),
-    ] },
+    {
+      id: 'cc33dd44',
+      individual_note: false,
+      notes: [
+        note(3, { resolvable: true, resolved: true, resolved_by: bob, resolved_at: '2026-12-03T00:00:00Z', position: { new_path: 'a.go', old_path: 'a.go', new_line: 12, old_line: null } }),
+        note(4, { resolvable: true, resolved: true, author: bob, resolved_by: bob, resolved_at: '2026-12-03T00:00:00Z', created_at: '2026-12-01T11:00:00.000Z', updated_at: '2026-12-01T12:00:00.000Z' }),
+      ],
+    },
     { id: 'dd44ee55', individual_note: false, notes: [note(5, { resolvable: true, resolved: false }), note(6)] },
     { id: 'ee55ff66', individual_note: false, notes: [note(7), note(8, { system: true })] },
     { id: 'ff66aa77', notes: [] },
@@ -47,7 +74,18 @@ test('discussions become a timeline of comments, threads and events', () => {
     { id: 'bb88cc99', individual_note: false, notes: [note(11, { position: { new_line: 3 } }), note(12)] },
   ];
   const items = notes.timelineOf(discussions, 'ann', BASE);
-  assert.deepEqual(items.map(item => [item.kind, item.id]), [['note', 'n1'], ['event', 'n2'], ['thread', 'cc33dd44'], ['thread', 'dd44ee55'], ['thread', 'ee55ff66'], ['thread', 'aa77bb88'], ['thread', 'bb88cc99']]);
+  assert.deepEqual(
+    items.map((item) => [item.kind, item.id]),
+    [
+      ['note', 'n1'],
+      ['event', 'n2'],
+      ['thread', 'cc33dd44'],
+      ['thread', 'dd44ee55'],
+      ['thread', 'ee55ff66'],
+      ['thread', 'aa77bb88'],
+      ['thread', 'bb88cc99'],
+    ],
+  );
   assert.deepEqual([items[0].note.mine, items[0].note.edited, items[0].discussionId], [true, false, 'aa11bb22']);
   assert.deepEqual([items[1].type, items[1].actor.username, items[1].body], ['approved', 'bob', 'approved this merge request']);
   const [, , resolved, open, plain, oldSide] = items;
@@ -63,11 +101,35 @@ test('discussions become a timeline of comments, threads and events', () => {
 });
 
 const mrJson = (extra = {}) => ({
-  id: 901, iid: 12, title: 'Add widgets', description: 'Adds **widgets**.', state: 'opened', draft: false, merge_when_pipeline_succeeds: false, squash: true,
-  force_remove_source_branch: false, should_remove_source_branch: true, changes_count: '6', diverged_commits_count: 2, rebase_in_progress: true, merge_error: 'x',
-  blocking_discussions_resolved: false, discussion_locked: true, merged_by: null, merge_user: bob, closed_by: ann, user: { can_merge: true }, subscribed: true,
-  source_project_id: 5, target_project_id: 6, author: ann, labels: ['bug'], detailed_merge_status: 'not_approved', head_pipeline: { id: 9, status: 'failed', web_url: 'https://gitlab.com/p/9' },
-  web_url: 'https://gitlab.com/acme/widgets/-/merge_requests/12', ...extra,
+  id: 901,
+  iid: 12,
+  title: 'Add widgets',
+  description: 'Adds **widgets**.',
+  state: 'opened',
+  draft: false,
+  merge_when_pipeline_succeeds: false,
+  squash: true,
+  force_remove_source_branch: false,
+  should_remove_source_branch: true,
+  changes_count: '6',
+  diverged_commits_count: 2,
+  rebase_in_progress: true,
+  merge_error: 'x',
+  blocking_discussions_resolved: false,
+  discussion_locked: true,
+  merged_by: null,
+  merge_user: bob,
+  closed_by: ann,
+  user: { can_merge: true },
+  subscribed: true,
+  source_project_id: 5,
+  target_project_id: 6,
+  author: ann,
+  labels: ['bug'],
+  detailed_merge_status: 'not_approved',
+  head_pipeline: { id: 9, status: 'failed', web_url: 'https://gitlab.com/p/9' },
+  web_url: 'https://gitlab.com/acme/widgets/-/merge_requests/12',
+  ...extra,
 });
 
 const overviewRoutes = (extra = []) => [
@@ -109,67 +171,137 @@ test('a missing tier or failing read does not stop the overview', async () => {
   assert.deepEqual([answer.approvals, answer.timeline.items, answer.timeline.error], [null, [], '500 Server Error (HTTP 500)']);
   assert.deepEqual([answer.head.labels, answer.head.mergedBy.username, answer.head.blockingDiscussionsResolved, answer.head.changesCount], [[], 'ann', true, 0]);
   current.stop();
-  setup([[/\/merge_requests\/12$/, ok(null)], [/discussions/, ok([])], [/approvals/, ok(null)], [/merge_requests\?iids/, refused(404, '404 Not Found')]]);
+  setup([
+    [/\/merge_requests\/12$/, ok(null)],
+    [/discussions/, ok([])],
+    [/approvals/, ok(null)],
+    [/merge_requests\?iids/, refused(404, '404 Not Found')],
+  ]);
   const bare = await detail.detail('/code/w', { iid: 12 });
   assert.deepEqual([bare.ok, bare.head.title, bare.approvals.required], [true, '', 0]);
   current.stop();
-  setup([[/\/merge_requests\/12$/, refused(404, '404 Not Found')], [/./, ok([])]]);
+  setup([
+    [/\/merge_requests\/12$/, refused(404, '404 Not Found')],
+    [/./, ok([])],
+  ]);
   assert.deepEqual([(await detail.detail('/code/w', { iid: 12 })).code, (await detail.detail('/code/w', { iid: 12 })).fullPath], ['not-found', 'acme/widgets']);
 });
 
 test('a long discussion is read page after page up to the most pages, and says it was cut', async () => {
   let page = 0;
-  setup(overviewRoutes([[/discussions/, () => { page++; return ok([{ id: `aa11bb2${page}`, individual_note: true, notes: [note(page)] }], { 'X-Next-Page': String(page + 1) }); }]]));
+  setup(
+    overviewRoutes([
+      [
+        /discussions/,
+        () => {
+          page++;
+          return ok([{ id: `aa11bb2${page}`, individual_note: true, notes: [note(page)] }], { 'X-Next-Page': String(page + 1) });
+        },
+      ],
+    ]),
+  );
   const answer = await detail.detail('/code/w', { iid: 12 });
   assert.deepEqual([answer.timeline.items.length, answer.timeline.truncated], [detail.MAX_PAGES, true]);
 });
 
 test('the commits, the changed files and the pipelines are parts of their own', async () => {
   setup([
-    [/\/commits\?per_page=100&page=1$/, ok([{ id: 'a'.repeat(40), short_id: 'aaaaaaaa', title: 't', message: 'm', author_name: 'Ann', authored_date: '2026-12-01T10:00:00Z', web_url: 'https://gitlab.com/c' }, { id: 'b'.repeat(40), created_at: '2026-12-02' }])],
-    [/\/diffs\?per_page=100&page=1$/, ok([
-      { new_path: 'a.go', old_path: 'a.go', diff: '@@ -1,2 +1,2 @@\n-old\n+new\n same\n', new_file: false },
-      { new_path: 'b.go', old_path: 'b.go', diff: '', new_file: true },
-      { new_path: 'c.go', old_path: 'c.go', diff: '', deleted_file: true, too_large: true },
-      { new_path: 'd.go', old_path: 'e.go', diff: '', renamed_file: true, collapsed: true },
-      { new_path: '', old_path: 'z.go', diff: '\n' },
-    ])],
+    [
+      /\/commits\?per_page=100&page=1$/,
+      ok([
+        { id: 'a'.repeat(40), short_id: 'aaaaaaaa', title: 't', message: 'm', author_name: 'Ann', authored_date: '2026-12-01T10:00:00Z', web_url: 'https://gitlab.com/c' },
+        { id: 'b'.repeat(40), created_at: '2026-12-02' },
+      ]),
+    ],
+    [
+      /\/diffs\?per_page=100&page=1$/,
+      ok([
+        { new_path: 'a.go', old_path: 'a.go', diff: '@@ -1,2 +1,2 @@\n-old\n+new\n same\n', new_file: false },
+        { new_path: 'b.go', old_path: 'b.go', diff: '', new_file: true },
+        { new_path: 'c.go', old_path: 'c.go', diff: '', deleted_file: true, too_large: true },
+        { new_path: 'd.go', old_path: 'e.go', diff: '', renamed_file: true, collapsed: true },
+        { new_path: '', old_path: 'z.go', diff: '\n' },
+      ]),
+    ],
     [/\/pipelines\?per_page=50$/, ok([{ id: 9, iid: 4, status: 'success', ref: 'refs/merge-requests/12/merge', sha: 's', source: 'merge_request_event', created_at: '2026-12-01', updated_at: '2026-12-02', web_url: 'https://gitlab.com/p/9' }, { id: 8 }, 'junk'])],
   ]);
   const log = await detail.detail('/code/w', { iid: 12, part: 'commits' });
-  assert.deepEqual(log.commits.map(c => [c.shortId, c.title, c.authorName, c.authoredAt, c.url]), [['aaaaaaaa', 't', 'Ann', '2026-12-01T10:00:00Z', 'https://gitlab.com/c'], ['bbbbbbbb', '', '', '2026-12-02', null]]);
+  assert.deepEqual(
+    log.commits.map((c) => [c.shortId, c.title, c.authorName, c.authoredAt, c.url]),
+    [
+      ['aaaaaaaa', 't', 'Ann', '2026-12-01T10:00:00Z', 'https://gitlab.com/c'],
+      ['bbbbbbbb', '', '', '2026-12-02', null],
+    ],
+  );
   const files = await detail.detail('/code/w', { iid: 12, part: 'changes' });
-  assert.deepEqual(files.files.map(f => [f.path, f.oldPath, f.status, f.insertions, f.deletions, f.tooLarge, f.collapsed]), [
-    ['a.go', 'a.go', 'modified', 1, 1, false, false], ['b.go', 'b.go', 'added', 0, 0, false, false], ['c.go', 'c.go', 'deleted', 0, 0, true, false], ['d.go', 'e.go', 'renamed', 0, 0, false, true], ['z.go', 'z.go', 'modified', 0, 0, false, false],
-  ]);
+  assert.deepEqual(
+    files.files.map((f) => [f.path, f.oldPath, f.status, f.insertions, f.deletions, f.tooLarge, f.collapsed]),
+    [
+      ['a.go', 'a.go', 'modified', 1, 1, false, false],
+      ['b.go', 'b.go', 'added', 0, 0, false, false],
+      ['c.go', 'c.go', 'deleted', 0, 0, true, false],
+      ['d.go', 'e.go', 'renamed', 0, 0, false, true],
+      ['z.go', 'z.go', 'modified', 0, 0, false, false],
+    ],
+  );
   assert.equal(files.truncated, false);
   const pipes = await detail.detail('/code/w', { iid: 12, part: 'pipelines' });
-  assert.deepEqual(pipes.pipelines.map(p => [p.id, p.iid, p.status, p.source]), [[9, 4, 'success', 'merge_request_event']]);
+  assert.deepEqual(
+    pipes.pipelines.map((p) => [p.id, p.iid, p.status, p.source]),
+    [[9, 4, 'success', 'merge_request_event']],
+  );
 });
 
 test('an older GitLab without the diffs endpoint gives its changes the old way, and any other failure stops', async () => {
-  setup([[/\/diffs/, refused(404, '404 Not Found')], [/\/changes$/, ok({ changes: [{ new_path: 'a.go', diff: '+x\n' }], overflow: true })]]);
+  setup([
+    [/\/diffs/, refused(404, '404 Not Found')],
+    [/\/changes$/, ok({ changes: [{ new_path: 'a.go', diff: '+x\n' }], overflow: true })],
+  ]);
   const old = await detail.detail('/code/w', { iid: 12, part: 'changes' });
-  assert.deepEqual([old.files.map(f => f.path), old.truncated], [['a.go'], true]);
+  assert.deepEqual([old.files.map((f) => f.path), old.truncated], [['a.go'], true]);
   current.stop();
-  setup([[/\/diffs/, refused(404, '404 Not Found')], [/\/changes$/, refused(404, '404 Not Found')]]);
+  setup([
+    [/\/diffs/, refused(404, '404 Not Found')],
+    [/\/changes$/, refused(404, '404 Not Found')],
+  ]);
   assert.equal((await detail.detail('/code/w', { iid: 12, part: 'changes' })).code, 'not-found');
   current.stop();
   setup([[/\/diffs/, refused(403, '403 Forbidden')]]);
   assert.equal((await detail.detail('/code/w', { iid: 12, part: 'changes' })).code, 'forbidden');
   current.stop();
-  setup([[/\/changes$/, ok(null)], [/\/diffs/, refused(404, '404 Not Found')]]);
+  setup([
+    [/\/changes$/, ok(null)],
+    [/\/diffs/, refused(404, '404 Not Found')],
+  ]);
   assert.deepEqual((await detail.detail('/code/w', { iid: 12, part: 'changes' })).files, []);
   current.stop();
-  setup([[/commits/, refused(500, '500 Server Error')], [/pipelines/, refused(500, '500 Server Error')]]);
+  setup([
+    [/commits/, refused(500, '500 Server Error')],
+    [/pipelines/, refused(500, '500 Server Error')],
+  ]);
   assert.equal((await detail.detail('/code/w', { iid: 12, part: 'commits' })).code, 'glab-failed');
   assert.equal((await detail.detail('/code/w', { iid: 12, part: 'pipelines' })).code, 'glab-failed');
 });
 
 test('the jobs of a pipeline, a hundred at a time, and what is not a request is refused', async () => {
-  setup([[/pipelines\/9\/jobs\?per_page=100&page=1$/, ok([{ id: 1, name: 'test', stage: 'test', status: 'success', allow_failure: false, duration: 12.5, web_url: 'https://gitlab.com/j/1' }, { id: 2, name: 'lint', stage: 'x', status: 'failed', allow_failure: true }])], [/pipelines\/10\/jobs/, refused(404, '404 Not Found')]]);
+  setup([
+    [
+      /pipelines\/9\/jobs\?per_page=100&page=1$/,
+      ok([
+        { id: 1, name: 'test', stage: 'test', status: 'success', allow_failure: false, duration: 12.5, web_url: 'https://gitlab.com/j/1' },
+        { id: 2, name: 'lint', stage: 'x', status: 'failed', allow_failure: true },
+      ]),
+    ],
+    [/pipelines\/10\/jobs/, refused(404, '404 Not Found')],
+  ]);
   const answer = await detail.detail('/code/w', { part: 'jobs', pipeline: 9 });
-  assert.deepEqual(answer.jobs.map(job => [job.id, job.name, job.status, job.allowFailure, job.duration, job.url]), [[1, 'test', 'success', false, 12.5, 'https://gitlab.com/j/1'], [2, 'lint', 'failed', true, null, null]]);
+  assert.deepEqual(
+    answer.jobs.map((job) => [job.id, job.name, job.status, job.allowFailure, job.duration, job.url]),
+    [
+      [1, 'test', 'success', false, 12.5, 'https://gitlab.com/j/1'],
+      [2, 'lint', 'failed', true, null, null],
+    ],
+  );
   assert.equal(answer.pipeline, 9);
   assert.equal((await detail.detail('/code/w', { part: 'jobs', pipeline: 10 })).code, 'not-found');
   assert.deepEqual(await detail.detail('/code/w', { part: 'jobs', iid: 12 }), { error: 'Not a pipeline', code: 'bad-request' });

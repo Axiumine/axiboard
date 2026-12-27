@@ -147,7 +147,4 @@ interface MergeQueueRequestDto {
 
 type MergeQueueActivationDto = { ok: true; repository: string; warnings: string[] } | { ok: false; error: string };
 
-export type {
-  LandedToday, MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRepositoryDto, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto,
-  QueueCheck, QueueDrainState, QueueFailure, QueueFix, QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch,
-};
+export type { LandedToday, MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRepositoryDto, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto, QueueCheck, QueueDrainState, QueueFailure, QueueFix, QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch };

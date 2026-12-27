@@ -8,9 +8,7 @@ import { fakeEnv, folderData, sessionData } from './sessions-fixtures.scenarios'
 
 vi.mock('./env', async () => ({ env: (await import('./sessions-fixtures.scenarios')).fakeEnv }));
 
-import {
-  folderId, hydrate, isSessionRunning, processProjectSessions, rowsOf, sessionRow, sessionStarColor, slugGroup, slugId, starIconSvg,
-} from './model';
+import { folderId, hydrate, isSessionRunning, processProjectSessions, rowsOf, sessionRow, sessionStarColor, slugGroup, slugId, starIconSvg } from './model';
 import type { ItemElement } from './model';
 
 beforeEach(() => {
@@ -57,7 +55,7 @@ describe('isSessionRunning', () => {
 });
 
 describe('processProjectSessions', () => {
-  const ids = (items: { element: { id: string } }[]) => items.map(item => item.element.id);
+  const ids = (items: { element: { id: string } }[]) => items.map((item) => item.element.id);
 
   test('ungrouped sessions, a slug with one session, and a slug group, newest first', () => {
     const project = folderData('/work/demo', [
@@ -88,7 +86,11 @@ describe('processProjectSessions', () => {
     ]);
     const result = processProjectSessions(project, true);
     expect(ids(result?.visible ?? [])).toEqual(['si-run', 'slug-g', 'si-new']);
-    expect(result?.visible.map(item => [item.running, item.pinned])).toEqual([[true, false], [false, true], [false, false]]);
+    expect(result?.visible.map((item) => [item.running, item.pinned])).toEqual([
+      [true, false],
+      [false, true],
+      [false, false],
+    ]);
   });
 
   test('a group with a running session counts as running', () => {
@@ -98,11 +100,7 @@ describe('processProjectSessions', () => {
   });
 
   test('the rows keep the places they had, and a new one goes on top, unless the list is sorted again', () => {
-    const project = folderData('/work/demo', [
-      sessionData('a', { modified: '2026-06-15T09:00:00.000Z' }),
-      sessionData('b', { modified: '2026-06-15T10:00:00.000Z' }),
-      sessionData('c', { modified: '2026-06-15T08:00:00.000Z' }),
-    ]);
+    const project = folderData('/work/demo', [sessionData('a', { modified: '2026-06-15T09:00:00.000Z' }), sessionData('b', { modified: '2026-06-15T10:00:00.000Z' }), sessionData('c', { modified: '2026-06-15T08:00:00.000Z' })]);
     const previous = [{ projectPath: '/work/demo', itemIds: ['si-c', 'si-a'] }];
     expect(ids(processProjectSessions(project, false, previous)?.visible ?? [])).toEqual(['si-b', 'si-c', 'si-a']);
     expect(ids(processProjectSessions(project, true, previous)?.visible ?? [])).toEqual(['si-b', 'si-a', 'si-c']);
@@ -121,7 +119,7 @@ describe('processProjectSessions', () => {
     fakeEnv.activePtyIds.add('b');
     const project = folderData('/work/demo', [sessionData('a'), sessionData('b', { modified: '2026-06-15T10:00:00.000Z' }), sessionData('idle')]);
     const result = processProjectSessions(project, true);
-    expect(result?.filtered.map(s => s.sessionId)).toEqual(['a', 'b']);
+    expect(result?.filtered.map((s) => s.sessionId)).toEqual(['a', 'b']);
     expect(result?.older).toEqual([]);
   });
 
@@ -129,15 +127,12 @@ describe('processProjectSessions', () => {
     fakeEnv.sessionListPrefs = { ...fakeEnv.sessionListPrefs, status: 'attention' };
     fakeEnv.attentionSessions.add('wait');
     const result = processProjectSessions(folderData('/work/demo', [sessionData('wait'), sessionData('other')]), true);
-    expect(result?.filtered.map(s => s.sessionId)).toEqual(['wait']);
+    expect(result?.filtered.map((s) => s.sessionId)).toEqual(['wait']);
   });
 
   test('older sessions go behind the toggle', () => {
     fakeEnv.visibleSessionCount = 1;
-    const project = folderData('/work/demo', [
-      sessionData('new', { modified: '2026-06-15T11:00:00.000Z' }),
-      sessionData('old', { modified: '2026-06-14T11:00:00.000Z' }),
-    ]);
+    const project = folderData('/work/demo', [sessionData('new', { modified: '2026-06-15T11:00:00.000Z' }), sessionData('old', { modified: '2026-06-14T11:00:00.000Z' })]);
     const result = processProjectSessions(project, true);
     expect(ids(result?.visible ?? [])).toEqual(['si-new']);
     expect(ids(result?.older ?? [])).toEqual(['si-old']);
@@ -160,8 +155,8 @@ describe('processProjectSessions', () => {
 
   test('a flat list names the folder of each row', () => {
     const project = folderData('__flat__', [sessionData('a'), sessionData('b')], { folderLabels: new Map([['a', 'work/demo']]) });
-    const elements = (processProjectSessions(project, true)?.visible ?? []).map(item => item.element);
-    const labels = elements.map(element => (element.kind === 'session' ? element.folderLabel : null));
+    const elements = (processProjectSessions(project, true)?.visible ?? []).map((item) => item.element);
+    const labels = elements.map((element) => (element.kind === 'session' ? element.folderLabel : null));
     expect(labels.toSorted((x, y) => String(x).localeCompare(String(y)))).toEqual(['', 'work/demo']);
   });
 });
@@ -171,11 +166,11 @@ describe('hydrate and rowsOf', () => {
     const session = sessionData('a', { slug: 'g' });
     const row = hydrate({ id: 'si-a', kind: 'session', session, folderLabel: 'work/demo' });
     expect(row.kind === 'session' && row.folderLabel).toBe('work/demo');
-    expect(rowsOf(row).map(r => r.id)).toEqual(['si-a']);
+    expect(rowsOf(row).map((r) => r.id)).toEqual(['si-a']);
     const element: ItemElement = { id: 'slug-g', kind: 'slug', slug: 'g', sessions: [session, sessionData('b', { slug: 'g' })], labelOf: () => 'label' };
     const group = hydrate(element);
     expect(group.kind).toBe('slug');
-    expect(rowsOf(group).map(r => r.id)).toEqual(['si-a', 'si-b']);
+    expect(rowsOf(group).map((r) => r.id)).toEqual(['si-a', 'si-b']);
   });
 });
 
@@ -183,11 +178,33 @@ describe('sessionRow', () => {
   test('a plain session', () => {
     const row = sessionRow(sessionData('a', { modified: '2026-06-15T11:00:00.000Z', messageCount: 12 }));
     expect(row).toMatchObject({
-      kind: 'session', id: 'si-a', sessionId: 'a', className: 'session-item', active: false, folderLabel: '', title: 'Summary of a',
-      starred: false, pinTitle: 'Pin session', pinColor: '', markTitle: 'Claude session', markIconHtml: harnessIcon('claude', 14),
-      dotRunning: false, leaveOut: false, timeTitle: 'a', timeText: '1h ago · 12 msgs', scheduleChipHtml: null, launchChipHtml: null,
-      archiveButton: true, archiveTitle: 'Archive', forkButton: true, unreadTitle: 'Mark as unread', dismissible: false,
-      stopTitle: 'Stop session', owner: null, folder: null, middleClass: 'session-middle session-middle--bare',
+      kind: 'session',
+      id: 'si-a',
+      sessionId: 'a',
+      className: 'session-item',
+      active: false,
+      folderLabel: '',
+      title: 'Summary of a',
+      starred: false,
+      pinTitle: 'Pin session',
+      pinColor: '',
+      markTitle: 'Claude session',
+      markIconHtml: harnessIcon('claude', 14),
+      dotRunning: false,
+      leaveOut: false,
+      timeTitle: 'a',
+      timeText: '1h ago · 12 msgs',
+      scheduleChipHtml: null,
+      launchChipHtml: null,
+      archiveButton: true,
+      archiveTitle: 'Archive',
+      forkButton: true,
+      unreadTitle: 'Mark as unread',
+      dismissible: false,
+      stopTitle: 'Stop session',
+      owner: null,
+      folder: null,
+      middleClass: 'session-middle session-middle--bare',
     });
     expect(row.unreadIconHtml).toBe(ICONS.markUnread(14));
     expect(row.starHtml).toBe(starIconSvg(false));
@@ -306,18 +323,24 @@ describe('sessionRow', () => {
 });
 
 describe('slugGroup', () => {
-  const sessions = () => [
-    sessionData('old', { slug: 'g', modified: '2026-06-14T11:00:00.000Z', name: 'Older name' }),
-    sessionData('new', { slug: 'g', modified: '2026-06-15T11:00:00.000Z', aiTitle: 'Newest title' }),
-  ];
+  const sessions = () => [sessionData('old', { slug: 'g', modified: '2026-06-14T11:00:00.000Z', name: 'Older name' }), sessionData('new', { slug: 'g', modified: '2026-06-15T11:00:00.000Z', aiTitle: 'Newest title' })];
 
   test('a group of sessions none of which runs lists them all', () => {
     const group = slugGroup('g', sessions(), () => 'label');
     expect(group).toMatchObject({
-      kind: 'slug', id: 'slug-g', expanded: false, hasPromoted: false, name: 'Newest title', hasRunning: false,
-      countText: '2 sessions', timeText: '1h ago', folder: 'label', promoted: [], rest: [],
+      kind: 'slug',
+      id: 'slug-g',
+      expanded: false,
+      hasPromoted: false,
+      name: 'Newest title',
+      hasRunning: false,
+      countText: '2 sessions',
+      timeText: '1h ago',
+      folder: 'label',
+      promoted: [],
+      rest: [],
     });
-    expect(group.all.map(row => row.sessionId)).toEqual(['old', 'new']);
+    expect(group.all.map((row) => row.sessionId)).toEqual(['old', 'new']);
     expect(group.ordered).toBe(group.all);
   });
 
@@ -328,10 +351,10 @@ describe('slugGroup', () => {
     expect(group.expanded).toBe(true);
     expect(group.hasRunning).toBe(true);
     expect(group.hasPromoted).toBe(true);
-    expect(group.promoted.map(row => row.sessionId)).toEqual(['new']);
-    expect(group.rest.map(row => row.sessionId)).toEqual(['old']);
+    expect(group.promoted.map((row) => row.sessionId)).toEqual(['new']);
+    expect(group.rest.map((row) => row.sessionId)).toEqual(['old']);
     expect(group.all).toEqual([]);
-    expect(group.ordered.map(row => row.sessionId)).toEqual(['new', 'old']);
+    expect(group.ordered.map((row) => row.sessionId)).toEqual(['new', 'old']);
     expect(group.folder).toBe('');
   });
 

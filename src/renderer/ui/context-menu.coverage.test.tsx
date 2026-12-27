@@ -17,7 +17,10 @@ afterEach(() => {
 });
 
 const rowOf = (menu: ParentNode, label: string) =>
-  need([...menu.querySelectorAll<HTMLElement>(':scope > .ctx-item')].find(r => r.querySelector('.ctx-label')?.textContent === label), `row ${label}`);
+  need(
+    [...menu.querySelectorAll<HTMLElement>(':scope > .ctx-item')].find((r) => r.querySelector('.ctx-label')?.textContent === label),
+    `row ${label}`,
+  );
 
 describe('closing', () => {
   test('closing with no menu open does nothing, and closing an open one forgets it', () => {
@@ -30,7 +33,7 @@ describe('closing', () => {
     expect(menu.isConnected).toBe(false);
   });
 
-  test('a popover\'s owner is asked to close when a menu opens, until it unregisters', () => {
+  test("a popover's owner is asked to close when a menu opens, until it unregisters", () => {
     const closed: string[] = [];
     const stop = closeOnMenu(() => closed.push('popover'));
     showContextMenu([{ label: 'A' }]);
@@ -71,7 +74,7 @@ describe('the side actions', () => {
     expect(openContextMenu()).toBeNull();
   });
 
-  test('a side action runs its own action and not the row\'s', () => {
+  test("a side action runs its own action and not the row's", () => {
     const calls: string[] = [];
     const menu = showContextMenu([{ label: 'Task', onClick: () => calls.push('row'), side: { title: 'Apart', icon: '<i></i>', onClick: () => calls.push('side') } }]);
     need(menu.querySelector<HTMLButtonElement>('.ctx-side'), 'side button').click();
@@ -81,9 +84,7 @@ describe('the side actions', () => {
 
 describe('submenus', () => {
   test('entering another row closes the open submenu, and entering the same row again keeps it', () => {
-    const menu = showContextMenu([
-      { label: 'One', submenu: [{ label: 'One A' }] }, { label: 'Two', submenu: [{ label: 'Two A' }] }, { label: 'Plain' }, { label: 'Off', disabled: true },
-    ]);
+    const menu = showContextMenu([{ label: 'One', submenu: [{ label: 'One A' }] }, { label: 'Two', submenu: [{ label: 'Two A' }] }, { label: 'Plain' }, { label: 'Off', disabled: true }]);
     rowOf(menu, 'One').onmouseenter?.(new MouseEvent('mouseenter'));
     rowOf(menu, 'One').onmouseenter?.(new MouseEvent('mouseenter'));
     expect(document.body.querySelectorAll('.ctx-submenu')).toHaveLength(1);
@@ -116,7 +117,10 @@ describe('submenus', () => {
   });
 
   test('the row of a closed submenu closes nothing a second time', () => {
-    const menu = showContextMenu([{ label: 'One', submenu: [{ label: 'One A' }] }, { label: 'Two', submenu: [{ label: 'Two A' }] }]);
+    const menu = showContextMenu([
+      { label: 'One', submenu: [{ label: 'One A' }] },
+      { label: 'Two', submenu: [{ label: 'Two A' }] },
+    ]);
     rowOf(menu, 'One').click();
     rowOf(menu, 'Two').click();
     rowOf(menu, 'One').click();
@@ -146,7 +150,7 @@ describe('placement', () => {
     expect([menu.style.left, menu.style.top]).toEqual(['70px', '80px']);
   });
 
-  test('a menu of a window whose document has no view is placed by this page\'s window, its submenu too', () => {
+  test("a menu of a window whose document has no view is placed by this page's window, its submenu too", () => {
     const doc = document.implementation.createHTMLDocument('sidebar');
     Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => ({ document: doc }) });
     const menu = showContextMenu([{ label: 'A', submenu: [{ label: 'B' }] }], { x: 12, y: 13 });

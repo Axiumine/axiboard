@@ -27,12 +27,12 @@ async function remove({ git, root }: Repo, folder: string): Promise<void> {
 /** Removes the worktrees of drains that are over: only the holder of the drain's lock may. */
 export async function removeScratch(repo: Repo): Promise<void> {
   const { stdout } = await repo.git(['worktree', 'list', '--porcelain', '-z'], repo.root);
-  const recorded = stdout.split('\0')
-    .filter(line => line.startsWith('worktree '))
-    .map(line => path.resolve(line.slice('worktree '.length)));
-  const there = fs.existsSync(repo.dir) ? fs.readdirSync(repo.dir).map(name => path.join(repo.dir, name)) : [];
-  const ours = [...new Set([...recorded, ...there])]
-    .filter(folder => path.dirname(folder) === path.resolve(repo.dir) && path.basename(folder).startsWith(PREFIX));
+  const recorded = stdout
+    .split('\0')
+    .filter((line) => line.startsWith('worktree '))
+    .map((line) => path.resolve(line.slice('worktree '.length)));
+  const there = fs.existsSync(repo.dir) ? fs.readdirSync(repo.dir).map((name) => path.join(repo.dir, name)) : [];
+  const ours = [...new Set([...recorded, ...there])].filter((folder) => path.dirname(folder) === path.resolve(repo.dir) && path.basename(folder).startsWith(PREFIX));
   for (const folder of ours) await remove(repo, folder);
 }
 

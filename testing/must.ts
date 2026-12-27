@@ -58,7 +58,9 @@ export function byName(target: object): object {
 /** `value`, which must be a function, as one a test calls, its answer unknown. */
 export function callable(value: unknown): (...args: unknown[]) => unknown {
   if (typeof value !== 'function') throw new Error('not a function');
-  return function (this: unknown, ...args: unknown[]): unknown { return Reflect.apply(value, this, args); };
+  return function (this: unknown, ...args: unknown[]): unknown {
+    return Reflect.apply(value, this, args);
+  };
 }
 
 /** The names of `record`'s members, typed as such (Object.keys says `string[]`). */

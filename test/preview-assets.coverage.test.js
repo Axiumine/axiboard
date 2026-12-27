@@ -39,7 +39,17 @@ test('a request with a user name, a password, a port or another scheme is not th
   const { preview } = setup(t);
   const url = new URL(preview.previewUrl);
   // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username, ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- a fixture name of a test, not a credential
-  for (const change of [(u) => { u.username = 'me'; }, (u) => { u.password = 'secret'; }, (u) => { u.port = '8080'; }]) {
+  for (const change of [
+    (u) => {
+      u.username = 'me';
+    },
+    (u) => {
+      u.password = 'secret';
+    },
+    (u) => {
+      u.port = '8080';
+    },
+  ]) {
     const copy = new URL(url.href);
     change(copy);
     assert.equal((await handlePreviewAssetRequest({ url: copy.href, method: 'GET' })).status, 404, copy.href);

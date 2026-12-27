@@ -14,9 +14,7 @@ import { showEditorMenu } from './menu';
 import type { MenuItem } from './menu';
 import { openGotoLine } from './find';
 import { LANGUAGE_NAMES, languageByName, languageNameField, languageCompartment, setLanguageName } from './languages';
-import {
-  eolField, setEol, indentCompartment, indentationConfig, currentIndentation, convertIndentationChanges,
-} from './indentation';
+import { eolField, setEol, indentCompartment, indentationConfig, currentIndentation, convertIndentationChanges } from './indentation';
 import type { IndentationSetting } from './indentation';
 import { PREFS, readPref, togglePref, setPref } from './prefs';
 import { lspStatus, languageServerOf } from './lsp-hook';
@@ -64,8 +62,8 @@ function indentMenu(view: EditorView): MenuItem[] {
     if (changes.length) view.dispatch({ changes, userEvent: 'input.indent' });
   };
   return [
-    ...[2, 4, 8].map(size => ({ label: `Indent Using Spaces: ${size}`, checked: now.insertSpaces && now.size === size, run: () => set({ insertSpaces: true, size }) })),
-    ...[2, 4, 8].map(size => ({ label: `Indent Using Tabs: ${size}`, checked: !now.insertSpaces && now.size === size, run: () => set({ insertSpaces: false, size }) })),
+    ...[2, 4, 8].map((size) => ({ label: `Indent Using Spaces: ${size}`, checked: now.insertSpaces && now.size === size, run: () => set({ insertSpaces: true, size }) })),
+    ...[2, 4, 8].map((size) => ({ label: `Indent Using Tabs: ${size}`, checked: !now.insertSpaces && now.size === size, run: () => set({ insertSpaces: false, size }) })),
     { sep: true },
     { label: 'Convert Indentation to Spaces', disabled: !canEdit(view.state), run: () => convert({ insertSpaces: true, size: now.size }) },
     { label: 'Convert Indentation to Tabs', disabled: !canEdit(view.state), run: () => convert({ insertSpaces: false, size: now.size }) },
@@ -83,32 +81,54 @@ function eolMenu(view: EditorView): MenuItem[] {
 
 function languageMenu(view: EditorView): MenuItem[] {
   const now = view.state.field(languageNameField);
-  return [...LANGUAGE_NAMES].sort((a, b) => a.localeCompare(b)).map(name => ({
-    label: name,
-    checked: name === now,
-    run: () => view.dispatch({ effects: [languageCompartment.reconfigure(languageByName(name)), setLanguageName.of(name)] }),
-  }));
+  return [...LANGUAGE_NAMES]
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({
+      label: name,
+      checked: name === now,
+      run: () => view.dispatch({ effects: [languageCompartment.reconfigure(languageByName(name)), setLanguageName.of(name)] }),
+    }));
 }
 
 /** The language server's label in the bar: its first language, and its state. */
 function lspLabel(status: LspStatus | null | undefined): string {
   if (!status) return '';
-  const name = String(status.label || 'Language server').split(/,| and /)[0].trim();
-  const suffix = ({
-    starting: ' …', indexing: ' …', error: ' ⚠', 'not-installed': ' (not installed)', off: ' (off)',
-    'too-many': ' (paused)', elsewhere: '', stopped: ' (stopped)',
-  } as Record<string, string | undefined>)[String(status.state)] ?? '';
+  const name = String(status.label || 'Language server')
+    .split(/,| and /)[0]
+    .trim();
+  const suffix =
+    (
+      {
+        starting: ' …',
+        indexing: ' …',
+        error: ' ⚠',
+        'not-installed': ' (not installed)',
+        off: ' (off)',
+        'too-many': ' (paused)',
+        elsewhere: '',
+        stopped: ' (stopped)',
+      } as Record<string, string | undefined>
+    )[String(status.state)] ?? '';
   return `{ } ${name}${suffix}`;
 }
 
 function lspTitle(status: LspStatus | null | undefined): string {
   if (!status) return '';
-  const what = ({
-    ready: 'running', restarted: 'running', starting: 'starting', indexing: status.message || 'indexing',
-    error: status.message || 'stopped with an error', 'not-installed': `not installed: ${status.install || ''}`,
-    off: 'off for this project (its Settings tab)', 'too-many': 'not started: too many language servers are running',
-    elsewhere: 'serving another editor of this file', stopped: status.message || 'stopped',
-  } as Record<string, string | undefined>)[String(status.state)] || status.state;
+  const what =
+    (
+      {
+        ready: 'running',
+        restarted: 'running',
+        starting: 'starting',
+        indexing: status.message || 'indexing',
+        error: status.message || 'stopped with an error',
+        'not-installed': `not installed: ${status.install || ''}`,
+        off: 'off for this project (its Settings tab)',
+        'too-many': 'not started: too many language servers are running',
+        elsewhere: 'serving another editor of this file',
+        stopped: status.message || 'stopped',
+      } as Record<string, string | undefined>
+    )[String(status.state)] || status.state;
   return `${status.label}: ${what}`;
 }
 
@@ -149,7 +169,7 @@ const span = (dom: HTMLElement, className: string, title: string): HTMLSpanEleme
 function button(dom: HTMLElement, className: string, title: string, onClick: (el: HTMLButtonElement) => void): HTMLButtonElement {
   const el = addItem(dom, document.createElement('button'), className, title);
   el.type = 'button';
-  el.addEventListener('mousedown', e => e.preventDefault());
+  el.addEventListener('mousedown', (e) => e.preventDefault());
   el.addEventListener('click', () => onClick(el));
   return el;
 }
@@ -160,7 +180,8 @@ function prefToggles(dom: HTMLElement): { name: string; el: HTMLButtonElement }[
     const pref = PREFS.get(toggle.name);
     if (!pref) return [];
     const el = button(dom, `cm-status-toggle ${toggle.className}`, pref.label, () => togglePref(toggle.name));
-    if (toggle.text === undefined) el.innerHTML = toggle.html; else el.textContent = toggle.text;
+    if (toggle.text === undefined) el.innerHTML = toggle.html;
+    else el.textContent = toggle.text;
     return [{ name: toggle.name, el }];
   });
 }
@@ -175,13 +196,13 @@ function statusBarPanel(view: EditorView): Panel {
   spacer.className = 'cm-status-spacer';
   dom.appendChild(spacer);
   const cursor = button(dom, 'cm-status-cursor', 'Go to Line (Ctrl+G)', () => openGotoLine(view));
-  const indent = button(dom, 'cm-status-indent', 'Select Indentation', el => showEditorMenu(indentMenu(view), { anchor: el }, { onClose: () => view.focus() }));
-  const eol = button(dom, 'cm-status-eol', 'Select End of Line Sequence', el => {
+  const indent = button(dom, 'cm-status-indent', 'Select Indentation', (el) => showEditorMenu(indentMenu(view), { anchor: el }, { onClose: () => view.focus() }));
+  const eol = button(dom, 'cm-status-eol', 'Select End of Line Sequence', (el) => {
     if (canEdit(view.state)) showEditorMenu(eolMenu(view), { anchor: el }, { onClose: () => view.focus() });
   });
   const encoding = span(dom, 'cm-status-encoding', 'Encoding');
-  const server = button(dom, 'cm-status-lsp', '', el => showEditorMenu(lspMenu(view), { anchor: el }, { onClose: () => view.focus() }));
-  const language = button(dom, 'cm-status-language', 'Select Language Mode', el => showEditorMenu(languageMenu(view), { anchor: el }, { onClose: () => view.focus() }));
+  const server = button(dom, 'cm-status-lsp', '', (el) => showEditorMenu(lspMenu(view), { anchor: el }, { onClose: () => view.focus() }));
+  const language = button(dom, 'cm-status-language', 'Select Language Mode', (el) => showEditorMenu(languageMenu(view), { anchor: el }, { onClose: () => view.focus() }));
 
   function render(state: EditorState) {
     cursor.textContent = cursorLabel(state);
@@ -209,7 +230,7 @@ function statusBarPanel(view: EditorView): Panel {
     dom,
     top: false,
     update(update: ViewUpdate) {
-      if (update.docChanged || update.selectionSet || update.transactions.some(tr => effectsOf(tr).length || tr.reconfigured)) render(update.state);
+      if (update.docChanged || update.selectionSet || update.transactions.some((tr) => effectsOf(tr).length || tr.reconfigured)) render(update.state);
     },
   };
 }

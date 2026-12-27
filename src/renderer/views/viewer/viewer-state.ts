@@ -169,8 +169,7 @@ export abstract class ViewerState {
 
   /** The text differs from what is on disk. */
   isDirty(): boolean {
-    return !!this.editorView && !!this.filePath && this._savedContent !== null
-      && ((this._missing && !!this._savedContent) || this.getContent() !== this._savedContent);
+    return !!this.editorView && !!this.filePath && this._savedContent !== null && ((this._missing && !!this._savedContent) || this.getContent() !== this._savedContent);
   }
 
   /**
@@ -185,8 +184,7 @@ export abstract class ViewerState {
   }
 
   _checkSyntax(): ViewerSyntax {
-    return this.editorView && this.filePath && !this._isMedia() && editorGlobal('cmSyntaxCheck')
-      ? requireEditorGlobal('cmSyntaxCheck')(this.filePath, this.getContent()) : null;
+    return this.editorView && this.filePath && !this._isMedia() && editorGlobal('cmSyntaxCheck') ? requireEditorGlobal('cmSyntaxCheck')(this.filePath, this.getContent()) : null;
   }
 
   /** The title's dot follows whether there are unsaved changes. */
@@ -211,7 +209,11 @@ export abstract class ViewerState {
   /** Put text in the editor that was not typed here: no draft, no autosave for it. */
   _applyShared(content: string): void {
     this._applyingShared = true;
-    try { this._setEditorText(content); } finally { this._applyingShared = false; }
+    try {
+      this._setEditorText(content);
+    } finally {
+      this._applyingShared = false;
+    }
   }
 
   /** `failedSave`: the notice says the last save did not happen, which a draft being kept does not take down. */

@@ -14,10 +14,11 @@ test('quick-launch defaults pick up newly defined settings without another optio
   shared.FIELDS.claude.push(field);
   const hadWindow = Object.hasOwn(globalThis, 'window');
   const savedWindow = globalThis.window;
-  globalThis.window = { api: {
-    getEffectiveSettings: async () => ({ permissionMode: null, chrome: false, addDirs: '',
-      codexModel: 'model', futureOption: 'future value', hiddenProjects: ['/not-a-launch-option'] }),
-  } };
+  globalThis.window = {
+    api: {
+      getEffectiveSettings: async () => ({ permissionMode: null, chrome: false, addDirs: '', codexModel: 'model', futureOption: 'future value', hiddenProjects: ['/not-a-launch-option'] }),
+    },
+  };
   try {
     const { resolveDefaultSessionOptions } = require(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'));
     const options = await resolveDefaultSessionOptions({ projectPath: '/project' });
@@ -29,14 +30,14 @@ test('quick-launch defaults pick up newly defined settings without another optio
     assert.equal(options.hiddenProjects, undefined);
   } finally {
     shared.FIELDS.claude.pop();
-    if (hadWindow) globalThis.window = savedWindow; else delete globalThis.window;
+    if (hadWindow) globalThis.window = savedWindow;
+    else delete globalThis.window;
   }
 });
 
 test('custom false, null and empty values beat folder defaults; untouched fields follow changes', () => {
   const overrides = { permissionMode: null, dangerouslySkipPermissions: false, chrome: false, addDirs: '' };
-  const defaults = { permissionMode: 'bypassPermissions', dangerouslySkipPermissions: true, chrome: true,
-    addDirs: '/inherited', preLaunchCmd: 'old-prefix', codexModel: 'unrelated' };
+  const defaults = { permissionMode: 'bypassPermissions', dangerouslySkipPermissions: true, chrome: true, addDirs: '/inherited', preLaunchCmd: 'old-prefix', codexModel: 'unrelated' };
   const options = SessionConfig.resolveOptions('claude', defaults, overrides);
   for (const [key, value] of Object.entries(overrides)) assert.equal(options[key], value);
   assert.equal(options.preLaunchCmd, 'old-prefix');
@@ -72,12 +73,25 @@ test('scheduled launches use current folder defaults with only the selected CLI 
   let defaults = { permissionMode: 'plan', chrome: true, codexSandbox: 'workspace-write', codexModel: 'folder-model' };
   const launches = [];
   const folders = [];
-  const launchScheduledSession = loadScheduleLaunch({
-    getEffectiveSettings: async folder => { folders.push(folder); return defaults; },
-  }, async (target, options, behavior) => { launches.push({ target, options, behavior }); });
-  const schedule = { id: 'schedule', prompt: 'Do it', sessionConfig: {
-    claude: { permissionMode: null, chrome: false }, codex: { codexModel: 'custom-model' },
-  } };
+  const launchScheduledSession = loadScheduleLaunch(
+    {
+      getEffectiveSettings: async (folder) => {
+        folders.push(folder);
+        return defaults;
+      },
+    },
+    async (target, options, behavior) => {
+      launches.push({ target, options, behavior });
+    },
+  );
+  const schedule = {
+    id: 'schedule',
+    prompt: 'Do it',
+    sessionConfig: {
+      claude: { permissionMode: null, chrome: false },
+      codex: { codexModel: 'custom-model' },
+    },
+  };
   await launchScheduledSession({ schedule, target: { projectPath: '/first', projectId: 'project', trackId: 'track' }, runtime: 'claude' });
   assert.equal(launches[0].options.permissionMode, null);
   assert.equal(launches[0].options.chrome, false);
@@ -97,8 +111,7 @@ test('optional settings wait behind More options until they hold a value', () =>
   const empty = SessionConfig.resolveOptions('claude', {}, {});
   assert.deepEqual(SessionConfig.fieldsBehindMore('claude', empty), ['model', 'effort', 'allowedTools', 'customArgs', 'appendSystemPrompt', 'preLaunchCmd', 'addDirs']);
   const filled = SessionConfig.resolveOptions('claude', { preLaunchCmd: 'aws-vault exec prod --' }, { model: 'opus' });
-  assert.deepEqual(SessionConfig.fieldsBehindMore('claude', filled), ['effort', 'allowedTools', 'customArgs', 'appendSystemPrompt', 'addDirs'],
-    'a saved model and a folder pre-launch command stay in view');
+  assert.deepEqual(SessionConfig.fieldsBehindMore('claude', filled), ['effort', 'allowedTools', 'customArgs', 'appendSystemPrompt', 'addDirs'], 'a saved model and a folder pre-launch command stay in view');
   assert.deepEqual(SessionConfig.fieldsBehindMore('codex', SessionConfig.resolveOptions('codex', {}, {})), ['codexModel', 'codexEffort', 'preLaunchCmd', 'addDirs']);
   assert.ok(!SessionConfig.fieldsBehindMore('claude', empty).includes('permissionMode'), 'the main settings are never tucked away');
 });
@@ -117,12 +130,22 @@ test('model and effort are per-CLI settings that default to unset', () => {
 
 test("a schedule's model and effort reach the argv of the CLI it runs on", async () => {
   const launches = [];
-  const launchScheduledSession = loadScheduleLaunch({
-    getEffectiveSettings: async () => ({ model: 'folder-model', effort: 'low', codexModel: '', codexEffort: 'low' }),
-  }, async (target, options) => { launches.push(options); });
-  const schedule = { id: 'schedule', prompt: 'Do it', sessionConfig: {
-    claude: { model: 'opus', effort: 'high' }, codex: { codexModel: 'gpt-5.5', codexEffort: 'xhigh' },
-  } };
+  const launchScheduledSession = loadScheduleLaunch(
+    {
+      getEffectiveSettings: async () => ({ model: 'folder-model', effort: 'low', codexModel: '', codexEffort: 'low' }),
+    },
+    async (target, options) => {
+      launches.push(options);
+    },
+  );
+  const schedule = {
+    id: 'schedule',
+    prompt: 'Do it',
+    sessionConfig: {
+      claude: { model: 'opus', effort: 'high' },
+      codex: { codexModel: 'gpt-5.5', codexEffort: 'xhigh' },
+    },
+  };
   await launchScheduledSession({ schedule, target: { projectPath: '/p' }, runtime: 'claude' });
   await launchScheduledSession({ schedule, target: { projectPath: '/p' }, runtime: 'codex' });
   const claudeArgs = require(srcPaths.file('harnesses/claude')).buildLaunchArgs({ sessionId: 's', isNew: true, options: launches[0] });
@@ -164,7 +187,9 @@ test('resume with config shows and passes the settings of the CLI that wrote the
   try {
     const { showResumeSessionDialog } = require(srcPaths.file('src/renderer/views/dialogs/dialogs.tsx'));
     const session = { sessionId: 'abc', projectPath: '/project', runtime: 'codex', name: 'Daily check' };
-    await env.run(() => { void showResumeSessionDialog(session); });
+    await env.run(() => {
+      void showResumeSessionDialog(session);
+    });
     // The form is Codex's, in resume mode: Codex's own fields, none of Claude's.
     const dialog = env.document.querySelector('.new-session-dialog');
     assert.match(dialog.querySelector('h3').textContent, /Resume Codex Session/);
@@ -178,29 +203,32 @@ test('resume with config shows and passes the settings of the CLI that wrote the
     assert.equal(options.permissionMode, undefined);
     assert.equal(options.chrome, undefined);
     // Resume mode: the settings only a new session reads (a worktree) are not offered.
-    await env.run(() => { void showResumeSessionDialog({ sessionId: 'def', projectPath: '/project' }); });
+    await env.run(() => {
+      void showResumeSessionDialog({ sessionId: 'def', projectPath: '/project' });
+    });
     assert.ok(env.document.querySelector('[data-config-field="permissionMode"]'));
     assert.ok(!env.document.querySelector('[data-config-field="worktree"]'));
     await env.click('.new-session-cancel-btn');
-  } finally { await env.unmount(); }
+  } finally {
+    await env.unmount();
+  }
 });
 
 test('OpenCode offers auto-approve, its model and effort, and the common launch prefix, not extra directories', () => {
-  const keys = SessionConfig.fieldsFor('opencode').map(f => f.key);
+  const keys = SessionConfig.fieldsFor('opencode').map((f) => f.key);
   assert.deepEqual(keys, ['dangerouslySkipPermissions', 'opencodeModel', 'opencodeEffort', 'preLaunchCmd']);
   const auto = SessionConfig.fieldsFor('opencode')[0];
   assert.equal(auto.type, 'boolean');
   assert.ok(!auto.hidden, 'shown in the form');
   // Other CLIs keep the common directories field.
-  assert.ok(SessionConfig.fieldsFor('codex').some(f => f.key === 'addDirs'));
-  assert.ok(SessionConfig.fieldsFor('claude').some(f => f.key === 'addDirs'));
+  assert.ok(SessionConfig.fieldsFor('codex').some((f) => f.key === 'addDirs'));
+  assert.ok(SessionConfig.fieldsFor('claude').some((f) => f.key === 'addDirs'));
   assert.throws(() => SessionConfig.normalizeOverrides('opencode', { addDirs: '/x' }), /Unsupported/);
-  assert.deepEqual(SessionConfig.resolveOptions('opencode', { dangerouslySkipPermissions: true, addDirs: '/x', codexModel: 'm' }, {}),
-    { dangerouslySkipPermissions: true, opencodeModel: '', opencodeEffort: '', preLaunchCmd: '' });
+  assert.deepEqual(SessionConfig.resolveOptions('opencode', { dangerouslySkipPermissions: true, addDirs: '/x', codexModel: 'm' }, {}), { dangerouslySkipPermissions: true, opencodeModel: '', opencodeEffort: '', preLaunchCmd: '' });
 });
 
 test("OpenCode's model and effort are options of its own, blank for OpenCode's default, as text", () => {
-  const fields = Object.fromEntries(SessionConfig.fieldsFor('opencode').map(field => [field.key, field]));
+  const fields = Object.fromEntries(SessionConfig.fieldsFor('opencode').map((field) => [field.key, field]));
   assert.deepEqual(Object.keys(fields), ['dangerouslySkipPermissions', 'opencodeModel', 'opencodeEffort', 'preLaunchCmd']);
   for (const key of ['opencodeModel', 'opencodeEffort']) {
     assert.equal(fields[key].type, 'text', key);
@@ -208,8 +236,7 @@ test("OpenCode's model and effort are options of its own, blank for OpenCode's d
     assert.equal(fields[key].more, true, `${key} waits behind More options`);
   }
   assert.deepEqual(SessionConfig.resolveOptions('opencode', {}, {}), { dangerouslySkipPermissions: false, opencodeModel: '', opencodeEffort: '', preLaunchCmd: '' });
-  assert.deepEqual(SessionConfig.normalizeOverrides('opencode', { opencodeModel: ' openrouter/meta/llama-3 ', opencodeEffort: 'high' }),
-    { opencodeModel: 'openrouter/meta/llama-3', opencodeEffort: 'high' });
+  assert.deepEqual(SessionConfig.normalizeOverrides('opencode', { opencodeModel: ' openrouter/meta/llama-3 ', opencodeEffort: 'high' }), { opencodeModel: 'openrouter/meta/llama-3', opencodeEffort: 'high' });
   assert.throws(() => SessionConfig.normalizeOverrides('opencode', { opencodeModel: 'p/m\nx' }), /single line/);
   // Claude's and Codex's model fields are not OpenCode's.
   assert.throws(() => SessionConfig.normalizeOverrides('opencode', { model: 'opus' }), /Unsupported/);

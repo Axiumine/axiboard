@@ -31,21 +31,32 @@ export async function build(options) {
 }
 `;
 
-const entriesOf = (stdout) => stdout.split('\n').filter((line) => line.startsWith('BUILD ')).map((line) => JSON.parse(line.slice(6)));
+const entriesOf = (stdout) =>
+  stdout
+    .split('\n')
+    .filter((line) => line.startsWith('BUILD '))
+    .map((line) => JSON.parse(line.slice(6)));
 
 test('the main process, the hooks, the bridge and every worker are built, then the preload, and the metafiles are written', () => {
   const run = runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD } });
   assert.equal(run.status, 0, run.stderr);
   const [main, preload] = entriesOf(run.stdout);
-  const workers = fs.readdirSync(path.join(ROOT, 'src', 'workers')).filter((f) => /\.(ts|js)$/.test(f)).map((f) => f.replace(/\.(ts|js)$/, ''));
-  assert.deepEqual(main.entries.map(([name]) => name), [
-    'main/index', 'main/agent-guard', 'main/ide-bridge', ...workers.map((w) => `workers/${w}`),
-  ]);
+  const workers = fs
+    .readdirSync(path.join(ROOT, 'src', 'workers'))
+    .filter((f) => /\.(ts|js)$/.test(f))
+    .map((f) => f.replace(/\.(ts|js)$/, ''));
+  assert.deepEqual(
+    main.entries.map(([name]) => name),
+    ['main/index', 'main/agent-guard', 'main/ide-bridge', ...workers.map((w) => `workers/${w}`)],
+  );
   assert.ok(main.entries.every(([, file]) => /^src[\\/](main|workers)[\\/].+\.ts$/.test(file)));
   assert.deepEqual([main.outdir, main.packages, main.external], ['out', 'external', ['electron', 'original-fs']]);
   assert.deepEqual(preload.entries, [['preload/index', path.join('src', 'preload', 'index.ts')]]);
   assert.deepEqual(preload.external, ['electron']);
-  assert.deepEqual(run.writes.map((w) => path.basename(w.file)), ['main.json', 'preload.json']);
+  assert.deepEqual(
+    run.writes.map((w) => path.basename(w.file)),
+    ['main.json', 'preload.json'],
+  );
   assert.ok(run.writes.every((w) => path.dirname(w.file).endsWith(path.join('build', 'licenses', 'meta'))));
   assert.deepEqual(Object.keys(JSON.parse(run.writes[0].text).outputs), ['out/main/index.js', 'out/main/index.js.map']);
   assert.match(run.stdout, /\nbuild-main: out\/main\/index\.js, out\/preload\/index\.js\n$/);
@@ -74,7 +85,10 @@ fs.existsSync = (file) => {
 `;
   const js = runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD }, preload: only(['src/main/ide-bridge.ts'], ['src/main/ide-bridge.js']) });
   assert.equal(js.status, 0, js.stderr);
-  assert.deepEqual(entriesOf(js.stdout)[0].entries.find(([name]) => name === 'main/ide-bridge'), ['main/ide-bridge', path.join('src', 'main', 'ide-bridge.js')]);
+  assert.deepEqual(
+    entriesOf(js.stdout)[0].entries.find(([name]) => name === 'main/ide-bridge'),
+    ['main/ide-bridge', path.join('src', 'main', 'ide-bridge.js')],
+  );
   const none = runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD }, preload: only(['src/preload/index.ts', 'src/preload/index.js'], []) });
   assert.equal(none.status, 1);
   assert.match(none.stderr, /build-main: no src\/preload\/index\.ts or \.js/);
@@ -83,8 +97,15 @@ fs.existsSync = (file) => {
 
 test('the main bundle carries whether the release workflow made it, as a constant: only AXIBOARD_RELEASE_BUILD=1 at build time says yes', () => {
   const defineOf = (value) => entriesOf(runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD }, env: { AXIBOARD_RELEASE_BUILD: value } }).stdout);
-  assert.deepEqual(defineOf('1').map((build) => build.define), [{ __AXIBOARD_RELEASE_BUILD__: 'true' }, null]);
+  assert.deepEqual(
+    defineOf('1').map((build) => build.define),
+    [{ __AXIBOARD_RELEASE_BUILD__: 'true' }, null],
+  );
   for (const other of [undefined, '', '0', 'true', 'yes']) {
-    assert.deepEqual(defineOf(other).map((build) => build.define), [{ __AXIBOARD_RELEASE_BUILD__: 'false' }, null], String(other));
+    assert.deepEqual(
+      defineOf(other).map((build) => build.define),
+      [{ __AXIBOARD_RELEASE_BUILD__: 'false' }, null],
+      String(other),
+    );
   }
 });

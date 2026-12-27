@@ -15,7 +15,10 @@ const A_MOMENT_AGO = /a moment ago/;
 function setup() {
   const open = new Set(['s1', 's2']);
   const clock = { at: 0 };
-  const holdBack = phoneWords(id => open.has(id), () => clock.at);
+  const holdBack = phoneWords(
+    (id) => open.has(id),
+    () => clock.at,
+  );
   return { open, clock, holdBack, type: (id, data) => holdBack('terminal-input', [id, data]) };
 }
 
@@ -68,10 +71,19 @@ test('a change edited on the phone does not reach it, and a yes or a no to the c
 test('every method a phone may call is known to bring text to a session, or not to', () => {
   const methods = require('./fixtures/remote-capabilities.json');
   const known = require('./fixtures/remote-to-session.json');
-  const takes = Object.keys(methods).filter(method => methods[method].params > 0).sort();
+  const takes = Object.keys(methods)
+    .filter((method) => methods[method].params > 0)
+    .sort();
   const named = [...known.bringsText, ...known.bringsNone, ...known.notToASession];
-  assert.deepEqual(takes.filter(method => !named.includes(method)), [], 'say in remote-to-session.json whether it brings text to a session');
+  assert.deepEqual(
+    takes.filter((method) => !named.includes(method)),
+    [],
+    'say in remote-to-session.json whether it brings text to a session',
+  );
   assert.deepEqual([...named].sort(), takes, 'each once, and none that is gone');
   const holdBack = phoneWords(() => true);
-  assert.deepEqual(named.filter(method => holdBack(method, ['s1', 'words', 'words']) !== null), known.bringsText);
+  assert.deepEqual(
+    named.filter((method) => holdBack(method, ['s1', 'words', 'words']) !== null),
+    known.bringsText,
+  );
 });

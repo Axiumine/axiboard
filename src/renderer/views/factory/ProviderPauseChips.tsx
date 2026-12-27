@@ -14,7 +14,7 @@ function keysOf(record: object): string[] {
 
 export function ProviderPauseChips({ state }: Readonly<{ state: FactoryState }>): ReactElement | null {
   const pause = state.providerPause ?? {};
-  const paused = keysOf(pause).map(provider => ({ provider, ...present(pause[provider], 'pause') }));
+  const paused = keysOf(pause).map((provider) => ({ provider, ...present(pause[provider], 'pause') }));
   if (paused.length === 0) return null;
   return (
     <span className="fx-run-status">

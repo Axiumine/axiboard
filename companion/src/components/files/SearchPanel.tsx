@@ -8,9 +8,27 @@ import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Te
 import { FileIcon } from '@/components/files/FileIcon';
 import { SearchIconButton as IconButton, SearchToggle as Toggle } from '@/components/search/SearchControls';
 import {
-  dismissFile, dismissMatch, EMPTY_SEARCH, matchParts, NO_DISMISSED, replaceOpts, replaceReport, replacementText, replaceTargets, resultRows,
-  searchOpts, splitPath, summaryText, visibleFiles, type Dismissed, type ReplaceResult, type ResultRow, type SearchFile, type SearchForm,
-  type SearchMatch, type SearchResult,
+  dismissFile,
+  dismissMatch,
+  EMPTY_SEARCH,
+  matchParts,
+  NO_DISMISSED,
+  replaceOpts,
+  replaceReport,
+  replacementText,
+  replaceTargets,
+  resultRows,
+  searchOpts,
+  splitPath,
+  summaryText,
+  visibleFiles,
+  type Dismissed,
+  type ReplaceResult,
+  type ResultRow,
+  type SearchFile,
+  type SearchForm,
+  type SearchMatch,
+  type SearchResult,
 } from '@/files/search';
 import { useDebounced } from '@/files/useDebounced';
 import { act } from '@/projects/queries';
@@ -28,7 +46,13 @@ const NONE: ReadonlySet<string> = new Set();
  * files to include and exclude, and the results by file. It searches `root`,
  * the folder of the Files tab's current tab.
  */
-export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
+export function SearchPanel({
+  root,
+  folderName,
+  canReplace,
+  onOpen,
+  onClose,
+}: {
   root: string;
   folderName: string;
   /** The computer offers replace-in-project-files. */
@@ -47,7 +71,10 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
   const [replacing, setReplacing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const setForm = (patch: Partial<SearchForm>) => { setFormState((f) => ({ ...f, ...patch })); setNotice(null); };
+  const setForm = (patch: Partial<SearchForm>) => {
+    setFormState((f) => ({ ...f, ...patch }));
+    setNotice(null);
+  };
 
   // The search follows the typing, once it pauses; the replace text is not part of it.
   const optsKey = JSON.stringify(searchOpts(form));
@@ -65,7 +92,7 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
   const waiting = optsKey !== settledKey;
   const data = optsKey === 'null' ? undefined : search.data;
   const failure = data && !data.ok ? data.error || 'The search failed.' : search.error ? (search.error as Error).message : null;
-  const found = data?.ok ? data.files ?? NO_FILES : NO_FILES;
+  const found = data?.ok ? (data.files ?? NO_FILES) : NO_FILES;
   const limitHit = !!data?.ok && !!data.limitHit;
 
   // What is dismissed belongs to the results it was dismissed from.
@@ -74,11 +101,12 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
   const rows = useMemo(() => resultRows(files, collapsed), [files, collapsed]);
   const dismiss = (next: Dismissed) => setDismissedAt({ at: search.dataUpdatedAt, dismissed: next });
 
-  const toggleCollapsed = (path: string) => setCollapsed((current) => {
-    const next = new Set(current);
-    if (!next.delete(path)) next.add(path);
-    return next;
-  });
+  const toggleCollapsed = (path: string) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
 
   const replaceActive = canReplace && replaceOpen && form.replace !== '';
 
@@ -106,39 +134,33 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
     const targets = replaceTargets(files, scope);
     const count = targets.reduce((sum, t) => sum + t.matches.length, 0);
     if (!count) return;
-    if (!always && form.replace !== '') { runReplace(scope); return; }
+    if (!always && form.replace !== '') {
+      runReplace(scope);
+      return;
+    }
     const into = form.replace === '' ? 'nothing (it is deleted)' : `“${form.replace}”`;
-    Alert.alert(
-      `Replace ${count} ${count === 1 ? 'match' : 'matches'} in ${targets.length} ${targets.length === 1 ? 'file' : 'files'}?`,
-      `“${form.query}” becomes ${into} ${where}. This changes files on the computer.`,
-      [{ text: 'Cancel', style: 'cancel' }, { text: 'Replace', style: 'destructive', onPress: () => { runReplace(scope); } }],
-    );
+    Alert.alert(`Replace ${count} ${count === 1 ? 'match' : 'matches'} in ${targets.length} ${targets.length === 1 ? 'file' : 'files'}?`, `“${form.query}” becomes ${into} ${where}. This changes files on the computer.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Replace',
+        style: 'destructive',
+        onPress: () => {
+          runReplace(scope);
+        },
+      },
+    ]);
   };
 
   const replaceAll = () => confirmReplace({}, 'in every result shown', true);
   const replaceFile = (path: string) => confirmReplace({ path }, `in ${path}`);
   const replaceOne = (path: string, match: SearchMatch) => confirmReplace({ path, match }, `at ${path}:${match.line}`);
 
-  const renderRow = ({ item }: { item: ResultRow }) => item.kind === 'file' ? (
-    <FileRow
-      file={item.file}
-      collapsed={item.collapsed}
-      canReplace={canReplace && replaceOpen && !replacing}
-      onToggle={toggleCollapsed}
-      onReplace={replaceFile}
-      onDismiss={(path) => dismiss(dismissFile(dismissed, path))}
-    />
-  ) : (
-    <MatchRow
-      path={item.path}
-      match={item.match}
-      replacement={replaceActive ? replacementText(form, item.match) : null}
-      canReplace={canReplace && replaceOpen && !replacing}
-      onOpen={onOpen}
-      onReplace={replaceOne}
-      onDismiss={(path, match) => dismiss(dismissMatch(dismissed, path, match))}
-    />
-  );
+  const renderRow = ({ item }: { item: ResultRow }) =>
+    item.kind === 'file' ? (
+      <FileRow file={item.file} collapsed={item.collapsed} canReplace={canReplace && replaceOpen && !replacing} onToggle={toggleCollapsed} onReplace={replaceFile} onDismiss={(path) => dismiss(dismissFile(dismissed, path))} />
+    ) : (
+      <MatchRow path={item.path} match={item.match} replacement={replaceActive ? replacementText(form, item.match) : null} canReplace={canReplace && replaceOpen && !replacing} onOpen={onOpen} onReplace={replaceOne} onDismiss={(path, match) => dismiss(dismissMatch(dismissed, path, match))} />
+    );
 
   let status: { text: string; error?: boolean } | null = null;
   if (failure) status = { text: failure, error: true };
@@ -148,36 +170,21 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
   return (
     <View style={styles.panel}>
       <View style={styles.header}>
-        <Text style={styles.title} numberOfLines={1}>Search · {folderName}</Text>
+        <Text style={styles.title} numberOfLines={1}>
+          Search · {folderName}
+        </Text>
         <IconButton icon="close" label="Close search" onPress={onClose} />
       </View>
 
       <View style={styles.form}>
         <View style={styles.formRow}>
           {canReplace ? (
-            <Pressable
-              onPress={() => setReplaceOpen((open) => !open)}
-              style={styles.chevron}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={replaceOpen ? 'Hide replace' : 'Show replace'}
-              accessibilityState={{ expanded: replaceOpen }}
-            >
+            <Pressable onPress={() => setReplaceOpen((open) => !open)} style={styles.chevron} hitSlop={6} accessibilityRole="button" accessibilityLabel={replaceOpen ? 'Hide replace' : 'Show replace'} accessibilityState={{ expanded: replaceOpen }}>
               <Ionicons name={replaceOpen ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.textDim} />
             </Pressable>
           ) : null}
           <View style={[styles.field, !!failure && styles.fieldError]}>
-            <TextInput
-              value={form.query}
-              onChangeText={(query) => setForm({ query })}
-              placeholder="Search"
-              placeholderTextColor={colors.textFaint}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              style={styles.input}
-              accessibilityLabel="Search text"
-            />
+            <TextInput value={form.query} onChangeText={(query) => setForm({ query })} placeholder="Search" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={styles.input} accessibilityLabel="Search text" />
             <Toggle on={form.matchCase} label="Match case" onPress={() => setForm({ matchCase: !form.matchCase })}>
               <Text style={[styles.toggleText, form.matchCase && styles.toggleTextOn]}>Aa</Text>
             </Toggle>
@@ -195,27 +202,12 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
           <View style={styles.formRow}>
             <View style={styles.chevron} />
             <View style={styles.field}>
-              <TextInput
-                value={form.replace}
-                onChangeText={(replace) => setForm({ replace })}
-                placeholder="Replace"
-                placeholderTextColor={colors.textFaint}
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={styles.input}
-                accessibilityLabel="Replace with"
-              />
+              <TextInput value={form.replace} onChangeText={(replace) => setForm({ replace })} placeholder="Replace" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel="Replace with" />
               <Toggle on={form.preserveCase} label="Preserve case" onPress={() => setForm({ preserveCase: !form.preserveCase })}>
                 <Text style={[styles.toggleText, form.preserveCase && styles.toggleTextOn]}>AB</Text>
               </Toggle>
             </View>
-            <Pressable
-              onPress={replaceAll}
-              disabled={!files.length || replacing}
-              style={({ pressed }) => [styles.replaceAll, (!files.length || replacing) && styles.disabled, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel="Replace all"
-            >
+            <Pressable onPress={replaceAll} disabled={!files.length || replacing} style={({ pressed }) => [styles.replaceAll, (!files.length || replacing) && styles.disabled, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Replace all">
               {replacing ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="swap-horizontal" size={16} color={colors.accent} />}
               <Text style={styles.replaceAllText}>All</Text>
             </Pressable>
@@ -231,44 +223,37 @@ export function SearchPanel({ root, folderName, canReplace, onOpen, onClose }: {
       </View>
 
       <View style={styles.statusRow}>
-        {status ? <Text style={[styles.status, status.error && styles.statusError]} numberOfLines={3}>{status.text}</Text> : <View style={styles.statusFill} />}
+        {status ? (
+          <Text style={[styles.status, status.error && styles.statusError]} numberOfLines={3}>
+            {status.text}
+          </Text>
+        ) : (
+          <View style={styles.statusFill} />
+        )}
         {waiting || (search.isFetching && !!settledOpts) ? <ActivityIndicator size="small" color={colors.accent} /> : null}
       </View>
 
-      <FlatList
-        data={rows}
-        keyExtractor={(row) => row.key}
-        renderItem={renderRow}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        initialNumToRender={24}
-        ListEmptyComponent={form.query ? undefined : <Text style={styles.hint}>Type to search the files in {folderName}.</Text>}
-      />
+      <FlatList data={rows} keyExtractor={(row) => row.key} renderItem={renderRow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" initialNumToRender={24} ListEmptyComponent={form.query ? undefined : <Text style={styles.hint}>Type to search the files in {folderName}.</Text>} />
     </View>
   );
 }
 
-const FileRow = memo(function FileRow({ file, collapsed, canReplace, onToggle, onReplace, onDismiss }: {
-  file: SearchFile;
-  collapsed: boolean;
-  canReplace: boolean;
-  onToggle: (path: string) => void;
-  onReplace: (path: string) => void;
-  onDismiss: (path: string) => void;
-}) {
+const FileRow = memo(function FileRow({ file, collapsed, canReplace, onToggle, onReplace, onDismiss }: { file: SearchFile; collapsed: boolean; canReplace: boolean; onToggle: (path: string) => void; onReplace: (path: string) => void; onDismiss: (path: string) => void }) {
   const { name, folder } = splitPath(file.path);
   return (
-    <Pressable
-      onPress={() => onToggle(file.path)}
-      style={({ pressed }) => [styles.fileRow, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={`${file.path}, ${file.matches.length} ${file.matches.length === 1 ? 'result' : 'results'}`}
-      accessibilityState={{ expanded: !collapsed }}
-    >
+    <Pressable onPress={() => onToggle(file.path)} style={({ pressed }) => [styles.fileRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${file.path}, ${file.matches.length} ${file.matches.length === 1 ? 'result' : 'results'}`} accessibilityState={{ expanded: !collapsed }}>
       <Ionicons name={collapsed ? 'chevron-forward' : 'chevron-down'} size={13} color={colors.textFaint} style={styles.fileChevron} />
       <FileIcon name={name} size={18} />
-      <Text style={styles.fileName} numberOfLines={1}>{name}</Text>
-      {folder ? <Text style={styles.fileFolder} numberOfLines={1}>{folder}</Text> : <View style={styles.spacer} />}
+      <Text style={styles.fileName} numberOfLines={1}>
+        {name}
+      </Text>
+      {folder ? (
+        <Text style={styles.fileFolder} numberOfLines={1}>
+          {folder}
+        </Text>
+      ) : (
+        <View style={styles.spacer} />
+      )}
       <Text style={styles.count}>{file.matches.length}</Text>
       {canReplace ? <IconButton icon="swap-horizontal" label={`Replace in ${name}`} small onPress={() => onReplace(file.path)} /> : null}
       <IconButton icon="close" label={`Dismiss ${name}`} small onPress={() => onDismiss(file.path)} />
@@ -276,7 +261,15 @@ const FileRow = memo(function FileRow({ file, collapsed, canReplace, onToggle, o
   );
 });
 
-const MatchRow = memo(function MatchRow({ path, match, replacement, canReplace, onOpen, onReplace, onDismiss }: {
+const MatchRow = memo(function MatchRow({
+  path,
+  match,
+  replacement,
+  canReplace,
+  onOpen,
+  onReplace,
+  onDismiss,
+}: {
   path: string;
   match: SearchMatch;
   /** What the match becomes, when the replace field holds something. */
@@ -288,16 +281,13 @@ const MatchRow = memo(function MatchRow({ path, match, replacement, canReplace, 
 }) {
   const { before, text, after } = matchParts(match);
   return (
-    <Pressable
-      onPress={() => onOpen(path, match.line)}
-      style={({ pressed }) => [styles.matchRow, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={`Line ${match.line}: ${match.before}${match.text}${match.after}`}
-    >
+    <Pressable onPress={() => onOpen(path, match.line)} style={({ pressed }) => [styles.matchRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Line ${match.line}: ${match.before}${match.text}${match.after}`}>
       <Text style={styles.matchLine} numberOfLines={1}>
-        <Text style={styles.lineNo}>{match.line}  </Text>
+        <Text style={styles.lineNo}>{match.line} </Text>
         {before}
-        {replacement === null ? <Text style={styles.hit}>{text}</Text> : (
+        {replacement === null ? (
+          <Text style={styles.hit}>{text}</Text>
+        ) : (
           <>
             <Text style={styles.removed}>{text}</Text>
             <Text style={styles.added}>{replacement}</Text>
@@ -317,16 +307,7 @@ function GlobField({ label, placeholder, value, onChange }: { label: string; pla
       {/* Lines up with the query field above, which has the replace chevron before it. */}
       <View style={styles.chevronSpace} />
       <View style={styles.field}>
-        <TextInput
-          value={value}
-          onChangeText={onChange}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textFaint}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={styles.input}
-          accessibilityLabel={label}
-        />
+        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel={label} />
       </View>
     </View>
   );

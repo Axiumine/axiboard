@@ -26,14 +26,16 @@ const api = {
   openNotification: vi.fn(() => Promise.resolve({ opened: true })),
   onNotificationsChanged: (listener: (counts: NotificationCounts, own?: OwnCounts) => void) => {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+      listeners.delete(listener);
+    };
   },
   onGlobalSettingsChanged: () => undefined,
   getSetting: () => Promise.resolve(null),
   getWindowOnTop: () => Promise.resolve(false),
   getSendTargets: () => Promise.resolve(targets),
   chooseFilesToSend: vi.fn((): Promise<PickedFile[]> => Promise.resolve([])),
-  describeFilesToSend: vi.fn((paths: string[]): Promise<PickedFile[]> => Promise.resolve(paths.map(path => picked(path.split('/').at(-1) ?? '', { path })))),
+  describeFilesToSend: vi.fn((paths: string[]): Promise<PickedFile[]> => Promise.resolve(paths.map((path) => picked(path.split('/').at(-1) ?? '', { path })))),
   getPathForFile: (file: File) => (file.name === 'picture.png' ? '' : `/files/${file.name}`),
   sendNotification: vi.fn((): Promise<SendAnswer> => Promise.resolve({ sent: 1 })),
   saveSentFile: vi.fn((): Promise<SavedSentFile> => Promise.resolve({ canceled: true })),
@@ -43,40 +45,51 @@ const api = {
 
 const el = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
 const written = (): string => instance(el('.send-text'), HTMLTextAreaElement).value;
-const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
-const found = (name: string): HTMLButtonElement | undefined => [...document.querySelectorAll('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name);
+const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map((node) => node.textContent);
+const found = (name: string): HTMLButtonElement | undefined => [...document.querySelectorAll('button')].find((one) => one.textContent === name || one.getAttribute('aria-label') === name);
 const button = (name: string): HTMLButtonElement => must(found(name));
 /** Does it, then waits for the fake main process to have answered, and for what asked it to have gone on. */
-const settle = (does: () => void) => act(async () => {
-  does();
-  for (let turn = 0; turn < 10; turn++) await Promise.resolve();
-});
-const click = (target: HTMLElement) => settle(() => { target.click(); });
-const box = (name: string): HTMLInputElement => must([...document.querySelectorAll('.send-target')].find(one => one.querySelector('.send-target-name')?.textContent === name)?.querySelector<HTMLInputElement>('input'));
-const write = (text: string) => settle(() => {
-  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el('.send-text'), text);
-  el('.send-text').dispatchEvent(new Event('input', { bubbles: true }));
-});
+const settle = (does: () => void) =>
+  act(async () => {
+    does();
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+const click = (target: HTMLElement) =>
+  settle(() => {
+    target.click();
+  });
+const box = (name: string): HTMLInputElement => must([...document.querySelectorAll('.send-target')].find((one) => one.querySelector('.send-target-name')?.textContent === name)?.querySelector<HTMLInputElement>('input'));
+const write = (text: string) =>
+  settle(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el('.send-text'), text);
+    el('.send-text').dispatchEvent(new Event('input', { bubbles: true }));
+  });
 /** What the mouse carries over the page. */
 const drag = async (type: string, names: string[], { types = ['Files'], to = null }: { types?: string[]; to?: EventTarget | null } = {}): Promise<boolean> => {
-  const files = names.map(name => new File(['x'], name));
+  const files = names.map((name) => new File(['x'], name));
   const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: types.length ? { types, files } : null, relatedTarget: to });
-  await settle(() => { el('.send-drop').dispatchEvent(event); });
+  await settle(() => {
+    el('.send-drop').dispatchEvent(event);
+  });
   return event.defaultPrevented;
 };
 
 // Each page has modules of its own, and so one dialog: here each test is a page.
 let page: typeof import('./install');
-let tabFigures: typeof import('../sidebar/tab-figures')['tabFigures'];
+let tabFigures: (typeof import('../sidebar/tab-figures'))['tabFigures'];
 
 async function openWindow(): Promise<void> {
   document.body.innerHTML = '<div id="notifications-window"></div>';
-  await settle(() => { page.installNotificationsWindow(); });
+  await settle(() => {
+    page.installNotificationsWindow();
+  });
 }
 
 async function openMain(): Promise<void> {
   document.body.innerHTML = '<button id="notifications-btn"></button>';
-  await settle(() => { page.startNotifications(); });
+  await settle(() => {
+    page.startNotifications();
+  });
 }
 
 async function openSend(): Promise<void> {
@@ -107,12 +120,13 @@ afterEach(async () => {
 test('from the bubble: it closes, and what is written stays whatever is pressed', async () => {
   await openMain();
   await click(el('#notifications-btn'));
-  expect([...document.querySelectorAll('.notif-head button')].map(one => one.getAttribute('aria-label') ?? one.textContent))
-    .toEqual(['Send', 'Open Notifications in a window of its own', 'Close']);
+  expect([...document.querySelectorAll('.notif-head button')].map((one) => one.getAttribute('aria-label') ?? one.textContent)).toEqual(['Send', 'Open Notifications in a window of its own', 'Close']);
   await click(button('Send'));
   expect([document.querySelector('.notif-bubble'), el('.send-dialog h3').textContent]).toEqual([null, 'Send']);
   await write('Look at this');
-  await settle(() => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+  await settle(() => {
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  });
   expect(written()).toBe('Look at this');
   await click(button('Cancel'));
   expect(document.querySelector('.send-dialog')).toBeNull();
@@ -120,7 +134,7 @@ test('from the bubble: it closes, and what is written stays whatever is pressed'
 
 test('in its window, before the pin; a text goes to every device', async () => {
   await openWindow();
-  expect([...document.querySelectorAll('.notif-head button')].map(one => one.className)).toEqual(['notif-send', 'tool-window-btn']);
+  expect([...document.querySelectorAll('.notif-head button')].map((one) => one.className)).toEqual(['notif-send', 'tool-window-btn']);
   await click(button('Send'));
   expect(texts('.send-target')).toEqual(['All devices', 'Phone', 'TabletOffline: gets it when it connects', 'Old phoneUpdate the app to receive']);
   expect([box('All devices').checked, box('Phone').checked, box('Old phone').disabled]).toEqual([true, false, true]);
@@ -207,8 +221,19 @@ test('what cannot go is said beside it, and stops the send until it is removed',
 });
 
 const sent = (extra: Partial<UserNotification> = {}): UserNotification => ({
-  id: 7, sessionId: '', kind: 'sent', title: 'From Phone', body: 'Look at this', session: 'From Phone', project: null, count: 1, box: 'unread', createdAt: 0, lastAt: 0,
-  files: [{ id: 'f1', name: 'a.pdf', size: 2048 }], ...extra,
+  id: 7,
+  sessionId: '',
+  kind: 'sent',
+  title: 'From Phone',
+  body: 'Look at this',
+  session: 'From Phone',
+  project: null,
+  count: 1,
+  box: 'unread',
+  createdAt: 0,
+  lastAt: 0,
+  files: [{ id: 'f1', name: 'a.pdf', size: 2048 }],
+  ...extra,
 });
 
 test('what came is opened there, and read; no session opens', async () => {
@@ -227,7 +252,16 @@ test('what came is opened there, and read; no session opens', async () => {
 });
 
 test('one read before is only opened, and may have files alone', async () => {
-  items = [sent({ box: 'read', body: '', files: [{ id: 'f1', name: 'a.pdf', size: 2048 }, { id: 'f2', name: 'old.zip', size: 1, gone: true }] })];
+  items = [
+    sent({
+      box: 'read',
+      body: '',
+      files: [
+        { id: 'f1', name: 'a.pdf', size: 2048 },
+        { id: 'f2', name: 'old.zip', size: 1, gone: true },
+      ],
+    }),
+  ];
   await openWindow();
   expect(el('.notif-about').textContent).toBe('2 files');
   await click(el('.notif-open'));
@@ -261,6 +295,8 @@ test('its file is saved where the user says, then shown there', async () => {
 
 test('the bell counts what was sent to the computer too', async () => {
   await openMain();
-  await settle(() => { for (const listener of listeners) listener({ ...NONE, unread: 1 }, { desktop: { ...NONE, unread: 2 }, p: { ...NONE, unread: 9 } }); });
+  await settle(() => {
+    for (const listener of listeners) listener({ ...NONE, unread: 1 }, { desktop: { ...NONE, unread: 2 }, p: { ...NONE, unread: 9 } });
+  });
   expect(tabFigures.get().notifications).toBe('3');
 });

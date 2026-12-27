@@ -185,7 +185,4 @@ function besides(items: Items, id: string): string | null {
 }
 
 export type { Direction, Drop, Edit, EditScope, Items, StartFrom, StepInfo };
-export {
-  startEdit, itemsFrom, step, undo, redo, isChanged, isAsSaved, holds, savedAt, replacesUnreadable, rebased, loadFound,
-  stretchWidget, dropWidget, nudgeWidget, orderWidget, besides,
-};
+export { startEdit, itemsFrom, step, undo, redo, isChanged, isAsSaved, holds, savedAt, replacesUnreadable, rebased, loadFound, stretchWidget, dropWidget, nudgeWidget, orderWidget, besides };

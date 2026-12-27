@@ -7,10 +7,22 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const calls = vi.hoisted(() => ({ keys: [] as { id: string; handler: (event: KeyboardEvent) => void }[], active: [] as string[], shown: [] as string[] }));
 
-vi.mock('../../app/keymap/keymap', () => ({ registerKeys: (binding: { id: string; handler: (event: KeyboardEvent) => void }) => { calls.keys.push(binding); } }));
-vi.mock('../../app/shell/core', () => ({ setActiveSession: (id: string) => { calls.active.push(id); } }));
+vi.mock('../../app/keymap/keymap', () => ({
+  registerKeys: (binding: { id: string; handler: (event: KeyboardEvent) => void }) => {
+    calls.keys.push(binding);
+  },
+}));
+vi.mock('../../app/shell/core', () => ({
+  setActiveSession: (id: string) => {
+    calls.active.push(id);
+  },
+}));
 vi.mock('../plans/controller', () => ({ hideAllViewers: () => {} }));
-vi.mock('../project-page/routing', () => ({ onMessagesShown: (session: { sessionId: string }) => { calls.shown.push(session.sessionId); } }));
+vi.mock('../project-page/routing', () => ({
+  onMessagesShown: (session: { sessionId: string }) => {
+    calls.shown.push(session.sessionId);
+  },
+}));
 vi.mock('../stopped-session/stopped-session', () => ({ hideStoppedSession: () => {} }));
 vi.mock('../task-runner/task-runner', () => ({ leaveTaskLogView: () => {} }));
 
@@ -53,7 +65,13 @@ beforeEach(() => {
   calls.active.length = 0;
   calls.shown.length = 0;
   buildPage();
-  viewerSeams.createSearch = () => ({ open: () => { opened.push('open'); }, close: () => {}, refresh: () => {} });
+  viewerSeams.createSearch = () => ({
+    open: () => {
+      opened.push('open');
+    },
+    close: () => {},
+    refresh: () => {},
+  });
 });
 
 afterEach(() => {
@@ -146,7 +164,7 @@ describe('opening the viewer', () => {
 });
 
 describe('a conversation opened at one of its calls', () => {
-  const entries = ['a', 'b'].map(id => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input: { command: `echo ${id}` } }] } }));
+  const entries = ['a', 'b'].map((id) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input: { command: `echo ${id}` } }] } }));
   const before = window.api;
   const shown: string[] = [];
 
@@ -154,22 +172,29 @@ describe('a conversation opened at one of its calls', () => {
     shown.length = 0;
     app.activeSessionId = 's1';
     Object.assign(window, { api: { readSessionJsonl: () => Promise.resolve({ entries }) } });
-    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this.textContent); };
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this.textContent);
+    };
     Object.defineProperty(byId('jsonl-viewer-body'), 'scrollHeight', { configurable: true, value: 900 });
   });
-  afterEach(() => { Object.assign(window, { api: before }); app.activeSessionId = null; });
+  afterEach(() => {
+    Object.assign(window, { api: before });
+    app.activeSessionId = null;
+  });
 
   test('brings the call into view and marks it', async () => {
     await showJsonlViewer({ sessionId: 's1' }, { id: 'a', at: '' });
     const marked = [...document.querySelectorAll('.jsonl-tool-found')];
-    expect(marked.map(one => one.textContent)).toEqual(shown);
+    expect(marked.map((one) => one.textContent)).toEqual(shown);
     expect(shown[0]).toContain('echo a');
     expect(byId('jsonl-viewer-body').scrollTop).toBe(0);
   });
 
   test('keeps the call in view as the pictures load, until the user scrolls or opens another conversation', async () => {
     const body = byId('jsonl-viewer-body');
-    const load = (): void => { must(body.firstElementChild).dispatchEvent(new Event('load')); };
+    const load = (): void => {
+      must(body.firstElementChild).dispatchEvent(new Event('load'));
+    };
     await showJsonlViewer({ sessionId: 's1' }, { id: 'a', at: '' });
     load();
     expect(shown).toHaveLength(2);

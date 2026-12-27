@@ -34,23 +34,29 @@ export function useSessionSearch(scope: string, sessions: Session[]) {
     queryFn: () => request('search-session-ids', [search, ids]),
     enabled: online && searching && ids.length > 0,
   });
-  const matchIds = useMemo(
-    () => (searching ? matchesWithTitles(hits.data || [], sessions, search) : null),
-    [searching, hits.data, sessions, search],
-  );
+  const matchIds = useMemo(() => (searching ? matchesWithTitles(hits.data || [], sessions, search) : null), [searching, hits.data, sessions, search]);
 
   const { current, leaveOut, restore, queryChanged } = useLeftOut(search);
   // Typing another query, or clearing it, ends the search that things were left out of.
-  const changeQuery = useCallback((text: string) => {
-    setQuery(text);
-    queryChanged(text);
-  }, [queryChanged]);
+  const changeQuery = useCallback(
+    (text: string) => {
+      setQuery(text);
+      queryChanged(text);
+    },
+    [queryChanged],
+  );
 
   return {
-    query, setQuery: changeQuery, search, searching, matchIds,
-    excludedSessions: current.sessions, excludedProjects: current.projects,
+    query,
+    setQuery: changeQuery,
+    search,
+    searching,
+    matchIds,
+    excludedSessions: current.sessions,
+    excludedProjects: current.projects,
     leftOut: current.sessions.size + current.projects.size,
-    leaveOut, restore,
+    leaveOut,
+    restore,
   };
 }
 
@@ -59,20 +65,26 @@ export function useLeftOut(search: string, shared?: [Excluded, Dispatch<SetState
   const own = useState<Excluded>(NONE);
   const [left, setLeft] = shared ?? own;
   const current = left.query === search ? left : NONE;
-  const leaveOut = useCallback(({ sessionId, projectId }: { sessionId?: string; projectId?: string }) => {
-    setLeft((prev) => {
-      const base = prev.query === search ? prev : { ...NONE, query: search };
-      return {
-        query: search,
-        sessions: sessionId ? new Set(base.sessions).add(sessionId) : base.sessions,
-        projects: projectId ? new Set(base.projects).add(projectId) : base.projects,
-      };
-    });
-  }, [search, setLeft]);
+  const leaveOut = useCallback(
+    ({ sessionId, projectId }: { sessionId?: string; projectId?: string }) => {
+      setLeft((prev) => {
+        const base = prev.query === search ? prev : { ...NONE, query: search };
+        return {
+          query: search,
+          sessions: sessionId ? new Set(base.sessions).add(sessionId) : base.sessions,
+          projects: projectId ? new Set(base.projects).add(projectId) : base.projects,
+        };
+      });
+    },
+    [search, setLeft],
+  );
   const restore = useCallback(() => setLeft(NONE), [setLeft]);
-  const queryChanged = useCallback((text: string) => {
-    setLeft((prev) => (prev.query === null || prev.query === text.trim() ? prev : NONE));
-  }, [setLeft]);
+  const queryChanged = useCallback(
+    (text: string) => {
+      setLeft((prev) => (prev.query === null || prev.query === text.trim() ? prev : NONE));
+    },
+    [setLeft],
+  );
   return { current, leaveOut, restore, queryChanged };
 }
 

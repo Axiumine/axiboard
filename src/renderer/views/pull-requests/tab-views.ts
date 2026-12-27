@@ -9,10 +9,7 @@ import { gitRepoColors } from '../worktrees/repo-tabs';
 import { titleEditOf, type TitleEdit } from './list';
 import { PR_DEFAULT_FILTER, prMergeLists, prPageStates } from './list-helpers';
 import { prByPeople, prPromptText, prSearchMatch, type PrTexts, type PromptRepo, type Search, type SearchWhere } from './search';
-import {
-  prFilterOf, prPageItems, prPeopleOf, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prShownRepos,
-  type Pr, type PrEntry, type PrMerged, type PrMergedRow, type PrRepoData, type PrTabState, type PrTextsState, type PrView, type Project,
-} from './tab-model';
+import { prFilterOf, prPageItems, prPeopleOf, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prShownRepos, type Pr, type PrEntry, type PrMerged, type PrMergedRow, type PrRepoData, type PrTabState, type PrTextsState, type PrView, type Project } from './tab-model';
 
 /** Of the candidates, those the search finds and where, and how many of their texts have come and are to come. */
 function searchShown(candidates: Pr[], texts: Pick<PrTextsState, 'map' | 'failed'>, search: Search): Pick<PrView, 'items' | 'where' | 'read' | 'unread'> {
@@ -25,7 +22,10 @@ function searchShown(candidates: Pr[], texts: Pick<PrTextsState, 'map' | 'failed
     if (known) read++;
     else if (!texts.failed.has(pr.number)) unread++;
     const result = prSearchMatch(pr, known, search);
-    if (result.match) { items.push(pr); where.set(pr.number, result.where); }
+    if (result.match) {
+      items.push(pr);
+      where.set(pr.number, result.where);
+    }
   }
   return { items, where, read, unread };
 }
@@ -39,7 +39,7 @@ function searchShown(candidates: Pr[], texts: Pick<PrTextsState, 'map' | 'failed
 export function prShownView(data: Pick<PrRepoData, 'open' | 'page'> & { texts?: Pick<PrTextsState, 'map' | 'failed'> }, state: Partial<Pick<PrTabState, 'filter' | 'people' | 'search'>> | null | undefined): PrView {
   const byState = prMergeLists(data.open?.items, prPageItems(data), state?.filter || PR_DEFAULT_FILTER) as Pr[];
   const people = state?.people || [];
-  const candidates = people.length ? byState.filter(pr => prByPeople(pr, people)) : byState;
+  const candidates = people.length ? byState.filter((pr) => prByPeople(pr, people)) : byState;
   const search = prSearchOf(state);
   const narrowed = people.length > 0 || search.terms.length > 0;
   if (!search.terms.length) return { items: candidates, candidates, search, where: null, read: 0, unread: 0, people, narrowed };
@@ -50,7 +50,7 @@ export function prShownView(data: Pick<PrRepoData, 'open' | 'page'> & { texts?: 
 /** The repositories shown with their data and the name and color their rows carry. */
 export function prMultiEntries(project: Project, state: PrTabState): PrEntry[] {
   const colors = gitRepoColors(project, state.repositories);
-  return prShownRepos(state).map(repo => ({
+  return prShownRepos(state).map((repo) => ({
     repo,
     path: repo.path,
     index: prRepoIndex(state, repo.path),
@@ -84,7 +84,7 @@ function readViews(entries: PrEntry[], state: PrTabState): { views: Map<string, 
     views.set(entry.path, view);
     const items = view ? view.items : [];
     for (const pr of items) if (pr.state === 'OPEN') open.push({ entry, order, pr, where: whereIn(view, pr) });
-    lists.push({ key: entry.path, items: items.filter(pr => pr.state !== 'OPEN'), hasMore: paged && hasMorePages(data) });
+    lists.push({ key: entry.path, items: items.filter((pr) => pr.state !== 'OPEN'), hasMore: paged && hasMorePages(data) });
   });
   return { views, open, lists };
 }
@@ -103,7 +103,7 @@ export function prMergeRepoViews(entries: PrEntry[], state: PrTabState): PrMerge
   const merge = mergeRepoLists(lists, (pr: Pr) => Date.parse(String(pr.createdAt)));
   const rows = [...open];
   for (const { key, item } of merge.merged) {
-    const order = entries.findIndex(entry => entry.path === key);
+    const order = entries.findIndex((entry) => entry.path === key);
     rows.push({ entry: present(entries[order], 'repository'), order, pr: item, where: whereIn(views.get(key), item) });
   }
   rows.sort((a, b) => (b.pr.createdAt || '').localeCompare(a.pr.createdAt || '') || a.order - b.order || b.pr.number - a.pr.number);
@@ -112,8 +112,17 @@ export function prMergeRepoViews(entries: PrEntry[], state: PrTabState): PrMerge
   const search = prSearchOf(state);
   const people = prPeopleOf(state);
   return {
-    rows, items: rows.map(row => row.pr), views, lists, held: merge.held, hasMore: merge.hasMore,
-    search, people, narrowed: people.length > 0 || search.terms.length > 0, read, unread,
+    rows,
+    items: rows.map((row) => row.pr),
+    views,
+    lists,
+    held: merge.held,
+    hasMore: merge.hasMore,
+    search,
+    people,
+    narrowed: people.length > 0 || search.terms.length > 0,
+    read,
+    unread,
   };
 }
 
@@ -125,7 +134,10 @@ export function prMultiPromptText(kind: string, rows: Pick<PrMergedRow, 'entry' 
     groups.set(row.entry.path, group);
     group.prs.push(row.pr);
   }
-  return [...groups.values()].map(group => prPromptText(kind, group.prs, group.repo)).filter(Boolean).join('\n');
+  return [...groups.values()]
+    .map((group) => prPromptText(kind, group.prs, group.repo))
+    .filter(Boolean)
+    .join('\n');
 }
 
 /** The title edit of this row, if it is the one being edited: its text is the draft. */

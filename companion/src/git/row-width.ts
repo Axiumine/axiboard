@@ -34,8 +34,6 @@ const REPO_SEPARATOR = 3;
 export function estimateTextWidth(row: HistoryRow, repoName = ''): number {
   const badges = badgeTexts(row).reduce((sum, text) => sum + text.length * BADGE_SIZE * CHAR + 2 * BADGE_PADDING + BADGE_GAP, 0);
   const subject = badges + row.subject.length * SUBJECT_SIZE * CHAR;
-  const meta = row.kind === 'commit'
-    ? (row.shortHash.length + row.authorName.length + RELATIVE_TIME + 6 + (repoName ? repoName.length + REPO_SEPARATOR : 0)) * META_SIZE * CHAR
-    : repoName.length * META_SIZE * CHAR;
+  const meta = row.kind === 'commit' ? (row.shortHash.length + row.authorName.length + RELATIVE_TIME + 6 + (repoName ? repoName.length + REPO_SEPARATOR : 0)) * META_SIZE * CHAR : repoName.length * META_SIZE * CHAR;
   return Math.ceil(Math.max(subject, meta));
 }

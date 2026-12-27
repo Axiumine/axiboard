@@ -35,15 +35,29 @@ const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 
 const usage = {
-  platform: 'linux', sampledAt: NOW - 1000, memoryMeasure: 'rss', totalMemBytes: 16 * GB, usedMemBytes: 4 * GB,
-  owners: [], disks: [{ name: 'Root', mount: '/', totalBytes: 500e9, freeBytes: 100e9, primary: true }],
+  platform: 'linux',
+  sampledAt: NOW - 1000,
+  memoryMeasure: 'rss',
+  totalMemBytes: 16 * GB,
+  usedMemBytes: 4 * GB,
+  owners: [],
+  disks: [{ name: 'Root', mount: '/', totalBytes: 500e9, freeBytes: 100e9, primary: true }],
 };
 const projectDisk = {
-  ok: true, measuring: false, measuredAt: NOW, totalBytes: 3e9,
-  projects: [{
-    id: 'p1', name: 'demo', status: null, bytes: 3e9, ringBytes: 3e9,
-    folders: [{ path: '/work/demo', name: 'demo', bytes: 3e9, isRoot: true, inside: null, alsoIn: [] }],
-  }],
+  ok: true,
+  measuring: false,
+  measuredAt: NOW,
+  totalBytes: 3e9,
+  projects: [
+    {
+      id: 'p1',
+      name: 'demo',
+      status: null,
+      bytes: 3e9,
+      ringBytes: 3e9,
+      folders: [{ path: '/work/demo', name: 'demo', bytes: 3e9, isRoot: true, inside: null, alsoIn: [] }],
+    },
+  ],
 };
 
 const entry = (dir: string, name: string, bytes: number, isDir = true) => ({ path: `${dir}/${name}`, name, bytes, isDir });
@@ -82,7 +96,7 @@ async function open() {
       },
     },
   });
-  const rows = () => [...view.document.querySelectorAll('.pm-legend-sub')].map(li => li.querySelector('.pm-legend-name')?.textContent);
+  const rows = () => [...view.document.querySelectorAll('.pm-legend-sub')].map((li) => li.querySelector('.pm-legend-name')?.textContent);
   const row = (dir: string) => view.document.querySelector<HTMLElement>(`[data-expand="dir:${dir}"]`);
   return { view, asked, rows, row };
 }
@@ -107,7 +121,7 @@ test('a folder of the disk legend opens to its largest entries, and those open t
   await view.click('[data-expand="dir:/work/demo"]');
   expect(rows()).toEqual(['demoproject folder']);
   await view.click('[data-expand="dir:/work/demo"]');
-  expect(asked.map(question => question[0])).toEqual(['/work/demo', '/work/demo/node_modules']);
+  expect(asked.map((question) => question[0])).toEqual(['/work/demo', '/work/demo/node_modules']);
   await view.unmount();
 });
 
@@ -131,7 +145,7 @@ test('"Other files" opens the disk, and a folder with projects in it says so', {
   expect(asked).toEqual([['/', false, 10]]);
   expect(rows()).toEqual(['usr', 'workincludes projects']);
   await view.click('[data-expand="dir:/work"]');
-  expect(asked.map(question => question[0])).toEqual(['/', '/work']);
+  expect(asked.map((question) => question[0])).toEqual(['/', '/work']);
   await view.click('[data-expand="disk:other-files"]');
   expect(rows()).toEqual([]);
   await view.unmount();
@@ -148,7 +162,10 @@ test('"Measure again" reads the open folders again and forgets the closed ones',
   await view.tick(0);
   expect(asked).toEqual([['/work/demo', true, 10]]);
   await view.click('[data-expand="dir:/work/demo/node_modules"]');
-  expect(asked).toEqual([['/work/demo', true, 10], ['/work/demo/node_modules', false, 10]]);
+  expect(asked).toEqual([
+    ['/work/demo', true, 10],
+    ['/work/demo/node_modules', false, 10],
+  ]);
   await view.unmount();
 });
 

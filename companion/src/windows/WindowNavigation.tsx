@@ -47,9 +47,7 @@ function windowNavigation(setOptions: (options: HeaderOptions) => void) {
  * `action` is a button the window itself has, which its screen does not.
  * `bare`: no header here, the screen draws its own.
  */
-export function WindowNavigation({ title, tabs, action, bare = false, children }: {
-  title: string; tabs?: ReactNode; action?: ReactNode; bare?: boolean; children: ReactNode;
-}) {
+export function WindowNavigation({ title, tabs, action, bare = false, children }: { title: string; tabs?: ReactNode; action?: ReactNode; bare?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [options, setOptions] = useState<HeaderOptions>({});
   const navigation = useMemo(() => windowNavigation((next) => setOptions((now) => ({ ...now, ...next }))), []);
@@ -58,18 +56,25 @@ export function WindowNavigation({ title, tabs, action, bare = false, children }
     <NavigationContext.Provider value={navigation as never}>
       <NavigationRouteContext.Provider value={ROUTE as never}>
         <IsFocusedContext.Provider value>
-        <FocusedRouteKeyContext.Provider value={ROUTE.key}>
-        <View style={styles.screen}>
-          {bare ? null : (
-            <View style={[styles.header, { paddingTop: insets.top }]}>
-              <Text style={[styles.title, !tabs && styles.titleFills]} numberOfLines={1}>{options.title || title}</Text>
-              {tabs}
-              {action || options.headerRight ? <View style={styles.right}>{action}{options.headerRight?.()}</View> : null}
+          <FocusedRouteKeyContext.Provider value={ROUTE.key}>
+            <View style={styles.screen}>
+              {bare ? null : (
+                <View style={[styles.header, { paddingTop: insets.top }]}>
+                  <Text style={[styles.title, !tabs && styles.titleFills]} numberOfLines={1}>
+                    {options.title || title}
+                  </Text>
+                  {tabs}
+                  {action || options.headerRight ? (
+                    <View style={styles.right}>
+                      {action}
+                      {options.headerRight?.()}
+                    </View>
+                  ) : null}
+                </View>
+              )}
+              <View style={styles.body}>{children}</View>
             </View>
-          )}
-          <View style={styles.body}>{children}</View>
-        </View>
-        </FocusedRouteKeyContext.Provider>
+          </FocusedRouteKeyContext.Provider>
         </IsFocusedContext.Provider>
       </NavigationRouteContext.Provider>
     </NavigationContext.Provider>

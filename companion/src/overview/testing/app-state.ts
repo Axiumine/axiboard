@@ -9,7 +9,11 @@ export function fakeAppState() {
   AppState.currentState = 'active';
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((_event: string, listener: (state: AppStateStatus) => void) => {
     listeners.push(listener);
-    return { remove: () => { listeners = listeners.filter((one) => one !== listener); } };
+    return {
+      remove: () => {
+        listeners = listeners.filter((one) => one !== listener);
+      },
+    };
   }) as unknown as typeof AppState.addEventListener);
   return {
     goes: (state: AppStateStatus): void => {

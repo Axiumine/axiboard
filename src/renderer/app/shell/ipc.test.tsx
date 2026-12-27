@@ -17,33 +17,57 @@ const mocks = vi.hoisted(() => ({
   intentional: { value: false },
   loaded: { resolve: null as null | (() => void) },
   fns: {
-    receiveTerminalOutput: vi.fn(), moveTerminalOutput: vi.fn(), destroySession: vi.fn(), rekeyTerminalHistory: vi.fn(),
-    rekeyFilePanelState: vi.fn(), setActiveSession: vi.fn(), pollActiveSessions: vi.fn(), refreshSidebar: vi.fn(),
+    receiveTerminalOutput: vi.fn(),
+    moveTerminalOutput: vi.fn(),
+    destroySession: vi.fn(),
+    rekeyTerminalHistory: vi.fn(),
+    rekeyFilePanelState: vi.fn(),
+    setActiveSession: vi.fn(),
+    pollActiveSessions: vi.fn(),
+    refreshSidebar: vi.fn(),
     loadProjects: vi.fn(() => Promise.resolve()),
-    rekeyProjectSessionState: vi.fn(), removeSessionFromTrees: vi.fn(), updateProjectStatusDots: vi.fn(),
-    bumpSessionEvent: vi.fn(), clearAttention: vi.fn(), clearNotifications: vi.fn(), clearUnread: vi.fn(), isSessionSeen: vi.fn(() => false), markUnread: vi.fn(),
-    rekeySessionActivity: vi.fn(), setActivity: vi.fn(), setSubagentActivity: vi.fn(),
+    rekeyProjectSessionState: vi.fn(),
+    removeSessionFromTrees: vi.fn(),
+    updateProjectStatusDots: vi.fn(),
+    bumpSessionEvent: vi.fn(),
+    clearAttention: vi.fn(),
+    clearNotifications: vi.fn(),
+    clearUnread: vi.fn(),
+    isSessionSeen: vi.fn(() => false),
+    markUnread: vi.fn(),
+    rekeySessionActivity: vi.fn(),
+    setActivity: vi.fn(),
+    setSubagentActivity: vi.fn(),
   },
 }));
 
 vi.mock('./activity', () => ({
-  bumpSessionEvent: mocks.fns.bumpSessionEvent, clearAttention: mocks.fns.clearAttention, clearNotifications: mocks.fns.clearNotifications, clearUnread: mocks.fns.clearUnread,
-  isSessionSeen: mocks.fns.isSessionSeen, markUnread: mocks.fns.markUnread, rekeySessionActivity: mocks.fns.rekeySessionActivity,
-  setActivity: mocks.fns.setActivity, setSubagentActivity: mocks.fns.setSubagentActivity,
+  bumpSessionEvent: mocks.fns.bumpSessionEvent,
+  clearAttention: mocks.fns.clearAttention,
+  clearNotifications: mocks.fns.clearNotifications,
+  clearUnread: mocks.fns.clearUnread,
+  isSessionSeen: mocks.fns.isSessionSeen,
+  markUnread: mocks.fns.markUnread,
+  rekeySessionActivity: mocks.fns.rekeySessionActivity,
+  setActivity: mocks.fns.setActivity,
+  setSubagentActivity: mocks.fns.setSubagentActivity,
 }));
 vi.mock('./core', () => ({ setActiveSession: mocks.fns.setActiveSession }));
 vi.mock('./running', () => ({ pollActiveSessions: mocks.fns.pollActiveSessions }));
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: mocks.fns.refreshSidebar }));
 vi.mock('./projects', () => ({ loadProjects: mocks.fns.loadProjects }));
 vi.mock('../../terminal/terminal-manager', () => ({
-  destroySession: mocks.fns.destroySession, rekeyTerminalHistory: mocks.fns.rekeyTerminalHistory, wasIntentionalExit: () => mocks.intentional.value,
+  destroySession: mocks.fns.destroySession,
+  rekeyTerminalHistory: mocks.fns.rekeyTerminalHistory,
+  wasIntentionalExit: () => mocks.intentional.value,
 }));
 vi.mock('../../terminal/terminal-output', () => ({ receiveTerminalOutput: mocks.fns.receiveTerminalOutput, moveTerminalOutput: mocks.fns.moveTerminalOutput }));
 vi.mock('../../views/files/file-panel', () => ({ rekeyFilePanelState: mocks.fns.rekeyFilePanelState }));
 vi.mock('../../views/grid/grid-view', () => ({ gridCards: () => mocks.cards }));
 vi.mock('../../views/projects/helpers-island', () => ({
   projectHelpers: () => ({
-    rekeyProjectSessionState: mocks.fns.rekeyProjectSessionState, removeSessionFromTrees: mocks.fns.removeSessionFromTrees,
+    rekeyProjectSessionState: mocks.fns.rekeyProjectSessionState,
+    removeSessionFromTrees: mocks.fns.removeSessionFromTrees,
     updateProjectStatusDots: mocks.fns.updateProjectStatusDots,
   }),
 }));
@@ -89,7 +113,9 @@ beforeEach(() => {
   sessionStates = () => Promise.resolve([]);
   setApiProxy((name) => {
     if (name === 'getSessionStates') return () => sessionStates();
-    return (callback: Callback) => { callbacks.set(name, callback); };
+    return (callback: Callback) => {
+      callbacks.set(name, callback);
+    };
   });
   app.activeSessionId = null;
   app.gridViewActive = false;
@@ -225,7 +251,9 @@ describe('a process that exits', () => {
 
   test('the banner is not written when the terminal cannot take it, nor when there is no terminal; the grid shows how many sessions are left', () => {
     const opened = entryFor('s1');
-    opened.write.mockImplementation(() => { throw new Error('disposed'); });
+    opened.write.mockImplementation(() => {
+      throw new Error('disposed');
+    });
     app.gridViewActive = true;
     mocks.cards.set('a', {});
     fire('onProcessExited', 's1', 1, null, false);
@@ -398,7 +426,9 @@ describe('seen elsewhere', () => {
 describe('the context of a session', () => {
   const tokens = (id: string) => renderHook(() => useSessionContext(id)).result.current?.tokens;
   const of = (count: number) => ({ tokens: count, window: null });
-  afterEach(() => { for (const id of ['s1', 's2', 'real-id']) setSessionContext(id, null); });
+  afterEach(() => {
+    for (const id of ['s1', 's2', 'real-id']) setSessionContext(id, null);
+  });
 
   test('is what an event says, or else what the window finds when it loads', async () => {
     sessionStates = () => Promise.resolve([{ sessionId: 's1', context: of(1) }, { sessionId: 's2', context: of(2) }, { sessionId: 'none' }]);
@@ -424,10 +454,16 @@ describe('the context of a session', () => {
 describe('a session at work that has gone quiet', () => {
   const since = (id: string) => renderHook(() => useSessionQuiet(id)).result.current?.since;
   const of = (at: number) => ({ workingSince: 0, since: at });
-  afterEach(() => { for (const id of ['q1', 'q2', 'q3']) setSessionQuiet(id, null); });
+  afterEach(() => {
+    for (const id of ['q1', 'q2', 'q3']) setSessionQuiet(id, null);
+  });
 
   test('is what an event says, or else what the window finds when it loads', async () => {
-    sessionStates = () => Promise.resolve([{ sessionId: 'q1', quiet: of(1) }, { sessionId: 'q2', quiet: of(2) }]);
+    sessionStates = () =>
+      Promise.resolve([
+        { sessionId: 'q1', quiet: of(1) },
+        { sessionId: 'q2', quiet: of(2) },
+      ]);
     startIpc();
     fire('onSessionQuiet', 'q1', of(10));
     await vi.advanceTimersByTimeAsync(0);

@@ -35,7 +35,9 @@ test('updateTrack and deleteTrack; deleting keeps sessions in the project', asyn
     assert.deepEqual(t.db.rows.meta.get('s1'), { projectId: project.id, trackId: null }, 'session stays in the project');
     assert.deepEqual(t.db.rows.meta.get('s2'), { projectId: project.id, trackId: null });
     assert.equal(projects.deleteTrack(track.id).error, 'Track not found');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('the brief uses absolute paths and keeps its attached-folder list current', async () => {
@@ -63,7 +65,7 @@ test('the brief uses absolute paths and keeps its attached-folder list current',
       assert.match(brief, /does not belong in the todos as well/, 'plan items are not duplicated as todos');
       assert.match(brief, /create it when you first need it/);
       assert.ok(brief.includes(`- ${path.resolve(a)}`), 'attached folder listed');
-      assert.ok(brief.includes('read its own instructions'), 'tells the agent to read the folder\'s own md');
+      assert.ok(brief.includes('read its own instructions'), "tells the agent to read the folder's own md");
       assert.equal(fs.readFileSync(agentsMd, 'utf8'), brief);
 
       // The user's own edits outside the managed block survive a resync.
@@ -87,8 +89,13 @@ test('the brief uses absolute paths and keeps its attached-folder list current',
       assert.ok(agents.startsWith('<!-- axiboard:managed -->'), 'block restored at the top');
       assert.ok(agents.includes('No folders are attached yet'));
       assert.ok(agents.includes('# Rewritten by hand'), 'hand-written text kept');
-    } finally { rm(a); rm(b); }
-  } finally { t.cleanup(); }
+    } finally {
+      rm(a);
+      rm(b);
+    }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('brief sync removes duplicates without losing user notes', async () => {
@@ -132,9 +139,13 @@ test('defaultCwd is validated, and detaching a folder resets cwds that pointed i
       const { track } = projects.createTrack(project.id, { name: 'Build', cwd: path.resolve(repo) });
       const after = (await projects.detachFolder(project.id, path.resolve(repo))).project;
       assert.equal(after.defaultCwd, null, 'project default falls back to the project folder');
-      assert.equal(after.tracks.find(x => x.id === track.id).cwd, null, 'track falls back too');
-    } finally { rm(repo); }
-  } finally { t.cleanup(); }
+      assert.equal(after.tracks.find((x) => x.id === track.id).cwd, null, 'track falls back too');
+    } finally {
+      rm(repo);
+    }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('launchContext adds the project folder and every attached folder the cwd is not in', async () => {
@@ -144,7 +155,9 @@ test('launchContext adds the project folder and every attached folder the cwd is
     const b = tmpDir('axiboard-repo-b-');
     try {
       const { project } = await projects.createProject({ name: 'Feature', folders: [{ path: a }, { path: b }] });
-      const A = path.resolve(a), B = path.resolve(b), R = project.root;
+      const A = path.resolve(a),
+        B = path.resolve(b),
+        R = project.root;
       assert.deepEqual(projects.launchContext(project.id, R).addDirs, [A, B], 'from the project folder: every repo');
       assert.deepEqual(projects.launchContext(project.id, A).addDirs, [R, B], 'from a repo: the project folder and the other repo');
       assert.deepEqual(projects.launchContext(project.id, path.join(A, 'sub', 'dir')).addDirs, [R, A, B], 'from inside a repo: the repo itself too, so the whole repo is editable');
@@ -159,11 +172,16 @@ test('launchContext adds the project folder and every attached folder the cwd is
       assert.equal(projects.mergeAddDirs('', [A]), A);
       assert.equal(projects.mergeAddDirs(' /x , ' + A, [A, B]), `/x,${A},${B}`);
       assert.equal(projects.mergeAddDirs(undefined, []), '');
-    } finally { rm(a); rm(b); }
-  } finally { t.cleanup(); }
+    } finally {
+      rm(a);
+      rm(b);
+    }
+  } finally {
+    t.cleanup();
+  }
 });
 
-test('a new project starts with local.sh; a template\'s own one is kept', async () => {
+test("a new project starts with local.sh; a template's own one is kept", async () => {
   const t = setup();
   const tplRoot = tmpDir('axiboard-tpl-');
   try {
@@ -178,7 +196,10 @@ test('a new project starts with local.sh; a template\'s own one is kept', async 
     projects.init({ db: t.db, log: { info() {}, error() {} }, buildProjectsFromCache: () => [], notifyRendererProjectsChanged() {}, templatesDir: tplRoot });
     const { project: fromTemplate } = await projects.createProject({ name: 'Templated', template: 'withenv' });
     assert.equal(fs.readFileSync(path.join(fromTemplate.root, 'local.sh'), 'utf8'), '#!/bin/bash\nexport FROM_TEMPLATE=1\n');
-  } finally { rm(tplRoot); t.cleanup(); }
+  } finally {
+    rm(tplRoot);
+    t.cleanup();
+  }
 });
 
 test('the startup pass gives an older project its local.sh and leaves an edited one alone', async () => {
@@ -193,10 +214,12 @@ test('the startup pass gives an older project its local.sh and leaves an edited 
     assert.equal(fs.readFileSync(path.join(older.root, 'local.sh'), 'utf8'), '#!/bin/bash\n\n\n');
     assert.equal(fs.readFileSync(path.join(edited.root, 'local.sh'), 'utf8'), '#!/bin/bash\nexport MINE=1\n');
     assert.ok(!fs.existsSync(path.join(t.root, 'not-on-disk')), 'a missing project folder is not made');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
-test('envFilesFor: the project folder loads only its own file, an attached folder the project\'s and then its own', async () => {
+test("envFilesFor: the project folder loads only its own file, an attached folder the project's and then its own", async () => {
   const t = setup();
   const a = tmpDir('axiboard-repo-a-');
   const b = tmpDir('axiboard-repo-b-');
@@ -221,10 +244,15 @@ test('envFilesFor: the project folder loads only its own file, an attached folde
     assert.deepEqual(await projects.envFilesFor(project.id, a), [env(a)], 'only the files that exist');
     assert.deepEqual(await projects.envFilesFor(project.id, R), []);
     assert.deepEqual(await projects.envFilesFor('nope', R), []);
-  } finally { rm(a); rm(b); rm(c); t.cleanup(); }
+  } finally {
+    rm(a);
+    rm(b);
+    rm(c);
+    t.cleanup();
+  }
 });
 
-test('envFilesFor: a worktree under repos/ is a folder of its own; one made outside the repository uses the repository\'s file', { skip: !haveGit && 'git not installed' }, async () => {
+test("envFilesFor: a worktree under repos/ is a folder of its own; one made outside the repository uses the repository's file", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const repo = makeRepo();
   const source = makeRepo('axiboard-repo-src-');
@@ -243,10 +271,15 @@ test('envFilesFor: a worktree under repos/ is a folder of its own; one made outs
     fs.writeFileSync(env(wt), '#!/bin/bash\n');
     assert.deepEqual(await projects.envFilesFor(withWorktree.id, wt), [env(withWorktree.root), env(wt)]);
     assert.deepEqual(await projects.envFilesFor(withWorktree.id, withWorktree.root), [env(withWorktree.root)]);
-  } finally { rm(path.dirname(outside)); rm(repo); rm(source); t.cleanup(); }
+  } finally {
+    rm(path.dirname(outside));
+    rm(repo);
+    rm(source);
+    t.cleanup();
+  }
 });
 
-test('the Env tab\'s list, making a file with + and keeping it out of Git in this clone', { skip: !haveGit && 'git not installed' }, async () => {
+test("the Env tab's list, making a file with + and keeping it out of Git in this clone", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   const repo = makeRepo();
   const plain = tmpDir('axiboard-plain-');
@@ -254,11 +287,14 @@ test('the Env tab\'s list, making a file with + and keeping it out of Git in thi
     const { project } = await projects.createProject({ name: 'Env tab', folders: [{ path: repo }, { path: plain }] });
     let state = await projects.envFilesState(project.id);
     assert.equal(state.fileName, 'local.sh');
-    assert.deepEqual(state.entries.map(e => [e.path, e.kind, e.exists, e.gitIgnored]), [
-      [project.root, 'project', true, null],
-      [repo, 'folder', false, false],
-      [plain, 'folder', false, null],
-    ]);
+    assert.deepEqual(
+      state.entries.map((e) => [e.path, e.kind, e.exists, e.gitIgnored]),
+      [
+        [project.root, 'project', true, null],
+        [repo, 'folder', false, false],
+        [plain, 'folder', false, null],
+      ],
+    );
 
     const made = projects.createEnvFile(project.id, repo);
     assert.equal(made.ok, true);
@@ -271,13 +307,17 @@ test('the Env tab\'s list, making a file with + and keeping it out of Git in thi
     assert.equal(excluded.pattern, '/local.sh');
     await projects.excludeEnvFile(project.id, repo);
     const exclude = fs.readFileSync(path.join(repo, '.git', 'info', 'exclude'), 'utf8');
-    assert.equal(exclude.split('\n').filter(line => line === '/local.sh').length, 1, 'never twice');
+    assert.equal(exclude.split('\n').filter((line) => line === '/local.sh').length, 1, 'never twice');
     assert.equal(gitIn(repo, 'status', '--porcelain'), '', 'nothing to commit');
     state = await projects.envFilesState(project.id);
     assert.deepEqual(state.entries[1].exists, true);
     assert.deepEqual(state.entries[1].gitIgnored, true);
     assert.match((await projects.excludeEnvFile(project.id, '/elsewhere')).error, /Not the project folder/);
-  } finally { rm(repo); rm(plain); t.cleanup(); }
+  } finally {
+    rm(repo);
+    rm(plain);
+    t.cleanup();
+  }
 });
 
 test('a local.env.sh (the old name) becomes local.sh, still out of Git, and an older phone still reads it', { skip: !haveGit && 'git not installed' }, async () => {
@@ -302,5 +342,8 @@ test('a local.env.sh (the old name) becomes local.sh, still out of Git, and an o
     await projects.syncAllProjectBriefs();
     assert.equal(fs.readFileSync(path.join(repo, 'local.sh'), 'utf8'), 'export A=repo\n', 'never over the new one');
     assert.equal(projects.phoneEnvFilePath(repo, 'local.env.sh'), 'local.env.sh', 'a real local.env.sh is that file');
-  } finally { rm(repo); t.cleanup(); }
+  } finally {
+    rm(repo);
+    t.cleanup();
+  }
 });

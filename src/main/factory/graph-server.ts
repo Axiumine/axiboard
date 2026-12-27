@@ -98,10 +98,19 @@ function answerText(answer: unknown, tool = ''): string {
 /** Rejects when the signal is aborted, or after `ms`; the wait ends with whichever comes first. */
 function withLimit<T>(work: Promise<T>, ms: number, signal: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const stop = (): void => { clearTimeout(timer); reject(new Error('stopped')); };
-    const timer = setTimeout(() => { signal.removeEventListener('abort', stop); reject(new Error('timeout')); }, ms);
+    const stop = (): void => {
+      clearTimeout(timer);
+      reject(new Error('stopped'));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', stop);
+      reject(new Error('timeout'));
+    }, ms);
     signal.addEventListener('abort', stop, { once: true });
-    work.then(resolve, reject).finally(() => { clearTimeout(timer); signal.removeEventListener('abort', stop); });
+    work.then(resolve, reject).finally(() => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    });
   });
 }
 
@@ -343,7 +352,10 @@ function createGraphServer(deps: GraphServerDeps) {
     const closing = opening === null ? null : await opening;
     opening = null;
     if (closing === null) return;
-    await new Promise<void>((resolve) => { closing.server.close(() => resolve()); closing.server.closeAllConnections(); });
+    await new Promise<void>((resolve) => {
+      closing.server.close(() => resolve());
+      closing.server.closeAllConnections();
+    });
   }
 
   return { lease, stop };

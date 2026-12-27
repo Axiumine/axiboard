@@ -158,7 +158,7 @@ test('pullCurrentBranch pulls the checked-out branch from its upstream', { skip:
   }
 });
 
-test('pullCurrentBranch follows the repository\'s pull.rebase, as git pull does', { skip: !haveGit && 'git not installed' }, async () => {
+test("pullCurrentBranch follows the repository's pull.rebase, as git pull does", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   const bare = await addBareOrigin(repo);
   const clone = await cloneBehind(repo, bare);
@@ -229,7 +229,7 @@ test('resetFileToRevision checks out a single file from a historical commit', { 
   }
 });
 
-test('resetFileToRevision normalizes a backslash-style relative path before it reaches git\'s pathspec', { skip: !haveGit && 'git not installed' }, async () => {
+test("resetFileToRevision normalizes a backslash-style relative path before it reaches git's pathspec", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   try {
     fs.mkdirSync(path.join(repo, 'sub'));
@@ -247,13 +247,16 @@ test('resetFileToRevision normalizes a backslash-style relative path before it r
   }
 });
 
-test('addRemote/editRemote/deleteRemote manage a repository\'s remotes', { skip: !haveGit && 'git not installed' }, async () => {
+test("addRemote/editRemote/deleteRemote manage a repository's remotes", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-gitactions-bare-'));
   try {
     await git.run(['init', '-q', '--bare', bare], repo);
     await run('addRemote', repo, { name: 'origin', url: bare });
-    assert.deepEqual((await git.remoteList(repo)).map(r => r.name), ['origin']);
+    assert.deepEqual(
+      (await git.remoteList(repo)).map((r) => r.name),
+      ['origin'],
+    );
 
     await run('editRemote', repo, { oldName: 'origin', newName: 'upstream', url: bare + '2' });
     const remotes = await git.remoteList(repo);
@@ -306,6 +309,10 @@ test('a branch named with shell metacharacters is handled safely — no shell ev
     assert.ok(!fs.existsSync(canary), 'the embedded command never ran — execFile never hands this to a shell');
   } finally {
     rmrf(repo);
-    try { fs.rmSync(canary); } catch { /* good — it shouldn't exist */ }
+    try {
+      fs.rmSync(canary);
+    } catch {
+      /* good — it shouldn't exist */
+    }
   }
 });

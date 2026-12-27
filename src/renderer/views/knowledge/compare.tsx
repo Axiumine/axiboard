@@ -34,16 +34,31 @@ export function knCompareState(s: KnTabState): CompareView {
 type CompareListProps = { title: string } & ({ items: Comparison['addedNodes']; kind: 'nodes' } | { items: Comparison['addedEdges']; kind: 'edges' });
 
 export function KnCompareList({ title, items, kind }: CompareListProps) {
-  const rows = kind === 'nodes'
-    ? items.slice(0, 300).map((n, i) => (
-      <div className="kn-result kn-result--static" key={i}><span className="kn-result-name">{n.name}</span>{n.label ? <span className="kn-label">{n.label}</span> : null}<span className="kn-result-where">{n.file || ''}</span></div>
-    ))
-    : items.slice(0, 300).map((e, i) => (
-      <div className="kn-result kn-result--static" key={i}><span className="kn-result-name mono">{e.from}</span><span className="kn-arrow">→</span><span className="kn-result-name mono">{e.to}</span><span className="kn-label kn-label--muted">{e.type || ''}</span></div>
-    ));
+  const rows =
+    kind === 'nodes'
+      ? items.slice(0, 300).map((n, i) => (
+          <div className="kn-result kn-result--static" key={i}>
+            <span className="kn-result-name">{n.name}</span>
+            {n.label ? <span className="kn-label">{n.label}</span> : null}
+            <span className="kn-result-where">{n.file || ''}</span>
+          </div>
+        ))
+      : items.slice(0, 300).map((e, i) => (
+          <div className="kn-result kn-result--static" key={i}>
+            <span className="kn-result-name mono">{e.from}</span>
+            <span className="kn-arrow">→</span>
+            <span className="kn-result-name mono">{e.to}</span>
+            <span className="kn-label kn-label--muted">{e.type || ''}</span>
+          </div>
+        ));
   return (
-    <div className="ws-card"><div className="ws-card-h"><span className="ws-card-title">{title}</span><span className="ws-card-meta">{knNumber(items.length)}</span></div>
-      <div className="kn-results kn-gap-list">{rows.length ? rows : <div className="ws-card-text muted">None</div>}</div></div>
+    <div className="ws-card">
+      <div className="ws-card-h">
+        <span className="ws-card-title">{title}</span>
+        <span className="ws-card-meta">{knNumber(items.length)}</span>
+      </div>
+      <div className="kn-results kn-gap-list">{rows.length ? rows : <div className="ws-card-text muted">None</div>}</div>
+    </div>
   );
 }
 
@@ -55,7 +70,15 @@ function CompareResult({ d }: Readonly<{ d: CompareView }>) {
   if (!r) return <div className="kn-empty">Pick the two folders, then Compare.</div>;
   return (
     <>
-      <div className="kn-results-meta">{`${pathBasename(d.base)}: ${knNumber(r.base.nodes)} nodes · ${pathBasename(d.target)}: ${knNumber(r.target.nodes)} nodes`}{r.partial ? <> · <span className="kn-error-text">partial: codebase-memory-mcp cut its lists short, so some symbols both have may show up as added and removed</span></> : null}</div>
+      <div className="kn-results-meta">
+        {`${pathBasename(d.base)}: ${knNumber(r.base.nodes)} nodes · ${pathBasename(d.target)}: ${knNumber(r.target.nodes)} nodes`}
+        {r.partial ? (
+          <>
+            {' '}
+            · <span className="kn-error-text">partial: codebase-memory-mcp cut its lists short, so some symbols both have may show up as added and removed</span>
+          </>
+        ) : null}
+      </div>
       <div className="kn-impact-grid">
         <KnCompareList title={`Only in ${pathBasename(d.target)}`} items={r.addedNodes} kind="nodes" />
         <KnCompareList title={`Only in ${pathBasename(d.base)}`} items={r.removedNodes} kind="nodes" />
@@ -81,19 +104,24 @@ async function runCompare(projectId: string, d: CompareView, hostRef: KnowledgeV
   full();
   const res = await knCall('knowledgeCompare', projectId, d.base, d.target, { limit: 1000 });
   d.loading = false;
-  if (res?.error) d.error = res.error; else d.result = KnowledgeModel.compareModel(res);
+  if (res?.error) d.error = res.error;
+  else d.result = KnowledgeModel.compareModel(res);
   if (viewConnected(hostRef)) full();
 }
 
 const ComparePageView = memo(function ComparePageView({ project, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knCompareState(s);
-  const indexed = (s.status?.folders || []).filter(f => f.indexed);
+  const indexed = (s.status?.folders || []).filter((f) => f.indexed);
   if (indexed.length < 2) {
-    return <div className="kn-page"><KnNotice title="Compare needs two indexed folders" text="Compare puts two code graphs of this project side by side, such as a worktree and its main checkout: the symbols and calls one has and the other lacks. Index a second folder first. To see what a branch or uncommitted work changes, use Impact." /></div>;
+    return (
+      <div className="kn-page">
+        <KnNotice title="Compare needs two indexed folders" text="Compare puts two code graphs of this project side by side, such as a worktree and its main checkout: the symbols and calls one has and the other lacks. Index a second folder first. To see what a branch or uncommitted work changes, use Impact." />
+      </div>
+    );
   }
-  if (!indexed.some(f => f.path === d.base)) d.base = (indexed[0] as { path: string }).path;
-  if (!indexed.some(f => f.path === d.target) || d.target === d.base) d.target = ((indexed.find(f => f.path !== d.base) || indexed[1]) as { path: string }).path;
-  const options = (sel: string | null) => indexed.map(f => <KnOpt key={f.path} value={f.path} label={pathBasename(f.path)} selected={f.path === sel} />);
+  if (!indexed.some((f) => f.path === d.base)) d.base = (indexed[0] as { path: string }).path;
+  if (!indexed.some((f) => f.path === d.target) || d.target === d.base) d.target = ((indexed.find((f) => f.path !== d.base) || indexed[1]) as { path: string }).path;
+  const options = (sel: string | null) => indexed.map((f) => <KnOpt key={f.path} value={f.path} label={pathBasename(f.path)} selected={f.path === sel} />);
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     void runCompare(project.id, d, hostRef, full);
@@ -101,10 +129,16 @@ const ComparePageView = memo(function ComparePageView({ project, state: s, hostR
   return (
     <div className="kn-page">
       <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
-        <select className="ws-select" data-kn-field="base" aria-label="From">{options(d.base)}</select>
+        <select className="ws-select" data-kn-field="base" aria-label="From">
+          {options(d.base)}
+        </select>
         <span className="kn-arrow">→</span>
-        <select className="ws-select" data-kn-field="target" aria-label="To">{options(d.target)}</select>
-        <button type="submit" className="ws-btn ws-btn--primary">Compare</button>
+        <select className="ws-select" data-kn-field="target" aria-label="To">
+          {options(d.target)}
+        </select>
+        <button type="submit" className="ws-btn ws-btn--primary">
+          Compare
+        </button>
       </form>
       <CompareResult d={d} />
     </div>

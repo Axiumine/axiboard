@@ -37,7 +37,13 @@ export default function SessionScreen() {
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
   // The find bar of what is shown: another view closes it.
   const [finding, setFinding] = useState(false);
-  const showView = useCallback((next: typeof view) => { setFinding(false); setView(next); }, [setView]);
+  const showView = useCallback(
+    (next: typeof view) => {
+      setFinding(false);
+      setView(next);
+    },
+    [setView],
+  );
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;
   // On a Surface Duo open across both screens, a session in front may take
   // both: the chat on the left, the terminal on the right (AppStack gives it
@@ -58,7 +64,9 @@ export default function SessionScreen() {
   const touched = useViewing(sessionId, useIsFocused());
   const onScreen = useScreenShown();
 
-  const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
+  const resume = async () => {
+    if (await data.launch('resume')) showView('terminal');
+  };
   const fork = async () => {
     const id = await data.launch('fork');
     if (id) router.replace({ pathname: '/session/[id]', params: { id, tab: 'terminal' } });
@@ -66,9 +74,7 @@ export default function SessionScreen() {
 
   // Opened on both screens from a project, one screen is the project's Session tab again.
   const toOneScreen = () => (params.from === 'project' ? router.back() : navigation.setParams({ split: '0' }));
-  const splitOption = canSplit
-    ? [{ label: split ? 'One screen' : 'Split screen', hint: split ? 'chat and terminal as tabs' : 'chat on the left, terminal on the right', onPress: () => (split ? toOneScreen() : navigation.setParams({ split: '1' })) }]
-    : [];
+  const splitOption = canSplit ? [{ label: split ? 'One screen' : 'Split screen', hint: split ? 'chat and terminal as tabs' : 'chat on the left, terminal on the right', onPress: () => (split ? toOneScreen() : navigation.setParams({ split: '1' })) }] : [];
 
   const title = session ? sessionTitle(session) : 'Session';
   const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
@@ -82,20 +88,35 @@ export default function SessionScreen() {
             <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
             <View style={styles.body}>
-              <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={finding} onFindOpen={setFinding} />
+              <ChatView
+                sessionId={sessionId}
+                cli={session ? cliLabel(session) : 'Claude'}
+                items={transcript.items}
+                error={transcript.error}
+                state={state}
+                loading={transcript.loading}
+                cwd={session?.projectPath}
+                earlier={transcript.earlier}
+                loadingEarlier={transcript.loadingEarlier}
+                onLoadEarlier={transcript.loadEarlier}
+                findOpen={finding}
+                onFindOpen={setFinding}
+              />
             </View>
             {running ? (
               <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} visible={onScreen} />
-            ) : <View style={styles.chatColumn}><NotRunning data={data} onResume={resume} onFork={fork} /></View>}
+            ) : (
+              <View style={styles.chatColumn}>
+                <NotRunning data={data} onResume={resume} onFork={fork} />
+              </View>
+            )}
             <KeyboardSpacer />
           </View>
         </AreaWidth.Provider>
         <View style={{ width: hinge.width }} />
         {/* The terminal needs no title of its own: the chat's is on the left. */}
         <View style={[styles.body, { paddingTop: insets.top }]}>
-          <View style={styles.body}>
-            {running ? <TerminalView key={sessionId} sessionId={sessionId} cwd={session?.projectPath} /> : <Text style={styles.ended}>This session is not running.</Text>}
-          </View>
+          <View style={styles.body}>{running ? <TerminalView key={sessionId} sessionId={sessionId} cwd={session?.projectPath} /> : <Text style={styles.ended}>This session is not running.</Text>}</View>
           {running ? <TerminalComposer sessionId={sessionId} send={data.send} session={session} state={state} /> : null}
           <KeyboardSpacer />
         </View>
@@ -115,7 +136,10 @@ export default function SessionScreen() {
         onFind={canFind ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={isTerminal ? 'terminal' : view}
-        onTab={(next) => { remember(next); showView(next); }}
+        onTab={(next) => {
+          remember(next);
+          showView(next);
+        }}
         showTabs={!isTerminal}
         session={session}
       />

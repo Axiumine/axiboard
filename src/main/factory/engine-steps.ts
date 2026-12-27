@@ -11,22 +11,7 @@ import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import { checkBaseAhead } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
-import {
-  apply,
-  baseRefFor,
-  cachedPreflight,
-  commit,
-  currentJob,
-  folderOf,
-  guard,
-  killOpts,
-  moveTo,
-  outcomeMove,
-  outdated,
-  removeTree,
-  stackedParent,
-  treeOf,
-} from './engine-core';
+import { apply, baseRefFor, cachedPreflight, commit, currentJob, folderOf, guard, killOpts, moveTo, outcomeMove, outdated, removeTree, stackedParent, treeOf } from './engine-core';
 import { delicateFile } from './engine-notices';
 import { writeDecisions } from './decisions';
 import { mergeNote } from './engine-cap';
@@ -44,9 +29,7 @@ import { publicText, questionComment } from './engine-text';
 
 /** The open jobs of the job's own folder that one of the keys names: what an accepted job builds on (a branch of another repository is not there). */
 function parentsOf(ctx: EngineCtx, job: FactoryJob, keys: string[]): FactoryJob[] {
-  return ctx.deps.store
-    .listJobs(job.projectId)
-    .filter((other) => other.id !== job.id && other.folder === job.folder && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
+  return ctx.deps.store.listJobs(job.projectId).filter((other) => other.id !== job.id && other.folder === job.folder && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
 }
 
 /**
@@ -163,7 +146,10 @@ async function indexTree(run: Run, job: FactoryJob): Promise<void> {
   // A job stopped or rejected meanwhile: the graph CBM went on to make has no worktree to belong to (a rejection removed the
   // worktree and forgot the graph before it existed), so it is forgotten again, and the step ends.
   if (outdated(run)) {
-    if (job.worktree !== undefined) await guard(ctx, `forget the code graph of ${job.worktree}`, async () => { await graph.forget(String(job.worktree)); });
+    if (job.worktree !== undefined)
+      await guard(ctx, `forget the code graph of ${job.worktree}`, async () => {
+        await graph.forget(String(job.worktree));
+      });
     alive(run);
   }
 }
@@ -281,11 +267,7 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
   const worktree = treeOf(job);
   const base = await baseRefFor(ctx.deps, job);
   const { gitOps } = ctx.deps;
-  const [changes, pkg, moved] = await Promise.all([
-    gitOps.changes(worktree, base),
-    gitOps.packageChanges(worktree, base),
-    gitOps.submoduleChanges(worktree, base),
-  ]);
+  const [changes, pkg, moved] = await Promise.all([gitOps.changes(worktree, base), gitOps.packageChanges(worktree, base), gitOps.submoduleChanges(worktree, base)]);
   return mandatoryEscalations(changes, { ...pkg, submodules: moved.length > 0 }, folderOf(ctx, job));
 }
 
@@ -297,8 +279,7 @@ interface SentBack {
   outcome: Parameters<typeof outcomeMove>[2];
 }
 
-const unmetFindings = (unmet: ApproveOutput['acceptance']): ReviewFinding[] =>
-  unmet.map(({ criterion, how }) => ({ where: criterion, problem: `Not met: ${how}`, fix: 'Meet the criterion, and give the evidence that shows it.' }));
+const unmetFindings = (unmet: ApproveOutput['acceptance']): ReviewFinding[] => unmet.map(({ criterion, how }) => ({ where: criterion, problem: `Not met: ${how}`, fix: 'Meet the criterion, and give the evidence that shows it.' }));
 
 /** An approval that says a criterion is not met is no approval. */
 const notMet = (unmet: ApproveOutput['acceptance']): SentBack => ({

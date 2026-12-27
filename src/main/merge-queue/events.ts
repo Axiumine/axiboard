@@ -24,9 +24,9 @@ const timeOfKey = (key: string): number => Number((JSON.parse(key) as QueueEvent
 export function newEvents(events: QueueEvent[], cursor: Cursor | null): { fresh: QueueEvent[]; cursor: Cursor } {
   const from = cursor ?? { at: 0, seen: [] };
   const given = new Set(from.seen);
-  const timed = events.filter(event => event.at !== null).map(event => ({ event, at: Number(event.at), key: JSON.stringify(event) }));
+  const timed = events.filter((event) => event.at !== null).map((event) => ({ event, at: Number(event.at), key: JSON.stringify(event) }));
   const fresh = timed.filter(({ at, key }) => at >= from.at - LATE_MS && !given.has(key));
   const at = fresh.reduce((latest, row) => Math.max(latest, row.at), from.at);
-  const seen = [...from.seen, ...fresh.map(row => row.key)].filter(key => timeOfKey(key) >= at - LATE_MS);
-  return { fresh: cursor ? fresh.map(row => row.event) : [], cursor: { at, seen } };
+  const seen = [...from.seen, ...fresh.map((row) => row.key)].filter((key) => timeOfKey(key) >= at - LATE_MS);
+  return { fresh: cursor ? fresh.map((row) => row.event) : [], cursor: { at, seen } };
 }

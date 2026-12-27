@@ -82,7 +82,9 @@ function call(phone, method, params) {
 
 function closed(phone) {
   if (phone.closeCode) return Promise.resolve(phone.closeCode);
-  return new Promise((resolve) => { phone.onClose = () => resolve(phone.closeCode); });
+  return new Promise((resolve) => {
+    phone.onClose = () => resolve(phone.closeCode);
+  });
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -155,7 +157,10 @@ test('phones receive their events, with projects-changed at most once a second',
     server.eventSink('projects-changed', ['project']);
     server.eventSink('projects-changed', ['sessions']);
     await wait(100);
-    assert.deepEqual(phone.events, [['cli-busy-state', 's1', true], ['projects-changed', 'sessions']]);
+    assert.deepEqual(phone.events, [
+      ['cli-busy-state', 's1', true],
+      ['projects-changed', 'sessions'],
+    ]);
     await wait(1100);
     assert.deepEqual(phone.events.slice(2), [['projects-changed', 'project']]);
     phone.ws.close();
@@ -173,7 +178,10 @@ test("a CLI's raw notice reaches the phones without its words", async () => {
     server.eventSink('terminal-notification', ['s1', 'Use the token sk-secret?', 'attention']);
     server.eventSink('session-alert', [{ sessionId: 's1', body: 'Use the token ***?' }]);
     await wait(100);
-    assert.deepEqual(phone.events, [['terminal-notification', 's1', '', 'attention'], ['session-alert', { sessionId: 's1', body: 'Use the token ***?' }]]);
+    assert.deepEqual(phone.events, [
+      ['terminal-notification', 's1', '', 'attention'],
+      ['session-alert', { sessionId: 's1', body: 'Use the token ***?' }],
+    ]);
     phone.ws.close();
   } finally {
     await server.stop();
@@ -189,7 +197,10 @@ test('the open questions reach the phones without those for the computer alone',
     server.eventSink('confirmations-changed', [[{ id: 'a' }, { id: 'b', where: 'computer' }]]);
     server.eventSink('confirmations-changed', ['no list']);
     await wait(100);
-    assert.deepEqual(phone.events, [['confirmations-changed', [{ id: 'a' }]], ['confirmations-changed', []]]);
+    assert.deepEqual(phone.events, [
+      ['confirmations-changed', [{ id: 'a' }]],
+      ['confirmations-changed', []],
+    ]);
     phone.ws.close();
   } finally {
     await server.stop();
@@ -235,7 +246,10 @@ test('a port already in use is reported, not thrown', async () => {
 test('addresses list the LAN first, then the .local name, then Tailscale', () => {
   const interfaces = {
     lo0: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
-    en0: [{ address: '192.168.1.20', family: 'IPv4', internal: false }, { address: 'fe80::1', family: 'IPv6', internal: false }],
+    en0: [
+      { address: '192.168.1.20', family: 'IPv4', internal: false },
+      { address: 'fe80::1', family: 'IPv6', internal: false },
+    ],
     utun4: [{ address: '100.101.102.103', family: 'IPv4', internal: false }],
     en5: [{ address: '169.254.10.1', family: 'IPv4', internal: false }],
   };
@@ -255,15 +269,18 @@ test('the pairing link carries what the phone needs, URL-safe', () => {
 
 test('a local method gets the calling phone, can push to it, and hears when it leaves', async () => {
   const closed = [];
-  const { server, auth, port } = await setup({}, {
-    localMethods: {
-      'attach-terminal': (phone, id) => {
-        phone.send({ event: 'terminal-reset', args: [id, 'replay', 6, {}] });
-        return { seq: 6, device: phone.device.name, buffered: phone.bufferedAmount() };
+  const { server, auth, port } = await setup(
+    {},
+    {
+      localMethods: {
+        'attach-terminal': (phone, id) => {
+          phone.send({ event: 'terminal-reset', args: [id, 'replay', 6, {}] });
+          return { seq: 6, device: phone.device.name, buffered: phone.bufferedAmount() };
+        },
       },
+      onClientClosed: (phone) => closed.push(phone.device.name),
     },
-    onClientClosed: (phone) => closed.push(phone.device.name),
-  });
+  );
   try {
     const device = nacl.box.keyPair();
     auth.completePairing(auth.startPairing().code, device.publicKey, 'Phone');
@@ -281,10 +298,7 @@ test('a local method gets the calling phone, can push to it, and hears when it l
 
 test('an answer too large to send is an error of its call: the phone stays connected', async () => {
   const warnings = [];
-  const { server, auth, port } = await setup(
-    { 'get-projects': () => 'a'.repeat(MAX_MESSAGE_LENGTH), 'get-session-states': () => [] },
-    { log: { ...quietLog, warn: (line) => warnings.push(line) } },
-  );
+  const { server, auth, port } = await setup({ 'get-projects': () => 'a'.repeat(MAX_MESSAGE_LENGTH), 'get-session-states': () => [] }, { log: { ...quietLog, warn: (line) => warnings.push(line) } });
   try {
     const device = nacl.box.keyPair();
     auth.completePairing(auth.startPairing().code, device.publicKey, 'Phone');
@@ -300,12 +314,15 @@ test('an answer too large to send is an error of its call: the phone stays conne
 
 test('the cards of virtual machines and containers are tried last', () => {
   const card = (address) => [{ address, family: 'IPv4', internal: false }];
-  const addresses = reachableAddresses({
-    'vEthernet (WSL (Hyper-V firewall))': card('172.20.0.1'),
-    'VirtualBox Host-Only Network': card('192.168.56.1'),
-    'Wi-Fi': card('192.168.1.30'),
-    Tailscale: card('100.101.102.103'),
-  }, 'DESKTOP');
+  const addresses = reachableAddresses(
+    {
+      'vEthernet (WSL (Hyper-V firewall))': card('172.20.0.1'),
+      'VirtualBox Host-Only Network': card('192.168.56.1'),
+      'Wi-Fi': card('192.168.1.30'),
+      Tailscale: card('100.101.102.103'),
+    },
+    'DESKTOP',
+  );
   assert.deepEqual(addresses, ['192.168.1.30', 'DESKTOP.local', '100.101.102.103', '172.20.0.1', '192.168.56.1']);
 });
 

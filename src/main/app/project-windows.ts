@@ -34,12 +34,33 @@ export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'show
 // rest stay with the main window. Its session rows show the context, and
 // keep it through a session's change of id.
 export const PROJECT_WINDOW_EVENTS = new Set([
-  'projects-changed', 'project-plan-changed', 'git-graph-repo-changed', 'git-graph-action-progress',
-  'task-state-changed', 'project-tasks-changed', 'harnesses-changed', 'file-changed',
-  'knowledge-changed', 'factory-changed', 'activity-changed', 'database-changed',
-  'merge-queue-changed', 'merge-queue-dashboard-data', 'merge-queue-dashboard-exit',
-  'session-context', 'session-quiet', 'session-detected', 'session-forked', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
-  'confirmations-changed', 'overview-layout-changed', 'overview-source-changed', 'chosen-remote-changed',
+  'projects-changed',
+  'project-plan-changed',
+  'git-graph-repo-changed',
+  'git-graph-action-progress',
+  'task-state-changed',
+  'project-tasks-changed',
+  'harnesses-changed',
+  'file-changed',
+  'knowledge-changed',
+  'factory-changed',
+  'activity-changed',
+  'database-changed',
+  'merge-queue-changed',
+  'merge-queue-dashboard-data',
+  'merge-queue-dashboard-exit',
+  'session-context',
+  'session-quiet',
+  'session-detected',
+  'session-forked',
+  'handoffs-changed',
+  'session-changes-changed',
+  'session-pull-requests-changed',
+  'sessions-later-changed',
+  'confirmations-changed',
+  'overview-layout-changed',
+  'overview-source-changed',
+  'chosen-remote-changed',
 ]);
 
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {
@@ -60,7 +81,7 @@ export function createProjectWindows(addSink: (sink: (channel: string, args: unk
       return true;
     }
     const kind = `project-${tab}`;
-    const sameKind = [...projectWindows.keys()].filter(k => k.endsWith(`\n${tab}`)).length;
+    const sameKind = [...projectWindows.keys()].filter((k) => k.endsWith(`\n${tab}`)).length;
     const spec = tab === 'note' ? NOTE_WINDOW_SPEC : PROJECT_WINDOW_SPEC;
     const win = createPageWindow(kind, spec, { offset: 24 * sameKind, bounds, inactive });
     projectWindows.set(key, win);

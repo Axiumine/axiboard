@@ -52,7 +52,11 @@ export function writeIcon(dir: string, projectId: string, bytes: Buffer): string
 /** Removes a project's pictures, but for the version to keep. */
 export function removeIcons(dir: string, projectId: string, keep: string | null = null): void {
   let names: string[];
-  try { names = fs.readdirSync(dir); } catch { return; }
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
   const prefix = `${projectId}-`;
   for (const name of names) {
     if (!name.startsWith(prefix) || !name.endsWith('.png')) continue;

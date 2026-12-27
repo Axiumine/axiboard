@@ -28,7 +28,9 @@ export function replaceable<F extends AnyFunction>(base: F): ReplaceableFunction
   const call = new Proxy<F>(base, { apply: (_target, _self: unknown, args: unknown[]): unknown => Reflect.apply(current, undefined, args) });
   return {
     call,
-    wrap(wrap) { current = wrap(current); },
+    wrap(wrap) {
+      current = wrap(current);
+    },
     current: () => current,
   };
 }

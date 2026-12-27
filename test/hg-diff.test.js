@@ -11,14 +11,21 @@ const { sideDiff, fileDiff, readStagedChanges } = require(srcPaths.file('hg-diff
 const { stageFiles } = require(srcPaths.file('hg-changes'));
 const model = require(srcPaths.file('public/git-diff-model'));
 
-const changed = (diff) => model.parseUnifiedDiff(diff).hunks.flatMap((h) => h.lines)
-  .filter((l) => l.kind !== 'context').map((l) => [l.kind, l.text]);
+const changed = (diff) =>
+  model
+    .parseUnifiedDiff(diff)
+    .hunks.flatMap((h) => h.lines)
+    .filter((l) => l.kind !== 'context')
+    .map((l) => [l.kind, l.text]);
 
 test('a chosen file has its diff on the staged side, any other on the unstaged one', { skip: fx.skip }, async (t) => {
   const repo = fx.makeRepo(t);
   fx.write(repo, { 'f.txt': 'one\n2\nthree\n' });
   const unstaged = await sideDiff(repo, 'f.txt', 'unstaged');
-  assert.deepEqual(changed(unstaged.diff), [['remove', 'two'], ['add', '2']]);
+  assert.deepEqual(changed(unstaged.diff), [
+    ['remove', 'two'],
+    ['add', '2'],
+  ]);
   assert.match(unstaged.diffId, /^[0-9a-f]{40}$/);
   assert.equal(unstaged.truncated, false);
   assert.equal(unstaged.change.path, 'f.txt');
@@ -37,13 +44,11 @@ test('files hg does not diff yet: new ones and those gone from disk', { skip: fx
   fx.write(repo, { 'my new.txt': 'n1\nn2\n', tail: 'no newline', empty: '', bin: 'a\0b' });
   fs.rmSync(path.join(repo, 'gone'));
   fs.rmSync(path.join(repo, 'emptied'));
-  assert.equal((await fileDiff(repo, 'my new.txt')).diff,
-    'diff --git a/my new.txt b/my new.txt\nnew file mode 100644\n--- /dev/null\n+++ b/my new.txt\n@@ -0,0 +1,2 @@\n+n1\n+n2\n');
+  assert.equal((await fileDiff(repo, 'my new.txt')).diff, 'diff --git a/my new.txt b/my new.txt\nnew file mode 100644\n--- /dev/null\n+++ b/my new.txt\n@@ -0,0 +1,2 @@\n+n1\n+n2\n');
   assert.match((await fileDiff(repo, 'tail')).diff, /@@ -0,0 \+1,1 @@\n\+no newline\n\\ No newline at end of file\n$/);
   assert.equal((await fileDiff(repo, 'empty')).diff, 'diff --git a/empty b/empty\nnew file mode 100644\n');
   assert.match((await fileDiff(repo, 'bin')).diff, /\nBinary files \/dev\/null and b\/bin differ\n$/);
-  assert.equal((await fileDiff(repo, 'gone')).diff,
-    'diff --git a/gone b/gone\ndeleted file mode 100644\n--- a/gone\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-a\n-b\n\\ No newline at end of file\n');
+  assert.equal((await fileDiff(repo, 'gone')).diff, 'diff --git a/gone b/gone\ndeleted file mode 100644\n--- a/gone\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-a\n-b\n\\ No newline at end of file\n');
   assert.equal((await fileDiff(repo, 'emptied')).diff, 'diff --git a/emptied b/emptied\ndeleted file mode 100644\n');
 });
 

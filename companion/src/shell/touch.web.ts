@@ -7,10 +7,14 @@ export const onTouch = (run: () => void) => ({ onTouchStart: run, onMouseDown: r
 
 // The main pointer is a finger: a tablet, or a 2-in-1 without its keyboard.
 const coarse = window.matchMedia('(pointer: coarse)');
-export const useTouchKeys = (): boolean => useSyncExternalStore((changed) => {
-  coarse.addEventListener('change', changed);
-  return () => coarse.removeEventListener('change', changed);
-}, () => coarse.matches);
+export const useTouchKeys = (): boolean =>
+  useSyncExternalStore(
+    (changed) => {
+      coarse.addEventListener('change', changed);
+      return () => coarse.removeEventListener('change', changed);
+    },
+    () => coarse.matches,
+  );
 
 // A browser's field starts two lines tall and keeps its size unless told.
 export const GROWING_FIELD: object = { rows: 1 };

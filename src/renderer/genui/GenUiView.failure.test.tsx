@@ -15,7 +15,9 @@ vi.mock('./GenUiRenderer', () => ({
   },
 }));
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('GenUiView when the renderer crashes', () => {
   it('shows the message, logs it, and keeps the source behind a toggle', async () => {

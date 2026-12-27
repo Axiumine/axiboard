@@ -14,6 +14,13 @@ export function useSessionExtras(session: Session | null, running: boolean) {
   const later = useLaterExtra(session, running);
   return {
     options: [...next.options, ...changes.options, ...pulls.options, ...later.options],
-    dialogs: <>{next.dialog}{changes.dialog}{pulls.dialog}{later.dialog}</>,
+    dialogs: (
+      <>
+        {next.dialog}
+        {changes.dialog}
+        {pulls.dialog}
+        {later.dialog}
+      </>
+    ),
   };
 }

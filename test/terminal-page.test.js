@@ -8,52 +8,23 @@
 // before they became the TypeScript of src/renderer/terminal: the same input
 // must give the same log.
 const { test } = require('node:test');
-const assert = require('node:assert/strict');
 const path = require('node:path');
-const { loadTerminalPage } = require('../testing/terminal-page');
 const { expectGolden } = require('../testing/golden/goldens');
+const { page, create, S1, PAGE_GLOBALS } = require('./helpers/terminal-page-world');
 
 const DIR = path.join(__dirname, '__goldens__', 'terminals');
 const golden = (name, value) => expectGolden(name, value, { dir: DIR });
-
-const S1 = { sessionId: 's1', projectPath: '/work/app', type: 'claude' };
 const S2 = { sessionId: 's2', projectPath: '/work/app', type: 'claude' };
 const RAW = { sessionId: 't1', projectPath: '/work/app', projectId: 'p1', type: 'terminal', modified: '2026-01-02T00:00:00.000Z' };
 const THEME = { background: '#101010', foreground: '#eeeeee', cursor: '#ff0000' };
 
-function page(opts) {
-  const p = loadTerminalPage(opts);
-  test.after?.(() => p.close());
-  return p;
-}
-
-/** Creates the session's terminal as app.js does: in sessionMap, then createTerminalEntry. */
-function create(p, session) {
-  p.run('sessionMap').set(session.sessionId, session);
-  return p.window.createTerminalEntry(session);
-}
-
-const html = el => el.outerHTML;
+const html = (el) => el.outerHTML;
 
 test('the globals the page gets from the terminal scripts', () => {
   const p = page();
-  const names = [
-    'isMac', 'ESC_SYNC_START', 'ESC_SYNC_END', 'SYNC_BUFFER_TIMEOUT', 'terminalWriteBuffers', 'TERMINAL_THEME',
-    'DEFAULT_TERMINAL_THEME', 'appTerminalTheme', 'getTerminalTheme', 'terminalContrast',
-    'terminalFontSize', 'terminalInitialRows', 'setTerminalFontSize', 'clampTerminalFontSize', 'createZoomWheelListener', 'createTerminalZoomAddon',
-    'isAtBottom', 'safeFit', 'fitAndScroll', 'forgetTerminalHistory', 'persistedTerminalSessions', 'persistTerminalSession',
-    'forgetPersistedTerminalSession', 'rekeyTerminalHistory', 'flushTerminalBuffer', 'scheduleFlush', 'createTerminalEntry',
-    'wasIntentionalExit', 'destroySession', 'showSession', 'setupDragAndDrop',
-  ];
-  const kinds = Object.fromEntries(names.map(name => [name, p.run(`typeof ${name}`)]));
+  const kinds = Object.fromEntries(PAGE_GLOBALS.map((name) => [name, p.run(`typeof ${name}`)]));
   const values = p.run('({ isMac, ESC_SYNC_START, ESC_SYNC_END, SYNC_BUFFER_TIMEOUT, size: terminalWriteBuffers.size, buffersIsMap: terminalWriteBuffers instanceof Map })');
   golden('globals', { kinds, values: { ...values }, gpu: Object.keys(p.window.terminalGpu).sort(), log: p.take() });
-});
-
-test('the globals on another platform', () => {
-  const p = page({ platform: 'linux' });
-  assert.equal(p.run('isMac'), false);
-  assert.equal(p.run('terminalContrast()'), 1);
 });
 
 test('creating a terminal', () => {
@@ -82,7 +53,7 @@ test('a terminal restores the saved history unless its PTY still lives', () => {
   p.take();
   const one = create(p, S1);
   const two = create(p, S2);
-  golden('restore-history', { log: p.take().filter(e => /write/.test(e[0])), one: !!one.historyRestored, two: !!two.historyRestored });
+  golden('restore-history', { log: p.take().filter((e) => /write/.test(e[0])), one: !!one.historyRestored, two: !!two.historyRestored });
 });
 
 test('input, size and title of a terminal', () => {
@@ -145,7 +116,7 @@ for (const platform of ['darwin', 'linux']) {
     press('space 229', { key: ' ', keyCode: 229 });
     press('letter', { key: 'a' });
     const textarea = entry.element.querySelector('.xterm-helper-textarea');
-    const keydown = init => {
+    const keydown = (init) => {
       const event = new p.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
       textarea.dispatchEvent(event);
       return event.defaultPrevented;
@@ -154,16 +125,6 @@ for (const platform of ['darwin', 'linux']) {
     golden(`keys-${platform}`, results);
   });
 }
-
-test('the app\'s shortcuts stay out of the terminal', () => {
-  const p = page();
-  const t = create(p, S1).terminal;
-  p.take();
-  const sent = (code, over = {}) => t.key({ key: code.slice(-1), code, metaKey: true, shiftKey: true, ...over }).result;
-  assert.deepEqual([sent('KeyK'), sent('KeyP'), sent('KeyJ'), sent('KeyN'), sent('KeyN', { shiftKey: false })], [false, false, false, false, false]);
-  assert.deepEqual([sent('KeyQ'), sent('KeyK', { metaKey: false, shiftKey: false })], [true, true]);
-  assert.deepEqual(p.take(), []);
-});
 
 for (const themed of [false, true]) {
   test(`the search bar${themed ? ' (app theme)' : ''}`, async () => {
@@ -174,17 +135,17 @@ for (const themed of [false, true]) {
     const bar = entry.element.querySelector('.terminal-search-bar');
     const input = bar.querySelector('.terminal-search-input');
     // The field is React's: its value goes in through the native setter, the events bubble to the root.
-    const type = value => {
+    const type = (value) => {
       Object.getOwnPropertyDescriptor(W.HTMLInputElement.prototype, 'value').set.call(input, value);
       input.dispatchEvent(new W.Event('input', { bubbles: true }));
     };
     const key = (k, init = {}) => input.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
-    const option = name => bar.querySelector(`.cm-find-opt[data-opt="${name}"]`);
+    const option = (name) => bar.querySelector(`.cm-find-opt[data-opt="${name}"]`);
     const steps = [];
-    const step = async name => {
+    const step = async (name) => {
       await p.settle();
       const count = bar.querySelector('.terminal-search-count');
-      const on = [...bar.querySelectorAll('.cm-find-opt.on')].map(b => b.dataset.opt);
+      const on = [...bar.querySelectorAll('.cm-find-opt.on')].map((b) => b.dataset.opt);
       steps.push([name, bar.style.display, input.value, count.textContent, count.title, on, bar.classList.contains('is-invalid'), p.take()]);
     };
     entry.terminal.selection = 'needle';
@@ -223,9 +184,19 @@ for (const themed of [false, true]) {
 test('links: web, file, a choice of files, hover', async () => {
   const p = page({
     results: {
-      resolveTerminalFiles: refs => refs.map(ref => (ref === 'a.js'
-        ? { choices: [{ label: 'app', filePath: '/work/app/a.js', line: 3 }, { label: 'lib', filePath: '/work/lib/a.js' }] }
-        : ref === 'b.js' ? { filePath: '/work/app/b.js', line: 2, column: 4 } : null)),
+      resolveTerminalFiles: (refs) =>
+        refs.map((ref) =>
+          ref === 'a.js'
+            ? {
+                choices: [
+                  { label: 'app', filePath: '/work/app/a.js', line: 3 },
+                  { label: 'lib', filePath: '/work/lib/a.js' },
+                ],
+              }
+            : ref === 'b.js'
+              ? { filePath: '/work/app/b.js', line: 2, column: 4 }
+              : null,
+        ),
     },
     stubs: { projectForSession: () => ({ project: { root: '/work', folders: [{ path: '/work/lib' }] } }) },
   });
@@ -234,7 +205,10 @@ test('links: web, file, a choice of files, hover', async () => {
   p.take();
   const handler = entry.terminal.options.linkHandler;
   const steps = [];
-  const step = async name => { await p.settle(); steps.push([name, p.take(), p.document.querySelector('.terminal-link-tooltip')?.textContent ?? null]); };
+  const step = async (name) => {
+    await p.settle();
+    steps.push([name, p.take(), p.document.querySelector('.terminal-link-tooltip')?.textContent ?? null]);
+  };
   void handler.activate({ clientX: 5, clientY: 6 }, 'https://example.com/x');
   await step('web');
   void handler.activate({ clientX: 5, clientY: 6 }, 'b.js');
@@ -291,10 +265,15 @@ test('showing a session in the single view, and moving its terminal', () => {
   p.window.safeFit(one);
   const small = p.take();
   golden('show-single', {
-    shown, fitted, moved, scrolledUp, detached, small,
+    shown,
+    fitted,
+    moved,
+    scrolledUp,
+    detached,
+    small,
     classes: [one.element.className, two.element.className],
     placeholder: p.document.getElementById('placeholder').style.display,
-    active: [...p.document.querySelectorAll('.session-item.active')].map(el => el.dataset.sessionId),
+    active: [...p.document.querySelectorAll('.session-item.active')].map((el) => el.dataset.sessionId),
     sameTerminal: p.entry('s1').terminal === one.terminal,
   });
 });
@@ -321,8 +300,15 @@ test('write buffering and the saved history', () => {
   const entry = create(p, S1);
   p.run("activeSessionId = 's1'");
   entry.terminal.buffer.active = {
-    viewportY: 5, baseY: 5, length: 3,
-    getLine: i => [{ translateToString: () => 'first', isWrapped: false }, { translateToString: () => 'second', isWrapped: false }, { translateToString: () => ' more', isWrapped: true }][i],
+    viewportY: 5,
+    baseY: 5,
+    length: 3,
+    getLine: (i) =>
+      [
+        { translateToString: () => 'first', isWrapped: false },
+        { translateToString: () => 'second', isWrapped: false },
+        { translateToString: () => ' more', isWrapped: true },
+      ][i],
   };
   p.take();
   p.run(`terminalWriteBuffers.set('s1', { chunks: ['a', 'b'], syncDepth: 0, rafId: requestAnimationFrame(() => {}), timerId: setTimeout(() => {}, 500) })`);
@@ -379,14 +365,14 @@ test('the WebGL budget: on screen only, at most ten, focus, context loss, held, 
   p.take();
   const gpu = p.window.terminalGpu;
   const steps = [];
-  const step = name => steps.push([name, gpu.active(), p.take()]);
+  const step = (name) => steps.push([name, gpu.active(), p.take()]);
   for (const entry of entries) p.see(entry.element, true);
   step('twelve on screen');
   entries[0].element.dispatchEvent(new p.window.FocusEvent('focusin'));
   step('focus the first');
   p.see(entries[5].element, false);
   step('one goes off screen');
-  const webgl = entries[3].terminal.addons.filter(a => /^WebglAddon/.test(a.__fake)).at(-1);
+  const webgl = entries[3].terminal.addons.filter((a) => /^WebglAddon/.test(a.__fake)).at(-1);
   webgl.loseContext();
   step('context lost');
   p.tick(5000);
@@ -407,7 +393,11 @@ test('the WebGL budget: on screen only, at most ten, focus, context loss, held, 
 
 test('without WebGL the DOM renderer stays', () => {
   const p = page();
-  p.window.WebglAddon.WebglAddon = class { constructor() { throw new Error('no webgl'); } };
+  p.window.WebglAddon.WebglAddon = class {
+    constructor() {
+      throw new Error('no webgl');
+    }
+  };
   const entry = create(p, S1);
   p.take();
   p.see(entry.element, true);
@@ -427,7 +417,7 @@ test('zoom with the wheel', () => {
   p.see(two.element.querySelector('.xterm-screen'), false);
   p.flushFrames();
   p.take();
-  const wheel = init => {
+  const wheel = (init) => {
     const event = new p.window.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -120, ctrlKey: true, ...init });
     one.element.querySelector('.xterm-screen').dispatchEvent(event);
     return event.defaultPrevented;
@@ -473,8 +463,7 @@ test('dropping files on a terminal', () => {
     entry.element.dispatchEvent(event);
     return [type, event.defaultPrevented, event.dataTransfer.dropEffect, entry.element.classList.contains('drag-over')];
   };
-  const steps = [fire('dragenter'), fire('dragenter'), fire('dragover'), fire('dragleave'), fire('dragleave'), fire('dragleave'), fire('dragenter'),
-    fire('drop', [{ name: 'a b.txt' }, { name: 'c.png' }]), fire('drop', [])];
+  const steps = [fire('dragenter'), fire('dragenter'), fire('dragover'), fire('dragleave'), fire('dragleave'), fire('dragleave'), fire('dragenter'), fire('drop', [{ name: 'a b.txt' }, { name: 'c.png' }]), fire('drop', [])];
   golden('drop', { steps, log: p.take() });
 });
 
@@ -488,10 +477,4 @@ test('leaving the page keeps the history and the raw terminals', () => {
   p.take();
   p.window.dispatchEvent(new p.window.Event('beforeunload'));
   golden('beforeunload', { log: p.take(), storage: p.storage(), raw: raw.terminal.__fake });
-});
-
-test('intentional exits', () => {
-  const p = page();
-  const cases = [{ exitCode: 0 }, { exitCode: 0, signal: 15 }, { exitCode: 1 }, { exitCode: 1, userStopped: true }];
-  assert.deepEqual(cases.map(c => p.window.wasIntentionalExit(c)), [true, false, false, true]);
 });

@@ -85,16 +85,22 @@ interface Rollout {
 function rowOf(got: Gathered, { sessionId, folder, filePath, projectPath, stat }: Rollout) {
   const { summary, messageCount, textParts, firstTimestamp, lastTimestamp } = got;
   return {
-    sessionId, folder, projectPath,
+    sessionId,
+    folder,
+    projectPath,
     runtime: 'codex',
     sessionFile: filePath,
-    summary, firstPrompt: summary,
+    summary,
+    firstPrompt: summary,
     created: firstTimestamp || stat.birthtime.toISOString(),
     modified: lastTimestamp || firstTimestamp || stat.birthtime.toISOString(),
     fileMtime: stat.mtime.toISOString(),
-    messageCount, textContent: textParts.join('\n'),
+    messageCount,
+    textContent: textParts.join('\n'),
     ...messageWindowColumns(messageWindowsOf(textParts)),
-    slug: null, customTitle: null, aiTitle: null,
+    slug: null,
+    customTitle: null,
+    aiTitle: null,
   };
 }
 

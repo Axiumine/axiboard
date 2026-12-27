@@ -19,7 +19,9 @@ function setup(value: FactoryAutonomy = 'assisted') {
 const combo = (): HTMLElement => screen.getByRole('combobox', { name: 'Autonomy' });
 const options = (): HTMLElement[] => screen.getAllByRole('option');
 const option = (index: number): HTMLElement => must(options().at(index));
-const key = (name: string): void => { fireEvent.keyDown(combo(), { key: name }); };
+const key = (name: string): void => {
+  fireEvent.keyDown(combo(), { key: name });
+};
 
 describe('the closed combobox', () => {
   test('names the level and says what it does on hover', () => {
@@ -37,9 +39,9 @@ describe('the list', () => {
     setup('assisted');
     fireEvent.click(combo());
     expect(combo().getAttribute('aria-expanded')).toBe('true');
-    expect(options().map(option => option.querySelector('strong')?.textContent)).toEqual(['L0 Manual', 'L1 Assisted', 'L2 To the pull request', 'L3 With merge']);
-    expect(options().map(option => option.title)).toEqual(AUTONOMY_LEVELS.map(level => level.description));
-    expect(options().map(option => option.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
+    expect(options().map((option) => option.querySelector('strong')?.textContent)).toEqual(['L0 Manual', 'L1 Assisted', 'L2 To the pull request', 'L3 With merge']);
+    expect(options().map((option) => option.title)).toEqual(AUTONOMY_LEVELS.map((level) => level.description));
+    expect(options().map((option) => option.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false']);
     for (const level of AUTONOMY_LEVELS) expect(screen.getByText(level.description)).toBeInTheDocument();
     expect(combo().getAttribute('aria-activedescendant')).toBe(option(1).id);
   });
@@ -51,7 +53,9 @@ describe('the list', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     fireEvent.click(combo());
     // The popover listens from the tick after it opened.
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
   });
@@ -125,7 +129,9 @@ describe('the keys', () => {
   test('a mouse press outside closes the list', async () => {
     setup();
     fireEvent.click(combo());
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole('listbox')).toBeNull();
   });

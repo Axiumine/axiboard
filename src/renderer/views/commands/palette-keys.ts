@@ -6,8 +6,15 @@
 import type { CommandPaletteController, Palette } from './controller';
 
 function escape(controller: CommandPaletteController, p: Palette): void {
-  if (p.confirm) { p.confirm = null; controller.render(true); return; }
-  if (!p.window) { controller.closeTool(); return; }
+  if (p.confirm) {
+    p.confirm = null;
+    controller.render(true);
+    return;
+  }
+  if (!p.window) {
+    controller.closeTool();
+    return;
+  }
   if (p.query) controller.setQuery('');
 }
 
@@ -17,7 +24,7 @@ function choose(controller: CommandPaletteController, p: Palette, step: number):
 }
 
 function nextTab(controller: CommandPaletteController, p: Palette, step: number): void {
-  const ids = controller.tabs().map(tab => tab.id);
+  const ids = controller.tabs().map((tab) => tab.id);
   const next = ids.at((ids.indexOf(String(p.tab)) + step) % ids.length);
   if (next !== undefined) controller.pickTab(next);
 }
@@ -28,11 +35,23 @@ export function paletteKey(controller: CommandPaletteController, event: Keyboard
   const mod = controller.host.isMac() ? event.metaKey : event.ctrlKey;
   const pick = mod ? 'run' : 'primary';
   const keys: Record<string, (() => void) | undefined> = {
-    Escape: () => { escape(controller, p); },
-    ArrowDown: () => { choose(controller, p, 1); },
-    ArrowUp: () => { choose(controller, p, -1); },
-    Enter: () => { void controller.act(p.confirm ? 'confirm' : pick); },
-    Tab: p.query ? undefined : () => { nextTab(controller, p, event.shiftKey ? -1 : 1); },
+    Escape: () => {
+      escape(controller, p);
+    },
+    ArrowDown: () => {
+      choose(controller, p, 1);
+    },
+    ArrowUp: () => {
+      choose(controller, p, -1);
+    },
+    Enter: () => {
+      void controller.act(p.confirm ? 'confirm' : pick);
+    },
+    Tab: p.query
+      ? undefined
+      : () => {
+          nextTab(controller, p, event.shiftKey ? -1 : 1);
+        },
   };
   const run = keys[event.key];
   if (!run) return;

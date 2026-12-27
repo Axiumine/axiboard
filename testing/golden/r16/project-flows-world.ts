@@ -8,7 +8,11 @@ export const HOME = '/work/demo';
 
 export type Json = Record<string, unknown>;
 
-interface DemoFolder { path: string; mode: string; branch?: string }
+interface DemoFolder {
+  path: string;
+  mode: string;
+  branch?: string;
+}
 
 interface DemoProject {
   id: string;
@@ -74,19 +78,48 @@ export interface GgOptions {
   onCancel?: () => void;
 }
 
-export interface GgHandle { dialog: HTMLElement; close(): void }
+export interface GgHandle {
+  dialog: HTMLElement;
+  close(): void;
+}
 
 /** The names of the World that are page globals (all but the scenario knobs and the effects log). */
 export const GLOBAL_NAMES = [
-  'projectsUi', 'placeholder', 'sessionMap', 'activePtyIds', 'sessionBusyState', 'PICONS', 'loadProjects', 'showPromptDialog',
-  'gitGraphOpenDialog', 'saveProjectsUi', 'leaveProjectViews', 'renderProjectList', 'pollActiveSessions', 'projectSessionsAll',
-  'isSessionRunning', 'taskPseudoProject', 'sessionTitle', 'pathBasename', 'shortPathLabel', 'lastAttachedFolder',
-  'projectBranchName', 'forgetTerminalHistory', 'forgetPersistedTerminalSession', 'persistTerminalSession', 'groupState',
-  'currentProjectTree', 'schedulesForProject',
+  'projectsUi',
+  'placeholder',
+  'sessionMap',
+  'activePtyIds',
+  'sessionBusyState',
+  'PICONS',
+  'loadProjects',
+  'showPromptDialog',
+  'gitGraphOpenDialog',
+  'saveProjectsUi',
+  'leaveProjectViews',
+  'renderProjectList',
+  'pollActiveSessions',
+  'projectSessionsAll',
+  'isSessionRunning',
+  'taskPseudoProject',
+  'sessionTitle',
+  'pathBasename',
+  'shortPathLabel',
+  'lastAttachedFolder',
+  'projectBranchName',
+  'forgetTerminalHistory',
+  'forgetPersistedTerminalSession',
+  'persistTerminalSession',
+  'groupState',
+  'currentProjectTree',
+  'schedulesForProject',
 ] as const;
 
 export const SHOP: DemoProject = {
-  id: 'p1', name: 'Shop <demo>', slug: 'shop', root: `${HOME}/shop`, status: 'active',
+  id: 'p1',
+  name: 'Shop <demo>',
+  slug: 'shop',
+  root: `${HOME}/shop`,
+  status: 'active',
   folders: [
     { path: `${HOME}/shop`, mode: 'in-place' },
     { path: `${HOME}/shop.worktrees/feat`, mode: 'worktree', branch: 'feat/cart' },
@@ -106,7 +139,9 @@ export const PLAIN: DemoProject = { id: 'p3', name: 'Plain', slug: 'plain', root
 export const session = (fields: Json): Json => ({ type: 'claude', ...fields });
 
 /** A started call: `done` settles when the function does (boxed so awaiting the start does not wait for it). */
-export interface Started { done: Promise<unknown> }
+export interface Started {
+  done: Promise<unknown>;
+}
 
 export interface Driver {
   world: World;
@@ -144,7 +179,12 @@ export const CONFIRM = '.add-project-add-btn';
 
 export const CANCEL = '.add-project-cancel-btn';
 
-export const patchRecorder = (d: Driver) => (patch: unknown): Promise<void> => { d.world.effects.push({ patch }); return Promise.resolve(); };
+export const patchRecorder =
+  (d: Driver) =>
+  (patch: unknown): Promise<void> => {
+    d.world.effects.push({ patch });
+    return Promise.resolve();
+  };
 
 export const iso = (ms: number): string => new Date(ms).toISOString();
 

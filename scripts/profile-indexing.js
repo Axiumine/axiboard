@@ -42,8 +42,7 @@ if (!/(^|[\s=/\\])tsx([\s/\\]|$)/.test([...process.execArgv, process.env.NODE_OP
   const { spawnSync } = require('child_process');
   const { pathToFileURL } = require('url');
   const importFlag = `--import=${pathToFileURL(require.resolve('tsx')).href}`;
-  const env = { ...process.env, AXIBOARD_PROFILE_TSX: '1',
-    NODE_OPTIONS: [process.env.NODE_OPTIONS, importFlag].filter(Boolean).join(' ') };
+  const env = { ...process.env, AXIBOARD_PROFILE_TSX: '1', NODE_OPTIONS: [process.env.NODE_OPTIONS, importFlag].filter(Boolean).join(' ') };
   const result = spawnSync(process.execPath, [__filename, ...process.argv.slice(2)], { env, stdio: 'inherit' });
   process.exit(result.status ?? 1);
 }
@@ -68,11 +67,13 @@ const heartbeat = setInterval(() => {
 let dbWriteMaxMs = 0;
 // Optional contention probe: emulate saving a UI preference while the worker
 // indexes. Use in a separate run so the primary benchmark remains comparable.
-const writeProbe = process.env.AXIBOARD_PROFILE_WRITES ? setInterval(() => {
-  const started = performance.now();
-  db.setSetting('_index_profile_probe', ticks);
-  dbWriteMaxMs = Math.max(dbWriteMaxMs, performance.now() - started);
-}, 200) : null;
+const writeProbe = process.env.AXIBOARD_PROFILE_WRITES
+  ? setInterval(() => {
+      const started = performance.now();
+      db.setSetting('_index_profile_probe', ticks);
+      dbWriteMaxMs = Math.max(dbWriteMaxMs, performance.now() - started);
+    }, 200)
+  : null;
 
 /**
  * session-cache as committed at HEAD: its file name beside the current one, and its code as CommonJS.
@@ -87,19 +88,28 @@ function committedSessionCache() {
   const committed = (name) => {
     try {
       return execFileSync('git', ['show', `HEAD:./${name}`], {
-        cwd: dir, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
+        cwd: dir,
+        encoding: 'utf8',
+        maxBuffer: 2 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore'],
       });
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   };
   const tsSource = committed('session-cache.ts');
   const jsSource = tsSource === null ? committed('session-cache.js') : null;
   if (tsSource === null && jsSource === null) throw new Error('No session-cache.ts or session-cache.js at HEAD');
   const filename = path.join(dir, tsSource !== null ? 'session-cache.ts' : 'session-cache.js');
-  const code = tsSource !== null
-    ? require('esbuild').transformSync(tsSource, {
-      loader: 'ts', format: 'cjs', platform: 'node', sourcefile: filename,
-    }).code
-    : String(jsSource);
+  const code =
+    tsSource !== null
+      ? require('esbuild').transformSync(tsSource, {
+          loader: 'ts',
+          format: 'cjs',
+          platform: 'node',
+          sourcefile: filename,
+        }).code
+      : String(jsSource);
   return { filename, code };
 }
 
@@ -115,11 +125,20 @@ async function runBaseline() {
   const cache = legacy.exports;
   /** @type {(value?: unknown) => void} */
   let populated;
-  const /** @type {Promise<unknown>} */ complete = new Promise(resolve => { populated = resolve; });
-  cache.init({ PROJECTS_DIR: projectsDir, db, activeSessions: new Map(),
-    getMainWindow: () => null, log: { info: (/** @type {string} */ text) => {
-      if (text.includes('(done) Indexed')) populated();
-    } } });
+  const /** @type {Promise<unknown>} */ complete = new Promise((resolve) => {
+      populated = resolve;
+    });
+  cache.init({
+    PROJECTS_DIR: projectsDir,
+    db,
+    activeSessions: new Map(),
+    getMainWindow: () => null,
+    log: {
+      info: (/** @type {string} */ text) => {
+        if (text.includes('(done) Indexed')) populated();
+      },
+    },
+  });
   cache.populateCacheViaWorker();
   await complete;
   await cache.reconcileCacheFromFilesystem();
@@ -127,7 +146,7 @@ async function runBaseline() {
 
 (async () => {
   // Prime the delay monitor before initiating work.
-  await new Promise(resolve => setTimeout(resolve, 50));
+  await new Promise((resolve) => setTimeout(resolve, 50));
   const started = performance.now();
   const cpu = process.cpuUsage();
   const utilization = performance.eventLoopUtilization();
@@ -136,28 +155,41 @@ async function runBaseline() {
   if (mode === 'baseline') {
     await runBaseline();
   } else {
-    indexer = new SessionIndexer({ projectsDir, onError: (/** @type {unknown} */ err) => { throw new Error(String(err)); } });
+    indexer = new SessionIndexer({
+      projectsDir,
+      onError: (/** @type {unknown} */ err) => {
+        throw new Error(String(err));
+      },
+    });
     const result = await (mode === 'warm' ? indexer.reconcile() : indexer.populate());
     if (result.error) throw new Error(result.error);
   }
   const elapsedMs = performance.now() - started;
   // Let the heartbeat record the last synchronous job's delay.
-  await new Promise(resolve => setTimeout(resolve, 30));
+  await new Promise((resolve) => setTimeout(resolve, 30));
   const cpuUsed = process.cpuUsage(cpu);
   const elu = performance.eventLoopUtilization(utilization);
-  console.log(JSON.stringify({ mode, elapsedMs: Math.round(elapsedMs),
-    heartbeatMaxMs: Math.round(heartbeatMaxMs), ticks,
-    eventLoopMaxMs: Math.round(delay.max / 1e6),
-    eventLoopP99Ms: Math.round(delay.percentile(99) / 1e6),
-    mainEventLoopUtilization: +elu.utilization.toFixed(3),
-    averageCpuCores: +((cpuUsed.user + cpuUsed.system) / 1000 / elapsedMs).toFixed(2),
-    rssMB: Math.round(process.memoryUsage().rss / 1024 / 1024),
-    ...(writeProbe ? { dbWriteMaxMs: Math.round(dbWriteMaxMs) } : {}),
-    sessions: db.getAllCached().length,
-  }));
+  console.log(
+    JSON.stringify({
+      mode,
+      elapsedMs: Math.round(elapsedMs),
+      heartbeatMaxMs: Math.round(heartbeatMaxMs),
+      ticks,
+      eventLoopMaxMs: Math.round(delay.max / 1e6),
+      eventLoopP99Ms: Math.round(delay.percentile(99) / 1e6),
+      mainEventLoopUtilization: +elu.utilization.toFixed(3),
+      averageCpuCores: +((cpuUsed.user + cpuUsed.system) / 1000 / elapsedMs).toFixed(2),
+      rssMB: Math.round(process.memoryUsage().rss / 1024 / 1024),
+      ...(writeProbe ? { dbWriteMaxMs: Math.round(dbWriteMaxMs) } : {}),
+      sessions: db.getAllCached().length,
+    }),
+  );
   clearInterval(heartbeat);
   if (writeProbe) clearInterval(writeProbe);
   delay.disable();
   if (indexer) await indexer.close();
   db.closeDb();
-})().catch((/** @type {unknown} */ err) => { console.error(err); process.exit(1); });
+})().catch((/** @type {unknown} */ err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -46,7 +46,11 @@ const STOPPED_FIRST_ENTRIES = 500;
 /** This close to the top of the messages, the button shows. */
 const STOPPED_TOP_PX = 120;
 
-interface Press { from: number; up: number; count: number | null }
+interface Press {
+  from: number;
+  up: number;
+  count: number | null;
+}
 
 interface StoppedView {
   session: StoppedSession;
@@ -62,7 +66,9 @@ interface StoppedView {
   error: string;
 }
 
-interface OpenResult { error?: string }
+interface OpenResult {
+  error?: string;
+}
 /** A transcript read that failed, as an answer: with the message of the failure, when it has one. */
 function readFailure(err: unknown): SessionReadAnswer {
   const error = messageIn(err);
@@ -111,9 +117,9 @@ export async function isSessionLive(sessionId: string): Promise<boolean> {
 
 /** selectSession itself, without the wrappers. */
 async function selectSessionNow(session: StoppedSession): Promise<void> {
-  if (isOverviewUnsaved() && !await leaveOverview()) return;
+  if (isOverviewUnsaved() && !(await leaveOverview())) return;
   const selection = ++sessionSelection;
-  const opens = session.type === 'terminal' || (!session.archived && await isSessionLive(session.sessionId));
+  const opens = session.type === 'terminal' || (!session.archived && (await isSessionLive(session.sessionId)));
   // Another one was picked while main answered.
   if (selection !== sessionSelection) return;
   if (opens) {
@@ -156,8 +162,17 @@ export async function showStoppedSession(session: StoppedSession): Promise<void>
   bindStoppedSession();
   const request = openJsonlViewer(session);
   const view: StoppedView = {
-    session, request, entries: [], before: 0, earlier: 0, choice: 0, press: null,
-    loading: false, resuming: false, running: false, error: '',
+    session,
+    request,
+    entries: [],
+    before: 0,
+    earlier: 0,
+    choice: 0,
+    press: null,
+    loading: false,
+    resuming: false,
+    running: false,
+    error: '',
   };
   stoppedView = view;
   stoppedShown.add(session.sessionId);
@@ -238,9 +253,9 @@ export async function resumeStoppedSession(session: StoppedSession, options?: Re
   view.error = '';
   paintStoppedSession();
   try {
-    if (session.archived && !await unarchiveSession(session)) return;
+    if (session.archived && !(await unarchiveSession(session))) return;
     // Ends with showSession, which takes the viewer's place. A failure stays here, and is said here.
-    const result = await openSession(session, options, { showFailure: false }) as OpenResult | undefined;
+    const result = (await openSession(session, options, { showFailure: false })) as OpenResult | undefined;
     if (result?.error) view.error = result.error;
     else stoppedShown.delete(session.sessionId);
   } catch (err) {
@@ -299,9 +314,7 @@ function paintLoadEarlier(): void {
   const choices = earlierChoices(view.earlier);
   const count = press ? press.count : choices[Math.min(view.choice, choices.length - 1)];
   button('load-earlier-btn').disabled = view.loading;
-  stoppedEl('load-earlier-label').textContent = view.loading
-    ? 'Loading…'
-    : count === null ? 'Release to cancel' : earlierLabel(count);
+  stoppedEl('load-earlier-label').textContent = view.loading ? 'Loading…' : count === null ? 'Release to cancel' : earlierLabel(count);
   if (!press) return;
   bubble.textContent = count === null ? '×' : String(count);
   bubble.style.transform = `translate(-50%, ${Math.min(0, -press.up)}px)`;
@@ -310,9 +323,15 @@ function paintLoadEarlier(): void {
 function bindStoppedSession(): void {
   if (stoppedBound) return;
   stoppedBound = true;
-  stoppedEl('stopped-resume').addEventListener('click', () => { if (stoppedView) void resumeStoppedSession(stoppedSessionNow()); });
-  stoppedEl('stopped-options').addEventListener('click', () => { if (stoppedView) resumeDialog.show(stoppedSessionNow(), resumeStoppedSession); });
-  stoppedEl('stopped-fork').addEventListener('click', () => { if (stoppedView) forkSessionInPlace(stoppedSessionNow()); });
+  stoppedEl('stopped-resume').addEventListener('click', () => {
+    if (stoppedView) void resumeStoppedSession(stoppedSessionNow());
+  });
+  stoppedEl('stopped-options').addEventListener('click', () => {
+    if (stoppedView) resumeDialog.show(stoppedSessionNow(), resumeStoppedSession);
+  });
+  stoppedEl('stopped-fork').addEventListener('click', () => {
+    if (stoppedView) forkSessionInPlace(stoppedSessionNow());
+  });
   el('jsonlViewerBody').addEventListener('scroll', paintLoadEarlier);
   bindLoadEarlier(stoppedEl('load-earlier-btn'));
 }
@@ -355,7 +374,9 @@ function bindLoadEarlier(target: HTMLElement): void {
     stoppedView.press = { from: event.clientY, up: 0, count: null };
     movePress(event);
   });
-  target.addEventListener('pointermove', (event) => { if (stoppedView?.press) movePress(event); });
+  target.addEventListener('pointermove', (event) => {
+    if (stoppedView?.press) movePress(event);
+  });
   target.addEventListener('pointerup', (event) => {
     if (!stoppedView?.press) return;
     movePress(event);

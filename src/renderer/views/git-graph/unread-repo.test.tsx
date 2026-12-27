@@ -16,7 +16,9 @@ import { gitGraphState } from './state';
 const UNREAD = { path: '/work/drive', git: true, error: 'git did not answer within 15 s' };
 const SOUND = { path: '/work/shop', git: true };
 const original = { ...pageDeps };
-const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+};
 
 afterEach(() => {
   Object.assign(pageDeps, original);
@@ -26,10 +28,15 @@ afterEach(() => {
 /** The api of a History over `repositories`; answers the folders whose graph was asked for. */
 function setApi(repositories: object[]): unknown[] {
   const asked: unknown[] = [];
-  Object.assign(window, { api: {
-    getProjectGitInfo: () => Promise.resolve({ ok: true, repositories }),
-    getProjectGitGraph: (_id: string, path: string) => { asked.push(path); return Promise.resolve({ ok: false }); },
-  } });
+  Object.assign(window, {
+    api: {
+      getProjectGitInfo: () => Promise.resolve({ ok: true, repositories }),
+      getProjectGitGraph: (_id: string, path: string) => {
+        asked.push(path);
+        return Promise.resolve({ ok: false });
+      },
+    },
+  });
   Object.assign(pageDeps, { gitRepoSelectionOf: (state: { selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: [state.selectedRepo] }) });
   return asked;
 }
@@ -47,9 +54,14 @@ async function openedOn(id: string, repositories: { path: string }[]): Promise<u
   const asked = setApi(repositories);
   const preferences: unknown[] = [];
   Object.assign(pageDeps, {
-    selectedProject: () => ({ id }), projectTab: () => 'git', projectGitView: () => 'history',
+    selectedProject: () => ({ id }),
+    projectTab: () => 'git',
+    projectGitView: () => 'history',
     gitGraphSortRepositories: (list: unknown) => list,
-    gitGraphLoadInitialPreferences: (_p: unknown, _s: unknown, repo: { path: string }) => { preferences.push(repo.path); return Promise.resolve(); },
+    gitGraphLoadInitialPreferences: (_p: unknown, _s: unknown, repo: { path: string }) => {
+      preferences.push(repo.path);
+      return Promise.resolve();
+    },
   });
   renderProjectGitGraphTab({ id }, document.body.appendChild(document.createElement('div')));
   await flush();

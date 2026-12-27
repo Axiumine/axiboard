@@ -15,10 +15,7 @@ const { findRepositories } = require(srcPaths.file('repo-scan'));
 const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 const skip = haveGit ? false : 'git is not installed';
 
-const git = (cwd, ...args) => execFileSync('git', [
-  '-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'protocol.file.allow=always',
-  '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...args,
-], { cwd, stdio: 'pipe' });
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'protocol.file.allow=always', '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe' });
 
 function tmp(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-scan-')));
@@ -33,7 +30,7 @@ function repo(dir) {
   return dir;
 }
 
-const listed = (result) => result.repos.map(r => [r.rel, r.kind]);
+const listed = (result) => result.repos.map((r) => [r.rel, r.kind]);
 
 test('repositories are found at any depth, and the folder itself is not one of them', { skip }, async (t) => {
   const root = tmp(t);
@@ -57,7 +54,10 @@ test('dependency, build and cache folders are not searched', { skip }, async (t)
   for (const dir of ['node_modules/pkg', 'vendor/dep', 'build/_deps/x', 'target/y', '.cache/z', '.hidden', 'venv/lib', 'Cache/w']) {
     repo(path.join(root, ...dir.split('/')));
   }
-  for (const [dir, marker] of [['tagged', 'CACHEDIR.TAG'], ['python-env', 'pyvenv.cfg']]) {
+  for (const [dir, marker] of [
+    ['tagged', 'CACHEDIR.TAG'],
+    ['python-env', 'pyvenv.cfg'],
+  ]) {
     repo(path.join(root, dir, 'src'));
     fs.writeFileSync(path.join(root, dir, marker), '');
   }

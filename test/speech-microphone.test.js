@@ -11,9 +11,33 @@ function setUp(start, now) {
   const sent = [];
   const events = [];
   let hear = null;
-  const engine = Object.fromEntries(['audio', 'close', 'drop'].map((name) => [name, (stream) => { sent.push([name, stream]); }]));
-  const microphone = openMicrophone(engine, async (listener) => { hear = listener; return start(); }, (event) => { events.push(event); }, now);
-  return { microphone, sent, events, hear: (event) => { hear({ stream: 4, ...event }); } };
+  const engine = Object.fromEntries(
+    ['audio', 'close', 'drop'].map((name) => [
+      name,
+      (stream) => {
+        sent.push([name, stream]);
+      },
+    ]),
+  );
+  const microphone = openMicrophone(
+    engine,
+    async (listener) => {
+      hear = listener;
+      return start();
+    },
+    (event) => {
+      events.push(event);
+    },
+    now,
+  );
+  return {
+    microphone,
+    sent,
+    events,
+    hear: (event) => {
+      hear({ stream: 4, ...event });
+    },
+  };
 }
 
 test('after its end nothing it is told is passed on', async () => {
@@ -25,13 +49,20 @@ test('after its end nothing it is told is passed on', async () => {
   assert.equal(await text, 'fatto');
   microphone.cancel();
   assert.equal(await microphone.close(), 'fatto');
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(events, []);
-  assert.deepEqual(sent.map(([name]) => name), ['close', 'drop', 'close']);
+  assert.deepEqual(
+    sent.map(([name]) => name),
+    ['close', 'drop', 'close'],
+  );
 });
 
 test('an engine that does not start ends the microphone, whatever was thrown', async () => {
-  const { microphone, events, sent } = setUp(() => { throw new Error('no room for a process'); });
+  const { microphone, events, sent } = setUp(() => {
+    throw new Error('no room for a process');
+  });
   microphone.push(new Float32Array(1));
   await assert.rejects(microphone.close(), { name: 'SpeechError', code: 'engine-failed', message: 'no room for a process' });
   microphone.cancel();
@@ -41,26 +72,42 @@ test('an engine that does not start ends the microphone, whatever was thrown', a
 
 test('a sentence says when its voice began, from the audio and not from when the engine was done with it', async () => {
   let time = 10_000;
-  const { microphone, events, hear } = setUp(() => 4, () => time);
+  const { microphone, events, hear } = setUp(
+    () => 4,
+    () => time,
+  );
   // Two seconds of audio, a tenth of a second at a time, while the engine loads its models.
   for (let i = 0; i < 20; i += 1) {
     time += 100;
     microphone.push(new Float32Array(1600));
   }
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   time = 25_000;
   hear({ type: 'text', text: 'sì', from: 8000 });
   hear({ type: 'called', text: 'fermati', from: 24_000 });
-  assert.deepEqual(events, [{ type: 'text', text: 'sì', startedAt: 10_500 }, { type: 'called', text: 'fermati', startedAt: 11_500 }]);
+  assert.deepEqual(events, [
+    { type: 'text', text: 'sì', startedAt: 10_500 },
+    { type: 'called', text: 'fermati', startedAt: 11_500 },
+  ]);
 });
 
 test('audio that stopped for a while does not make what follows older than it is', async () => {
   let time = 0;
-  const { microphone, events, hear } = setUp(() => 4, () => time);
-  const push = (at, samples) => { time = at; microphone.push(new Float32Array(samples)); };
+  const { microphone, events, hear } = setUp(
+    () => 4,
+    () => time,
+  );
+  const push = (at, samples) => {
+    time = at;
+    microphone.push(new Float32Array(samples));
+  };
   push(100, 1600);
   push(60_100, 1600);
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   hear({ type: 'text', text: 'dopo la pausa', from: 1600 });
   assert.equal(events[0].startedAt, 60_000);
   // Hours of listening: what is so old that it was forgotten is counted back from the oldest that is known.
@@ -70,7 +117,10 @@ test('audio that stopped for a while does not make what follows older than it is
 });
 
 test('what an engine says of audio nobody gave it began now', async () => {
-  const { events, hear, microphone } = setUp(() => 4, () => 77);
+  const { events, hear, microphone } = setUp(
+    () => 4,
+    () => 77,
+  );
   await microphone.push(new Float32Array(0));
   hear({ type: 'text', text: 'chi parla?', from: 0 });
   assert.equal(events[0].startedAt, 77);

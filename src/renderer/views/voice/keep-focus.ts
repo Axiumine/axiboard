@@ -9,7 +9,9 @@ const isOut = (element: Element | null): boolean => !!element && (!element.isCon
 /** The `ref` of the panel: the focus that was in it stays in it. */
 export function keepFocus(panel: HTMLDivElement): () => void {
   let had: Element | null = null;
-  const follow = (): void => { had = document.activeElement; };
+  const follow = (): void => {
+    had = document.activeElement;
+  };
   const observer = new MutationObserver(() => {
     if (!isOut(had)) return;
     had = null;

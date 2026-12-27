@@ -25,7 +25,13 @@ const itemText = (line: string): string => line.replace(ITEM, '').trimStart().re
 /** The words of a line. */
 function wordsOf(line: string): string {
   const text = line.trim().replace(/^>[\s>]*/, '');
-  const cells = text.startsWith('|') ? text.split('|').map(cell => cell.trim()).filter(Boolean).join(' · ') : text;
+  const cells = text.startsWith('|')
+    ? text
+        .split('|')
+        .map((cell) => cell.trim())
+        .filter(Boolean)
+        .join(' · ')
+    : text;
   return cells.replace(LINK, '$1').replace(STRONG, '$2').replace(SLANTED, '$1$3').replace(/`/g, '').replace(/\s+/g, ' ').trim();
 }
 

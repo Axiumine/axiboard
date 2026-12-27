@@ -33,15 +33,46 @@ export const cardOfNote = (note: NoteView): CardData => ({ key: `note:${note.id}
 
 /** The merge request's own description as a card: its author may edit it, and so may whoever may merge. */
 export const cardOfDescription = (head: MrHead, me: string | null): CardData => ({
-  key: 'description', author: head.author, createdAt: head.createdAt, edited: false, body: head.description, mine: me !== null && me === head.author.username, noteId: null,
+  key: 'description',
+  author: head.author,
+  createdAt: head.createdAt,
+  edited: false,
+  body: head.description,
+  mine: me !== null && me === head.author.username,
+  noteId: null,
 });
 
 function moreMenu(ctx: MrCtx, card: CardData, anchor: Element): void {
   const link = card.noteId === null ? ctx.head.url : `${ctx.head.url}#note_${card.noteId}`;
-  const items: MenuEntry[] = [{ label: 'Copy link', icon: PICONS.link(13), onClick: () => { void window.api.writeClipboard(link); } }];
-  if (card.mine || (card.noteId === null && ctx.head.canMerge)) items.push({ label: 'Edit', onClick: () => { ctx.detail.editing = card.key; ctx.ctl.bump(); } });
+  const items: MenuEntry[] = [
+    {
+      label: 'Copy link',
+      icon: PICONS.link(13),
+      onClick: () => {
+        void window.api.writeClipboard(link);
+      },
+    },
+  ];
+  if (card.mine || (card.noteId === null && ctx.head.canMerge))
+    items.push({
+      label: 'Edit',
+      onClick: () => {
+        ctx.detail.editing = card.key;
+        ctx.ctl.bump();
+      },
+    });
   const { noteId } = card;
-  if (noteId !== null && card.mine) items.push({ sep: true }, { label: 'Delete', danger: true, onClick: () => { void deleteNote(ctx, noteId); } });
+  if (noteId !== null && card.mine)
+    items.push(
+      { sep: true },
+      {
+        label: 'Delete',
+        danger: true,
+        onClick: () => {
+          void deleteNote(ctx, noteId);
+        },
+      },
+    );
   showContextMenu(items, { anchor });
 }
 
@@ -49,10 +80,17 @@ function Editing({ ctx, card }: Readonly<{ ctx: MrCtx; card: CardData }>): React
   const description = card.noteId === null;
   return (
     <PrEditor
-      editorKey={`edit:${card.key}`} text={card.body} placeholder={description ? 'Describe the merge request' : 'Leave a comment'} cancel focus
+      editorKey={`edit:${card.key}`}
+      text={card.body}
+      placeholder={description ? 'Describe the merge request' : 'Leave a comment'}
+      cancel
+      focus
       buttons={[{ act: 'save', label: description ? 'Update description' : 'Update comment', primary: true }]}
       preview={previewer(webOf(ctx.ctl.target))}
-      onCancel={() => { ctx.detail.editing = null; ctx.ctl.bump(); }}
+      onCancel={() => {
+        ctx.detail.editing = null;
+        ctx.ctl.bump();
+      }}
       onAction={async (_act, text, ui) => {
         const answer = await (card.noteId === null ? saveDescription(ctx, text) : saveNote(ctx, card.noteId, text));
         if (!answer.ok) ui.setError(answer.error || 'GitLab did not take the change.');
@@ -64,7 +102,11 @@ function Editing({ ctx, card }: Readonly<{ ctx: MrCtx; card: CardData }>): React
 function Body({ ctx, card }: Readonly<{ ctx: MrCtx; card: CardData }>): ReactElement | null {
   if (ctx.detail.editing === card.key) return <Editing ctx={ctx} card={card} />;
   if (!card.body.trim()) return card.noteId === null ? <div className="pr-msg-body pr-muted">No description provided.</div> : null;
-  return <div onClick={prLinkClick}><SafeHtml className="pr-msg-body pr-md" html={markdownHtml(card.body, webOf(ctx.ctl.target))} fallbackText={card.body} /></div>;
+  return (
+    <div onClick={prLinkClick}>
+      <SafeHtml className="pr-msg-body pr-md" html={markdownHtml(card.body, webOf(ctx.ctl.target))} fallbackText={card.body} />
+    </div>
+  );
 }
 
 export function NoteCard({ ctx, card, compact = false }: Readonly<{ ctx: MrCtx; card: CardData; compact?: boolean }>): ReactElement {
@@ -80,7 +122,9 @@ export function NoteCard({ ctx, card, compact = false }: Readonly<{ ctx: MrCtx; 
         {card.edited ? <span className="pr-edited">edited</span> : null}
         {card.author.username === ctx.head.author.username && !description ? <span className="pr-assoc">Author</span> : null}
         <span className="pr-msg-tools">
-          <button type="button" className="pr-msg-tool" title="More" aria-label="More" onClick={tools}><Icon name="dots" size={12} /></button>
+          <button type="button" className="pr-msg-tool" title="More" aria-label="More" onClick={tools}>
+            <Icon name="dots" size={12} />
+          </button>
         </span>
       </header>
       <Body ctx={ctx} card={card} />

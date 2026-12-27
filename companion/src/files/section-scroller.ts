@@ -18,11 +18,20 @@ export function sectionScroller<Body>(opening?: string) {
   let waiting = opening;
   const show = (anchor: string) => {
     const heading = headings.get(anchor.toLowerCase());
-    if (heading && body) heading.measureLayout(body, (_x, y) => scroller?.scrollTo({ y }), () => {});
+    if (heading && body)
+      heading.measureLayout(
+        body,
+        (_x, y) => scroller?.scrollTo({ y }),
+        () => {},
+      );
   };
   return {
-    setScroller(view: typeof scroller) { scroller = view; },
-    setBody(view: Body | null) { body = view; },
+    setScroller(view: typeof scroller) {
+      scroller = view;
+    },
+    setBody(view: Body | null) {
+      body = view;
+    },
     setHeading(anchor: string, view: Measurable<Body> | null) {
       if (view) headings.set(anchor, view);
       else headings.delete(anchor);

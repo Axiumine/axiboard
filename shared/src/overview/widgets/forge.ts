@@ -14,7 +14,10 @@ import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
 import { iconOf, joined, rowsView, timeIn, type Told } from './forge-words';
 
-interface Sign { text: string; tone: Tone }
+interface Sign {
+  text: string;
+  tone: Tone;
+}
 
 const FAILED = ['FAILURE', 'ERROR'];
 const RUNNING = ['PENDING', 'EXPECTED'];
@@ -40,7 +43,7 @@ function signsOf(pull: PullItem): Sign[] {
   const checks = checksSign(pull);
   const review = pull.review && REVIEWS[pull.review];
   const stopped = checks?.tone === 'bad' || (checks?.tone === 'busy' && pull.review !== 'CHANGES_REQUESTED');
-  const known = (stopped ? [checks, review] : [review, checks]).filter(sign => sign !== null);
+  const known = (stopped ? [checks, review] : [review, checks]).filter((sign) => sign !== null);
   return pull.draft ? [{ text: 'draft', tone: 'neutral' }, ...known] : known;
 }
 
@@ -49,22 +52,26 @@ const sizeText = ({ additions, deletions }: PullItem): string => (additions === 
 const isOpenMine = (item: MineItem): item is OpenMine => item.role !== 'merged';
 const isMerged = (item: MineItem): item is MergedPull => item.role === 'merged';
 
-const openOf = ({ service, repoPath, number }: PullItem): Action =>
-  (service === 'github' ? { op: 'open-pull-request', repoPath, number } : { op: 'open-merge-request', repoPath, iid: number });
+const openOf = ({ service, repoPath, number }: PullItem): Action => (service === 'github' ? { op: 'open-pull-request', repoPath, number } : { op: 'open-merge-request', repoPath, iid: number });
 
-const openMerged = ({ service, repoPath, number, url }: MergedPull): Action => (service === 'github'
-  ? { op: 'open-pull-request', repoPath, number, ...(url && { url }) }
-  : { op: 'open-merge-request', repoPath, iid: number, isMerged: true });
+const openMerged = ({ service, repoPath, number, url }: MergedPull): Action => (service === 'github' ? { op: 'open-pull-request', repoPath, number, ...(url && { url }) } : { op: 'open-merge-request', repoPath, iid: number, isMerged: true });
 
 /** What a row is drawn with; `signs` are those of its pull request, and never none. */
-interface Drawing { told: Told; now: number; icon: IconName; signs?: Sign[] }
+interface Drawing {
+  told: Told;
+  now: number;
+  icon: IconName;
+  signs?: Sign[];
+}
 
 function pullRow(pull: PullItem, part: RepoPart<unknown>, { told, now, icon, signs = signsOf(pull) }: Drawing): Row {
   const { service, number, title, author, updatedAt } = pull;
   const [first = { text: 'open', tone: 'neutral' as const }, ...rest] = signs;
   const meta = sizeText(pull) || agoText(updatedAt, now);
   return {
-    key: `${service}:${part.key}:${number}`, icon: iconOf(service, told, icon), tone: first.tone,
+    key: `${service}:${part.key}:${number}`,
+    icon: iconOf(service, told, icon),
+    tone: first.tone,
     text: `${service === 'github' ? '#' : '!'}${number} ${title}`,
     detail: joined([told.repository && part.name, partTime(part, now), author, ...rest.map(({ text }) => text)]),
     state: first.text,
@@ -75,22 +82,27 @@ function pullRow(pull: PullItem, part: RepoPart<unknown>, { told, now, icon, sig
 
 const byChange = (a: PullItem, b: PullItem): number => timeIn(b.updatedAt) - timeIn(a.updatedAt);
 
-const prsView = ({ parts }: PullsSource, now: number): WidgetView => rowsView({
-  parts, source: 'pulls', noun: 'open', none: 'No open pull requests', order: byChange,
-  row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'pull' }),
-});
+const prsView = ({ parts }: PullsSource, now: number): WidgetView =>
+  rowsView({
+    parts,
+    source: 'pulls',
+    noun: 'open',
+    none: 'No open pull requests',
+    order: byChange,
+    row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'pull' }),
+  });
 
 const prs: WidgetDef = {
   ...CATALOG.prs,
   sources: ['pulls'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'pulls' },
-  view: input => fromSources(input, ['pulls'], ({ pulls }) => prsView(pulls, input.now)),
+  view: (input) => fromSources(input, ['pulls'], ({ pulls }) => prsView(pulls, input.now)),
 };
 
 /** That it is to be reviewed is what the widget says of all of them: a row says what else there is, when there is something. */
 function reviewSigns(pull: PullItem): Sign[] {
-  const others = signsOf(pull).filter(sign => sign !== TO_REVIEW);
+  const others = signsOf(pull).filter((sign) => sign !== TO_REVIEW);
   return others.length ? others : [TO_REVIEW];
 }
 
@@ -106,7 +118,11 @@ function myReviewsView({ parts }: MineSource, now: number): WidgetView {
     return { ...part, items, total: items.length };
   });
   return rowsView({
-    parts: waiting, source: 'mine', noun: 'waiting', none: 'No reviews waiting for you', order: byChange,
+    parts: waiting,
+    source: 'mine',
+    noun: 'waiting',
+    none: 'No reviews waiting for you',
+    order: byChange,
     row: (pull, part, told) => reviewRow(pull, part, { told, now, icon: 'pull' }),
   });
 }
@@ -116,12 +132,16 @@ const myreviews: WidgetDef = {
   sources: ['mine'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'pulls' },
-  view: input => fromSources(input, ['mine'], ({ mine }) => myReviewsView(mine, input.now)),
+  view: (input) => fromSources(input, ['mine'], ({ mine }) => myReviewsView(mine, input.now)),
 };
 
 function gitLabView({ parts }: GitLabSource, now: number): WidgetView {
   const view = rowsView({
-    parts, source: 'gitlab', noun: 'open', none: 'No open merge requests', order: byChange,
+    parts,
+    source: 'gitlab',
+    noun: 'open',
+    none: 'No open merge requests',
+    order: byChange,
     row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'merge' }),
   });
   // The Git tab may be left on a repository of GitHub, which has other views.
@@ -134,7 +154,7 @@ const gitlab: WidgetDef = {
   sources: ['gitlab'],
   shape: 'rows',
   opens: { op: 'open-tab', tab: 'git', view: 'gitlab-mrs' },
-  view: input => fromSources(input, ['gitlab'], ({ gitlab: source }) => gitLabView(source, input.now)),
+  view: (input) => fromSources(input, ['gitlab'], ({ gitlab: source }) => gitLabView(source, input.now)),
 };
 
 export { checksSign, gitlab, isMerged, isOpenMine, myreviews, openMerged, openOf, prs, pullRow, reviewRow };

@@ -23,10 +23,20 @@ const onDragChange = jest.fn<(isDragging: boolean) => void>();
 /** The rows are on screen one under the other. */
 function PlacedView({ ref, ...props }: ViewProps & { ref?: (view: unknown) => void }) {
   const [at] = useState(() => rows++);
-  return <View {...props} ref={() => { ref?.({ measureInWindow: (done: (...frame: number[]) => void) => done(0, at * HEIGHT, 300, HEIGHT) }); }} />;
+  return (
+    <View
+      {...props}
+      ref={() => {
+        ref?.({ measureInWindow: (done: (...frame: number[]) => void) => done(0, at * HEIGHT, 300, HEIGHT) });
+      }}
+    />
+  );
 }
 
-const pull = (what: keyof Grip, dy = 0) => act(async () => { grips[0]?.[what]({}, { dy }); });
+const pull = (what: keyof Grip, dy = 0) =>
+  act(async () => {
+    grips[0]?.[what]({}, { dy });
+  });
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -40,12 +50,18 @@ beforeEach(async () => {
   Object.defineProperty(Animated, 'View', { configurable: true, value: PlacedView });
   await newScreen().draw(
     <ReorderProvider onOrder={onOrder} onDragChange={onDragChange}>
-      {IDS.map((id) => <ReorderItem key={id} group="g" id={id} ids={IDS} rowKey={id}><ReorderHandle label={id} /></ReorderItem>)}
+      {IDS.map((id) => (
+        <ReorderItem key={id} group="g" id={id} ids={IDS} rowKey={id}>
+          <ReorderHandle label={id} />
+        </ReorderItem>
+      ))}
     </ReorderProvider>,
   );
 });
 
-afterEach(() => { jest.restoreAllMocks(); });
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 it('puts a row where it is let go', async () => {
   await pull('onPanResponderGrant');
@@ -60,7 +76,9 @@ it('puts a row that is held back in its place with Back, or Escape, whatever the
   expect(back.count()).toBe(0);
   await pull('onPanResponderGrant');
   await pull('onPanResponderMove', 3 * HEIGHT);
-  await act(async () => { expect(back.press()).toBe(true); });
+  await act(async () => {
+    expect(back.press()).toBe(true);
+  });
   expect(onDragChange).toHaveBeenLastCalledWith(false);
   // From here on Back is of the screen again.
   expect(back.count()).toBe(0);

@@ -29,12 +29,18 @@ import type { Commit } from './git-history';
 type DiffSide = 'unstaged' | 'staged';
 
 async function version(): Promise<string | null> {
-  try { return await run(['--version']); } catch { return null; }
+  try {
+    return await run(['--version']);
+  } catch {
+    return null;
+  }
 }
 
 /** With `strict`, a git that did not answer in time rejects instead of saying "no". */
 async function isGitRepo(dir: string, { strict = false }: { strict?: boolean } = {}): Promise<boolean> {
-  try { return (await run(['rev-parse', '--is-inside-work-tree'], dir)) === 'true'; } catch (err) {
+  try {
+    return (await run(['rev-parse', '--is-inside-work-tree'], dir)) === 'true';
+  } catch (err) {
     if (strict && didNotAnswer(err)) throw err;
     return false;
   }
@@ -55,19 +61,25 @@ async function isValidBranchName(repo: string, name: unknown): Promise<boolean> 
  * Local and remote-tracking branches, for picking what a new worktree checks
  * out or starts from: { local: [{ name, head, upstream }], remote: [{ name, remote, head }] }.
  */
-interface LocalBranch { name: string; head: string; upstream: string }
-interface RemoteBranch { name: string; remote: string; head: string }
+interface LocalBranch {
+  name: string;
+  head: string;
+  upstream: string;
+}
+interface RemoteBranch {
+  name: string;
+  remote: string;
+  head: string;
+}
 
 async function listBranches(repo: string): Promise<{ local: LocalBranch[]; remote: RemoteBranch[] }> {
-  const [output, remoteNames] = await Promise.all([
-    runRaw([
-      'for-each-ref', '--format=%(refname)%00%(objectname:short)%00%(upstream:short)%00%(symref)',
-      'refs/heads', 'refs/remotes',
-    ], repo),
-    runOr(['remote'], repo, ''),
-  ]);
+  const [output, remoteNames] = await Promise.all([runRaw(['for-each-ref', '--format=%(refname)%00%(objectname:short)%00%(upstream:short)%00%(symref)', 'refs/heads', 'refs/remotes'], repo), runOr(['remote'], repo, '')]);
   // A remote's name can hold a slash (team/fork), so match the longest one.
-  const remotes = remoteNames.split('\n').map(name => name.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+  const remotes = remoteNames
+    .split('\n')
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   const local: LocalBranch[] = [];
   const remote: RemoteBranch[] = [];
   for (const line of output.split('\n')) {
@@ -77,7 +89,7 @@ async function listBranches(repo: string): Promise<{ local: LocalBranch[]; remot
     if (ref.startsWith('refs/heads/')) local.push({ name: ref.slice('refs/heads/'.length), head, upstream: upstream || '' });
     else if (ref.startsWith('refs/remotes/')) {
       const name = ref.slice('refs/remotes/'.length);
-      remote.push({ name, remote: remotes.find(r => name.startsWith(r + '/')) || name.split('/')[0], head });
+      remote.push({ name, remote: remotes.find((r) => name.startsWith(r + '/')) || name.split('/')[0], head });
     }
   }
   return { local, remote };
@@ -117,18 +129,19 @@ type GitStatus = { branch: string; dirty: boolean; ahead: number | null; behind:
 async function status(dir: string, { withPaths = false }: { withPaths?: boolean } = {}): Promise<GitStatus> {
   const branch = await run(['rev-parse', '--abbrev-ref', 'HEAD'], dir);
   // -z keeps unusual names whole, and runRaw the leading space of the first record.
-  const porcelain = withPaths
-    ? await runRaw(['status', '--porcelain=v1', '-z'], dir)
-    : await run(['status', '--porcelain'], dir);
+  const porcelain = withPaths ? await runRaw(['status', '--porcelain=v1', '-z'], dir) : await run(['status', '--porcelain'], dir);
   let ahead: number | null = null;
   let behind: number | null = null;
   try {
     const counts = await run(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'], dir);
     const [b, a] = counts.split(/\s+/).map(Number);
-    if (Number.isFinite(a) && Number.isFinite(b)) { ahead = a; behind = b; }
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      ahead = a;
+      behind = b;
+    }
   } catch {}
   const result: GitStatus = { branch, dirty: porcelain.length > 0, ahead, behind };
-  if (withPaths) result.changed = parsePorcelain(porcelain).map(change => change.path);
+  if (withPaths) result.changed = parsePorcelain(porcelain).map((change) => change.path);
   return result;
 }
 
@@ -160,7 +173,7 @@ type GitSnapshot = {
 };
 
 async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: number } = {}): Promise<GitSnapshot | { git: false }> {
-  if (!await isGitRepo(dir, { strict: true })) return { git: false };
+  if (!(await isGitRepo(dir, { strict: true }))) return { git: false };
 
   const [branchName, head, { text: porcelain, whole }, counts, logOutput, statOutput, gitDirOutput] = await Promise.all([
     runOr(['rev-parse', '--abbrev-ref', 'HEAD'], dir),
@@ -177,7 +190,7 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
   const ahead = counts ? Number(aheadRaw) : null;
   const behind = counts ? Number(behindRaw) : null;
   const stats = parseShortStat(statOutput);
-  const untracked = changes.filter(change => change.status === 'untracked').map(change => change.path);
+  const untracked = changes.filter((change) => change.status === 'untracked').map((change) => change.path);
   for (const lines of (await untrackedLineCounts(dir, untracked)).values()) stats.insertions += lines;
   const gitDir = gitDirOutput ? path.resolve(dir, gitDirOutput.trim()) : null;
   const detached = branchName.trim() === 'HEAD';
@@ -201,7 +214,7 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
 /** Return a read-only unified diff for one currently changed file. */
 async function fileDiff(dir: string, filePath: string): Promise<{ path: string; diff: string; truncated: boolean }> {
   const { absolute, relative } = safeRelativePath(dir, filePath);
-  const change = (await workingChanges(dir)).find(item => item.path === relative || item.path === filePath);
+  const change = (await workingChanges(dir)).find((item) => item.path === relative || item.path === filePath);
   if (!change) throw new Error('File is not currently changed');
 
   let diff: string;
@@ -212,10 +225,7 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
     try {
       diff = await runRaw(['diff', '--no-color', '--no-ext-diff', '--unified=3', 'HEAD', '--', relative], dir);
     } catch {
-      const [staged, unstaged] = await Promise.all([
-        runOr(['diff', '--no-color', '--cached', '--no-ext-diff', '--unified=3', '--', relative], dir, ''),
-        runOr(['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', relative], dir, ''),
-      ]);
+      const [staged, unstaged] = await Promise.all([runOr(['diff', '--no-color', '--cached', '--no-ext-diff', '--unified=3', '--', relative], dir, ''), runOr(['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', relative], dir, '')]);
       diff = [staged, unstaged].filter(Boolean).join('\n');
     }
   }
@@ -232,7 +242,10 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
 // at the top of the checkout, where git status paths and diff paths start.
 
 // What git-diff-model.js (shared with the window) gives, for what is used here.
-interface ParsedDiff { binary?: boolean; combined?: boolean }
+interface ParsedDiff {
+  binary?: boolean;
+  combined?: boolean;
+}
 interface DiffModel {
   parseUnifiedDiff(text: string): ParsedDiff;
   canPickLines(parsed: ParsedDiff): boolean;
@@ -258,7 +271,7 @@ type SideDiff = { path: string; side: DiffSide; diff: string; truncated: boolean
 async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<SideDiff> {
   if (side !== 'unstaged' && side !== 'staged') throw new Error('Unknown side of the diff');
   const { top, relative } = await stagingTarget(dir, filePath);
-  const change = (await workingChanges(top)).find(item => item.path === relative);
+  const change = (await workingChanges(top)).find((item) => item.path === relative);
   if (!change) throw new Error('File is not currently changed');
   let diff: string;
   if (side === 'unstaged' && change.status === 'untracked') {
@@ -274,7 +287,6 @@ async function sideDiff(dir: string, filePath: string, side: DiffSide): Promise<
   if (truncated) diff = diff.slice(0, MAX_DIFF_LENGTH) + '\n\n… diff truncated by Axiboard …\n';
   return { path: relative, side, diff, truncated, diffId: diffId(diff), change };
 }
-
 
 /**
  * Stage the picked lines of the unstaged diff, or unstage the picked lines
@@ -295,7 +307,7 @@ async function stageLines(dir: string, filePath: string, side: DiffSide, ...pick
   if (!diffModel.canPickLines(parsed)) throw new Error('This change can only be staged as a whole file');
   const changed = diffModel.changedLineIndices(parsed);
   const picked = new Set((Array.isArray(lines) ? (lines as unknown[]) : []).filter((i): i is number => Number.isInteger(i)));
-  const chosen = changed.filter(i => picked.has(i));
+  const chosen = changed.filter((i) => picked.has(i));
   if (!chosen.length) throw new Error('Pick the lines to stage first');
   const { top } = await stagingTarget(dir);
   const reverse = side === 'staged';
@@ -338,12 +350,16 @@ async function editablePath(dir: string, filePath: string): Promise<{ top: strin
 async function readEditableFile(dir: string, filePath: string): Promise<{ content: string; version: string; base: string }> {
   const { top, relative, abs } = await editablePath(dir, filePath);
   const { buffer, content } = await readText(abs);
-  const change = (await workingChanges(top)).find(item => item.path === relative);
+  const change = (await workingChanges(top)).find((item) => item.path === relative);
   let base: string;
   if (change?.status === 'untracked') base = '';
   else if (change?.status === 'conflicted') base = content;
   else {
-    try { base = await runRaw(['cat-file', '--filters', `:${relative}`], top); } catch { base = ''; }
+    try {
+      base = await runRaw(['cat-file', '--filters', `:${relative}`], top);
+    } catch {
+      base = '';
+    }
   }
   return { content, version: fileVersion(buffer), base };
 }
@@ -359,21 +375,10 @@ async function saveEditedFile(dir: string, filePath: string, content: string, ex
   return writeUnchanged(abs, content, expectedVersion, fileVersion);
 }
 
-export {
-  run, runRaw, version, isGitRepo,
-  isValidBranchName, listBranches, mergedBranches, defaultBranch,
-  gitCommonDir, status,
-  parsePorcelain, snapshot, fileDiff, sideDiff, stageLines, readEditableFile, saveEditedFile,
-};
+export { run, runRaw, version, isGitRepo, isValidBranchName, listBranches, mergedBranches, defaultBranch, gitCommonDir, status, parsePorcelain, snapshot, fileDiff, sideDiff, stageLines, readEditableFile, saveEditedFile };
 export { branchExists, repoRoot, safeRelativePath } from './git-common';
-export {
-  deleteBranch, isDirtyWorktreeError, isUnmergedBranchError, parseWorktreeList, worktreeAdd, worktreeList, worktreeLock,
-  worktreeMove, worktreePrune, worktreeRemove, worktreeRepair, worktreeUnlock,
-} from './git-worktrees';
+export { deleteBranch, isDirtyWorktreeError, isUnmergedBranchError, parseWorktreeList, worktreeAdd, worktreeList, worktreeLock, worktreeMove, worktreePrune, worktreeRemove, worktreeRepair, worktreeUnlock } from './git-worktrees';
 export { lastCommit, parseLogWithStat, unpushedCommits } from './git-history';
 export { discardFiles, stageFiles } from './git-changes';
 export { excludeLocally, ignorePaths, isIgnored, stagedVersion } from './git-exclude';
-export {
-  blobAtRevision, configListIncludes, forEachRef, isShallowRepo, logWithParents, remoteList, rootCommitHashes, stashList,
-  tagExists, toGitPath, userDetails,
-} from './git-reads';
+export { blobAtRevision, configListIncludes, forEachRef, isShallowRepo, logWithParents, remoteList, rootCommitHashes, stashList, tagExists, toGitPath, userDetails } from './git-reads';

@@ -90,7 +90,10 @@ export const REMOVAL_SCENARIOS: Record<string, Scenario> = {
       await d.call('armProjectWakeTimer', [SHOP]);
       await d.tick(10 * 3_600_000);
       d.snap('nothing-snoozed');
-      await d.call('armProjectWakeTimer', [{ ...SHOP, snoozedUntil: at(2) }, { ...WEB, snoozedUntil: at(1) }]);
+      await d.call('armProjectWakeTimer', [
+        { ...SHOP, snoozedUntil: at(2) },
+        { ...WEB, snoozedUntil: at(1) },
+      ]);
       await d.tick(3_599_000);
       d.snap('before-wake');
       await d.tick(2_000);
@@ -165,7 +168,10 @@ export const REMOVAL_SCENARIOS: Record<string, Scenario> = {
   'remove-project-flow': {
     async run(d) {
       d.world.projectsUi.selectedProjectId = 'p1';
-      d.world.projectsUi.navigationByProject = new Map([['p1', { tab: 'sessions' }], ['p2', { tab: 'git' }]]);
+      d.world.projectsUi.navigationByProject = new Map([
+        ['p1', { tab: 'sessions' }],
+        ['p2', { tab: 'git' }],
+      ]);
       const run = await d.start('removeProjectFlow', SHOP);
       await d.settle();
       await d.input('#ws-remove-word', 'delete');
@@ -177,7 +183,10 @@ export const REMOVAL_SCENARIOS: Record<string, Scenario> = {
   'remove-project-flow-other-selected': {
     async run(d) {
       d.world.projectsUi.selectedProjectId = 'p2';
-      d.world.projectsUi.navigationByProject = new Map([['p1', { tab: 'sessions' }], ['p2', { tab: 'git' }]]);
+      d.world.projectsUi.navigationByProject = new Map([
+        ['p1', { tab: 'sessions' }],
+        ['p2', { tab: 'git' }],
+      ]);
       const run = await d.start('removeProjectFlow', SHOP);
       await d.settle();
       await d.input('#ws-remove-word', 'delete');

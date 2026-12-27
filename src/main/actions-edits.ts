@@ -29,7 +29,13 @@ interface ActionsModel {
 const AM = require('../../shared/src/actions-model') as ActionsModel;
 
 /** An error result: `error` in words the view shows, `code` for the caller. */
-interface Failure { ok?: false; error: string; code?: string; resetAt?: number | null; pending?: boolean }
+interface Failure {
+  ok?: false;
+  error: string;
+  code?: string;
+  resetAt?: number | null;
+  pending?: boolean;
+}
 
 /** A check of one field's value. */
 type Check = (v: unknown) => boolean;
@@ -74,16 +80,22 @@ const MAX_INPUTS_SIZE = 65535;
 // --- Checks of the fields ---
 
 const isId = (v: unknown): v is number => isWhole(v) && Number.isSafeInteger(v) && v > 0;
-const isBool: Check = v => typeof v === 'boolean';
-const isWorkflow: Check = v => isId(v) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
-const isRef: Check = v => typeof v === 'string' && !/^[0-9a-f]{40}$/.test(v) && actions.isRef(v);
-const isComment: Check = v => typeof v === 'string' && v.length <= MAX_COMMENT;
-const listOf = (check: Check): Check => v => isList(v) && v.length > 0 && v.length <= MAX_LIST && v.every(check);
-const oneOf = (...values: string[]): Check => v => values.some(value => value === v);
+const isBool: Check = (v) => typeof v === 'boolean';
+const isWorkflow: Check = (v) => isId(v) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
+const isRef: Check = (v) => typeof v === 'string' && !/^[0-9a-f]{40}$/.test(v) && actions.isRef(v);
+const isComment: Check = (v) => typeof v === 'string' && v.length <= MAX_COMMENT;
+const listOf =
+  (check: Check): Check =>
+  (v) =>
+    isList(v) && v.length > 0 && v.length <= MAX_LIST && v.every(check);
+const oneOf =
+  (...values: string[]): Check =>
+  (v) =>
+    values.some((value) => value === v);
 // A runner's custom label: what GitHub takes (letters, digits, - _ . : and no spaces).
-const isLabel: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v);
-const isCacheKey: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 512 && !/[\x00-\x1f\x7f]/.test(v);
-const isCacheRef: Check = v => typeof v === 'string' && /^refs\/(heads|tags|pull)\/\S{1,250}$/.test(v) && !/[\x00-\x20\x7f]/.test(v);
+const isLabel: Check = (v) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v);
+const isCacheKey: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= 512 && !/[\x00-\x1f\x7f]/.test(v);
+const isCacheRef: Check = (v) => typeof v === 'string' && /^refs\/(heads|tags|pull)\/\S{1,250}$/.test(v) && !/[\x00-\x20\x7f]/.test(v);
 
 /** The "Run workflow" inputs: at most 25 names GitHub takes, each value a string, 65,535 characters together. */
 export function isInputs(v: unknown): boolean {
@@ -91,7 +103,7 @@ export function isInputs(v: unknown): boolean {
   const inputs = v;
   const keys = Object.keys(inputs);
   if (keys.length > AM.MAX_INPUTS) return false;
-  if (!keys.every(k => /^[A-Za-z_][A-Za-z0-9_-]{0,99}$/.test(k) && typeof inputs[k] === 'string')) return false;
+  if (!keys.every((k) => /^[A-Za-z_][A-Za-z0-9_-]{0,99}$/.test(k) && typeof inputs[k] === 'string')) return false;
   return JSON.stringify(inputs).length <= MAX_INPUTS_SIZE;
 }
 
@@ -108,7 +120,7 @@ export const KINDS: Record<string, Kind> = {
     optional: ['inputs'],
     method: 'POST',
     path: (p, repo) => `repos/${repo}/actions/workflows/${encodeURIComponent(String(p.workflowId))}/dispatches`,
-    body: p => ({ ref: p.ref, inputs: p.inputs || {}, return_run_details: true }),
+    body: (p) => ({ ref: p.ref, inputs: p.inputs || {}, return_run_details: true }),
     done: () => 'Workflow run was successfully requested.',
   },
   rerun: {
@@ -117,15 +129,15 @@ export const KINDS: Record<string, Kind> = {
     optional: ['failedOnly', 'debug'],
     method: 'POST',
     path: (p, repo) => `${runs(p, repo)}/${p.failedOnly ? 'rerun-failed-jobs' : 'rerun'}`,
-    body: p => (p.debug ? { enable_debug_logging: true } : null),
-    done: p => (p.failedOnly ? 'Re-running the failed jobs.' : 'Re-running all jobs.'),
+    body: (p) => (p.debug ? { enable_debug_logging: true } : null),
+    done: (p) => (p.failedOnly ? 'Re-running the failed jobs.' : 'Re-running all jobs.'),
   },
   'rerun-job': {
     fields: { jobId: isId, debug: isBool },
     optional: ['debug'],
     method: 'POST',
     path: (p, repo) => `repos/${repo}/actions/jobs/${p.jobId}/rerun`,
-    body: p => (p.debug ? { enable_debug_logging: true } : null),
+    body: (p) => (p.debug ? { enable_debug_logging: true } : null),
     done: () => 'Re-running the job.',
   },
   cancel: {
@@ -151,7 +163,7 @@ export const KINDS: Record<string, Kind> = {
     fields: { runId: isId },
     method: 'DELETE',
     path: (p, repo) => `${runs(p, repo)}/logs`,
-    done: () => 'The run\'s logs are deleted.',
+    done: () => "The run's logs are deleted.",
   },
   enable: {
     fields: { workflowId: isWorkflow },
@@ -177,10 +189,8 @@ export const KINDS: Record<string, Kind> = {
     optional: ['comment'],
     method: 'POST',
     path: (p, repo) => `${runs(p, repo)}/pending_deployments`,
-    body: p => ({ environment_ids: p.environmentIds, state: p.state, comment: p.comment || '' }),
-    done: p => (p.state === 'approved'
-      ? `Approved: deploying to ${p.environmentIds.length === 1 ? 'the environment' : `${p.environmentIds.length} environments`}.`
-      : 'Rejected: the run will not deploy.'),
+    body: (p) => ({ environment_ids: p.environmentIds, state: p.state, comment: p.comment || '' }),
+    done: (p) => (p.state === 'approved' ? `Approved: deploying to ${p.environmentIds.length === 1 ? 'the environment' : `${p.environmentIds.length} environments`}.` : 'Rejected: the run will not deploy.'),
   },
   'delete-artifact': {
     fields: { artifactId: isId },
@@ -192,12 +202,10 @@ export const KINDS: Record<string, Kind> = {
     // One cache by its id, or every cache with a key (on one ref).
     fields: { cacheId: isId, key: isCacheKey, ref: isCacheRef },
     optional: ['cacheId', 'key', 'ref'],
-    check: p => (p.cacheId ? (p.key || p.ref ? 'A cache is deleted by its id or by its key, not both' : null) : (p.key ? null : 'A cache needs its id or its key')),
+    check: (p) => (p.cacheId ? (p.key || p.ref ? 'A cache is deleted by its id or by its key, not both' : null) : p.key ? null : 'A cache needs its id or its key'),
     method: 'DELETE',
-    path: (p, repo) => (p.cacheId
-      ? `repos/${repo}/actions/caches/${p.cacheId}`
-      : `repos/${repo}/actions/caches?key=${encodeURIComponent(String(p.key))}${p.ref ? `&ref=${encodeURIComponent(p.ref)}` : ''}`),
-    done: p => (p.cacheId ? 'Cache deleted.' : 'The caches with that key are deleted.'),
+    path: (p, repo) => (p.cacheId ? `repos/${repo}/actions/caches/${p.cacheId}` : `repos/${repo}/actions/caches?key=${encodeURIComponent(String(p.key))}${p.ref ? `&ref=${encodeURIComponent(p.ref)}` : ''}`),
+    done: (p) => (p.cacheId ? 'Cache deleted.' : 'The caches with that key are deleted.'),
   },
   'runner-remove': {
     fields: { runnerId: isId },
@@ -210,7 +218,7 @@ export const KINDS: Record<string, Kind> = {
     fields: { runnerId: isId, labels: (v: unknown) => isList(v) && v.length <= MAX_LIST && v.every(isLabel) },
     method: 'PUT',
     path: (p, repo) => `repos/${repo}/actions/runners/${p.runnerId}/labels`,
-    body: p => ({ labels: p.labels }),
+    body: (p) => ({ labels: p.labels }),
     done: () => 'Labels saved.',
   },
 };
@@ -246,7 +254,9 @@ async function restWrite(target: pr.ParsedRemote, method: string, apiPath: strin
   }
   if (result.code !== 0) return pr.ghFailure(result, target);
   let json: Record<string, unknown> | null = null;
-  try { json = result.stdout && result.stdout.trim() ? JSON.parse(result.stdout) : null; } catch {}
+  try {
+    json = result.stdout && result.stdout.trim() ? JSON.parse(result.stdout) : null;
+  } catch {}
   return { ok: true, json };
 }
 
@@ -258,7 +268,7 @@ export const RUN_WAIT = { tries: 8, delayMs: 1500 };
 /** False only when every try was a 404; any other answer stops waiting. */
 async function runReadable(target: pr.ParsedRemote, repo: string, runId: number): Promise<boolean> {
   for (let i = 0; i < RUN_WAIT.tries; i++) {
-    if (i) await new Promise(resolve => setTimeout(resolve, RUN_WAIT.delayMs));
+    if (i) await new Promise((resolve) => setTimeout(resolve, RUN_WAIT.delayMs));
     let result: GhResult;
     try {
       result = await pr.run(['api', '--hostname', target.host, `repos/${repo}/actions/runs/${runId}`, '--jq', '.id'], { timeoutMs: pr.ACTION_TIMEOUT_MS });
@@ -294,11 +304,14 @@ export async function edit(dir: string, params: Record<string, unknown> = {}): P
 
 // --- Downloads (the desktop only: main.js asks where, with the system's own dialog) ---
 
-const isArtifactName: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 255 && !/[\x00-\x1f\x7f]/.test(v);
+const isArtifactName: Check = (v) => typeof v === 'string' && v.length > 0 && v.length <= 255 && !/[\x00-\x1f\x7f]/.test(v);
 
 /** A folder name for an artifact: its name without what a file system refuses. */
 export function folderName(name: unknown): string {
-  const cleaned = String(name).replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '').trim();
+  const cleaned = String(name)
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/^\.+/, '')
+    .trim();
   return cleaned || 'artifact';
 }
 
@@ -335,7 +348,7 @@ export async function saveLog(dir: string, { remote = null, jobId = null, runId 
     const log = await actions.jobLog(dir, { remote, jobId });
     if (!('ok' in log) || !log.ok) return log;
     await fs.promises.writeFile(filePath, log.text);
-    return { ok: true, path: filePath, message: log.truncated ? 'Saved the end of the job\'s log (the app keeps the last 2 MB).' : 'Saved the job\'s log.' };
+    return { ok: true, path: filePath, message: log.truncated ? "Saved the end of the job's log (the app keeps the last 2 MB)." : "Saved the job's log." };
   }
   if (!isId(runId)) return { error: 'Not a workflow run', code: 'bad-request' };
   if (attempt !== null && !(isWhole(attempt) && attempt >= 1 && attempt <= 100)) return { error: 'Not an attempt', code: 'bad-request' };
@@ -354,7 +367,7 @@ export async function saveLog(dir: string, { remote = null, jobId = null, runId 
     return actions.reword(failed);
   }
   await fs.promises.writeFile(filePath, result.stdout);
-  return { ok: true, path: filePath, message: 'Saved the run\'s log archive.' };
+  return { ok: true, path: filePath, message: "Saved the run's log archive." };
 }
 
 /** An artifact into `filePath`, as the zip GitHub keeps (a paired device takes one file, not the unpacked folder). */

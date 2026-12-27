@@ -14,32 +14,50 @@ import { must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
 const open = vi.fn();
-const clis = [{ id: 'claude', label: 'Claude Code', enabled: true }, { id: 'opencode', label: 'OpenCode', enabled: false }, { id: 'codex', label: 'Codex', enabled: true }];
+const clis = [
+  { id: 'claude', label: 'Claude Code', enabled: true },
+  { id: 'opencode', label: 'OpenCode', enabled: false },
+  { id: 'codex', label: 'Codex', enabled: true },
+];
 const api = {
-  getSetting: vi.fn(), getHarnesses: vi.fn(),
-  onGlobalSettingsChanged: vi.fn(), onHarnessesChanged: vi.fn(),
+  getSetting: vi.fn(),
+  getHarnesses: vi.fn(),
+  onGlobalSettingsChanged: vi.fn(),
+  onHarnessesChanged: vi.fn(),
 };
 let settingsChanged: (event: { settings: Record<string, unknown> }) => void = () => {};
 let harnessesChanged = (): void => {};
 let host: HTMLElement;
 let root: Root;
 
-const settle = () => act(() => new Promise<void>(resolve => setTimeout(resolve)));
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
 const button = (): HTMLButtonElement | null => host.querySelector('.limit-offer-btn');
 async function change(what: () => void): Promise<void> {
   act(what);
   await settle();
 }
-const front = (id: string | null) => change(() => { sessionInFront.set(id); });
-const reached = (claude: boolean, codex = false) => change(() => { limitsReached.set({ claude, codex }); });
+const front = (id: string | null) =>
+  change(() => {
+    sessionInFront.set(id);
+  });
+const reached = (claude: boolean, codex = false) =>
+  change(() => {
+    limitsReached.set({ claude, codex });
+  });
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.clearAllMocks();
   api.getSetting.mockResolvedValue(null);
   api.getHarnesses.mockResolvedValue(clis);
-  api.onGlobalSettingsChanged.mockImplementation((callback: typeof settingsChanged) => { settingsChanged = callback; return () => {}; });
-  api.onHarnessesChanged.mockImplementation((callback: () => void) => { harnessesChanged = callback; return () => {}; });
+  api.onGlobalSettingsChanged.mockImplementation((callback: typeof settingsChanged) => {
+    settingsChanged = callback;
+    return () => {};
+  });
+  api.onHarnessesChanged.mockImplementation((callback: () => void) => {
+    harnessesChanged = callback;
+    return () => {};
+  });
   window.api = partly<typeof window.api>(api);
   sessionMap().set('old', { sessionId: 'old' });
   sessionMap().set('cx', { sessionId: 'cx', runtime: 'codex' });
@@ -49,12 +67,16 @@ beforeEach(async () => {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  act(() => { root.render(<LimitOffer />); });
+  act(() => {
+    root.render(<LimitOffer />);
+  });
   await front('old');
 });
 
 afterEach(() => {
-  act(() => { root.unmount(); });
+  act(() => {
+    root.unmount();
+  });
   host.remove();
   sessionMap().clear();
   setProjectWindowInfo(null);
@@ -73,7 +95,7 @@ describe('the limits that count', () => {
     ['the 5-hour window full', [row(100, { kind: 'session' })], true],
     ['the weekly window over', [row(104, { kind: 'weekly_all' })], true],
     ['both short of full', [row(99, { kind: 'session' }), row(80, { kind: 'weekly_all' })], false],
-    ['only a model\'s window full', [row(100, { kind: 'weekly_scoped', model: 'Big' })], false],
+    ["only a model's window full", [row(100, { kind: 'weekly_scoped', model: 'Big' })], false],
     ['nothing read', [], false],
   ])('Claude, %s', (_case, rows, expected) => {
     expect(claudeLimitReached(rows)).toBe(expected);
@@ -82,7 +104,7 @@ describe('the limits that count', () => {
   test.each([
     ['says it itself', true, [], true],
     ['has a window of the account full', false, [row(100, { kind: 'codex', model: undefined })], true],
-    ['has only a model\'s window full', false, [row(100, { kind: 'codex', model: 'Small' })], false],
+    ["has only a model's window full", false, [row(100, { kind: 'codex', model: 'Small' })], false],
     ['was not read', undefined, [], false],
   ])('Codex, which %s', (_case, limit, rows, expected) => {
     expect(codexLimitReached(limit, rows)).toBe(expected);
@@ -99,18 +121,22 @@ describe('the button in the status bar', () => {
   test('a full quota offers the first other CLI switched on, and goes when the quota is back', async () => {
     await reached(true);
     expect(must(button()).textContent).toBe('Claude limit reached. Continue in another CLI');
-    act(() => { must(button()).click(); });
+    act(() => {
+      must(button()).click();
+    });
     expect(open).toHaveBeenCalledWith('old', 'codex');
     await reached(false);
     expect(button()).toBeNull();
   });
 
-  test('it follows the session in front: its CLI\'s limit only, never a terminal, OpenCode or an unknown one', async () => {
+  test("it follows the session in front: its CLI's limit only, never a terminal, OpenCode or an unknown one", async () => {
     await reached(false, true);
     expect(button()).toBeNull();
     await front('cx');
     expect(must(button()).textContent).toBe('Codex limit reached. Continue in another CLI');
-    act(() => { must(button()).click(); });
+    act(() => {
+      must(button()).click();
+    });
     expect(open).toHaveBeenCalledWith('cx', 'claude');
     await reached(true, true);
     for (const id of ['oc', 'sh', 'gone', null]) {
@@ -124,10 +150,14 @@ describe('the button in the status bar', () => {
     await reached(true);
     expect(button()).toBeNull();
     api.getHarnesses.mockResolvedValue(clis);
-    await change(() => { harnessesChanged(); });
+    await change(() => {
+      harnessesChanged();
+    });
     expect(button()).not.toBeNull();
     api.getHarnesses.mockRejectedValue(new Error('closed'));
-    await change(() => { harnessesChanged(); });
+    await change(() => {
+      harnessesChanged();
+    });
     expect(button()).toBeNull();
   });
 
@@ -136,9 +166,13 @@ describe('the button in the status bar', () => {
     await reached(true);
     expect(button()).toBeNull();
     expect(api.getHarnesses).not.toHaveBeenCalled();
-    await change(() => { settingsChanged({ settings: {} }); });
+    await change(() => {
+      settingsChanged({ settings: {} });
+    });
     expect(button()).not.toBeNull();
-    await change(() => { settingsChanged({ settings: { offerOtherCli: false } }); });
+    await change(() => {
+      settingsChanged({ settings: { offerOtherCli: false } });
+    });
     expect(button()).toBeNull();
   });
 
@@ -149,8 +183,8 @@ describe('the button in the status bar', () => {
   });
 
   test.each([
-    ['a project\'s window', () => setProjectWindowInfo({})],
-    ['a session\'s window', () => setSessionWindowInfo({ sessionId: 'old' })],
+    ["a project's window", () => setProjectWindowInfo({})],
+    ["a session's window", () => setSessionWindowInfo({ sessionId: 'old' })],
   ])('%s has none', async (_case, mark) => {
     mark();
     await reached(true);

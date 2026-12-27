@@ -65,7 +65,10 @@ function found(w: { document: Document }, selector: string): Element {
 
 export async function captureScenario(name: string, scenario: Scenario, prefix: string): Promise<void> {
   const legacy = await golden.loadLegacy({
-    html: PAGE, results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
+    html: PAGE,
+    results: scenario.results,
+    time: NOW,
+    dialogs: { confirm: scenario.confirm ?? true },
     allow: ['snooze.js', 'action-icons.js', 'icons.js'],
   });
   const win = legacy.window;
@@ -74,38 +77,58 @@ export async function captureScenario(name: string, scenario: Scenario, prefix: 
   for (const key of GLOBAL_NAMES) Object.defineProperty(win, key, { get: () => world[key], configurable: true });
   for (const code of blocks()) new vm.Script(code).runInContext(legacy.dom.getInternalVMContext());
   const steps: unknown[] = [];
-  const fire = (type: string, init: Record<string, unknown> = {}) => (w: Window & typeof globalThis, el: Element): Event => {
-    const event = new w.Event(type, { bubbles: true, cancelable: true });
-    for (const [key, value] of Object.entries(init)) Object.defineProperty(event, key, { value, configurable: true });
-    el.dispatchEvent(event);
-    return event;
-  };
+  const fire =
+    (type: string, init: Record<string, unknown> = {}) =>
+    (w: Window & typeof globalThis, el: Element): Event => {
+      const event = new w.Event(type, { bubbles: true, cancelable: true });
+      for (const [key, value] of Object.entries(init)) Object.defineProperty(event, key, { value, configurable: true });
+      el.dispatchEvent(event);
+      return event;
+    };
 
   const driver: Driver = {
     world,
     async call(fn, ...args) {
       let out: unknown;
-      await legacy.run(() => { out = Reflect.apply(pageFn(win[fn], fn), win, args); });
+      await legacy.run(() => {
+        out = Reflect.apply(pageFn(win[fn], fn), win, args);
+      });
       return await out;
     },
     async start(fn, ...args) {
       const box: { done: Promise<unknown> } = { done: Promise.resolve() };
-      await legacy.run(() => { box.done = Promise.resolve(Reflect.apply(pageFn(win[fn], fn), win, args)); });
+      await legacy.run(() => {
+        box.done = Promise.resolve(Reflect.apply(pageFn(win[fn], fn), win, args));
+      });
       return box;
     },
-    click: async (sel) => { await legacy.click(sel); },
+    click: async (sel) => {
+      await legacy.click(sel);
+    },
     async contextmenu(sel) {
       let prevented = false;
-      await legacy.run(w => { prevented = fire('contextmenu', { clientX: 11, clientY: 22 })(w, found(w, sel)).defaultPrevented; });
+      await legacy.run((w) => {
+        prevented = fire('contextmenu', { clientX: 11, clientY: 22 })(w, found(w, sel)).defaultPrevented;
+      });
       return { prevented };
     },
-    keydown: async (sel, key) => { await legacy.keydown(sel, key); },
-    change: async (sel, value) => { await legacy.change(sel, value); },
+    keydown: async (sel, key) => {
+      await legacy.keydown(sel, key);
+    },
+    change: async (sel, value) => {
+      await legacy.change(sel, value);
+    },
     async drag(sel, type, options = {}) {
       let prevented = false;
       const data: Record<string, unknown> = {};
-      await legacy.run(w => {
-        const transfer = { setData: (key: string, value: string) => { data[key] = value; }, effectAllowed: '', dropEffect: '' };
+      await legacy.run((w) => {
+        const transfer = {
+          setData: (key: string, value: string) => {
+            data[key] = value;
+          },
+          effectAllowed: '',
+          dropEffect: '',
+        };
         const related = options.related ? w.document.querySelector(options.related) : null;
         const event = fire(type, { dataTransfer: transfer, clientY: options.clientY ?? 0, relatedTarget: related })(w, found(w, sel));
         prevented = event.defaultPrevented;
@@ -119,7 +142,7 @@ export async function captureScenario(name: string, scenario: Scenario, prefix: 
     snap(label, extra, selector = '#projects-content') {
       steps.push({
         label,
-        html: Array.from(legacy.document.querySelectorAll(selector)).map(el => golden.normalizeHtml(el)),
+        html: Array.from(legacy.document.querySelectorAll(selector)).map((el) => golden.normalizeHtml(el)),
         calls: legacy.fake.take(),
         effects: world.effects.splice(0),
         dialogs: legacy.dialogs.splice(0),

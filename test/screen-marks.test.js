@@ -16,15 +16,10 @@ const { Refusal } = require(srcPaths.file('session-control-messages'));
 const map = new ShotMap({ width: 100, height: 100 }, { x: -1000, y: 500, width: 200, height: 200 });
 const read = (...marks) => readMarks(marks, map);
 /** An error that is a sentence for the agent, with these words in it. */
-const saying = reason => err => err instanceof Refusal && reason.test(err.message);
+const saying = (reason) => (err) => err instanceof Refusal && reason.test(err.message);
 
 test('each mark lands on the screen where the image shows it', () => {
-  assert.deepEqual(read(
-    { kind: 'circle', x: 50, y: 50, radius: 10 },
-    { kind: 'box', x: 10, y: 20, width: 30, height: 40 },
-    { kind: 'arrow', x: 0, y: 0, toX: 20, toY: 0 },
-    { kind: 'pointer', x: 5, y: 5 },
-  ), [
+  assert.deepEqual(read({ kind: 'circle', x: 50, y: 50, radius: 10 }, { kind: 'box', x: 10, y: 20, width: 30, height: 40 }, { kind: 'arrow', x: 0, y: 0, toX: 20, toY: 0 }, { kind: 'pointer', x: 5, y: 5 }), [
     { kind: 'circle', at: { x: -899, y: 601 }, radius: { width: 20, height: 20 }, text: null },
     { kind: 'box', area: { x: -980, y: 540, width: 60, height: 80 }, text: null },
     { kind: 'arrow', from: { x: -999, y: 501 }, to: { x: -959, y: 501 }, text: null },
@@ -67,10 +62,20 @@ test('an arrow goes somewhere', () => {
 
 test('words that ask for a secret are refused, in English and in Italian', () => {
   for (const text of [
-    'Enter your password', 'Please type the verification code', 'Confirm your Apple ID passcode here', 'What is your PIN?', 'Paste the 2FA code',
-    'Inserisci la password', 'Scrivi qui il codice di verifica', 'Digita il PIN', 'Conferma la tua password',
-    'Énter your PASSWORD', 'Enter your p\u0430ssword', 'Enter your p\u0430\u0301ssword', // with a Cyrillic "a"
-  ]) assert.throws(() => read({ kind: 'label', x: 5, y: 5, text }), saying(/password or a code|letters of more than one alphabet/));
+    'Enter your password',
+    'Please type the verification code',
+    'Confirm your Apple ID passcode here',
+    'What is your PIN?',
+    'Paste the 2FA code',
+    'Inserisci la password',
+    'Scrivi qui il codice di verifica',
+    'Digita il PIN',
+    'Conferma la tua password',
+    'Énter your PASSWORD',
+    'Enter your p\u0430ssword',
+    'Enter your p\u0430\u0301ssword', // with a Cyrillic "a"
+  ])
+    assert.throws(() => read({ kind: 'label', x: 5, y: 5, text }), saying(/password or a code|letters of more than one alphabet/));
   for (const text of ['Password', 'Password field', 'The code is in the README', 'Apri Impostazioni', 'Il pin della mappa']) {
     assert.equal(read({ kind: 'label', x: 5, y: 5, text })[0].text, text);
   }
@@ -78,7 +83,12 @@ test('words that ask for a secret are refused, in English and in Italian', () =>
 
 test('a phrase that asks for one is found in pieces too, whatever their order', () => {
   const labels = (...texts) => texts.map((text, n) => ({ kind: 'label', x: n, y: n, text }));
-  for (const texts of [['Enter your', 'password'], ['password', 'Now', 'type the'], ['Enter your pass', 'word'], ['Inserisci', 'qui', 'la password']]) {
+  for (const texts of [
+    ['Enter your', 'password'],
+    ['password', 'Now', 'type the'],
+    ['Enter your pass', 'word'],
+    ['Inserisci', 'qui', 'la password'],
+  ]) {
     assert.throws(() => read(...labels(...texts)), saying(/ask for a password or a code/), texts.join(' | '));
   }
   assert.equal(read(...labels('Password field', 'Then open the menu')).length, 2);
@@ -96,7 +106,7 @@ test('there are few words on the screen at once', () => {
   const many = Array.from({ length: MAX_TEXTS + 1 }, (_, n) => label(n));
   assert.equal(read(...many.slice(1)).length, MAX_TEXTS);
   assert.throws(() => read(...many), /At most 4 of the marks may have "text"/);
-  const long = [1, 2, 3].map(n => ({ kind: 'label', x: n, y: n, text: 'a'.repeat(MAX_WORDS / 2) }));
+  const long = [1, 2, 3].map((n) => ({ kind: 'label', x: n, y: n, text: 'a'.repeat(MAX_WORDS / 2) }));
   assert.equal(read(...long.slice(1)).length, 2);
   assert.throws(() => read(...long), saying(/more than 120 letters together/));
 });

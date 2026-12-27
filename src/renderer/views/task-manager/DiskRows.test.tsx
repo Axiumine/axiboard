@@ -15,7 +15,13 @@ const format = (bytes: number) => `${bytes}B`;
 const data = partly<ProcessUsage>({ disks: [{ name: 'Root', mount: '/', totalBytes: 100, freeBytes: 50 }] });
 
 const folder = (path: string, extra: Partial<ProjectFolderSize> = {}): ProjectFolderSize => ({
-  path, name: path.split('/').pop() ?? path, bytes: 10, isRoot: false, inside: null, alsoIn: [], ...extra,
+  path,
+  name: path.split('/').pop() ?? path,
+  bytes: 10,
+  isRoot: false,
+  inside: null,
+  alsoIn: [],
+  ...extra,
 });
 const project = (folders: ProjectFolderSize[]): ProjectSize => ({ id: 'p', name: 'demo', status: null, bytes: 10, ringBytes: 10, folders });
 
@@ -23,10 +29,21 @@ const dirState = (state: Partial<DiskDirState>): DiskDirState => ({ status: 'rea
 
 function snap(open: string[], dirs: Record<string, DiskDirState>): Snapshot {
   return {
-    drawn: true, data: null, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(),
-    activeSlice: null, projectDisk: null, openLegend: new Set(open.map(dir => `dir:${dir}`)), diskDirs: new Map(Object.entries(dirs)),
-    mem: null, disk: null,
-    layout: { view: 'ram', merged: false, full: null, touched: null }, graphs: { usage: null, open: new Set(), deleting: new Set(), indexing: new Set() },
+    drawn: true,
+    data: null,
+    error: null,
+    expanded: new Set(),
+    stopAsked: new Set(),
+    stopInFlight: new Set(),
+    killAsked: new Set(),
+    activeSlice: null,
+    projectDisk: null,
+    openLegend: new Set(open.map((dir) => `dir:${dir}`)),
+    diskDirs: new Map(Object.entries(dirs)),
+    mem: null,
+    disk: null,
+    layout: { view: 'ram', merged: false, full: null, touched: null },
+    graphs: { usage: null, open: new Set(), deleting: new Set(), indexing: new Set() },
   };
 }
 
@@ -36,15 +53,12 @@ function listed(rows: React.ReactElement[] | null): HTMLLIElement[] {
   return [...page.querySelectorAll('li')];
 }
 
-const lines = (rows: React.ReactElement[] | null) => listed(rows).map(li => li.textContent);
+const lines = (rows: React.ReactElement[] | null) => listed(rows).map((li) => li.textContent);
 
 test('a project lists its folders, with what each is, and the ones that open', () => {
-  const slice = { kind: 'project' as const, project: project([
-    folder('/work/demo', { isRoot: true, bytes: 300 }),
-    folder('/work/libs', { inside: 'demo', alsoIn: ['blog', 'shop'], bytes: null }),
-  ]) };
+  const slice = { kind: 'project' as const, project: project([folder('/work/demo', { isRoot: true, bytes: 300 }), folder('/work/libs', { inside: 'demo', alsoIn: ['blog', 'shop'], bytes: null })]) };
   const rows = listed(diskDetails(data, snap([], {}), format)(slice));
-  expect(rows.map(li => li.textContent)).toEqual(['demoproject folder300B', 'libsinside demo · also in blog, shop—']);
+  expect(rows.map((li) => li.textContent)).toEqual(['demoproject folder300B', 'libsinside demo · also in blog, shop—']);
   expect(rows[0]?.getAttribute('data-expand')).toBe('dir:/work/demo');
   expect(rows[0]?.getAttribute('aria-expanded')).toBe('false');
   expect(rows[0]?.getAttribute('title')).toBe('/work/demo');
@@ -65,7 +79,7 @@ test('an open folder lists its largest entries, the opened ones inside it, and t
     '/work/demo/node_modules': dirState({ entries: [{ path: '/work/demo/node_modules/electron', name: 'electron', bytes: 100, isDir: true }] }),
   };
   const rows = listed(diskDetails(data, snap(['/work/demo', '/work/demo/node_modules'], dirs), format)(slice));
-  expect(rows.map(li => li.textContent)).toEqual(['demo10B', 'node_modules200B', 'electron100B', 'dump.sql—', 'vendorincludes projects5B', '4 more12B']);
+  expect(rows.map((li) => li.textContent)).toEqual(['demo10B', 'node_modules200B', 'electron100B', 'dump.sql—', 'vendorincludes projects5B', '4 more12B']);
   expect(rows[0]?.querySelector('.pm-legend-chevron.open')).not.toBeNull();
   expect(rows[1]?.style.paddingLeft).toBe('36px');
   expect(rows[2]?.style.paddingLeft).toBe('50px');
@@ -82,9 +96,7 @@ test('a folder being read, unreadable or empty says so; one never asked lists no
     '/b': dirState({ status: 'error' }),
     '/c': dirState({}),
   };
-  expect(lines(diskDetails(data, snap(['/a', '/b', '/c', '/d'], dirs), format)(slice))).toEqual([
-    'a10B', 'Measuring…', 'b10B', 'Could not read it', 'c10B', 'Empty', 'd10B',
-  ]);
+  expect(lines(diskDetails(data, snap(['/a', '/b', '/c', '/d'], dirs), format)(slice))).toEqual(['a10B', 'Measuring…', 'b10B', 'Could not read it', 'c10B', 'Empty', 'd10B']);
 });
 
 test('a loading folder keeps listing the entries it had', () => {

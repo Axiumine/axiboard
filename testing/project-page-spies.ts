@@ -11,5 +11,5 @@ export type Spy = Mock<(...args: unknown[]) => unknown>;
 /** One `vi.fn()` for each name, by name. */
 export function spies<N extends string>(...names: N[]): Record<N, Spy>;
 export function spies(...names: string[]): Record<string, Spy> {
-  return Object.fromEntries(names.map(name => [name, vi.fn<(...args: unknown[]) => unknown>()]));
+  return Object.fromEntries(names.map((name) => [name, vi.fn<(...args: unknown[]) => unknown>()]));
 }

@@ -19,7 +19,10 @@ export function OpenQuestions({ now, onOpened }: { now: number; onOpened?: () =>
   const online = useConnection((s) => s.status.state === 'online');
   const supported = useCapability('get-open-questions');
   const { data, refetch } = useQuery({
-    queryKey: ['open-questions'], queryFn: () => request('get-open-questions'), enabled: online && supported, refetchInterval: POLL_MS,
+    queryKey: ['open-questions'],
+    queryFn: () => request('get-open-questions'),
+    enabled: online && supported,
+    refetchInterval: POLL_MS,
   });
   if (!online || !supported || !data?.length) return null;
   const answer = ({ sessionId }: OpenQuestionDto) => {
@@ -32,19 +35,34 @@ export function OpenQuestions({ now, onOpened }: { now: number; onOpened?: () =>
   };
   return (
     <View style={styles.section}>
-      <Text style={styles.heading} accessibilityRole="header">Open questions</Text>
+      <Text style={styles.heading} accessibilityRole="header">
+        Open questions
+      </Text>
       <ScrollView style={styles.list}>
         {data.map((question) => (
           <View key={`${question.sessionId} ${question.callId}`} style={styles.row}>
-            <Text style={styles.title} numberOfLines={1}>{question.session}</Text>
-            <Text style={styles.about} numberOfLines={1}>{[question.project, relativeTime(new Date(question.at).toISOString(), now)].filter(Boolean).join(' · ')}</Text>
-            <Text style={styles.body} numberOfLines={3}>{question.text}</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              {question.session}
+            </Text>
+            <Text style={styles.about} numberOfLines={1}>
+              {[question.project, relativeTime(new Date(question.at).toISOString(), now)].filter(Boolean).join(' · ')}
+            </Text>
+            <Text style={styles.body} numberOfLines={3}>
+              {question.text}
+            </Text>
             {question.more ? <Text style={styles.about}>{`+ ${question.more} more`}</Text> : null}
             <View style={styles.actions}>
               <Pressable onPress={() => answer(question)} style={styles.button} accessibilityRole="button" accessibilityLabel={`Answer: ${question.session}`}>
                 <Text style={styles.buttonText}>Answer</Text>
               </Pressable>
-              <Pressable onPress={() => { void dismiss(question); }} style={styles.button} accessibilityRole="button" accessibilityLabel={`Dismiss: ${question.session}`}>
+              <Pressable
+                onPress={() => {
+                  void dismiss(question);
+                }}
+                style={styles.button}
+                accessibilityRole="button"
+                accessibilityLabel={`Dismiss: ${question.session}`}
+              >
                 <Text style={styles.buttonText}>Dismiss</Text>
               </Pressable>
             </View>

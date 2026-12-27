@@ -24,11 +24,11 @@ export const lspReader: SourceReader<LspSource, 'now'> = {
   kind: 'now',
   events: [SETTINGS_CHANGED, 'projects-changed'],
   async read({ id }, { ask }) {
-    if (!await ask<boolean>('get-language-servers')) return { off: 'The language servers are turned off in Settings › Editor.' };
+    if (!(await ask<boolean>('get-language-servers'))) return { off: 'The language servers are turned off in Settings › Editor.' };
     const servers = await listFrom<ServerSummary>(ask, ['lsp-project-servers', id], 'the language servers');
     // The others are of languages the project does not have.
     const own = servers.filter(({ found, enabled }) => found || enabled);
-    return { value: { servers: own.map(server => ({ id: server.id, label: server.label, state: stateOf(server) })) } };
+    return { value: { servers: own.map((server) => ({ id: server.id, label: server.label, state: stateOf(server) })) } };
   },
 };
 
@@ -36,7 +36,7 @@ async function attachedFolder({ path: folder, mode, branch }: ProjectFolder): Pr
   const looked = await look(folder, () => Promise.resolve(null));
   const attached = { path: folder, name: path.basename(folder), isWorktree: mode === 'worktree', branch };
   if ('found' in looked) return attached;
-  return { ...attached, trouble: { isGone: await whyClosed(folder) === null, message: looked.unread } };
+  return { ...attached, trouble: { isGone: (await whyClosed(folder)) === null, message: looked.unread } };
 }
 
 export function foldersReader(foldersOf: (projectId: string) => readonly ProjectFolder[]): SourceReader<FoldersSource, 'now'> {

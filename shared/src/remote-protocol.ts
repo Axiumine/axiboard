@@ -105,8 +105,7 @@ function fromBase64(text: string): Uint8Array {
   const bytes = new Uint8Array((text.length / 4) * 3 - padding);
   let j = 0;
   for (let i = 0; i < text.length; i += 4) {
-    const n = (B64_INDEX[text[i]] << 18) | (B64_INDEX[text[i + 1]] << 12)
-      | ((B64_INDEX[text[i + 2]] ?? 0) << 6) | (B64_INDEX[text[i + 3]] ?? 0);
+    const n = (B64_INDEX[text[i]] << 18) | (B64_INDEX[text[i + 1]] << 12) | ((B64_INDEX[text[i + 2]] ?? 0) << 6) | (B64_INDEX[text[i + 3]] ?? 0);
     if (j < bytes.length) bytes[j++] = (n >> 16) & 255;
     if (j < bytes.length) bytes[j++] = (n >> 8) & 255;
     if (j < bytes.length) bytes[j++] = n & 255;
@@ -131,7 +130,10 @@ function utf8Length(text: string): number {
     if (code < 0x80) length += 1;
     else if (code < 0x800) length += 2;
     else if (code < 0x10000) length += 3;
-    else { length += 4; i++; }
+    else {
+      length += 4;
+      i++;
+    }
   }
   return length;
 }
@@ -142,11 +144,18 @@ function encodeUtf8(text: string): Uint8Array {
   let j = 0;
   for (let i = 0; i < text.length; i++) {
     const code = pointAt(text, i);
-    if (code < 0x80) { bytes[j++] = code; continue; }
+    if (code < 0x80) {
+      bytes[j++] = code;
+      continue;
+    }
     if (code < 0x800) bytes[j++] = 0xc0 | (code >> 6);
     else {
       if (code < 0x10000) bytes[j++] = 0xe0 | (code >> 12);
-      else { bytes[j++] = 0xf0 | (code >> 18); bytes[j++] = 0x80 | ((code >> 12) & 63); i++; }
+      else {
+        bytes[j++] = 0xf0 | (code >> 18);
+        bytes[j++] = 0x80 | ((code >> 12) & 63);
+        i++;
+      }
       bytes[j++] = 0x80 | ((code >> 6) & 63);
     }
     bytes[j++] = 0x80 | (code & 63);
@@ -159,13 +168,28 @@ function decodeUtf8(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length;) {
     const b = bytes[i];
     let code: number, extra: number;
-    if (b < 0x80) { code = b; extra = 0; }
-    else if (b >= 0xf0) { code = b & 7; extra = 3; }
-    else if (b >= 0xe0) { code = b & 15; extra = 2; }
-    else if (b >= 0xc0) { code = b & 31; extra = 1; }
-    else { out += '\ufffd'; i++; continue; }
+    if (b < 0x80) {
+      code = b;
+      extra = 0;
+    } else if (b >= 0xf0) {
+      code = b & 7;
+      extra = 3;
+    } else if (b >= 0xe0) {
+      code = b & 15;
+      extra = 2;
+    } else if (b >= 0xc0) {
+      code = b & 31;
+      extra = 1;
+    } else {
+      out += '\ufffd';
+      i++;
+      continue;
+    }
     // A sequence cut off at the end of the input.
-    if (extra && i + extra >= bytes.length) { out += '\ufffd'; break; }
+    if (extra && i + extra >= bytes.length) {
+      out += '\ufffd';
+      break;
+    }
     for (let k = 1; k <= extra; k++) code = (code << 6) | (bytes[i + k] & 63);
     i += extra + 1;
     out += String.fromCodePoint(code);
@@ -176,7 +200,10 @@ function decodeUtf8(bytes: Uint8Array): string {
 function concat(...parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let offset = 0;
-  for (const p of parts) { out.set(p, offset); offset += p.length; }
+  for (const p of parts) {
+    out.set(p, offset);
+    offset += p.length;
+  }
   return out;
 }
 
@@ -207,13 +234,20 @@ function frameNonce(direction: number, counter: number): Uint8Array {
   // Counters stay well below 2^53; split into two 32-bit halves.
   const high = Math.floor(counter / 0x100000000);
   const low = counter >>> 0;
-  nonce[16] = (high >>> 24) & 255; nonce[17] = (high >>> 16) & 255; nonce[18] = (high >>> 8) & 255; nonce[19] = high & 255;
-  nonce[20] = (low >>> 24) & 255; nonce[21] = (low >>> 16) & 255; nonce[22] = (low >>> 8) & 255; nonce[23] = low & 255;
+  nonce[16] = (high >>> 24) & 255;
+  nonce[17] = (high >>> 16) & 255;
+  nonce[18] = (high >>> 8) & 255;
+  nonce[19] = high & 255;
+  nonce[20] = (low >>> 24) & 255;
+  nonce[21] = (low >>> 16) & 255;
+  nonce[22] = (low >>> 8) & 255;
+  nonce[23] = low & 255;
   return nonce;
 }
 
 function nonceCounter(nonce: Uint8Array): number {
-  let high = 0, low = 0;
+  let high = 0,
+    low = 0;
   for (let i = 16; i < 20; i++) high = high * 256 + nonce[i];
   for (let i = 20; i < 24; i++) low = low * 256 + nonce[i];
   return high * 0x100000000 + low;
@@ -307,12 +341,7 @@ function phoneHello(nacl: NaclLike, device: KeyPair, { mode = 'auth', name = '' 
  * Check the desktop's challenge against the key from the QR code and build
  * the proof. Returns { message, channel }, or throws.
  */
-function phoneAnswer(
-  nacl: NaclLike,
-  challengeMessage: ChallengeMessage,
-  state: PhoneState,
-  keys: AnswerKeys,
-): { message: ProofMessage; channel: Channel } {
+function phoneAnswer(nacl: NaclLike, challengeMessage: ChallengeMessage, state: PhoneState, keys: AnswerKeys): { message: ProofMessage; channel: Channel } {
   const { device, desktopPublicKey, pairingCode = null } = keys;
   if (!challengeMessage || challengeMessage.t !== 'challenge') throw new Error('Expected challenge');
   if (challengeMessage.v !== PROTOCOL_VERSION) throw new Error(`Unsupported protocol version ${challengeMessage.v}`);
@@ -347,16 +376,4 @@ function createRemoteProtocol(nacl: NaclLike): RemoteProtocol {
 
 export type { AnswerKeys, KeyPair, Channel, HelloMessage, ChallengeMessage, ProofMessage, PhoneState, DesktopState, RemoteProtocol, NaclLike };
 
-export {
-  PROTOCOL_VERSION,
-  KEY_BYTES,
-  MAX_MESSAGE_LENGTH,
-  DIRECTION_TO_PHONE,
-  DIRECTION_TO_DESKTOP,
-  createRemoteProtocol,
-  toBase64,
-  fromBase64,
-  encodeUtf8,
-  decodeUtf8,
-  equalBytes,
-};
+export { PROTOCOL_VERSION, KEY_BYTES, MAX_MESSAGE_LENGTH, DIRECTION_TO_PHONE, DIRECTION_TO_DESKTOP, createRemoteProtocol, toBase64, fromBase64, encodeUtf8, decodeUtf8, equalBytes };

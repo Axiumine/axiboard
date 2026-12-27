@@ -26,7 +26,13 @@ function setUp({ settings = {}, answer, ...given } = {}) {
       return { sessionId };
     },
   };
-  const app = createManageApp(world, { launcher, carryClaudeAnswers: async (from, to) => { carried.push([from, to]); }, ...given });
+  const app = createManageApp(world, {
+    launcher,
+    carryClaudeAnswers: async (from, to) => {
+      carried.push([from, to]);
+    },
+    ...given,
+  });
   const resume = (sessionId, args) => app.use('start_session', { prompt: 'Go on', resume: sessionId, ...args });
   const fork = (sessionId, args) => app.use('start_session', { prompt: 'Try it', forkFrom: sessionId, ...args });
   const refused = (args, caller) => app.refused('start_session', { prompt: 'Go on', ...args }, caller);
@@ -38,9 +44,15 @@ test('resume: a closed session of the squad goes on with the prompt, under the l
   const result = await app.resume('done');
   assert.deepEqual(result, { sessionId: 'done', name: 'tester', projectId: 'app', projectName: 'App', folder: APP, cli: 'claude' });
   const [{ mode, sessionId, initialPrompt, launch, options }] = app.launches;
-  assert.deepEqual({ mode, sessionId, initialPrompt, launch }, {
-    mode: 'resume', sessionId: 'done', initialPrompt: 'Task:\nGo on', launch: { launchedBy: 'lead', squadId: 'squad', squadName: 'tester' },
-  });
+  assert.deepEqual(
+    { mode, sessionId, initialPrompt, launch },
+    {
+      mode: 'resume',
+      sessionId: 'done',
+      initialPrompt: 'Task:\nGo on',
+      launch: { launchedBy: 'lead', squadId: 'squad', squadName: 'tester' },
+    },
+  );
   assert.equal(options.worktree, false);
   assert.deepEqual(app.carried, [[APP, APP]]);
 });
@@ -58,17 +70,26 @@ test('resume: a session of the squad is not one more child, but the other limits
 
 test('resume and fork: the usage limit of the account the session runs on holds too', async () => {
   const asked = [];
-  const usage = async (cli, projectId) => { asked.push([cli, projectId]); return { sessionPercent: 91, weekPercent: 10, resetsAt: null }; };
+  const usage = async (cli, projectId) => {
+    asked.push([cli, projectId]);
+    return { sessionPercent: 91, weekPercent: 10, resetsAt: null };
+  };
   const app = setUp({ settings: { agentSessionsQuotaPercent: 90 }, usage });
   assert.match(await app.refused({ resume: 'done' }), /at 91% of the 5-hour limit/);
   assert.match(await app.refused({ forkFrom: 'mine' }), /from 90%/);
-  assert.deepEqual(asked, [['claude', 'app'], ['claude', 'app']]);
+  assert.deepEqual(asked, [
+    ['claude', 'app'],
+    ['claude', 'app'],
+  ]);
   assert.deepEqual(app.launches, []);
 });
 
 test('resume: nothing goes on when the call is cancelled while the usage is read', async () => {
   const cancelled = new AbortController();
-  const usage = async () => { cancelled.abort(); return { sessionPercent: 1, weekPercent: 1, resetsAt: null }; };
+  const usage = async () => {
+    cancelled.abort();
+    return { sessionPercent: 1, weekPercent: 1, resetsAt: null };
+  };
   const app = setUp({ settings: { agentSessionsQuotaPercent: 90 }, usage });
   const result = await app.control.call('lead', 'start_session', { prompt: 'Go on', resume: 'done' }, { signal: cancelled.signal });
   assert.deepEqual(result, { ok: false, error: 'The call was cancelled.' });
@@ -99,9 +120,15 @@ test('forkFrom: a new child with the source conversation, in its folder, with th
   const result = await app.fork('stranger');
   assert.deepEqual(result, { sessionId: 'fork-1', name: 'claude-1', projectId: 'shop', projectName: 'Shop', folder: SHOP, cli: 'claude' });
   const [{ mode, sessionId, initialPrompt, launch, options }] = app.launches;
-  assert.deepEqual({ mode, sessionId, initialPrompt, launch }, {
-    mode: 'fork', sessionId: 'stranger', initialPrompt: 'Task:\nTry it', launch: { launchedBy: 'lead', squadId: 'squad', squadName: 'claude-1' },
-  });
+  assert.deepEqual(
+    { mode, sessionId, initialPrompt, launch },
+    {
+      mode: 'fork',
+      sessionId: 'stranger',
+      initialPrompt: 'Task:\nTry it',
+      launch: { launchedBy: 'lead', squadId: 'squad', squadName: 'claude-1' },
+    },
+  );
   assert.equal(options.worktree, false, 'Claude would make a worktree it cannot resume from');
   assert.deepEqual(app.carried, [[APP, SHOP]]);
 });
@@ -153,7 +180,8 @@ test('what cannot be resumed or forked is refused in words, and nothing is launc
     [{ forkFrom: 'blank' }, 'That session has no conversation to go on with yet.'],
     [{ forkFrom: 'open-code' }, 'OpenCode sessions cannot be forked.'],
     [{ resume: 'elsewhere' }, 'That session is in another squad, and resume would move it to yours. Use "forkFrom".'],
-  ]) assert.equal(await app.refused(args), error, JSON.stringify(args));
+  ])
+    assert.equal(await app.refused(args), error, JSON.stringify(args));
   assert.deepEqual(app.launches, []);
 });
 
@@ -166,9 +194,9 @@ test('a session does not resume the one that started it', async () => {
 test('the reading level, the CLIs that are on and the switch of the source folder hold', async () => {
   const app = setUp({ settings: { agentSessionsRead: 'squad' } });
   assert.equal(await app.refused({ forkFrom: 'stranger' }), 'That session is not in your squad. The user decides what sessions can read in Settings › Agents.');
-  const off = setUp({ isCliEnabled: cli => cli !== 'claude' });
+  const off = setUp({ isCliEnabled: (cli) => cli !== 'claude' });
   assert.equal(await off.refused({ resume: 'done' }), "Claude is turned off in Axiboard's settings.");
-  const perFolder = setUp({ settingsFor: folder => ({ ...perFolder.world.settings, agentSessions: folder !== SHOP }) });
+  const perFolder = setUp({ settingsFor: (folder) => ({ ...perFolder.world.settings, agentSessions: folder !== SHOP }) });
   assert.equal(await perFolder.refused({ forkFrom: 'stranger' }), 'Starting sessions is turned off for this folder.');
   assert.deepEqual([app.launches, off.launches, perFolder.launches], [[], [], []]);
 });
@@ -176,19 +204,21 @@ test('the reading level, the CLIs that are on and the switch of the source folde
 test('a launch that fails, or finds the session open meanwhile, is said', async () => {
   const failed = setUp({ answer: () => ({ error: 'no window' }) });
   assert.equal(await failed.refused({ resume: 'done' }), 'no window');
-  const late = setUp({ answer: sessionId => ({ sessionId, alreadyRunning: true }) });
+  const late = setUp({ answer: (sessionId) => ({ sessionId, alreadyRunning: true }) });
   assert.equal(await late.refused({ resume: 'mine' }), 'That session was opened meanwhile, and the prompt was not sent. Send it a message if it is in your squad.');
 });
 
 test('the caller may get its real id while the session starts', async () => {
   for (const args of [{ forkFrom: 'done' }, { resume: 'done' }]) {
-    const app = setUp({ answer: (sessionId) => {
-      app.world.rows.set('lead-real', { ...app.world.rows.get('lead'), sessionId: 'lead-real' });
-      app.world.live.set('lead-real', { ...app.world.live.get('lead'), sessionId: 'lead-real' });
-      app.world.live.delete('lead');
-      app.control.onLiveEvent('session-detected', ['lead', 'lead-real']);
-      return { sessionId };
-    } });
+    const app = setUp({
+      answer: (sessionId) => {
+        app.world.rows.set('lead-real', { ...app.world.rows.get('lead'), sessionId: 'lead-real' });
+        app.world.live.set('lead-real', { ...app.world.live.get('lead'), sessionId: 'lead-real' });
+        app.world.live.delete('lead');
+        app.control.onLiveEvent('session-detected', ['lead', 'lead-real']);
+        return { sessionId };
+      },
+    });
     app.world.rows.get('done').launchedBy = 'child';
     const { sessionId } = await app.use('start_session', { prompt: 'Go on', ...args });
     // A fork is the caller's own child; a resumed member keeps who started it.
@@ -203,7 +233,7 @@ test('a member that no session started is filed under the one that resumes it', 
   assert.deepEqual(app.launches[0].launch, { launchedBy: 'lead', squadId: 'squad', squadName: 'joined' });
 });
 
-test('a member the user started, from the phone or by voice, is a session\'s own once one goes on with it', async () => {
+test("a member the user started, from the phone or by voice, is a session's own once one goes on with it", async () => {
   for (const origin of ['user:phone', 'user:voice']) {
     const app = setUp();
     addSession(app.world, 'phoned', { squadId: 'squad', squadName: 'head', launchedBy: origin, live: null });
@@ -212,7 +242,7 @@ test('a member the user started, from the phone or by voice, is a session\'s own
   }
 });
 
-test('a row from before the CLI was recorded is Claude\'s, and a session in no project says so', async () => {
+test("a row from before the CLI was recorded is Claude's, and a session in no project says so", async () => {
   const app = setUp();
   addSession(app.world, 'loose', { project: null, folder: OTHER, live: null });
   delete app.world.cached.get('loose').runtime;

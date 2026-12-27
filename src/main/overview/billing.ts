@@ -70,10 +70,10 @@ async function claudeBilling({ env, accounts }: BillingDeps, account: string, ro
   const [config = {}, ...settings] = await Promise.all([accounts.configFile(account), ...files].map(readJson));
   // The settings of the project come over the user's, and both over the environment.
   const vars = settings.reduce<Fields>((all, one) => ({ ...all, ...fieldsOf(one.env) }), { ...env });
-  if (CLOUDS.some(name => isOn(vars[name])) || isSet(vars.ANTHROPIC_AUTH_TOKEN)) return 'api';
+  if (CLOUDS.some((name) => isOn(vars[name])) || isSet(vars.ANTHROPIC_AUTH_TOKEN)) return 'api';
   // The CLI asks before it uses a key in the place of a login: without a yes that is known, it is the login that pays.
   if (isSet(vars.ANTHROPIC_API_KEY) && (!config.oauthAccount || isApproved(vars.ANTHROPIC_API_KEY, config))) return 'api';
-  if (settings.some(one => isSet(one.apiKeyHelper))) return 'api';
+  if (settings.some((one) => isSet(one.apiKeyHelper))) return 'api';
   return loginBilling(config, vars);
 }
 
@@ -95,7 +95,7 @@ export async function withBilling<T extends { cli: string }>(costs: readonly T[]
     asked.set(cli, answer);
     return answer;
   };
-  return Promise.all(costs.map(async cost => ({ ...cost, billing: await billing(cost.cli) })));
+  return Promise.all(costs.map(async (cost) => ({ ...cost, billing: await billing(cost.cli) })));
 }
 
 export function createBilling(deps: BillingDeps): BillingOf {

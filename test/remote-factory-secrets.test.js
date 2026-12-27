@@ -15,7 +15,13 @@ const KEY = 'sk-or-v1-0123456789abcdef0123';
 const WRONG_NAME = 'Typed-by-mistake-7731';
 const LONG_KEY = `sk-or-v1-${'z'.repeat(400)}`;
 
-const phoneOf = (r) => createRemoteApi({ getHandler: (channel) => { const fn = r.ipc.handlers.get(channel); return fn ? { fn } : null; } });
+const phoneOf = (r) =>
+  createRemoteApi({
+    getHandler: (channel) => {
+      const fn = r.ipc.handlers.get(channel);
+      return fn ? { fn } : null;
+    },
+  });
 
 /** The requests that carry a secret or a typed name, and the ones that read the factory back: the whole surface a phone has of it. */
 const REQUESTS = (key) => [
@@ -68,7 +74,14 @@ test('the OpenRouter key and the typed name are in no answer and no error of any
 test('in a build made on a Mac the key a phone sends is sealed with the key of the app, and the box opens it again', async (t) => {
   const { createSecretBox } = require(paths.file('secret-box'));
   const toolKey = { get: async () => Buffer.alloc(32, 7) };
-  const secrets = createSecretBox({ mode: 'tool', safeStorage: () => { throw new Error('safeStorage is not used in tool mode'); }, toolKey, random: () => Buffer.alloc(12, 3) });
+  const secrets = createSecretBox({
+    mode: 'tool',
+    safeStorage: () => {
+      throw new Error('safeStorage is not used in tool mode');
+    },
+    toolKey,
+    random: () => Buffer.alloc(12, 3),
+  });
   const r = rig(t, { opencode: process.execPath, secrets: () => secrets });
   const api = phoneOf(r);
   await enable(r);
@@ -112,6 +125,9 @@ test('the remote server logs the connection and never the parameters of a call: 
   const logged = JSON.stringify(lines);
   assert.equal(logged.includes(KEY), false);
   assert.equal(logged.includes(WRONG_NAME), false);
-  assert.equal(replies.some((text) => text.includes(KEY) || text.includes(WRONG_NAME)), false);
+  assert.equal(
+    replies.some((text) => text.includes(KEY) || text.includes(WRONG_NAME)),
+    false,
+  );
   assert.equal(JSON.stringify(r.warned).includes(KEY), false);
 });

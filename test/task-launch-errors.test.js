@@ -8,23 +8,34 @@ const os = require('node:os');
 const path = require('node:path');
 const { createTaskManager } = require(srcPaths.file('task-manager'));
 
-const nextTurn = () => new Promise(resolve => setImmediate(resolve));
+const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 const leaf = (label, cwd = process.cwd()) => ({ label, type: 'process', executable: 'node', args: [], cwd, env: {}, dependsOn: [], supported: true });
 
 function setup(t, tasks, overrides = {}) {
-  const spawns = [], events = [];
+  const spawns = [],
+    events = [];
   const manager = createTaskManager({
-    pty: { spawn(executable, args, options) {
-      const process = {
-        onData(fn) { this.output = fn; }, onExit(fn) { this.exit = fn; },
-        kill() { this.exit?.({ exitCode: 0, signal: 15 }); },
-      };
-      spawns.push({ executable, args, options, process });
-      return process;
-    } },
+    pty: {
+      spawn(executable, args, options) {
+        const process = {
+          onData(fn) {
+            this.output = fn;
+          },
+          onExit(fn) {
+            this.exit = fn;
+          },
+          kill() {
+            this.exit?.({ exitCode: 0, signal: 15 });
+          },
+        };
+        spawns.push({ executable, args, options, process });
+        return process;
+      },
+    },
     loadProjectTasks: () => tasks,
     getShellProfile: () => ({ path: '/bin/sh', args: [] }),
-    baseEnv: {}, log: { info() {}, warn() {}, debug() {} },
+    baseEnv: {},
+    log: { info() {}, warn() {}, debug() {} },
     send: (...args) => events.push(args),
     ...overrides,
   });
@@ -32,19 +43,17 @@ function setup(t, tasks, overrides = {}) {
   return { manager, spawns, events };
 }
 
-test('a task shown through worktree inheritance launches from the same definition', async t => {
+test('a task shown through worktree inheritance launches from the same definition', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-task-inherit-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const parent = path.join(root, 'source');
   const worktree = path.join(root, 'redesign', 'repos', 'parser');
   fs.mkdirSync(path.join(parent, '.vscode'), { recursive: true });
   fs.mkdirSync(worktree, { recursive: true });
-  fs.writeFileSync(path.join(parent, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [
-    { label: 'Parser', type: 'process', command: 'node', args: ['inherited.js'] },
-  ] }));
+  fs.writeFileSync(path.join(parent, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [{ label: 'Parser', type: 'process', command: 'node', args: ['inherited.js'] }] }));
   const { manager, spawns } = setup(t, null, {
     loadProjectTasks: require(srcPaths.file('task-config')).loadProjectTasks,
-    resolveWorktreeParent: folder => folder === worktree ? parent : null,
+    resolveWorktreeParent: (folder) => (folder === worktree ? parent : null),
   });
   assert.equal(manager.listTasks(worktree).tasks[0].label, 'Parser');
   manager.startTask(worktree, 'Parser');
@@ -54,25 +63,27 @@ test('a task shown through worktree inheritance launches from the same definitio
   assert.match(spawns[0].args.at(-1), /inherited.js/);
   manager.stopTask(worktree, 'Parser');
   fs.mkdirSync(path.join(worktree, '.vscode'));
-  fs.writeFileSync(path.join(worktree, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [
-    { label: 'Parser', type: 'process', command: 'node', args: ['local.js'] },
-  ] }));
+  fs.writeFileSync(path.join(worktree, '.vscode', 'tasks.json'), JSON.stringify({ version: '2.0.0', tasks: [{ label: 'Parser', type: 'process', command: 'node', args: ['local.js'] }] }));
   manager.restartTask(worktree, 'Parser');
   await nextTurn();
   assert.match(spawns[1].args.at(-1), /local.js/, 'a newly copied local definition takes precedence');
 });
 
-test('configuration failures before spawning retain an error, log, and failed event', t => {
-  const { manager, spawns, events } = setup(t, [], { loadProjectTasks: () => { throw Error('Could not read task env file /project/.env'); } });
+test('configuration failures before spawning retain an error, log, and failed event', (t) => {
+  const { manager, spawns, events } = setup(t, [], {
+    loadProjectTasks: () => {
+      throw Error('Could not read task env file /project/.env');
+    },
+  });
   const result = manager.startTask('/project', 'Parser');
   assert.equal(result.state, 'failed');
   assert.deepEqual(manager.getRun('/project', 'Parser'), result);
   assert.match(result.output, /Could not read task env file/);
   assert.equal(spawns.length, 0);
-  assert.equal(events.filter(event => event[0] === 'task-state-changed').at(-1)[1].error, result.error);
+  assert.equal(events.filter((event) => event[0] === 'task-state-changed').at(-1)[1].error, result.error);
 });
 
-test('missing tasks and invalid dependencies remain inspectable in retained logs', t => {
+test('missing tasks and invalid dependencies remain inspectable in retained logs', (t) => {
   const { manager } = setup(t, [{ label: 'Stack', type: 'compound', supported: true, dependsOn: ['missing'] }]);
   for (const label of ['Unknown', 'Stack']) {
     const result = manager.startTask('/project', label);
@@ -81,7 +92,7 @@ test('missing tasks and invalid dependencies remain inspectable in retained logs
   }
 });
 
-test('a missing working directory fails both the dependency and its compound task', async t => {
+test('a missing working directory fails both the dependency and its compound task', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-task-missing-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const missing = path.join(root, 'missing');
@@ -98,13 +109,15 @@ test('a missing working directory fails both the dependency and its compound tas
   }
 });
 
-test('a PTY spawn failure is retained once and retry clears it', async t => {
+test('a PTY spawn failure is retained once and retry clears it', async (t) => {
   let fail = true;
   const { manager } = setup(t, [leaf('Parser')], {
-    pty: { spawn() {
-      if (fail) throw Error('Unable to start selected shell');
-      return { onData() {}, onExit() {}, kill() {} };
-    } },
+    pty: {
+      spawn() {
+        if (fail) throw Error('Unable to start selected shell');
+        return { onData() {}, onExit() {}, kill() {} };
+      },
+    },
   });
   manager.startTask('/project', 'Parser');
   await nextTurn();
@@ -121,7 +134,7 @@ test('a PTY spawn failure is retained once and retry clears it', async t => {
   assert.equal(retried.output, '');
 });
 
-test('process errors preserve stderr and exit code for View log', async t => {
+test('process errors preserve stderr and exit code for View log', async (t) => {
   const { manager, spawns } = setup(t, [leaf('Parser')]);
   manager.startTask('/project', 'Parser');
   await nextTurn();
@@ -133,9 +146,14 @@ test('process errors preserve stderr and exit code for View log', async t => {
   assert.match(run.output, /parser: command not found/);
 });
 
-test('a new configuration error does not overwrite a task that is already running', async t => {
+test('a new configuration error does not overwrite a task that is already running', async (t) => {
   let invalid = false;
-  const { manager, spawns } = setup(t, [], { loadProjectTasks: () => { if (invalid) throw Error('Invalid tasks.json'); return [leaf('Parser')]; } });
+  const { manager, spawns } = setup(t, [], {
+    loadProjectTasks: () => {
+      if (invalid) throw Error('Invalid tasks.json');
+      return [leaf('Parser')];
+    },
+  });
   manager.startTask('/project', 'Parser');
   await nextTurn();
   invalid = true;

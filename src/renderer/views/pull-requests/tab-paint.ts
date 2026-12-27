@@ -9,10 +9,7 @@ import { prMultiSummaryText, type MultiEntry } from './list-helpers';
 import { prSearchMatch } from './search';
 import { itemKey } from './tab-ctl';
 import { host } from './tab-host';
-import {
-  prIsShown, prItemSelectorFor, prMultiViewKey, prRepoIndex, prRepoState, prSearchOf, prSelectedRepo, prShownRepos, prSummaryText, prTextOf, prViewKey,
-  type Pr, type PrEntry, type PrRepoData, type PrTabState, type Project,
-} from './tab-model';
+import { prIsShown, prItemSelectorFor, prMultiViewKey, prRepoIndex, prRepoState, prSearchOf, prSelectedRepo, prShownRepos, prSummaryText, prTextOf, prViewKey, type Pr, type PrEntry, type PrRepoData, type PrTabState, type Project } from './tab-model';
 import { prSearchEnsure } from './tab-reading';
 import { prMergeRepoViews, prMultiEntries, prShownView, prTitleEditOf } from './tab-views';
 
@@ -26,7 +23,10 @@ const asMulti = (entries: PrEntry[]): MultiEntry[] => entries;
 export function prRepaint(project: Project, state: PrTabState, repoPath: string): void {
   const body = host().activeBody(project);
   if (!body || !prIsShown(state, repoPath) || !body.querySelector('#pr-list')) return;
-  if (prShownRepos(state).length > 1) { prQueueRepaint(project, state); return; }
+  if (prShownRepos(state).length > 1) {
+    prQueueRepaint(project, state);
+    return;
+  }
   prRepaintNow(project, state, body);
 }
 
@@ -64,10 +64,16 @@ export function prPaintList(project: Project, state: PrTabState, body: HTMLEleme
   const list = body.querySelector<HTMLElement>('#pr-list');
   const repo = prSelectedRepo(state);
   if (!ctl || !list || !repo) return;
-  if (prShownRepos(state).length > 1) { prPaintMultiList(project, state, body, list); return; }
+  if (prShownRepos(state).length > 1) {
+    prPaintMultiList(project, state, body, list);
+    return;
+  }
   const data = prRepoState(project.id, state, repo.path);
   // Never under the fingers: while a field in the list has the focus, the repaint waits.
-  if (prTypingIn(list)) { data.listPending = true; return; }
+  if (prTypingIn(list)) {
+    data.listPending = true;
+    return;
+  }
   data.listPending = false;
   // Painting again keeps the place: the view scrolls, not the list.
   const scroller = body;
@@ -94,7 +100,10 @@ export function prPaintMultiList(project: Project, state: PrTabState, body: HTML
   const entries = prMultiEntries(project, state);
   // The primary repository holds the "repaint waiting" flag, as the one repository does alone.
   const holder = prRepoState(project.id, state, present(prSelectedRepo(state), 'repository').path);
-  if (prTypingIn(list)) { holder.listPending = true; return; }
+  if (prTypingIn(list)) {
+    holder.listPending = true;
+    return;
+  }
   holder.listPending = false;
   const scroller = body;
   const scrollTop = scroller.scrollTop;
@@ -115,10 +124,13 @@ export function prPaintMultiList(project: Project, state: PrTabState, body: HTML
 export function prToggle(project: Project, state: PrTabState, repoPath: string, pr: Pr): void {
   const data = prRepoState(project.id, state, repoPath);
   const open = !data.expanded.has(pr.number);
-  if (open) data.expanded.add(pr.number); else data.expanded.delete(pr.number);
+  if (open) data.expanded.add(pr.number);
+  else data.expanded.delete(pr.number);
   // The tab the search's words are in is chosen before the row draws what is under it.
   if (open) prOpenOnHits(data, state, pr);
-  host().projectController(project.id)?.touch(`item:${itemKey(repoPath, pr.number)}`);
+  host()
+    .projectController(project.id)
+    ?.touch(`item:${itemKey(repoPath, pr.number)}`);
 }
 
 /**
@@ -141,10 +153,17 @@ function rowProps({ project, state, repoPath }: { project: Project; state: PrTab
   const where = search.terms.length ? prSearchMatch(pr, prTextOf(data, pr.number), search).where : null;
   // Among several repositories, the row names its repository again.
   const multi = prShownRepos(state).length > 1;
-  const repoOpts = multi ? { repoTag: prMultiEntries(project, state).find(entry => entry.path === repoPath)?.tag, repoIndex: prRepoIndex(state, repoPath) } : {};
+  const repoOpts = multi ? { repoTag: prMultiEntries(project, state).find((entry) => entry.path === repoPath)?.tag, repoIndex: prRepoIndex(state, repoPath) } : {};
   return {
-    pr, deps: host().listDeps(), expanded: data.expanded.has(pr.number), repo: data.open?.repo || null, now: new Date(), titleEdit: prTitleEditOf(data, pr),
-    search: search.terms.length ? search : null, where, ...repoOpts,
+    pr,
+    deps: host().listDeps(),
+    expanded: data.expanded.has(pr.number),
+    repo: data.open?.repo || null,
+    now: new Date(),
+    titleEdit: prTitleEditOf(data, pr),
+    search: search.terms.length ? search : null,
+    where,
+    ...repoOpts,
   };
 }
 

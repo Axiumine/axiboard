@@ -22,9 +22,15 @@ const element = () => {
   return {
     style: {},
     hidden: false,
-    setAttribute(name, value) { attributes.set(name, String(value)); if (name === 'hidden') this.hidden = true; },
-    removeAttribute(name) { attributes.delete(name); if (name === 'hidden') this.hidden = false; },
-    hasAttribute: name => attributes.has(name),
+    setAttribute(name, value) {
+      attributes.set(name, String(value));
+      if (name === 'hidden') this.hidden = true;
+    },
+    removeAttribute(name) {
+      attributes.delete(name);
+      if (name === 'hidden') this.hidden = false;
+    },
+    hasAttribute: (name) => attributes.has(name),
   };
 };
 
@@ -38,45 +44,85 @@ const tabsScript = rendererScript({ modules: ['app/shell/tabs'], names: ['startT
 /** The tab handler of app.js (app/shell/tabs.ts), with the panel's showOverviewTab stubbed. */
 function tabs({ tab = 'projects' } = {}) {
   const calls = { overviewTab: 0, restored: 0, loaded: 0 };
-  const buttons = ['projects', 'sessions', 'plans', 'memory', 'stats'].map(name => {
+  const buttons = ['projects', 'sessions', 'plans', 'memory', 'stats'].map((name) => {
     const listeners = [];
     return {
-      ...element(), dataset: { tab: name }, classList: { toggle() {}, add() {}, remove() {} },
-      addEventListener: (type, fn) => { if (type === 'click') listeners.push(fn); },
-      click: () => listeners.forEach(fn => fn()),
+      ...element(),
+      dataset: { tab: name },
+      classList: { toggle() {}, add() {}, remove() {} },
+      addEventListener: (type, fn) => {
+        if (type === 'click') listeners.push(fn);
+      },
+      click: () => listeners.forEach((fn) => fn()),
     };
   });
   const overviewPanel = element();
   overviewPanel.hidden = true;
   const context = vm.createContext({
-    console, Map, Set, Promise,
+    console,
+    Map,
+    Set,
+    Promise,
     document: {
-      querySelectorAll: selector => (selector === '.sidebar-tab' ? buttons : []),
+      querySelectorAll: (selector) => (selector === '.sidebar-tab' ? buttons : []),
       querySelector: () => null,
-      getElementById: id => (id === 'overview-panel' ? overviewPanel : { ...element(), addEventListener() {}, classList: { add() {}, remove() {} } }),
+      getElementById: (id) => (id === 'overview-panel' ? overviewPanel : { ...element(), addEventListener() {}, classList: { add() {}, remove() {} } }),
       addEventListener() {},
     },
-    window: { addEventListener() {} }, setTimeout: () => 0, initGridObservers() {}, SIDEBAR_MIN_WIDTH: 344,
+    window: { addEventListener() {} },
+    setTimeout: () => 0,
+    initGridObservers() {},
+    SIDEBAR_MIN_WIDTH: 344,
     localStorage: { getItem: () => null, setItem() {} },
-    activeTab: tab, projectsChangedWhileAway: false,
-    REMEMBERED_TABS: ['sessions', 'projects'], LAST_TAB_KEY: 'lastTab',
-    searchInput: element(), searchBar: { ...element(), classList: { add() {}, remove() {} } },
-    searchMatchIds: null, searchMatchProjectPaths: null,
-    sidebarContent: element(), projectsContent: element(), plansContent: element(),
-    statsContent: element(), memoryContent: element(), sessionFilters: element(),
-    filesFilters: null, plansFilters: null, donateBar: null,
-    resetSearchExclusions() {}, updateSearchActions() {}, leaveProjectViews() {},
-    restoreTerminalArea: () => { calls.restored++; },
-    showOverviewTab: () => { calls.overviewTab++; overviewPanel.hidden = false; },
-    renderProjectList() {}, showProjectHome() {}, loadPlans() {}, loadFiles() {}, restoreFilesEditor() {}, loadStats() {},
+    activeTab: tab,
+    projectsChangedWhileAway: false,
+    REMEMBERED_TABS: ['sessions', 'projects'],
+    LAST_TAB_KEY: 'lastTab',
+    searchInput: element(),
+    searchBar: { ...element(), classList: { add() {}, remove() {} } },
+    searchMatchIds: null,
+    searchMatchProjectPaths: null,
+    sidebarContent: element(),
+    projectsContent: element(),
+    plansContent: element(),
+    statsContent: element(),
+    memoryContent: element(),
+    sessionFilters: element(),
+    filesFilters: null,
+    plansFilters: null,
+    donateBar: null,
+    resetSearchExclusions() {},
+    updateSearchActions() {},
+    leaveProjectViews() {},
+    restoreTerminalArea: () => {
+      calls.restored++;
+    },
+    showOverviewTab: () => {
+      calls.overviewTab++;
+      overviewPanel.hidden = false;
+    },
+    renderProjectList() {},
+    showProjectHome() {},
+    loadPlans() {},
+    loadFiles() {},
+    restoreFilesEditor() {},
+    loadStats() {},
     // showStatsPage and restoreTerminalArea are in the same module as the handler now: the real ones run, on these elements.
-    placeholder: element(), terminalArea: element(), planViewer: element(), memoryViewer: element(),
-    settingsViewer: element(), processViewer: element(), statsViewer: element(),
-    loadProjects: () => { calls.loaded++; return Promise.resolve(); },
+    placeholder: element(),
+    terminalArea: element(),
+    planViewer: element(),
+    memoryViewer: element(),
+    settingsViewer: element(),
+    processViewer: element(),
+    statsViewer: element(),
+    loadProjects: () => {
+      calls.loaded++;
+      return Promise.resolve();
+    },
   });
   vm.runInContext(tabsScript, context);
   vm.runInContext('startTabs()', context);
-  const click = name => buttons.find(b => b.dataset.tab === name).click();
+  const click = (name) => buttons.find((b) => b.dataset.tab === name).click();
   return { context, calls, click, overviewPanel };
 }
 
@@ -116,8 +162,8 @@ test('the Sessions tab shows the panel and the overview, not the list', () => {
   // Back from a page over it (Task Manager, Global settings): the overview again.
   const before = calls.overviewTab;
   const underlined = { classList: { remove() {} } };
-  context.document.querySelector = selector => (selector === '#sidebar-tabs .sidebar-tab.open.selected' ? underlined : null);
-  context.document.querySelectorAll = selector => (selector === '#sidebar-tabs .sidebar-tab.selected' ? [underlined] : []);
+  context.document.querySelector = (selector) => (selector === '#sidebar-tabs .sidebar-tab.open.selected' ? underlined : null);
+  context.document.querySelectorAll = (selector) => (selector === '#sidebar-tabs .sidebar-tab.selected' ? [underlined] : []);
   click('sessions');
   assert.equal(calls.overviewTab, before + 1);
   assert.equal(calls.restored, 0);
@@ -130,7 +176,7 @@ test('the Sessions tab shows the panel and the overview, not the list', () => {
   const overview = sidebar.indexOf('<div id="overview-panel" hidden></div>');
   assert.ok(searchBar !== -1 && overview > searchBar, 'the panel comes after #search-bar, in #sidebar');
   assert.ok(sidebar.includes('<div id="session-filters">'), '#session-filters stays: app.js looks it up');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
   // The panel is TypeScript now (R18a, views/overview/panel.ts), installed by the islands bundle.
   assert.ok(!scripts.includes('session-overview-panel.js'));
   assert.ok(fs.readFileSync(srcPaths.file('src/renderer/islands/index.tsx'), 'utf8').includes('installOverviewPanel();'));
@@ -144,20 +190,36 @@ function overviewTab({ ready = true, unavailable = false } = {}) {
   const overviewPanel = element();
   overviewPanel.hidden = true;
   const context = vm.createContext({
-    console, Map, Set, Promise, JSON, setTimeout, clearTimeout,
-    document: { addEventListener() {}, getElementById: id => (id === 'overview-panel' ? overviewPanel : null), querySelector: () => null },
+    console,
+    Map,
+    Set,
+    Promise,
+    JSON,
+    setTimeout,
+    clearTimeout,
+    document: { addEventListener() {}, getElementById: (id) => (id === 'overview-panel' ? overviewPanel : null), querySelector: () => null },
     sessionOverviewReady: ready,
     sessionOverviewUnavailable: () => unavailable,
-    openSessionOverview: () => { calls.opened++; },
-    restoreTerminalArea: () => { calls.restored++; },
-    refreshSessionOverview: () => { calls.refreshed++; },
-    sidebarContent: element(), sessionFilters: element(), searchBar: element(),
+    openSessionOverview: () => {
+      calls.opened++;
+    },
+    restoreTerminalArea: () => {
+      calls.restored++;
+    },
+    refreshSessionOverview: () => {
+      calls.refreshed++;
+    },
+    sidebarContent: element(),
+    sessionFilters: element(),
+    searchBar: element(),
   });
   context.window = context;
   vm.runInContext([searchResults, model, panelSource].join('\n'), context);
-  context.renderOverviewPanel = () => { calls.rendered++; };
+  context.renderOverviewPanel = () => {
+    calls.rendered++;
+  };
   context.loadOverviewClis = () => {};
-  return { context, calls, overviewPanel, run: code => vm.runInContext(code, context) };
+  return { context, calls, overviewPanel, run: (code) => vm.runInContext(code, context) };
 }
 
 test('the Sessions tab opens the page only once the app is restored, and never in another window', () => {
@@ -207,10 +269,12 @@ test('a choice made on the page shows in the panel', () => {
   Object.assign(context, {
     overviewPrefsKey: () => 'overview.prefs.v1',
     ensureOverviewPrefs: () => context.overviewPrefs,
-    normalizeOverviewPrefs: prefs => prefs,
+    normalizeOverviewPrefs: (prefs) => prefs,
     saveOverviewPrefs() {},
-    refreshSessionOverview: options => calls.page.push(options),
-    refreshOverviewPanel: () => { calls.panel++; },
+    refreshSessionOverview: (options) => calls.page.push(options),
+    refreshOverviewPanel: () => {
+      calls.panel++;
+    },
   });
   context.overviewPrefs = { filters: { status: 'running' }, group: { by: 'none' }, layout: { mode: 'grid-fit' } };
   // A filter chip's × (drawOverviewHeader) takes the filter off.
@@ -222,8 +286,11 @@ test('a choice made on the page shows in the panel', () => {
 
 test('the overview reads the search and what was left out of it', () => {
   const context = vm.createContext({
-    Map, Set, Date,
-    visibleSessionCount: 10, sessionMaxAgeDays: 3,
+    Map,
+    Set,
+    Date,
+    visibleSessionCount: 10,
+    sessionMaxAgeDays: 3,
   });
   vm.runInContext(legacyScript('session-overview.js'), context);
   const ctx = () => vm.runInContext('overviewContext({ resort: false })', context);
@@ -256,9 +323,14 @@ test("the overview's New session popover stays inside the window", () => {
   const observers = [];
   const popover = { style: { left: '1500px' }, offsetWidth: 200 };
   const context = vm.createContext({
-    document: { addEventListener() {}, querySelector: selector => (selector === '.new-session-popover' ? popover : null) },
+    document: { addEventListener() {}, querySelector: (selector) => (selector === '.new-session-popover' ? popover : null) },
     showNewSessionPopover: (folder, anchor) => shown.push([folder, anchor]),
-    MutationObserver: class { constructor(callback) { observers.push(callback); } observe() {} },
+    MutationObserver: class {
+      constructor(callback) {
+        observers.push(callback);
+      }
+      observe() {}
+    },
   });
   context.window = context;
   context.innerWidth = 1592;

@@ -31,22 +31,15 @@ const toBoth = (why: string): WhyNotSeen => [why, why];
 const WHY: Partial<Record<string, WhyNotSeen>> = {
   'screen-locked': toBoth('The screen is locked, so nothing was looked at.'),
   'not-allowed': ['The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.', 'The look had ended, so nothing was looked at. Ask again.'],
-  'private': [
-    'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
-    'A password manager is on the screen, so nothing was looked at. Close or hide it first.',
-  ],
-  'debugged': toBoth(DEBUGGED),
-  'often': toBoth('This was asked too often. Wait a minute.'),
+  private: ['A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.', 'A password manager is on the screen, so nothing was looked at. Close or hide it first.'],
+  debugged: toBoth(DEBUGGED),
+  often: toBoth('This was asked too often. Wait a minute.'),
 };
 const FAILED = toBoth('Axiboard could not look at the screen.');
-const RESTS: WhyNotSeen = [
-  'The user cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.',
-  'You cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.',
-];
+const RESTS: WhyNotSeen = ['The user cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.', 'You cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.'];
 const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was looked at.';
 /** To act, it is the user who reads it, in the plan. */
-const lockedMeanwhile = (isToAct: boolean): WhyNotSeen => (isToAct
-  ? toBoth(`${LOCKED_MEANWHILE} To go on, press Try again.`) : [`${LOCKED_MEANWHILE} To look again, call look_at_screen.`, `${LOCKED_MEANWHILE} Ask again.`]);
+const lockedMeanwhile = (isToAct: boolean): WhyNotSeen => (isToAct ? toBoth(`${LOCKED_MEANWHILE} To go on, press Try again.`) : [`${LOCKED_MEANWHILE} To look again, call look_at_screen.`, `${LOCKED_MEANWHILE} Ask again.`]);
 
 interface MacEyesDeps {
   program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged'>;
@@ -56,18 +49,31 @@ interface MacEyesDeps {
   now?: () => number;
 }
 
-const areText = (...values: unknown[]): boolean => values.every(value => typeof value === 'string');
-const areNumbers = (...values: unknown[]): boolean => values.every(value => typeof value === 'number');
+const areText = (...values: unknown[]): boolean => values.every((value) => typeof value === 'string');
+const areNumbers = (...values: unknown[]): boolean => values.every((value) => typeof value === 'number');
 const isArea = (value: unknown): value is Area => isRecord(value) && areNumbers(value.x, value.y, value.width, value.height);
 
-interface ToldWindow { id: string; app: string; bundle?: string; title?: string; area: Area; isPlain: boolean; isOurs: boolean; isPrivate?: boolean }
-const isTold = (value: unknown): value is ToldWindow => isRecord(value) 
-  && areText(value.id, value.app, value.title ?? '', value.bundle ?? '') && isArea(value.area)
-  && typeof value.isPlain === 'boolean' && typeof value.isOurs === 'boolean' && typeof (value.isPrivate ?? false) === 'boolean';
+interface ToldWindow {
+  id: string;
+  app: string;
+  bundle?: string;
+  title?: string;
+  area: Area;
+  isPlain: boolean;
+  isOurs: boolean;
+  isPrivate?: boolean;
+}
+const isTold = (value: unknown): value is ToldWindow => isRecord(value) && areText(value.id, value.app, value.title ?? '', value.bundle ?? '') && isArea(value.area) && typeof value.isPlain === 'boolean' && typeof value.isOurs === 'boolean' && typeof (value.isPrivate ?? false) === 'boolean';
 
 /** The program tells the titles only of what the user let: any other window has the name of its program, and the bars of the system have none. */
 const seen = ({ id, app, bundle, title, area, isPlain, isOurs, isPrivate }: ToldWindow): SeenWindow => ({
-  id, app, ...(bundle ? { program: bundle } : {}), title: title ?? (isPlain ? app : ''), area, isOurs, ...(isPrivate ? { isPrivate } : {}),
+  id,
+  app,
+  ...(bundle ? { program: bundle } : {}),
+  title: title ?? (isPlain ? app : ''),
+  area,
+  isOurs,
+  ...(isPrivate ? { isPrivate } : {}),
 });
 
 export class MacEyes implements Eyes {
@@ -101,7 +107,9 @@ export class MacEyes implements Eyes {
   }
 
   async windows(): Promise<SeenWindow[]> {
-    const { fields: { windows } } = await this.ask({ do: 'windows' });
+    const {
+      fields: { windows },
+    } = await this.ask({ do: 'windows' });
     if (!isList(windows) || !windows.every(isTold)) throw new Error(UNREAD);
     return windows.map(seen);
   }
@@ -139,7 +147,7 @@ export class MacEyes implements Eyes {
     // Never asked with a code the user did not read before.
     if (code === null) return notSeen(lockedMeanwhile(isToAct));
     const command: MacCommand = { do: isToAct ? 'unlock-hands' : 'unlock', code };
-    if (!await this.missingTo(command)) return;
+    if (!(await this.missingTo(command))) return;
     // A permission that was given while the program runs counts from its next start.
     this.deps.program.leave();
     const missing = await this.missingTo(command);

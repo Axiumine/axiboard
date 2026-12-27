@@ -11,7 +11,7 @@ const { parseTerminalFileReference, resolveTerminalFiles, resolveDocumentLink } 
 
 test('absolute paths and home paths preserve location suffixes without a session cwd', () => {
   for (const platform of ['darwin', 'linux']) {
-    const parse = text => parseTerminalFileReference(text, { platform, home: '/home/me' });
+    const parse = (text) => parseTerminalFileReference(text, { platform, home: '/home/me' });
     assert.equal(parse('/work/project/plan.md')[0].filePath, '/work/project/plan.md');
     assert.equal(parse('~/notes.md')[0].filePath, '/home/me/notes.md');
     assert.deepEqual(parse('/work/app.js:12:3').at(-1), { filePath: '/work/app.js', line: 12, column: 3 });
@@ -27,15 +27,13 @@ test('absolute paths and home paths preserve location suffixes without a session
 test('known editor URIs and encoded file URLs resolve locally with their locations', () => {
   const options = { platform: 'darwin' };
   for (const scheme of ['vscode', 'vscode-insiders', 'cursor', 'windsurf']) {
-    assert.deepEqual(parseTerminalFileReference(`${scheme}://file/Users/me/My%20Project/app.js:9:2`, options).at(-1),
-      { filePath: '/Users/me/My Project/app.js', line: 9, column: 2 });
+    assert.deepEqual(parseTerminalFileReference(`${scheme}://file/Users/me/My%20Project/app.js:9:2`, options).at(-1), { filePath: '/Users/me/My Project/app.js', line: 9, column: 2 });
   }
-  assert.deepEqual(parseTerminalFileReference('file:///Users/me/My%20Project/report%231.md#L8', options),
-    [{ filePath: '/Users/me/My Project/report#1.md', line: 8, column: 1 }]);
+  assert.deepEqual(parseTerminalFileReference('file:///Users/me/My%20Project/report%231.md#L8', options), [{ filePath: '/Users/me/My Project/report#1.md', line: 8, column: 1 }]);
 });
 
 test('Windows drive paths, home paths and editor URIs retain the drive and separators', () => {
-  const parse = text => parseTerminalFileReference(text, { platform: 'win32', home: 'C:\\Users\\me' });
+  const parse = (text) => parseTerminalFileReference(text, { platform: 'win32', home: 'C:\\Users\\me' });
   assert.deepEqual(parse('C:\\work\\app.js:4:6').at(-1), { filePath: 'C:\\work\\app.js', line: 4, column: 6 });
   assert.equal(parse('C:/work/app.js')[0].filePath, 'C:\\work\\app.js');
   assert.equal(parse('~/notes.md')[0].filePath, 'C:\\Users\\me\\notes.md');
@@ -46,14 +44,26 @@ test('Windows drive paths, home paths and editor URIs retain the drive and separ
 });
 
 test('unsupported schemes, relative file URIs, malformed URLs and network paths are rejected', () => {
-  for (const reference of ['https://example.com/app.js', 'javascript:alert(1)', 'command:workbench.action.openSettings',
-    'vscode://settings/foo', 'vscode://user:password@file/tmp/a.js', 'file://server/share/a.js', 'file:plan.md', 'file:/plan.md',
-    'file:///tmp/a%00.js', 'vscode://file/tmp/%ZZ.js', '\\\\server\\share\\a.js', 'a\0.js', 'a\n.js']) {
+  for (const reference of [
+    'https://example.com/app.js',
+    'javascript:alert(1)',
+    'command:workbench.action.openSettings',
+    'vscode://settings/foo',
+    'vscode://user:password@file/tmp/a.js',
+    'file://server/share/a.js',
+    'file:plan.md',
+    'file:/plan.md',
+    'file:///tmp/a%00.js',
+    'vscode://file/tmp/%ZZ.js',
+    '\\\\server\\share\\a.js',
+    'a\0.js',
+    'a\n.js',
+  ]) {
     assert.deepEqual(parseTerminalFileReference(reference), [], reference);
   }
 });
 
-test('only existing absolute files become links; literal filenames precede location suffixes', async t => {
+test('only existing absolute files become links; literal filenames precede location suffixes', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-terminal-link-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'daily-runs'));
@@ -61,7 +71,7 @@ test('only existing absolute files become links; literal filenames precede locat
   fs.writeFileSync(path.join(root, 'app.js'), 'line one\nline two');
   fs.writeFileSync(path.join(root, 'report#L10'), 'literal name');
   const names = ['daily-runs/2026-09-09.md', 'app.js:2:3', 'missing.md', 'daily-runs', 'report#L10'];
-  const found = await resolveTerminalFiles([...names.map(name => path.join(root, name)), pathToFileURL(path.join(root, 'app.js')).href]);
+  const found = await resolveTerminalFiles([...names.map((name) => path.join(root, name)), pathToFileURL(path.join(root, 'app.js')).href]);
   assert.equal(found[0].filePath, path.join(root, 'daily-runs', '2026-09-09.md'));
   assert.deepEqual(found[1], { filePath: path.join(root, 'app.js'), line: 2, column: 3 });
   assert.equal(found[2], null);
@@ -72,22 +82,27 @@ test('only existing absolute files become links; literal filenames precede locat
   assert.deepEqual(await resolveTerminalFiles(Array(33).fill('app.js')), []);
 });
 
-test('relative files resolve against explicit session and project folders with labeled ambiguity', async t => {
+test('relative files resolve against explicit session and project folders with labeled ambiguity', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-relative-link-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const cwd = path.join(root, 'session');
   const projectRoot = path.join(root, 'project');
-  fs.mkdirSync(cwd); fs.mkdirSync(projectRoot);
+  fs.mkdirSync(cwd);
+  fs.mkdirSync(projectRoot);
   fs.writeFileSync(path.join(cwd, 'both.txt'), 'session');
   fs.writeFileSync(path.join(projectRoot, 'both.txt'), 'project');
   fs.writeFileSync(path.join(projectRoot, 'only.txt'), 'project only');
   const [both, only, missing, directory] = await resolveTerminalFiles(['both.txt:2:3', './only.txt', 'missing.txt', '.'], { cwd, projectRoot });
-  assert.deepEqual(both.choices.map(c => [c.label, c.filePath, c.line, c.column]), [
-    ['Session working directory', path.join(cwd, 'both.txt'), 2, 3],
-    ['Project folder', path.join(projectRoot, 'both.txt'), 2, 3],
-  ]);
+  assert.deepEqual(
+    both.choices.map((c) => [c.label, c.filePath, c.line, c.column]),
+    [
+      ['Session working directory', path.join(cwd, 'both.txt'), 2, 3],
+      ['Project folder', path.join(projectRoot, 'both.txt'), 2, 3],
+    ],
+  );
   assert.equal(only.filePath, path.join(projectRoot, 'only.txt'));
-  assert.equal(missing, null); assert.equal(directory, null);
+  assert.equal(missing, null);
+  assert.equal(directory, null);
   const [same] = await resolveTerminalFiles(['both.txt'], { cwd, projectRoot: cwd });
   assert.equal(same.filePath, path.join(cwd, 'both.txt'));
   assert.equal(same.choices, undefined);
@@ -95,7 +110,7 @@ test('relative files resolve against explicit session and project folders with l
   assert.deepEqual(absolute, { filePath: path.join(cwd, 'both.txt') });
 });
 
-test('bare plan filenames cannot open an unrelated plan in the process directory', async t => {
+test('bare plan filenames cannot open an unrelated plan in the process directory', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-plan-link-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const initialCwd = process.cwd();
@@ -103,10 +118,12 @@ test('bare plan filenames cannot open an unrelated plan in the process directory
   try {
     process.chdir(root);
     assert.deepEqual(await resolveTerminalFiles(['plan.md', './plan.md', 'file:plan.md']), [null, null, null]);
-  } finally { process.chdir(initialCwd); }
+  } finally {
+    process.chdir(initialCwd);
+  }
 });
 
-test('a link of a document resolves from the document\'s folder, files and folders alike', async (t) => {
+test("a link of a document resolves from the document's folder, files and folders alike", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-doc-links-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'docs'));
@@ -122,7 +139,7 @@ test('a link of a document resolves from the document\'s folder, files and folde
   assert.equal(await resolveDocumentLink('README.md', 'relative.md'), null);
 });
 
-test('a name or the end of a path is looked for in the session, project and attached folders', async t => {
+test('a name or the end of a path is looked for in the session, project and attached folders', async (t) => {
   const { clearFileNameCache } = require(srcPaths.file('file-name-search'));
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-name-link-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -136,16 +153,18 @@ test('a name or the end of a path is looked for in the session, project and atta
   fs.writeFileSync(path.join(app, 'node_modules', 'x', 'dep.js'), '');
   clearFileNameCache();
   const context = { cwd: projectRoot, projectRoot, folders: [app, site] };
-  const [name, tail, cited, both, view, dep, absent] = await resolveTerminalFiles(
-    ['ChatView.tsx', 'chat/ChatView.tsx', 'chat/ChatView.tsx:2:4', 'src/main.ts', 'View.tsx', 'dep.js', '/nowhere/ChatView.tsx'], context);
+  const [name, tail, cited, both, view, dep, absent] = await resolveTerminalFiles(['ChatView.tsx', 'chat/ChatView.tsx', 'chat/ChatView.tsx:2:4', 'src/main.ts', 'View.tsx', 'dep.js', '/nowhere/ChatView.tsx'], context);
   const chatView = path.join(app, 'src', 'chat', 'ChatView.tsx');
   assert.deepEqual(name, { filePath: chatView });
   assert.deepEqual(tail, { filePath: chatView });
   assert.deepEqual(cited, { filePath: chatView, line: 2, column: 4 });
-  assert.deepEqual(both.choices.map(c => [c.label, c.filePath]), [
-    ['app/src/main.ts', path.join(app, 'src', 'main.ts')],
-    ['site/src/main.ts', path.join(site, 'src', 'main.ts')],
-  ]);
+  assert.deepEqual(
+    both.choices.map((c) => [c.label, c.filePath]),
+    [
+      ['app/src/main.ts', path.join(app, 'src', 'main.ts')],
+      ['site/src/main.ts', path.join(site, 'src', 'main.ts')],
+    ],
+  );
   assert.equal(view, null);
   assert.equal(dep, null);
   // An absolute path is where it says, or nowhere.

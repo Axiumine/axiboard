@@ -26,7 +26,9 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
   const [isRunning, run] = useRunning();
   const input = useRef<HTMLInputElement>(null);
   const isOwn = onLeave !== undefined;
-  useEffect(() => { if (isOwn) input.current?.focus(); }, [isOwn]);
+  useEffect(() => {
+    if (isOwn) input.current?.focus();
+  }, [isOwn]);
   const added = (): void => {
     drafts.sent(name, text);
     // What was written meanwhile is another one.
@@ -36,7 +38,10 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
     event.preventDefault();
     const anchor = event.currentTarget;
     const wanted = text.trim();
-    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, { anchor, confirm: undefined })) added(); });
+    if (wanted)
+      run(async () => {
+        if (await onAction({ op: 'add-todo', text: wanted }, { anchor, confirm: undefined })) added();
+      });
   };
   return (
     <form className="ov-w-field" onSubmit={add}>
@@ -48,9 +53,19 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
         aria-label="Add a todo"
         value={text}
         aria-busy={isRunning || undefined}
-        onChange={event => drafts.write(name, event.currentTarget.value)}
-        onKeyDown={onLeave && ((event) => { if (event.key === 'Escape') onLeave(true); })}
-        onBlur={onLeave && (() => { if (!text.trim()) onLeave(false); })}
+        onChange={(event) => drafts.write(name, event.currentTarget.value)}
+        onKeyDown={
+          onLeave &&
+          ((event) => {
+            if (event.key === 'Escape') onLeave(true);
+          })
+        }
+        onBlur={
+          onLeave &&
+          (() => {
+            if (!text.trim()) onLeave(false);
+          })
+        }
       />
     </form>
   );

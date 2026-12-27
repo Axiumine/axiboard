@@ -38,11 +38,23 @@ export function controllerHarness(): Harness {
       getActionsRuns: vi.fn(() => Promise.resolve({ ok: true, total: 0, runs: [] })),
       getActionsDispatchForm: vi.fn(() => Promise.resolve({ ok: true, fields: [] })),
       getActionsWorkflowFile: vi.fn(() => Promise.resolve({ ok: true, text: 'name: CI' })),
-      getActionsRun: empty(), getActionsJob: empty(), getActionsStepLog: empty(), saveActionsLog: empty(), saveActionsArtifact: empty(),
-      editActions: empty(), openFileWindow: empty(), getActionsRefs: empty(), getActionsCaches: empty(), getActionsRunners: empty(), getActionsDeployments: empty(),
+      getActionsRun: empty(),
+      getActionsJob: empty(),
+      getActionsStepLog: empty(),
+      saveActionsLog: empty(),
+      saveActionsArtifact: empty(),
+      editActions: empty(),
+      openFileWindow: empty(),
+      getActionsRefs: empty(),
+      getActionsCaches: empty(),
+      getActionsRunners: empty(),
+      getActionsDeployments: empty(),
     };
     Object.assign(window, { api: h.api });
-    h.loadRepositories = vi.fn((_project: unknown, state: { repositories: Repository[] | null }) => { state.repositories = [{ path: REPO }]; return Promise.resolve(); });
+    h.loadRepositories = vi.fn((_project: unknown, state: { repositories: Repository[] | null }) => {
+      state.repositories = [{ path: REPO }];
+      return Promise.resolve();
+    });
     Object.assign(pageDeps, {
       prSavedRemote: () => null,
       prTabState: () => ({ selectedRepo: null }),
@@ -73,4 +85,6 @@ export function started(repos: Repository[] = [{ path: REPO }]): ActionsTabContr
   return ctl;
 }
 
-export const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+export const flush = async () => {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+};

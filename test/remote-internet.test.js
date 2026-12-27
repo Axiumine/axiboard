@@ -24,8 +24,14 @@ async function setup({ routes = {} } = {}) {
   });
   const api = createRemoteApi({ getHandler: () => null, localMethods: {} });
   const server = createRemoteServer({
-    protocol, auth, api, log: quietLog, appVersion: '9.9.9', desktopName: 'Test Mac',
-    accessKey: () => auth.accessKey(), routes: () => routes,
+    protocol,
+    auth,
+    api,
+    log: quietLog,
+    appVersion: '9.9.9',
+    desktopName: 'Test Mac',
+    accessKey: () => auth.accessKey(),
+    routes: () => routes,
   });
   const status = await server.start(0);
   return { server, auth, port: status.port };
@@ -52,7 +58,10 @@ function pairPhone(port, auth, query = '') {
         return;
       }
       const message = channel.open(data);
-      if (message.event === 'remote-access-hello') { resolve({ hello: message.args[0] }); ws.close(); }
+      if (message.event === 'remote-access-hello') {
+        resolve({ hello: message.args[0] });
+        ws.close();
+      }
     });
     ws.on('error', () => {});
     ws.on('close', (closeCode) => resolve({ closeCode }));
@@ -61,11 +70,12 @@ function pairPhone(port, auth, query = '') {
 
 test('the access key is made once and kept, and fits in a URL', () => {
   const settings = new Map();
-  const make = () => createRemoteAuth({
-    nacl,
-    getSetting: (key) => (settings.has(key) ? JSON.parse(settings.get(key)) : null),
-    setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
-  });
+  const make = () =>
+    createRemoteAuth({
+      nacl,
+      getSetting: (key) => (settings.has(key) ? JSON.parse(settings.get(key)) : null),
+      setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
+    });
   const key = make().accessKey();
   assert.match(key, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(make().accessKey(), key);
@@ -73,8 +83,14 @@ test('the access key is made once and kept, and fits in a URL', () => {
 
 test('the pairing link carries the access key and the Internet routes', () => {
   const link = pairingLink({
-    name: 'Mac', addresses: ['192.168.1.20'], port: 47100, publicKey: new Uint8Array(32), code: new Uint8Array(32), expiresAt: 1,
-    accessKey: 'abc_DEF-123', routes: { cloudflare: 'wss://ax.example.com', ngrok: 'wss://ax.ngrok-free.app' },
+    name: 'Mac',
+    addresses: ['192.168.1.20'],
+    port: 47100,
+    publicKey: new Uint8Array(32),
+    code: new Uint8Array(32),
+    expiresAt: 1,
+    accessKey: 'abc_DEF-123',
+    routes: { cloudflare: 'wss://ax.example.com', ngrok: 'wss://ax.ngrok-free.app' },
   });
   const data = link.split('d=')[1].replace(/-/g, '+').replace(/_/g, '/');
   const payload = JSON.parse(Buffer.from(data, 'base64').toString('utf8'));

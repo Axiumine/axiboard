@@ -31,12 +31,16 @@ function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJo
     showPageTab({ id: projectId }, 'factory');
   };
   const send = async (text: string): Promise<void> => {
-    if (mode !== null && await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text })) {
+    if (mode !== null && (await runJob(job.id, mode === 'reject' ? { op: 'reject', reason: text } : { op: 'feedback', text }))) {
       forgetComposer(projectId, `banner:${job.id}:${mode}`);
       setMode(null);
     }
   };
-  const button = (label: string, run: () => void): ReactElement => <button type="button" className="ws-btn ws-btn--sm" disabled={busy} onClick={run}>{label}</button>;
+  const button = (label: string, run: () => void): ReactElement => (
+    <button type="button" className="ws-btn ws-btn--sm" disabled={busy} onClick={run}>
+      {label}
+    </button>
+  );
   return (
     <div className="fx-pr-banner" role="note">
       <div className="fx-pr-banner-row">
@@ -47,11 +51,23 @@ function Banner({ projectId, job }: Readonly<{ projectId: string; job: FactoryJo
       </div>
       {mode !== null && (
         <Composer
-          key={mode} projectId={projectId} slot={`banner:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit}
-          busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)}
+          key={mode}
+          projectId={projectId}
+          slot={`banner:${job.id}:${mode}`}
+          label={COMPOSERS[mode].label}
+          submitLabel={COMPOSERS[mode].submit}
+          busy={busy}
+          onSubmit={(text) => {
+            void send(text);
+          }}
+          onCancel={() => setMode(null)}
         />
       )}
-      {error && <div className="fx-error" role="alert">{error}</div>}
+      {error && (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

@@ -40,15 +40,14 @@ export async function saveText(ctx: IssueCtx, message: Message, text: string): P
   return answer;
 }
 
-export const react = (ctx: IssueCtx, subjectId: string, content: string, mine: boolean): Promise<Answer> =>
-  run(ctx, { kind: mine ? 'unreact' : 'react', subjectId, content });
+export const react = (ctx: IssueCtx, subjectId: string, content: string, mine: boolean): Promise<Answer> => run(ctx, { kind: mine ? 'unreact' : 'react', subjectId, content });
 
 export const hideComment = (ctx: IssueCtx, message: Message, reason: string): Promise<Answer> => run(ctx, { kind: 'comment-hide', id: message.id, reason });
 
 export const showComment = (ctx: IssueCtx, message: Message): Promise<Answer> => run(ctx, { kind: 'comment-unhide', id: message.id });
 
 export async function deleteComment(ctx: IssueCtx, message: Message): Promise<Answer | null> {
-  if (!await confirmDestructive('Delete this comment? It cannot be undone.')) return null;
+  if (!(await confirmDestructive('Delete this comment? It cannot be undone.'))) return null;
   return run(ctx, { kind: 'comment-delete', type: 'issue', id: message.id });
 }
 
@@ -66,14 +65,13 @@ export async function comment(ctx: IssueCtx, text: string, then: 'close' | 'not-
 
 /** The labels or the assignees the page holds, made what was chosen: only what changed is sent. */
 export async function setIds(ctx: IssueCtx, kind: 'labels' | 'assignees', held: string[], chosen: string[]): Promise<Answer | null> {
-  const add = chosen.filter(id => !held.includes(id));
-  const remove = held.filter(id => !chosen.includes(id));
+  const add = chosen.filter((id) => !held.includes(id));
+  const remove = held.filter((id) => !chosen.includes(id));
   if (!add.length && !remove.length) return null;
   return run(ctx, { kind, issueId: ctx.head.id, add, remove });
 }
 
-export const setMilestone = (ctx: IssueCtx, milestone: Milestone | null): Promise<Answer> =>
-  run(ctx, { kind: 'milestone', issueId: ctx.head.id, ...(milestone && { milestoneId: milestone.id }) });
+export const setMilestone = (ctx: IssueCtx, milestone: Milestone | null): Promise<Answer> => run(ctx, { kind: 'milestone', issueId: ctx.head.id, ...(milestone && { milestoneId: milestone.id }) });
 
 export const lock = (ctx: IssueCtx, reason: string | null): Promise<Answer> => run(ctx, { kind: 'lock', issueId: ctx.head.id, ...(reason && { reason }) });
 
@@ -83,7 +81,7 @@ export const pin = (ctx: IssueCtx, pinned: boolean): Promise<Answer> => run(ctx,
 
 /** The issue is deleted from GitHub, after asking; the list is shown again. */
 export async function deleteIssue(ctx: IssueCtx): Promise<Answer | null> {
-  if (!await confirmDestructive(`Delete issue #${ctx.number}? It goes from GitHub for good, with its comments.`)) return null;
+  if (!(await confirmDestructive(`Delete issue #${ctx.number}? It goes from GitHub for good, with its comments.`))) return null;
   const answer = await change(ctx.ctl, ctx.path, { kind: 'delete', issueId: ctx.head.id, confirmed: true });
   if (answer.ok) {
     ctx.ctl.repoData(ctx.path).details.delete(ctx.number);

@@ -30,10 +30,18 @@ type TomlValue = string | boolean;
 type TomlTable = Record<string, TomlValue>;
 
 /** One `[[skills.config]]` entry of config.toml. */
-export interface SkillRule { path?: string; name?: string; enabled?: boolean; [key: string]: TomlValue | undefined }
+export interface SkillRule {
+  path?: string;
+  name?: string;
+  enabled?: boolean;
+  [key: string]: TomlValue | undefined;
+}
 
 /** What the catalog reads of config.toml. */
-export interface CodexConfig { skills: SkillRule[]; servers: Record<string, TomlTable> }
+export interface CodexConfig {
+  skills: SkillRule[];
+  servers: Record<string, TomlTable>;
+}
 
 const MAX_ENTRIES = 400;
 
@@ -60,7 +68,12 @@ export function readCodexConfig(text: unknown): CodexConfig {
   for (const line of String(text || '').split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
-    if (/^\[\[\s*skills\.config\s*]]/.test(trimmed)) { const rule: SkillRule = {}; skills.push(rule); at = rule; continue; }
+    if (/^\[\[\s*skills\.config\s*]]/.test(trimmed)) {
+      const rule: SkillRule = {};
+      skills.push(rule);
+      at = rule;
+      continue;
+    }
     const table = /^\[\s*([^\]]+?)\s*]/.exec(trimmed);
     if (table) {
       const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(table[1]);
@@ -140,7 +153,9 @@ function promptsIn(dir: string, fsImpl: FsImpl): LocalEntry[] {
 export function scanCodexLocal({ cwd, home = os.homedir(), env = process.env, fsImpl = fs, etc = '/etc/codex/skills' }: { cwd?: string | null; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl; etc?: string } = {}): LocalEntry[] {
   const codexHome = env.CODEX_HOME ? path.resolve(env.CODEX_HOME) : path.join(home, '.codex');
   let config: CodexConfig = { skills: [], servers: {} };
-  try { config = readCodexConfig(fsImpl.readFileSync(path.join(codexHome, 'config.toml'), 'utf8')); } catch {}
+  try {
+    config = readCodexConfig(fsImpl.readFileSync(path.join(codexHome, 'config.toml'), 'utf8'));
+  } catch {}
   const rules = config.skills;
   const dirs = projectDirs(cwd, fsImpl, { mainFallback: false });
   const projectDir = dirs[0] || null;

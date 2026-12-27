@@ -3,10 +3,7 @@
 // What the message viewer works out of a transcript's entries: the tool calls, the local commands, the results matched with
 // their calls, and each kind of entry (titles, system and progress lines, messages).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  describeEntries, describeEntry, extractImages, extractResultText, getEntryText, mergeLocalCommandBlocks, mergeLocalCommandEntries,
-  renderLocalCommand, renderToolUse, shortPath,
-} from './entries';
+import { describeEntries, describeEntry, extractImages, extractResultText, getEntryText, mergeLocalCommandBlocks, mergeLocalCommandEntries, renderLocalCommand, renderToolUse, shortPath } from './entries';
 import type { ContentView, EntryView, JsonlBlock, JsonlEntry, ToolBlockView } from './entries';
 
 const toolUse = (name?: string, input?: Record<string, unknown>, id?: string): JsonlBlock => {
@@ -19,7 +16,9 @@ const toolUse = (name?: string, input?: Record<string, unknown>, id?: string): J
 const render = (name: string | undefined, input?: Record<string, unknown>): ToolBlockView => renderToolUse(toolUse(name, input));
 const parts = (view: ToolBlockView): ContentView[] => view.content ?? [];
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('shortPath', () => {
   it('keeps the last three folders, and nothing for no path', () => {
@@ -42,7 +41,16 @@ describe('the tool calls', () => {
 
   it('Edit shows the lines taken out and put in, or no content for a call without them', () => {
     const edit = render('Edit', { file_path: '/x.ts', old_string: 'a\nb', new_string: 'c' });
-    expect(edit.content).toEqual([{ kind: 'diff', lines: [{ sign: '-', text: 'a' }, { sign: '-', text: 'b' }, { sign: '+', text: 'c' }] }]);
+    expect(edit.content).toEqual([
+      {
+        kind: 'diff',
+        lines: [
+          { sign: '-', text: 'a' },
+          { sign: '-', text: 'b' },
+          { sign: '+', text: 'c' },
+        ],
+      },
+    ]);
     expect(render('Edit', { file_path: '/x.ts', old_string: 'a' }).content).toBeNull();
     expect(render('Edit', { file_path: '/x.ts', new_string: 'a' }).content).toBeNull();
     expect(render('Edit', {}).summary).toBe('<code></code>');
@@ -69,8 +77,7 @@ describe('the tool calls', () => {
   });
 
   it('Agent says its type and what it does', () => {
-    expect(render('Agent', { description: 'Find <it>', subagent_type: 'Explore' }).summary)
-      .toBe('<span class="jsonl-tool-detail">Explore</span> Find &lt;it&gt;');
+    expect(render('Agent', { description: 'Find <it>', subagent_type: 'Explore' }).summary).toBe('<span class="jsonl-tool-detail">Explore</span> Find &lt;it&gt;');
     expect(render('Agent', { description: 'Find' }).summary).toBe('Find');
     expect(render('Agent', {}).summary).toBeNull();
   });
@@ -93,7 +100,11 @@ describe('the tool calls', () => {
 
   it('a renderer that fails falls back to the JSON of the input', () => {
     const input = { file_path: { toString: 7 }, offset: 1 };
-    Object.defineProperty(input, 'limit', { get: () => { throw new Error('bad'); } });
+    Object.defineProperty(input, 'limit', {
+      get: () => {
+        throw new Error('bad');
+      },
+    });
     const view = render('Read', input);
     expect(view.label).toBe('Read');
     expect(parts(view).at(0)).toMatchObject({ kind: 'collapsible', header: 'Input' });
@@ -123,7 +134,12 @@ describe('the tool calls', () => {
 
   it('a tool with an action that cannot be shown falls back to the JSON of its input', () => {
     const input = { action: 'key' };
-    Object.defineProperty(input, 'key', { get: () => { throw new Error('bad'); }, enumerable: true });
+    Object.defineProperty(input, 'key', {
+      get: () => {
+        throw new Error('bad');
+      },
+      enumerable: true,
+    });
     const view = render('mcp__x__y', input);
     expect(view.label).toBe('mcp__x__y');
   });
@@ -131,7 +147,12 @@ describe('the tool calls', () => {
   it('a local command is a Bash block, with its output when it has one', () => {
     expect(renderLocalCommand({ cmd: 'ls', output: '' }).content).toEqual([{ kind: 'cmd', text: 'ls' }]);
     expect(renderLocalCommand({ cmd: 'ls', output: 'a.ts' })).toMatchObject({
-      label: 'Bash', summary: '<span class="jsonl-tool-detail">local</span>', content: [{ kind: 'cmd', text: 'ls' }, { kind: 'cmd', text: 'a.ts' }],
+      label: 'Bash',
+      summary: '<span class="jsonl-tool-detail">local</span>',
+      content: [
+        { kind: 'cmd', text: 'ls' },
+        { kind: 'cmd', text: 'a.ts' },
+      ],
     });
   });
 });
@@ -190,7 +211,7 @@ describe('local commands across blocks', () => {
 
   it('puts the text blocks in one, in the place of the first, with the command found', () => {
     const merged = mergeLocalCommandBlocks([{ type: 'tool_use', id: 't' }, text('<bash-input>ls</bash-input>'), text('<bash-stdout>a</bash-stdout>'), { type: 'thinking' }, { type: 'text' }]);
-    expect(merged.map(block => block.type)).toEqual(['tool_use', 'text', 'thinking']);
+    expect(merged.map((block) => block.type)).toEqual(['tool_use', 'text', 'thinking']);
     expect(merged[1]?._localCmd).toEqual({ cmd: 'ls', output: 'a' });
     expect(merged[1]?.text).toBe('<bash-input>ls</bash-input>\n<bash-stdout>a</bash-stdout>\n');
   });
@@ -203,17 +224,12 @@ describe('the images and the text of a result', () => {
   };
 
   it('finds the images of a string, with the media type it says or jpeg', () => {
-    expect(extractImages(`before ${blob('AAA', 'image/png')} and ${blob('BBB')}`)).toEqual([
-      { src: 'data:image/png;base64,AAA' }, { src: 'data:image/jpeg;base64,BBB' },
-    ]);
+    expect(extractImages(`before ${blob('AAA', 'image/png')} and ${blob('BBB')}`)).toEqual([{ src: 'data:image/png;base64,AAA' }, { src: 'data:image/jpeg;base64,BBB' }]);
     expect(extractImages('no images here')).toEqual([]);
   });
 
   it('finds the images of an array of blocks, and none in anything else', () => {
-    expect(extractImages([
-      { type: 'image', source: { data: 'CCC', media_type: 'image/webp' } }, { type: 'image', source: { data: 'DDD' } },
-      { type: 'image', source: {} }, { type: 'image' }, { type: 'text', text: 'x' },
-    ])).toEqual([{ src: 'data:image/webp;base64,CCC' }, { src: 'data:image/jpeg;base64,DDD' }]);
+    expect(extractImages([{ type: 'image', source: { data: 'CCC', media_type: 'image/webp' } }, { type: 'image', source: { data: 'DDD' } }, { type: 'image', source: {} }, { type: 'image' }, { type: 'text', text: 'x' }])).toEqual([{ src: 'data:image/webp;base64,CCC' }, { src: 'data:image/jpeg;base64,DDD' }]);
     expect(extractImages(null)).toEqual([]);
     expect(extractImages('')).toEqual([]);
     expect(extractImages(42)).toEqual([]);
@@ -255,8 +271,7 @@ describe('entries that are not messages', () => {
     expect(duration).toMatchObject({ kind: 'meta', meta: { kind: 'duration', ms: 1500 } });
     expect(duration && duration.kind === 'meta' && duration.meta.kind === 'duration' ? duration.meta.time : '').not.toBe('');
     expect(describeEntry({ type: 'system', subtype: 'turn_duration', durationMs: 5 })).toMatchObject({ meta: { time: '' } });
-    expect(describeEntry({ type: 'system', subtype: 'local_command', content: '<command-name>/clear</command-name>' }))
-      .toMatchObject({ meta: { kind: 'command', cmd: '/clear' } });
+    expect(describeEntry({ type: 'system', subtype: 'local_command', content: '<command-name>/clear</command-name>' })).toMatchObject({ meta: { kind: 'command', cmd: '/clear' } });
     expect(describeEntry({ type: 'system', subtype: 'local_command', content: 'raw' })).toMatchObject({ meta: { cmd: 'raw' } });
     expect(describeEntry({ type: 'system', subtype: 'local_command' })).toMatchObject({ meta: { cmd: 'unknown' } });
     expect(describeEntry({ type: 'system', subtype: 'other' })).toBeNull();
@@ -296,12 +311,21 @@ describe('messages', () => {
     expect(describeEntry({ type: 'user', message: { content: [] } })).toBeNull();
   });
 
-  it('thinking is collapsed, a result alone is shown as the assistant\'s', () => {
+  it("thinking is collapsed, a result alone is shown as the assistant's", () => {
     const view = expectView(describeEntry({ type: 'user', message: { content: [{ type: 'tool_result', content: 'ok' }] } }));
     expect(view).toMatchObject({ visual: 'assistant', items: [{ kind: 'collapsible', header: 'Tool Result', body: 'ok', expanded: false }] });
-    expect(describeEntry({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: 'hmm' }] } }))
-      .toMatchObject({ items: [{ kind: 'collapsible', className: 'jsonl-thinking', header: 'Thinking', body: 'hmm' }] });
-    expect(describeEntry({ type: 'user', message: { content: [{ type: 'tool_result', output: { a: 1 } }, { type: 'text', text: 'and' }] } })).toMatchObject({ visual: 'user' });
+    expect(describeEntry({ type: 'assistant', message: { content: [{ type: 'thinking', thinking: 'hmm' }] } })).toMatchObject({ items: [{ kind: 'collapsible', className: 'jsonl-thinking', header: 'Thinking', body: 'hmm' }] });
+    expect(
+      describeEntry({
+        type: 'user',
+        message: {
+          content: [
+            { type: 'tool_result', output: { a: 1 } },
+            { type: 'text', text: 'and' },
+          ],
+        },
+      }),
+    ).toMatchObject({ visual: 'user' });
     expect(describeEntry({ type: 'user', message: { content: [{ type: 'tool_result' }] } })).toMatchObject({ items: [{ body: '' }] });
   });
 
@@ -311,12 +335,23 @@ describe('messages', () => {
   });
 
   it('a command run with ! in a message is a Bash block', () => {
-    const view = describeEntry({ type: 'user', message: { content: [{ type: 'text', text: '<bash-input>ls</bash-input>' }, { type: 'text', text: '<bash-stdout>a</bash-stdout>' }] } });
+    const view = describeEntry({
+      type: 'user',
+      message: {
+        content: [
+          { type: 'text', text: '<bash-input>ls</bash-input>' },
+          { type: 'text', text: '<bash-stdout>a</bash-stdout>' },
+        ],
+      },
+    });
     expect(view).toMatchObject({ visual: 'user', items: [{ kind: 'tool', block: { label: 'Bash', content: [{ text: 'ls' }, { text: 'a' }] } }] });
   });
 
   it('a tool call takes the result that belongs to it, once', () => {
-    const results = new Map<string, unknown>([['t1', 'result text'], ['t2', [{ type: 'image', source: { data: 'AAA', media_type: 'image/png' } }]]]);
+    const results = new Map<string, unknown>([
+      ['t1', 'result text'],
+      ['t2', [{ type: 'image', source: { data: 'AAA', media_type: 'image/png' } }]],
+    ]);
     const call = (id?: string, name = 'Bash') => describeEntry({ type: 'assistant', message: { content: [toolUse(name, { command: 'ls' }, id)] } }, results);
     expect(call('t1')).toMatchObject({ items: [{ kind: 'tool', block: { content: [{ kind: 'cmd' }, { kind: 'inline', body: 'result text' }] } }] });
     expect(results.has('t1')).toBe(false);
@@ -327,7 +362,7 @@ describe('messages', () => {
 
   it('only the call that is wanted is marked', () => {
     const entries = [{ type: 'assistant', message: { content: [toolUse('Bash', { command: 'ls' }, 'a'), toolUse('Bash', { command: 'pwd' }, 'b'), toolUse('Bash', {})] } }];
-    const marks = (wanted?: string) => describeEntries(entries, wanted).flatMap(view => (view.kind === 'message' ? view.items.map(item => item.kind === 'tool' && item.block.isFound) : []));
+    const marks = (wanted?: string) => describeEntries(entries, wanted).flatMap((view) => (view.kind === 'message' ? view.items.map((item) => item.kind === 'tool' && item.block.isFound) : []));
     expect(marks('b')).toEqual([undefined, true, undefined]);
     expect(marks('nobody')).toEqual([undefined, undefined, undefined]);
     expect(marks()).toEqual([undefined, undefined, undefined]);
@@ -335,7 +370,10 @@ describe('messages', () => {
   });
 
   it('a result with no text, or with text only, adds only what it has; a call without a content area gets one', () => {
-    const results = new Map<string, unknown>([['a', ''], ['b', 'only text']]);
+    const results = new Map<string, unknown>([
+      ['a', ''],
+      ['b', 'only text'],
+    ]);
     const read = (id: string) => describeEntry({ type: 'assistant', message: { content: [toolUse('Glob', { pattern: 'x' }, id)] } }, results);
     expect(read('a')).toMatchObject({ items: [{ block: { content: [] } }] });
     expect(read('b')).toMatchObject({ items: [{ block: { content: [{ kind: 'inline', body: 'only text' }] } }] });
@@ -368,13 +406,22 @@ describe('describeEntries', () => {
       { type: 'user', message: { content: '<bash-input>pwd</bash-input>' } },
       { type: 'user', message: { content: '<bash-stdout>/x</bash-stdout>' } },
       { type: 'assistant', message: { content: [toolUse('Bash', { command: 'ls' }, 't1')] } },
-      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'a.ts' }, { type: 'tool_result', output: 'loose' }, { type: 'text', text: '' }] } },
+      {
+        type: 'user',
+        message: {
+          content: [
+            { type: 'tool_result', tool_use_id: 't1', content: 'a.ts' },
+            { type: 'tool_result', output: 'loose' },
+            { type: 'text', text: '' },
+          ],
+        },
+      },
       { type: 'summary' },
       { type: 'user', content: 'no list' },
       { type: 'user', message: { content: [{ type: 'tool_result', content: 'no id' }] } },
     ];
     const views = describeEntries(entries);
-    expect(views.map(view => view.kind)).toEqual(['tool', 'message', 'message', 'message', 'message']);
+    expect(views.map((view) => view.kind)).toEqual(['tool', 'message', 'message', 'message', 'message']);
     expect(views[0]).toMatchObject({ block: { content: [{ text: 'pwd' }, { text: '/x' }] } });
     expect(views[1]).toMatchObject({ items: [{ block: { content: [{ kind: 'cmd' }, { kind: 'inline', body: 'a.ts' }] } }] });
     expect(views[2]).toMatchObject({ visual: 'user', items: [{ body: 'loose' }] });

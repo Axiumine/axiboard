@@ -21,21 +21,27 @@ export interface ToUnlock {
   code: string;
 }
 
-const looksAt = (goesTo: string | null): string => (goesTo === null
-  ? 'The local model. The picture of the window stays on this computer, in memory.'
-  : `${goesTo}. What the step says and a picture of the window go to its model, with your own login: all that the window shows.`);
+const looksAt = (goesTo: string | null): string => (goesTo === null ? 'The local model. The picture of the window stays on this computer, in memory.' : `${goesTo}. What the step says and a picture of the window go to its model, with your own login: all that the window shows.`);
 
 /** Ends the call unless the user says yes. */
 export async function allowLook(confirmations: Pick<Confirmations, 'request'>, { step: { step, place, level }, app, goesTo, code }: ToUnlock, signal: AbortSignal): Promise<void> {
-  const question = confirmations.request({
-    sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'show_where', title: `Look at ${quoted(app)} once?`, answers: level,
-    details: [
-      { label: 'Then your Mac asks', value: macAsks(code) },
-      { label: `Step ${place}`, value: visible(step.text) },
-      { label: 'It does', value: 'Marks on the window where to go for this step. It presses and types nothing.' },
-      { label: 'Who looks', value: looksAt(goesTo) },
-    ],
-  }, { timeoutMs: ANSWER_MS, signal });
+  const question = confirmations.request(
+    {
+      sessionId: VOICE_ID,
+      from: VOICE_NAME,
+      client: VOICE_NAME,
+      tool: 'show_where',
+      title: `Look at ${quoted(app)} once?`,
+      answers: level,
+      details: [
+        { label: 'Then your Mac asks', value: macAsks(code) },
+        { label: `Step ${place}`, value: visible(step.text) },
+        { label: 'It does', value: 'Marks on the window where to go for this step. It presses and types nothing.' },
+        { label: 'Who looks', value: looksAt(goesTo) },
+      ],
+    },
+    { timeoutMs: ANSWER_MS, signal },
+  );
   if (!question) return refuse('Another question of the voice waits for you: answer that one, then ask again.');
   const answer = await question.answer;
   if (answer === 'no') refuse('You said no, so nothing was looked at.');

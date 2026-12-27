@@ -9,7 +9,7 @@ const sessionConfig = require(srcPaths.file('public/session-config'));
 
 // --- start_session: on or off, and the limits ---
 
-test('it must be on for the caller\'s folder and for the new session\'s', async () => {
+test("it must be on for the caller's folder and for the new session's", async () => {
   const offHere = { folders: { '/Users/demo/app': { agentSessions: false } } };
   assert.equal(await createApp(offHere).refused({}), TURNED_OFF);
   assert.equal(await createApp(offHere).refused({ project: 'other' }), TURNED_OFF);
@@ -25,11 +25,14 @@ test('limit: the sessions one session has started, ended ones included', async (
   app.member('g1', 'claude-9', 'c1', null); // its grandchild is not its own
   assert.equal((await app.start()).name, 'claude-6');
   assert.equal(await app.refused({}), 'This session has already started 6 sessions (limit 6).');
-  assert.equal(await (async () => {
-    const lower = createApp({ settings: { agentSessionsMaxChildren: 1 } });
-    for (const id of ['a', 'b']) lower.member(id, id, 'lead', null);
-    return lower.refused({});
-  })(), 'This session has already started 2 sessions (limit 1).');
+  assert.equal(
+    await (async () => {
+      const lower = createApp({ settings: { agentSessionsMaxChildren: 1 } });
+      for (const id of ['a', 'b']) lower.member(id, id, 'lead', null);
+      return lower.refused({});
+    })(),
+    'This session has already started 2 sessions (limit 1).',
+  );
 });
 
 test('limit: how deep sessions may start others', async () => {
@@ -107,7 +110,7 @@ test('a session that was started keeps its squad, name and launcher when it star
   app.member('child', 'reviewer', 'lead');
   const { sessionId } = await app.start({}, 'child');
   assert.deepEqual(app.link(sessionId), { launchedBy: 'child', squadId: 'squad', squadName: 'claude-1' });
-  assert.deepEqual(app.saved, [], 'the caller\'s row is not written');
+  assert.deepEqual(app.saved, [], "the caller's row is not written");
 });
 
 test('a caller without a squad keeps who launched it, as it is when the launch ends', async () => {
@@ -115,7 +118,9 @@ test('a caller without a squad keeps who launched it, as it is when the launch e
   app.open('top');
   app.open('mid');
   app.row('mid', { launchedBy: 'top' });
-  app.afterOpen = async () => { app.move('top', 'top-2'); };
+  app.afterOpen = async () => {
+    app.move('top', 'top-2');
+  };
   await app.start({}, 'mid');
   assert.deepEqual(app.link('mid'), { launchedBy: 'top-2', squadId: 'squad-1', squadName: 'lead' });
 });
@@ -123,9 +128,10 @@ test('a caller without a squad keeps who launched it, as it is when the launch e
 test('a launch that fails leaves nothing behind, and its error is returned', async () => {
   const app = createApp();
   app.launchFails = () => 'project directory no longer exists: /Users/demo/app';
-  assert.deepEqual(await app.call('lead', 'start_session', { prompt: 'Go now' }),
-    { ok: false, error: 'project directory no longer exists: /Users/demo/app' });
-  app.launchFails = () => { throw new Error('spawn failed'); };
+  assert.deepEqual(await app.call('lead', 'start_session', { prompt: 'Go now' }), { ok: false, error: 'project directory no longer exists: /Users/demo/app' });
+  app.launchFails = () => {
+    throw new Error('spawn failed');
+  };
   assert.deepEqual(await app.call('lead', 'start_session', { prompt: 'Go now' }), { ok: false, error: FAILED });
   assert.equal(app.errors.length, 1);
   assert.deepEqual(app.saved, []);
@@ -148,39 +154,60 @@ test('calls made together do not go over a limit', async () => {
   children.row('lead', { squadId: 'squad', squadName: 'lead' });
   for (let n = 1; n <= 5; n += 1) children.member(`c${n}`, `x-${n}`, 'lead', null);
   const results = await together(children, [{}, {}]);
-  assert.deepEqual(results.map(r => r.ok), [true, false]);
+  assert.deepEqual(
+    results.map((r) => r.ok),
+    [true, false],
+  );
   assert.equal(results[1].error, 'This session has already started 6 sessions (limit 6).');
   assert.equal(children.launches.length, 1);
 
   const running = createApp({ settings: { agentSessionsMaxRunning: 1 } });
   running.open('someone-else');
   running.beforeOpen = soon;
-  const both = await Promise.all(['lead', 'someone-else'].map(id => running.call(id, 'start_session', { prompt: 'Do the work' })));
-  assert.deepEqual(both.map(r => r.ok), [true, false], 'sessions of any caller count');
+  const both = await Promise.all(['lead', 'someone-else'].map((id) => running.call(id, 'start_session', { prompt: 'Do the work' })));
+  assert.deepEqual(
+    both.map((r) => r.ok),
+    [true, false],
+    'sessions of any caller count',
+  );
 });
 
 test('calls made together do not share a name', async () => {
   const app = createApp();
   const results = await together(app, [{ name: 'dev' }, { name: 'dev' }, {}, {}]);
-  assert.deepEqual(results.map(r => r.value?.name || r.error),
-    ['dev', 'The name "dev" is already used in this squad.', 'claude-1', 'claude-2']);
+  assert.deepEqual(
+    results.map((r) => r.value?.name || r.error),
+    ['dev', 'The name "dev" is already used in this squad.', 'claude-1', 'claude-2'],
+  );
 });
 
 test('two first calls made together make one squad and one lead', async () => {
   const app = createApp();
   const results = await together(app, [{}, {}]);
-  assert.ok(results.every(r => r.ok));
-  const squads = new Set([...app.rows.values()].map(row => row.squadId).filter(Boolean));
+  assert.ok(results.every((r) => r.ok));
+  const squads = new Set([...app.rows.values()].map((row) => row.squadId).filter(Boolean));
   assert.equal(squads.size, 1);
-  assert.deepEqual([...app.rows.values()].filter(row => row.squadName === 'lead').map(row => row.sessionId), ['lead']);
+  assert.deepEqual(
+    [...app.rows.values()].filter((row) => row.squadName === 'lead').map((row) => row.sessionId),
+    ['lead'],
+  );
 });
 
 test('a launch that fails or throws lets the next call go on', async () => {
   const app = createApp();
-  const outcomes = [() => 'No more memory', () => { throw new Error('spawn failed'); }, () => null];
+  const outcomes = [
+    () => 'No more memory',
+    () => {
+      throw new Error('spawn failed');
+    },
+    () => null,
+  ];
   app.launchFails = () => outcomes.shift()();
   const results = await together(app, [{}, {}, {}]);
-  assert.deepEqual(results.map(r => r.value?.name || r.error), ['No more memory', FAILED, 'claude-1']);
+  assert.deepEqual(
+    results.map((r) => r.value?.name || r.error),
+    ['No more memory', FAILED, 'claude-1'],
+  );
   assert.equal(app.saved.length, 1);
 });
 
@@ -190,9 +217,15 @@ test('a call aborted before its turn starts nothing, and the next one goes on', 
   const calls = together(app, [{ name: 'first' }, { name: 'second', signal: controller.signal }, { name: 'third' }]);
   controller.abort();
   const results = await calls;
-  assert.deepEqual(results.map(r => r.ok), [true, false, true]);
+  assert.deepEqual(
+    results.map((r) => r.ok),
+    [true, false, true],
+  );
   assert.equal(results[1].error, 'The call was cancelled.');
-  assert.deepEqual(app.launches.map(l => l.trusted.launch.squadName), ['first', 'third']);
+  assert.deepEqual(
+    app.launches.map((l) => l.trusted.launch.squadName),
+    ['first', 'third'],
+  );
   assert.equal((await app.call('lead', 'start_session', { prompt: 'Go now' }, { signal: AbortSignal.abort() })).ok, false);
   assert.equal(app.launches.length, 2);
 });
@@ -201,7 +234,10 @@ test('a call aborted before its turn starts nothing, and the next one goes on', 
 
 test('the caller changes id before the new session exists: the link is corrected', async () => {
   const app = createApp();
-  app.beforeOpen = async () => { app.move('lead', 'lead-2'); app.move('lead-2', 'lead-3'); };
+  app.beforeOpen = async () => {
+    app.move('lead', 'lead-2');
+    app.move('lead-2', 'lead-3');
+  };
   const { sessionId } = await app.start();
   assert.equal(app.launches[0].trusted.launch.launchedBy, 'lead');
   assert.deepEqual(app.link(sessionId), { launchedBy: 'lead-3', squadId: 'squad-1', squadName: 'claude-1' });
@@ -215,26 +251,34 @@ test('the caller changes id before the new session exists: the link is corrected
 test('the caller changes id after the new session exists: the link stays right', async () => {
   const app = createApp();
   app.row('lead', { squadId: 'squad', squadName: 'lead' });
-  app.afterOpen = async () => { app.move('lead', 'lead-2'); };
+  app.afterOpen = async () => {
+    app.move('lead', 'lead-2');
+  };
   const { sessionId } = await app.start();
   assert.deepEqual(app.link(sessionId), { launchedBy: 'lead-2', squadId: 'squad', squadName: 'claude-1' });
   assert.deepEqual(app.link('lead-2'), { launchedBy: null, squadId: 'squad', squadName: 'lead' });
 });
 
-test('the caller\'s old id is reopened during the launch: the link is still the caller\'s', async () => {
+test("the caller's old id is reopened during the launch: the link is still the caller's", async () => {
   const app = createApp();
-  app.beforeOpen = async () => { app.move('lead', 'lead-2'); app.open('lead'); };
+  app.beforeOpen = async () => {
+    app.move('lead', 'lead-2');
+    app.open('lead');
+  };
   const { sessionId } = await app.start();
   assert.equal(app.link(sessionId).launchedBy, 'lead-2');
   assert.equal(app.link('lead-2').squadName, 'lead');
   assert.equal(app.link('lead').squadId, null);
 });
 
-test('a call that waits its turn is still its caller\'s when the old id is reopened', async () => {
+test("a call that waits its turn is still its caller's when the old id is reopened", async () => {
   const app = createApp();
   app.open('second', { runtime: 'codex' });
   let release;
-  app.beforeOpen = () => new Promise(resolve => { release = resolve; });
+  app.beforeOpen = () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
   const first = app.call('lead', 'start_session', { prompt: 'Do the work' });
   const next = app.call('second', 'start_session', { prompt: 'Do the work' });
   await soon();
@@ -249,18 +293,26 @@ test('a call that waits its turn is still its caller\'s when the old id is reope
 
 test('the new session gets its real id during the launch', async () => {
   const app = createApp();
-  app.afterOpen = async (id) => { app.move(id, 'real', 'session-detected'); app.move('real', 'branch'); };
+  app.afterOpen = async (id) => {
+    app.move(id, 'real', 'session-detected');
+    app.move('real', 'branch');
+  };
   const { sessionId } = await app.start({ cli: 'codex' });
   assert.equal(sessionId, 'branch');
   assert.deepEqual(app.link('branch'), { launchedBy: 'lead', squadId: 'squad-1', squadName: 'codex-1' });
-  const listed = (await app.call('lead', 'list_sessions')).value.find(s => s.name === 'codex-1');
+  const listed = (await app.call('lead', 'list_sessions')).value.find((s) => s.name === 'codex-1');
   assert.deepEqual([listed.sessionId, listed.state], ['branch', 'starting']);
 });
 
 test('both ids change during the launch', async () => {
   const app = createApp();
-  app.beforeOpen = async () => { app.move('lead', 'lead-2'); };
-  app.afterOpen = async (id) => { app.move(id, 'real', 'session-detected'); app.move('lead-2', 'lead-3'); };
+  app.beforeOpen = async () => {
+    app.move('lead', 'lead-2');
+  };
+  app.afterOpen = async (id) => {
+    app.move(id, 'real', 'session-detected');
+    app.move('lead-2', 'lead-3');
+  };
   const { sessionId } = await app.start({ cli: 'codex' });
   assert.equal(sessionId, 'real');
   assert.deepEqual(app.link('real'), { launchedBy: 'lead-3', squadId: 'squad-1', squadName: 'codex-1' });
@@ -281,7 +333,10 @@ test('work that began before the launch ended counts', async () => {
 
 test('a session that ended during its launch is closed', async () => {
   const app = createApp();
-  app.afterOpen = async (id) => { app.busy(id, true); app.exit(id); };
+  app.afterOpen = async (id) => {
+    app.busy(id, true);
+    app.exit(id);
+  };
   const { sessionId } = await app.start();
   const { value } = await app.call('lead', 'wait_for_sessions', { sessionIds: [sessionId] });
   assert.deepEqual(value.done, [{ sessionId, state: 'closed' }]);
@@ -296,17 +351,29 @@ test('with "worktree", the session starts in a new worktree of its folder, on th
   const app = createApp();
   const value = await app.start({ worktree: 'feat/parser' });
   assert.deepEqual(app.worktrees, [['p1', { repoPath: '/Users/demo/app', mode: 'new', branch: 'feat/parser', attach: true }]]);
-  assert.deepEqual(app.launches, [{
-    spec: {
-      mode: 'new', projectPath: PARSER_WORKTREE, projectId: 'p1', trackId: 't1', runtime: 'claude',
-      // Its options are those of the folder it starts from, as for a session the user starts there,
-      // except that Claude's own "worktree" option is off: the agent's worktree is the one made here.
-      initialPrompt: 'Task:\nDo the work', options: { ...sessionConfig.resolveOptions('claude', SETTINGS, {}), worktree: false },
+  assert.deepEqual(app.launches, [
+    {
+      spec: {
+        mode: 'new',
+        projectPath: PARSER_WORKTREE,
+        projectId: 'p1',
+        trackId: 't1',
+        runtime: 'claude',
+        // Its options are those of the folder it starts from, as for a session the user starts there,
+        // except that Claude's own "worktree" option is off: the agent's worktree is the one made here.
+        initialPrompt: 'Task:\nDo the work',
+        options: { ...sessionConfig.resolveOptions('claude', SETTINGS, {}), worktree: false },
+      },
+      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' } },
     },
-    trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' } },
-  }]);
+  ]);
   assert.deepEqual(value, {
-    sessionId: 'new-2', name: 'claude-1', projectId: 'p1', projectName: 'App', folder: PARSER_WORKTREE, cli: 'claude',
+    sessionId: 'new-2',
+    name: 'claude-1',
+    projectId: 'p1',
+    projectName: 'App',
+    folder: PARSER_WORKTREE,
+    cli: 'claude',
     worktreePath: PARSER_WORKTREE,
   });
 });
@@ -329,10 +396,20 @@ test('the worktree is made from the folder the session would start in, wherever 
   const app = createApp();
   await app.start({ project: 'other', worktree: 'fix' });
   await app.start({ folder: '/Users/demo/app-api', worktree: 'api/fix', cli: 'codex', model: 'm' });
-  assert.deepEqual(app.worktrees.map(([projectId, { repoPath }]) => [projectId, repoPath]),
-    [['p2', '/Users/demo/other-code'], ['p1', '/Users/demo/app-api']]);
-  assert.deepEqual(app.launches.map(({ spec }) => [spec.projectId, spec.projectPath]),
-    [['p2', '/Users/demo/other-code.worktrees/fix'], ['p1', '/Users/demo/app-api.worktrees/api-fix']]);
+  assert.deepEqual(
+    app.worktrees.map(([projectId, { repoPath }]) => [projectId, repoPath]),
+    [
+      ['p2', '/Users/demo/other-code'],
+      ['p1', '/Users/demo/app-api'],
+    ],
+  );
+  assert.deepEqual(
+    app.launches.map(({ spec }) => [spec.projectId, spec.projectPath]),
+    [
+      ['p2', '/Users/demo/other-code.worktrees/fix'],
+      ['p1', '/Users/demo/app-api.worktrees/api-fix'],
+    ],
+  );
   assert.equal(app.launches[1].spec.options.codexModel, 'm', 'the model and the effort still go to the new session');
 });
 
@@ -344,13 +421,15 @@ test('a worktree needs a project, and a folder that is one of its repositories',
 
   // worktrees.js throws for a folder that is not a repository of the project.
   const plain = createApp();
-  plain.makeWorktree = async () => { throw new Error("That folder is not a worktree of this project's repositories"); };
+  plain.makeWorktree = async () => {
+    throw new Error("That folder is not a worktree of this project's repositories");
+  };
   assert.equal(await plain.refused({ worktree: 'feat/parser' }), NO_REPOSITORY);
   assert.equal(plain.worktrees.length, 1);
   assert.deepEqual(plain.errors, []);
 });
 
-test("what worktrees.js refuses is said in its words, and nothing starts", async () => {
+test('what worktrees.js refuses is said in its words, and nothing starts', async () => {
   const app = createApp();
   app.makeWorktree = async () => ({ error: 'A branch named feat/parser already exists: pick it under Existing branch' });
   assert.equal(await app.refused({ worktree: 'feat/parser' }), 'A branch named feat/parser already exists: pick it under Existing branch');
@@ -370,9 +449,9 @@ test('a branch name that is not letters, digits and . _ / - is refused before an
 
 test('every other check comes before the worktree is made', async () => {
   const cases = [
-    [createApp({ settings: { agentSessionsMaxChildren: 1 } }), app => app.member('old', 'claude-1', 'lead', null)],
+    [createApp({ settings: { agentSessionsMaxChildren: 1 } }), (app) => app.member('old', 'claude-1', 'lead', null)],
     [createApp({ folders: { '/Users/demo/app': { agentSessions: false } } }), () => {}],
-    [createApp(), app => app.clisOff.add('claude')],
+    [createApp(), (app) => app.clisOff.add('claude')],
   ];
   for (const [app, prepare] of cases) {
     prepare(app);
@@ -394,15 +473,21 @@ test("a new Claude session gets the answers Claude Code keeps for its caller's f
   await app.start({ worktree: 'feat/parser' });
   await app.start({ folder: '/Users/demo/app-api' });
   await app.start({ cli: 'codex' });
-  assert.deepEqual(app.carried, [
-    ['/Users/demo/app', PARSER_WORKTREE, 0],
-    ['/Users/demo/app', '/Users/demo/app-api', 1],
-  ], 'none for Codex, which does not read them');
+  assert.deepEqual(
+    app.carried,
+    [
+      ['/Users/demo/app', PARSER_WORKTREE, 0],
+      ['/Users/demo/app', '/Users/demo/app-api', 1],
+    ],
+    'none for Codex, which does not read them',
+  );
 });
 
 test('an answer that cannot be carried never stops the start', async () => {
   const app = createApp();
-  app.carry = async () => { throw new Error("Claude Code's config is locked"); };
+  app.carry = async () => {
+    throw new Error("Claude Code's config is locked");
+  };
   assert.equal((await app.start({})).name, 'claude-1');
   assert.equal(app.launches.length, 1);
   assert.equal(app.errors.length, 1);

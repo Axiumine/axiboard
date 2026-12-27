@@ -19,7 +19,16 @@ export function openScreenshot(src: string): void {
   // The React root's own element, never in the page: the overlay is portalled to the end of the body.
   const root = document.createElement('div');
   const close = () => unmountIsland(root, { sync: true });
-  mountIsland(root, createPortal(<div className="jsonl-screenshot-fullscreen" onClick={close}><img src={src} /></div>, pageBody()), { sync: true });
+  mountIsland(
+    root,
+    createPortal(
+      <div className="jsonl-screenshot-fullscreen" onClick={close}>
+        <img src={src} />
+      </div>,
+      pageBody(),
+    ),
+    { sync: true },
+  );
 }
 
 const isStyled = (element: Element): element is HTMLElement => 'style' in element;
@@ -36,8 +45,12 @@ function toggle(event: MouseEvent<HTMLDivElement>): void {
 function Collapsible({ view }: { view: CollapsibleView }): ReactElement {
   return (
     <div className={view.className}>
-      <div className={'jsonl-toggle' + (view.expanded ? ' expanded' : '')} onClick={toggle}>{view.header}</div>
-      <pre className="jsonl-tool-body" style={view.expanded ? undefined : { display: 'none' }}>{view.body}</pre>
+      <div className={'jsonl-toggle' + (view.expanded ? ' expanded' : '')} onClick={toggle}>
+        {view.header}
+      </div>
+      <pre className="jsonl-tool-body" style={view.expanded ? undefined : { display: 'none' }}>
+        {view.body}
+      </pre>
     </div>
   );
 }
@@ -75,13 +88,17 @@ function ToolBlock({ block }: { block: ToolBlockView }): ReactElement {
   return (
     <div className={`jsonl-tool-block${block.isFound ? ' jsonl-tool-found' : ''}`}>
       <div className="jsonl-tool-header">
-        <span className="jsonl-tool-bullet" style={painter.style({ color: block.color })}>●</span>
+        <span className="jsonl-tool-bullet" style={painter.style({ color: block.color })}>
+          ●
+        </span>
         <span className="jsonl-tool-name">{block.label}</span>
         {block.summary ? <span className="jsonl-tool-summary" dangerouslySetInnerHTML={{ __html: block.summary }} /> : null}
       </div>
       {block.content ? (
         <div className="jsonl-tool-content">
-          {block.content.map((part, i) => <Content key={i} view={part} />)}
+          {block.content.map((part, i) => (
+            <Content key={i} view={part} />
+          ))}
         </div>
       ) : null}
     </div>
@@ -95,14 +112,19 @@ function Item({ item }: { item: ItemView }): ReactElement {
     case 'text':
       return <div className="jsonl-text" dangerouslySetInnerHTML={{ __html: item.html }} />;
     case 'image':
-      return <img className="jsonl-tool-screenshot jsonl-clickable-img" src={item.src} onClick={event => openScreenshot(event.currentTarget.src)} />;
+      return <img className="jsonl-tool-screenshot jsonl-clickable-img" src={item.src} onClick={(event) => openScreenshot(event.currentTarget.src)} />;
     case 'tool':
       return <ToolBlock block={item.block} />;
   }
 }
 
 function Time({ time }: { time: string }): ReactElement | null {
-  return time ? <>{' '}<span className="jsonl-ts">{time}</span></> : null;
+  return time ? (
+    <>
+      {' '}
+      <span className="jsonl-ts">{time}</span>
+    </>
+  ) : null;
 }
 
 function Meta({ meta }: { meta: MetaView }): ReactElement {
@@ -110,27 +132,34 @@ function Meta({ meta }: { meta: MetaView }): ReactElement {
     case 'title':
       return (
         <div className="jsonl-entry jsonl-meta-entry">
-          <span className="jsonl-meta-icon">T</span>{' Title set: '}<strong>{meta.title}</strong>
+          <span className="jsonl-meta-icon">T</span>
+          {' Title set: '}
+          <strong>{meta.title}</strong>
         </div>
       );
     case 'duration':
       return (
         <div className="jsonl-entry jsonl-meta-entry">
-          <span className="jsonl-meta-icon">{'⏱'}</span>{' Turn duration: '}<strong>{formatDuration(meta.ms)}</strong>
+          <span className="jsonl-meta-icon">{'⏱'}</span>
+          {' Turn duration: '}
+          <strong>{formatDuration(meta.ms)}</strong>
           <Time time={meta.time} />
         </div>
       );
     case 'command':
       return (
         <div className="jsonl-entry jsonl-meta-entry">
-          <span className="jsonl-meta-icon">$</span>{' Command: '}<code className="jsonl-inline-code">{meta.cmd}</code>
+          <span className="jsonl-meta-icon">$</span>
+          {' Command: '}
+          <code className="jsonl-inline-code">{meta.cmd}</code>
           <Time time={meta.time} />
         </div>
       );
     case 'bash':
       return (
         <div className="jsonl-entry jsonl-meta-entry">
-          <span className="jsonl-meta-icon">{'►'}</span>{' Bash output' + meta.elapsed}
+          <span className="jsonl-meta-icon">{'►'}</span>
+          {' Bash output' + meta.elapsed}
           {meta.output !== null ? <Collapsible view={{ kind: 'collapsible', className: 'jsonl-tool-result', header: 'Output', body: meta.output, expanded: true }} /> : null}
         </div>
       );
@@ -146,7 +175,9 @@ function Entry({ view }: { view: EntryView }): ReactElement {
     case 'message':
       return (
         <div className={'jsonl-entry ' + (view.visual === 'user' ? 'jsonl-user' : 'jsonl-assistant')}>
-          {view.items.map((item, i) => <Item key={i} item={item} />)}
+          {view.items.map((item, i) => (
+            <Item key={i} item={item} />
+          ))}
         </div>
       );
   }
@@ -154,5 +185,11 @@ function Entry({ view }: { view: EntryView }): ReactElement {
 
 /** The viewer's body: one element for each entry. */
 export function Transcript({ entries }: { entries: EntryView[] }): ReactElement {
-  return <>{entries.map((view, i) => <Entry key={i} view={view} />)}</>;
+  return (
+    <>
+      {entries.map((view, i) => (
+        <Entry key={i} view={view} />
+      ))}
+    </>
+  );
 }

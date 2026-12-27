@@ -11,9 +11,15 @@ import type { SquadDelivery, SquadDeliveryOptions } from './squad-delivery';
 /** 'left-there': it is in the prompt of the session, where it was not sent. */
 export type SentNow = 'sent' | 'not-ready' | 'has-draft' | 'left-there' | 'failed';
 type SendNowOptions = Pick<SquadDeliveryOptions, 'stateOf' | 'write' | 'confirmIdle' | 'sendPrompt' | 'newMessageId'>;
-export interface WithSendNow { sendNow(sessionId: string, text: string): Promise<SentNow>; canSendNow(sessionId: string): 'not-ready' | 'has-draft' | null }
+export interface WithSendNow {
+  sendNow(sessionId: string, text: string): Promise<SentNow>;
+  canSendNow(sessionId: string): 'not-ready' | 'has-draft' | null;
+}
 
-const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserInput'>>(delivery: D, { stateOf, write, confirmIdle, sendPrompt, newMessageId }: SendNowOptions): D & WithSendNow {
   const isApi = (id: string): boolean => stateOf(id)?.channel === 'api';

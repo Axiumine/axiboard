@@ -38,8 +38,19 @@ function Language({ choices, save, fields }: Readonly<PartProps>): React.ReactEl
   const { label, choices: languages = [] } = fieldOf('voiceLanguage');
   return (
     <VoiceField name="voiceLanguage" fields={fields}>
-      <select className="settings-select" aria-label={label} value={choices.language} onChange={(event) => { save('voiceLanguage', event.target.value); }}>
-        {languages.map(({ value, label: name }) => <option key={String(value)} value={String(value)}>{name}</option>)}
+      <select
+        className="settings-select"
+        aria-label={label}
+        value={choices.language}
+        onChange={(event) => {
+          save('voiceLanguage', event.target.value);
+        }}
+      >
+        {languages.map(({ value, label: name }) => (
+          <option key={String(value)} value={String(value)}>
+            {name}
+          </option>
+        ))}
       </select>
     </VoiceField>
   );
@@ -59,9 +70,31 @@ function Keys({ keys, record, save }: Readonly<{ keys: string; record: () => voi
   return (
     <>
       <kbd className={keys ? 'shortcut-keys' : 'shortcut-keys none'}>{keys ? showKeys(keys, platformIsMac()) : 'Not set'}</kbd>
-      <button type="button" className={BUTTON} onClick={record}>{keys ? 'Change' : 'Set'}</button>
-      {keys ? <button type="button" className={BUTTON} onClick={() => { save(''); }}>Remove</button> : null}
-      {keys === usualKeys() ? null : <button type="button" className={BUTTON} onClick={() => { save(usualKeys()); }}>Reset</button>}
+      <button type="button" className={BUTTON} onClick={record}>
+        {keys ? 'Change' : 'Set'}
+      </button>
+      {keys ? (
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            save('');
+          }}
+        >
+          Remove
+        </button>
+      ) : null}
+      {keys === usualKeys() ? null : (
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            save(usualKeys());
+          }}
+        >
+          Reset
+        </button>
+      )}
     </>
   );
 }
@@ -76,15 +109,33 @@ function Shortcut({ choices: { shortcut }, listening, save, fields }: Readonly<P
   const [isRecording, setRecording] = React.useState(false);
   const pressed = (keys: string): void => {
     const why = keys === usualKeys() ? null : whyNot(keys);
-    if (why !== null) { fields.noteError('voiceShortcut', why); return; }
+    if (why !== null) {
+      fields.noteError('voiceShortcut', why);
+      return;
+    }
     setRecording(false);
     save('voiceShortcut', keys);
   };
   return (
     <VoiceField name="voiceShortcut" fields={fields} problem={whyOff(shortcut, listening)}>
-      {isRecording
-        ? <Recorder pressed={pressed} cancel={() => { setRecording(false); }} />
-        : <Keys keys={shortcut} record={() => { setRecording(true); }} save={(keys) => { save('voiceShortcut', keys); }} />}
+      {isRecording ? (
+        <Recorder
+          pressed={pressed}
+          cancel={() => {
+            setRecording(false);
+          }}
+        />
+      ) : (
+        <Keys
+          keys={shortcut}
+          record={() => {
+            setRecording(true);
+          }}
+          save={(keys) => {
+            save('voiceShortcut', keys);
+          }}
+        />
+      )}
     </VoiceField>
   );
 }
@@ -121,9 +172,20 @@ function Microphone({ choices: { microphone }, save, fields, isSeen }: Readonly<
   const names = useMicrophones(isSeen);
   return (
     <VoiceField name="voiceMicrophone" fields={fields} note={platformIsMac() ? ON_A_MAC : null}>
-      <select className="settings-select" aria-label={fieldOf('voiceMicrophone').label} value={microphone} onChange={(event) => { save('voiceMicrophone', event.target.value); }}>
+      <select
+        className="settings-select"
+        aria-label={fieldOf('voiceMicrophone').label}
+        value={microphone}
+        onChange={(event) => {
+          save('voiceMicrophone', event.target.value);
+        }}
+      >
         <option value="">The system’s</option>
-        {names.map(name => <option key={name} value={name}>{name}</option>)}
+        {names.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
         {microphone === '' || names.includes(microphone) ? null : <option value={microphone}>{`${microphone} (not connected)`}</option>}
       </select>
     </VoiceField>
@@ -132,15 +194,35 @@ function Microphone({ choices: { microphone }, save, fields, isSeen }: Readonly<
 
 function AlwaysListening({ choices: { isAlwaysListening }, listening, save, fields }: Readonly<PartProps>): React.ReactElement {
   const isMissing = listening !== null && !listening.hasEngine;
+  return <VoiceSwitch name="voiceAlwaysListening" fields={fields} isOn={isAlwaysListening} isDisabled={isMissing && !isAlwaysListening} problem={isMissing ? NO_ENGINE : null} save={save} />;
+}
+
+/** Which local model finds what was meant by a command. */
+function CommandsSection({ choices, save, fields, isSeen }: Readonly<PartProps>): React.ReactElement {
   return (
-    <VoiceSwitch name="voiceAlwaysListening" fields={fields} isOn={isAlwaysListening} isDisabled={isMissing && !isAlwaysListening} problem={isMissing ? NO_ENGINE : null} save={save} />
+    <div className="settings-section" id="sv-voice-commands">
+      <div className="settings-section-title">Commands</div>
+      <VoiceField name="voiceModel" fields={fields} wide>
+        <div className="voice-engines">
+          <VoiceModels
+            isSeen={isSeen}
+            chosen={choices.model}
+            use={(name) => {
+              save('voiceModel', name);
+            }}
+          />
+        </div>
+      </VoiceField>
+    </div>
   );
 }
 
 /** `settings` are the global ones as the page opened. */
 export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSettings; fields: FieldState }>): React.ReactElement {
   const { values, save: saveAll } = useSavedSettings(settings, fields);
-  const save = (key: string, value: unknown): void => { saveAll(key, { [key]: value }); };
+  const save = (key: string, value: unknown): void => {
+    saveAll(key, { [key]: value });
+  };
   const listening = useListening();
   const top = React.useRef<HTMLDivElement>(null);
   const isSeen = useTabSeen(top);
@@ -149,7 +231,18 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
     <>
       <div className="settings-section" id="sv-voice-engine" ref={top}>
         <div className="settings-section-title">Engine</div>
-        <VoiceField name="voiceEngine" fields={fields} wide><div className="voice-engines"><VoiceEngines isSeen={isSeen} chosen={part.choices.engine} isAlwaysListening={part.choices.isAlwaysListening} use={(id) => { save('voiceEngine', id); }} /></div></VoiceField>
+        <VoiceField name="voiceEngine" fields={fields} wide>
+          <div className="voice-engines">
+            <VoiceEngines
+              isSeen={isSeen}
+              chosen={part.choices.engine}
+              isAlwaysListening={part.choices.isAlwaysListening}
+              use={(id) => {
+                save('voiceEngine', id);
+              }}
+            />
+          </div>
+        </VoiceField>
         <Language {...part} />
       </div>
       <div className="settings-section" id="sv-voice-microphone">
@@ -159,10 +252,7 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
         <AlwaysListening {...part} />
         <VoiceTry listening={listening} />
       </div>
-      <div className="settings-section" id="sv-voice-commands">
-        <div className="settings-section-title">Commands</div>
-        <VoiceField name="voiceModel" fields={fields} wide><div className="voice-engines"><VoiceModels isSeen={isSeen} chosen={part.choices.model} use={(name) => { save('voiceModel', name); }} /></div></VoiceField>
-      </div>
+      <CommandsSection {...part} />
       <VoicePermissions values={values} save={saveAll} fields={fields} />
     </>
   );

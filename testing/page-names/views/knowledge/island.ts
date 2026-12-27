@@ -3,9 +3,7 @@
 // The page globals of views/knowledge/island.ts (the Node Knowledge tab's names the legacy pages called), for the
 // tests that drive a page by them (testing/page-names/README.md): with the signatures they had.
 import { knInstallAgents } from '../../../../src/renderer/views/knowledge/agents';
-import {
-  knGitMenuItems, knImpactButtonHtml, knIsAttached, knOpenFileSymbols, knOpenImpact, knProjectById,
-} from '../../../../src/renderer/views/knowledge/links';
+import { knGitMenuItems, knImpactButtonHtml, knIsAttached, knOpenFileSymbols, knOpenImpact, knProjectById } from '../../../../src/renderer/views/knowledge/links';
 import { knOpenLens } from '../../../../src/renderer/views/knowledge/lens';
 import { renderKnowledgeTab } from '../../../../src/renderer/views/knowledge/state';
 import type { KnProject } from '../../../../src/renderer/views/knowledge/state';

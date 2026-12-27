@@ -4,9 +4,7 @@
 // sessions, and what they sum up to. The sessions are given by whoever asks,
 // which knows what may be shown (the project's page, what a session may read).
 import type Database from 'better-sqlite3';
-import type {
-  ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityPage, ActivitySearch, ActivitySession, ActivityTool, ActivityTotals, ActivityUsage, ActivityWeek,
-} from '../../../shared/src/activity-types';
+import type { ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityPage, ActivitySearch, ActivitySession, ActivityTool, ActivityTotals, ActivityUsage, ActivityWeek } from '../../../shared/src/activity-types';
 import { MAIN_AGENT, UNTYPED_AGENT } from '../../../shared/src/activity-text';
 import { ofSignal } from './signal-kinds';
 import { dayOf, type SessionFacts } from './store';
@@ -29,7 +27,11 @@ export interface ActionPlace {
 export type KnownSession = SessionFacts & { startedAt: string; endedAt: string };
 
 /** What the sessions of one CLI cost. A model with an answer whose price is not known is in `unpriced`, and that answer is not counted. */
-export interface CliCost { cli: string; usd: number; unpriced: string[] }
+export interface CliCost {
+  cli: string;
+  usd: number;
+  unpriced: string[];
+}
 
 /** How many of the commands run most often are listed. */
 export const TOP_COMMANDS = 20;
@@ -54,11 +56,13 @@ function sized<T extends { outputChars?: number | null }>({ outputChars, ...row 
 const paramsOf = ({ sessionIds, since = '', until = EVER }: Range) => ({ ids: JSON.stringify(sessionIds), since, until });
 /** Tokens are kept by day: the days of a range are those it has a part of, and it ends just before `until`. */
 export const daysOf = ({ sessionIds, since, until }: Range) => ({
-  ids: JSON.stringify(sessionIds), firstDay: since ? dayOf(since) : '', lastDay: until ? dayOf(new Date(Date.parse(until) - 1).toISOString()) : EVER,
+  ids: JSON.stringify(sessionIds),
+  firstDay: since ? dayOf(since) : '',
+  lastDay: until ? dayOf(new Date(Date.parse(until) - 1).toISOString()) : EVER,
 });
 
 /** Any text, as LIKE takes it with `\` before what is not a wildcard. */
-const containing = (text: string): string => ['%', text.replace(/[\\%_]/g, char => `\\${char}`), '%'].join('');
+const containing = (text: string): string => ['%', text.replace(/[\\%_]/g, (char) => `\\${char}`), '%'].join('');
 
 /** The type of the subagent that did the action `a`; null when it is not known. */
 const TYPE = '(SELECT type FROM activity_agents g WHERE g.sessionId = a.sessionId AND g.agent = a.agent)';
@@ -75,7 +79,7 @@ const FILTERS: Partial<Record<string, (way: '<' | '>', value: unknown) => string
   state: () => 'state = @state',
   agentType: (_way, type) => byAgent(type),
   text: () => String.raw`(target LIKE @text ESCAPE '\' OR tool LIKE @text ESCAPE '\')`,
-  after: way => `(at, id) ${way} (SELECT at, id FROM activity_actions WHERE id = @after)`,
+  after: (way) => `(at, id) ${way} (SELECT at, id FROM activity_actions WHERE id = @after)`,
 };
 
 function prepareAll(db: Database.Database) {
@@ -143,10 +147,15 @@ export class ActivityQueries {
 
   /** The actions that gave back the most, the largest first; those whose size is not known are not among them. */
   largest(range: Range, limit: number): ActivityAction[] {
-    return this.#db.prepare<[Record<string, unknown>], ActivityAction>(`
+    return this.#db
+      .prepare<[Record<string, unknown>], ActivityAction>(
+        `
       SELECT ${ACTION} FROM activity_actions WHERE id IN (
         SELECT id FROM activity_actions WHERE ${IN_RANGE} AND outputChars > 0 ORDER BY outputChars DESC, id LIMIT @limit)
-      ORDER BY outputChars DESC, id`).all({ ...paramsOf(range), limit }).map(row => this.#named(row));
+      ORDER BY outputChars DESC, id`,
+      )
+      .all({ ...paramsOf(range), limit })
+      .map((row) => this.#named(row));
   }
 
   /** The commands run more than once, the most frequent first. */
@@ -175,7 +184,7 @@ export class ActivityQueries {
   /** The tokens of each session, by model. */
   usageBySession(range: Range): Map<string, ActivityUsage[]> {
     const bySession = new Map<string, ActivityUsage[]>();
-    for (const { sessionId, ...usage } of this.#stmts.usageBySession.all(daysOf(range))) bySession.set(sessionId, [...bySession.get(sessionId) ?? [], usage]);
+    for (const { sessionId, ...usage } of this.#stmts.usageBySession.all(daysOf(range))) bySession.set(sessionId, [...(bySession.get(sessionId) ?? []), usage]);
     return bySession;
   }
 
@@ -199,11 +208,14 @@ export class ActivityQueries {
       return filter ? [{ filter, value: [name, name === 'text' ? containing(String(value)) : value] as const }] : [];
     });
     const where = [IN_RANGE, ...given.map(({ filter }) => filter), ...(signal ? [ofSignal(signal.kind)] : [])].join(' AND ');
-    const range = { sessionIds: sessionId === undefined ? sessionIds : sessionIds.filter(id => id === sessionId), ...(since && { since }), ...(until && { until }) };
+    const range = { sessionIds: sessionId === undefined ? sessionIds : sessionIds.filter((id) => id === sessionId), ...(since && { since }), ...(until && { until }) };
     const rows = this.#db.prepare<[Record<string, unknown>], ActivityAction>(`SELECT ${ACTION} FROM activity_actions a WHERE ${where} ORDER BY ${order} LIMIT @size`).all({
-      ...paramsOf(range), size: size + 1, ...(signal && { subject: signal.subject }), ...Object.fromEntries(given.map(({ value }) => value)),
+      ...paramsOf(range),
+      size: size + 1,
+      ...(signal && { subject: signal.subject }),
+      ...Object.fromEntries(given.map(({ value }) => value)),
     });
-    return { actions: rows.slice(0, size).map(row => this.#named(row)), more: rows.length > size };
+    return { actions: rows.slice(0, size).map((row) => this.#named(row)), more: rows.length > size };
   }
 
   /** An action with what is known of the subagent that did it. */

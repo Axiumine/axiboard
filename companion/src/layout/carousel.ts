@@ -16,7 +16,14 @@ import type { Hinge } from '@/layout/hinge';
  * sidebar and everything opened after it stays on the right, as on the
  * desktop: nothing slides into the sidebar.
  */
-export function cardFrame({ windowWidth, hinge, index, top, full, sidebar = false }: {
+export function cardFrame({
+  windowWidth,
+  hinge,
+  index,
+  top,
+  full,
+  sidebar = false,
+}: {
   windowWidth: number;
   hinge: Hinge | null;
   /** Its place in the stack: 0 is the root. */

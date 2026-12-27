@@ -11,12 +11,9 @@ import type { Watched } from './builder-guard';
 import { apply, baseRefFor, commit, currentJob, needsHuman, outdated, treeOf } from './engine-core';
 import type { EngineCtx, Run } from './engine-core';
 
-const SAFETY_QUESTION =
-  'A branch or a tag on the remote changed while the builder ran, and it holds a commit of the job branch. Check what was pushed before anything else runs.';
-const CONFIG_QUESTION =
-  'The git config or the hooks of the repository changed while the builder ran. Check them before anything else runs: git runs what they name.';
-const REMOTE_QUESTION =
-  'On the remote, the job branch changed or a branch or tag was deleted while the builder ran, and the builder does not push. Check the remote before anything else runs.';
+const SAFETY_QUESTION = 'A branch or a tag on the remote changed while the builder ran, and it holds a commit of the job branch. Check what was pushed before anything else runs.';
+const CONFIG_QUESTION = 'The git config or the hooks of the repository changed while the builder ran. Check them before anything else runs: git runs what they name.';
+const REMOTE_QUESTION = 'On the remote, the job branch changed or a branch or tag was deleted while the builder ran, and the builder does not push. Check the remote before anything else runs.';
 
 /** How the repository looked before a build: its branches and tags on the remote, and for an OpenCode builder its git config and hooks. */
 interface Snapshot {
@@ -34,7 +31,10 @@ function branchOf(job: FactoryJob): string {
 function stopFor(job: FactoryJob, question: string, cost: number) {
   const base = job.builderBaseline;
   return {
-    kind: 'build', t: needsHuman(job, 'safety', question), cost, data: { status: 'PUSHED' },
+    kind: 'build',
+    t: needsHuman(job, 'safety', question),
+    cost,
+    data: { status: 'PUSHED' },
     ...(base === undefined ? {} : { patch: { builderBaseline: { ...base, reported: true } } }),
   };
 }
@@ -85,7 +85,10 @@ async function pushedOffBranch(ctx: EngineCtx, job: FactoryJob, before: Record<s
   const after = await gitOps.remoteRefs(job.folder);
   const moved = movedRefs(before, after, `refs/heads/${branchOf(job)}`);
   if (moved.length === 0) return false;
-  await gitOps.fetch(job.folder, moved.map(([ref]) => ref));
+  await gitOps.fetch(
+    job.folder,
+    moved.map(([ref]) => ref),
+  );
   const held = await Promise.all(moved.map(([, oid]) => gitOps.isAncestor(treeOf(job), oid, 'HEAD')));
   return held.some(Boolean);
 }
@@ -93,8 +96,15 @@ async function pushedOffBranch(ctx: EngineCtx, job: FactoryJob, before: Record<s
 async function watchedOf(ctx: EngineCtx, job: FactoryJob, repo: string): Promise<Watched> {
   const { deps } = ctx;
   return {
-    repoDir: job.folder, worktree: treeOf(job), branch: branchOf(job), baseBranch: job.baseBranch, baseRef: await baseRefFor(deps, job),
-    others: deps.store.listJobs(job.projectId).filter((other) => other.id !== job.id).map(branchOf),
+    repoDir: job.folder,
+    worktree: treeOf(job),
+    branch: branchOf(job),
+    baseBranch: job.baseBranch,
+    baseRef: await baseRefFor(deps, job),
+    others: deps.store
+      .listJobs(job.projectId)
+      .filter((other) => other.id !== job.id)
+      .map(branchOf),
     mergedPr: (branch: string, oid: string) => deps.github.mergedPr(repo, branch, oid),
   };
 }

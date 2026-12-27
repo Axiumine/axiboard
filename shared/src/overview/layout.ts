@@ -98,7 +98,11 @@ function changeWidget(items: readonly Placed[], id: string, change: (item: Place
   const from = items.find((item) => item.id === id);
   if (!from) return settle(items);
   const next = change(from);
-  return settle(items.map((item) => (item === from ? next : item)), id, from);
+  return settle(
+    items.map((item) => (item === from ? next : item)),
+    id,
+    from,
+  );
 }
 
 function moveWidget(items: readonly Placed[], id: string, x: number, y: number): Placed[] {

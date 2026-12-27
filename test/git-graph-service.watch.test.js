@@ -15,10 +15,10 @@ const service = require(srcPaths.file('git-graph-service'));
 const realGit = require(srcPaths.file('git'));
 const { waitUntil } = require('../testing/wait-until');
 
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = !GIT && 'git not installed';
 const realPlatform = process.platform;
-const setPlatform = value => Object.defineProperty(process, 'platform', { value, configurable: true });
+const setPlatform = (value) => Object.defineProperty(process, 'platform', { value, configurable: true });
 const dirs = [];
 
 afterEach(() => {
@@ -50,7 +50,12 @@ function setup(extra = {}) {
   const infos = [];
   const events = [];
   const rows = new Map();
-  const db = { getSetting: key => rows.get(key) ?? null, setSetting: (key, value) => { rows.set(key, value); } };
+  const db = {
+    getSetting: (key) => rows.get(key) ?? null,
+    setSetting: (key, value) => {
+      rows.set(key, value);
+    },
+  };
   service.init({ db, log: { info: (...a) => infos.push(a), error() {} }, send: (channel, ...args) => events.push({ channel, args }), git: realGit, repoWatchPollMs: 20, repoWatchIdleSweepMs: 60000, repoWatchIdleMaxMs: 600000, ...extra });
   return { infos, events };
 }
@@ -67,7 +72,15 @@ const intervalsOf = (ms) => {
 
 test('a folder asked for twice while its first ask is still starting has one watch, with one poll timer', { skip }, async () => {
   let starts = 0;
-  setup({ git: { ...realGit, gitCommonDir: (dir) => { starts += 1; return realGit.gitCommonDir(dir); } } });
+  setup({
+    git: {
+      ...realGit,
+      gitCommonDir: (dir) => {
+        starts += 1;
+        return realGit.gitCommonDir(dir);
+      },
+    },
+  });
   const polls = intervalsOf(20);
   const repo = makeRepo();
   await Promise.all([service.ensureRepoWatch(repo), service.ensureRepoWatch(repo), service.ensureRepoWatch(repo)]);
@@ -97,7 +110,10 @@ test('a start that failed is not remembered: the next ask tries again', { skip }
 function fakeWatch() {
   const watcher = Object.assign(new EventEmitter(), { close() {} });
   const seen = { callback: null };
-  mock.method(fs, 'watch', (dir, options, callback) => { seen.callback = callback; return watcher; });
+  mock.method(fs, 'watch', (dir, options, callback) => {
+    seen.callback = callback;
+    return watcher;
+  });
   return seen;
 }
 
@@ -110,7 +126,7 @@ function holdDebounce(ms) {
     held.push(fn);
     return realSetTimeout(() => {}, 1);
   });
-  return () => held.splice(0).forEach(fn => fn());
+  return () => held.splice(0).forEach((fn) => fn());
 }
 
 /** A git whose status does not end until the test says: `releases` are the statuses under way, `most` how many were at once. */
@@ -119,7 +135,12 @@ function slowStatus() {
   world.runRaw = () => {
     world.running += 1;
     world.most = Math.max(world.most, world.running);
-    return new Promise(resolve => world.releases.push(() => { world.running -= 1; resolve(`?? file-${world.releases.length}.txt\0`); }));
+    return new Promise((resolve) =>
+      world.releases.push(() => {
+        world.running -= 1;
+        resolve(`?? file-${world.releases.length}.txt\0`);
+      }),
+    );
   };
   return world;
 }
@@ -141,10 +162,14 @@ test('the working tree is read one status at a time: what arrives while one runs
   slow.releases[0]();
   assert.ok(await waitUntil(() => slow.releases.length === 2, { timeout: 5000, interval: 5 }), 'one more status ran after the first');
   slow.releases[1]();
-  await new Promise(resolve => setTimeout(resolve, 50));
+  await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(slow.releases.length, 2, 'and no more than one');
   assert.equal(slow.most, 1, 'never two at once');
-  assert.deepEqual(events.filter(e => e.args[1]?.workingTree).map(e => e.args[0]), [repo], 'the change the later status found was told once');
+  assert.deepEqual(
+    events.filter((e) => e.args[1]?.workingTree).map((e) => e.args[0]),
+    [repo],
+    'the change the later status found was told once',
+  );
 });
 
 test('a status that was asked for again, and ends after its watch was stopped, is not run again', { skip }, async () => {
@@ -159,13 +184,20 @@ test('a status that was asked for again, and ends after its watch was stopped, i
   fire();
   service.stopRepoWatch(repo);
   slow.releases[0]();
-  await new Promise(resolve => setTimeout(resolve, 50));
+  await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(slow.releases.length, 1);
 });
 
 test('a status of the working tree that cannot be read is told in the log, not lost', { skip }, async () => {
   setPlatform('darwin');
-  const { infos } = setup({ git: { ...realGit, runRaw: async () => { throw new Error('git did not answer'); } } });
+  const { infos } = setup({
+    git: {
+      ...realGit,
+      runRaw: async () => {
+        throw new Error('git did not answer');
+      },
+    },
+  });
   fakeWatch();
   const repo = makeRepo();
   await service.ensureRepoWatch(repo);

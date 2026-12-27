@@ -125,7 +125,12 @@ async function openJob({ jobId, at }: Of<'open-job'>, run: Run): Promise<void> {
   const { id } = run.page.project;
   const state = await act<FactoryStateDto>('get-factory-state', [id]).catch(() => null);
   if (!run.page.isInView()) return;
-  const gone = state && goneText(state.jobs.find((job) => job.id === jobId), at);
+  const gone =
+    state &&
+    goneText(
+      state.jobs.find((job) => job.id === jobId),
+      at,
+    );
   if (gone) throw new Gone(gone);
   showTab(run, 'factory', () => {
     // Where the tab was left would win over the job.
@@ -143,18 +148,19 @@ function commit({ repoPath }: Of<'commit'>, { page: { project } }: Run): void {
 async function newPullRequest({ repoPath }: Of<'new-pull-request'>, run: Run): Promise<void> {
   const { repositories = [] } = await act<ForgesAnswer>('get-project-forges', [run.page.project.id], { timeoutMs: FORGES_TIMEOUT_MS });
   if (!run.page.isInView()) return;
-  const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => { router.push({ pathname, params: { projectId: run.page.project.id, folder } }); };
-  const options = repositories.filter(({ path }) => !repoPath || path === repoPath).flatMap(({ path, github, gitlab }) => [
-    ...(github ? [{ label: `${baseName(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []),
-    ...(gitlab ? [{ label: `${baseName(path)} · GitLab`, onPress: open('/gitlab/new-mr', path) }] : []),
-  ]);
+  const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => {
+    router.push({ pathname, params: { projectId: run.page.project.id, folder } });
+  };
+  const options = repositories
+    .filter(({ path }) => !repoPath || path === repoPath)
+    .flatMap(({ path, github, gitlab }) => [...(github ? [{ label: `${baseName(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []), ...(gitlab ? [{ label: `${baseName(path)} · GitLab`, onPress: open('/gitlab/new-mr', path) }] : [])]);
   const only = options.at(0);
   if (!only) throw new Error('No repository of this project is on GitHub or on GitLab.');
   if (options.length === 1) only.onPress();
   else run.page.choose('Open a pull request in', options);
 }
 
-const PAGES = { 'stats': '/(tabs)/stats', 'task-manager': '/(tabs)/processes' } as const;
+const PAGES = { stats: '/(tabs)/stats', 'task-manager': '/(tabs)/processes' } as const;
 
 function openPage({ page: name }: Of<'open-page'>, { page }: Run): void {
   if (name === 'schedules') router.push({ pathname: '/schedules', params: { projectId: page.project.id } });
@@ -171,7 +177,9 @@ export const OPENERS = {
   'open-pull-request': ({ repoPath, number }, run) => {
     router.push({ pathname: '/pulls/[number]', params: { ...refParams({ ...placeOf(run, repoPath), remote: remoteOfPull(run, repoPath, number) }), number: String(number) } });
   },
-  'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest(placeOf(run, repoPath, 'gitlab'), iid); },
+  'open-merge-request': ({ repoPath, iid }, run) => {
+    openMergeRequest(placeOf(run, repoPath, 'gitlab'), iid);
+  },
   'open-issue': ({ repoPath, number, service }, run) => {
     if (service === 'gitlab') openGitlabIssue(placeOf(run, repoPath, service), number);
     else router.push({ pathname: '/issues/[number]', params: { ...refParams(placeOf(run, repoPath)), number: String(number) } });
@@ -180,21 +188,34 @@ export const OPENERS = {
     if (service === 'gitlab') openPipeline(placeOf(run, repoPath, service), runId);
     else router.push({ pathname: '/actions/run/[id]', params: { ...refParams(placeOf(run, repoPath)), id: String(runId) } });
   },
-  'open-deployments': ({ repoPath }, run) => { router.push({ pathname: '/actions/deployments', params: refParams(placeOf(run, repoPath)) }); },
+  'open-deployments': ({ repoPath }, run) => {
+    router.push({ pathname: '/actions/deployments', params: refParams(placeOf(run, repoPath)) });
+  },
   'open-job': openJob,
   'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
-  'open-signal': (signal, run) => showTab(run, 'activity', () => {
-    // Over the period it was counted in.
-    useProjectUiStore.getState().patch(run.page.project.id, { activityPeriod: DEFAULT_PERIOD, activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
-  }),
-  'open-symbol': ({ folder, name }, { page }) => { openSymbol(page.project.id, folder, name); },
-  'open-schedule': ({ id }, { page }) => { router.push({ pathname: '/schedule', params: { projectId: page.project.id, id } }); },
+  'open-signal': (signal, run) =>
+    showTab(run, 'activity', () => {
+      // Over the period it was counted in.
+      useProjectUiStore.getState().patch(run.page.project.id, { activityPeriod: DEFAULT_PERIOD, activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
+    }),
+  'open-symbol': ({ folder, name }, { page }) => {
+    openSymbol(page.project.id, folder, name);
+  },
+  'open-schedule': ({ id }, { page }) => {
+    router.push({ pathname: '/schedule', params: { projectId: page.project.id, id } });
+  },
   'open-page': openPage,
-  'commit': commit,
+  commit: commit,
   'new-pull-request': newPullRequest,
-  'open-agent-setup': (_, { page }) => { router.push({ pathname: '/agent-setup', params: { id: page.project.id } }); },
-  'new-session': (_, { page }) => { router.push({ pathname: '/new', params: { target: `p:${page.project.id}` } }); },
-  'pick-task': (_, { page }) => { router.push({ pathname: '/tasks', params: { projectId: page.project.id } }); },
+  'open-agent-setup': (_, { page }) => {
+    router.push({ pathname: '/agent-setup', params: { id: page.project.id } });
+  },
+  'new-session': (_, { page }) => {
+    router.push({ pathname: '/new', params: { target: `p:${page.project.id}` } });
+  },
+  'pick-task': (_, { page }) => {
+    router.push({ pathname: '/tasks', params: { projectId: page.project.id } });
+  },
   'write-file': ({ name }, { page: { project } }) => {
     if (name === 'note.md') openNote(project.id);
     else router.push({ pathname: '/file', params: { root: project.root, path: name, isNew: '1' } });

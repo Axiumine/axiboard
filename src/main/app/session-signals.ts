@@ -67,7 +67,7 @@ function setBusy(heard: Heard, source: string, busy: boolean): void {
 
 /** The id the CLI has for the session. */
 function idInCli({ opencode, pendingLaunch }: SignalSession, id: string): string {
-  return opencode ? opencode.openCodeId : (pendingLaunch?.tag || id);
+  return opencode ? opencode.openCodeId : pendingLaunch?.tag || id;
 }
 
 /**

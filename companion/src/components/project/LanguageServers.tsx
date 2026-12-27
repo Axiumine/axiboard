@@ -21,13 +21,12 @@ const messageOf = (err: unknown) => (err instanceof Error ? err.message : String
 
 /** A server's line: what was found of its language, and the desktop's notes. */
 function help(row: LanguageServerDto): string {
-  const found = Object.entries(row.found?.extensions || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([ext, n]) => `${ext} ${n}`).join(', ');
-  return [
-    row.found ? `Found here: ${found}` : row.languages.join(', '),
-    row.runsProjectCode ? 'runs project code' : '',
-    row.weight === 'heavy' ? 'heavy' : '',
-    row.installed ? row.command : 'not installed on the computer',
-  ].filter(Boolean).join(' · ');
+  const found = Object.entries(row.found?.extensions || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([ext, n]) => `${ext} ${n}`)
+    .join(', ');
+  return [row.found ? `Found here: ${found}` : row.languages.join(', '), row.runsProjectCode ? 'runs project code' : '', row.weight === 'heavy' ? 'heavy' : '', row.installed ? row.command : 'not installed on the computer'].filter(Boolean).join(' · ');
 }
 
 /** The Language servers section of a project's Settings, as on the desktop. */
@@ -67,7 +66,17 @@ export function LanguageServers({ projectId }: { projectId: string }) {
   const row = (r: LanguageServerDto) => (
     <View key={r.id}>
       <SwitchRow label={r.label} help={help(r)} value={r.enabled} disabled={busy} onChange={(on) => run(() => act('set-project-lsp-server', [projectId, r.id, on]))} />
-      {r.installed ? null : <View style={styles.action}><FactoryButton label="Copy install command" accessibilityLabel={`Copy install command, ${r.label}`} onPress={() => { Clipboard.setStringAsync(r.install).catch(() => {}); }} /></View>}
+      {r.installed ? null : (
+        <View style={styles.action}>
+          <FactoryButton
+            label="Copy install command"
+            accessibilityLabel={`Copy install command, ${r.label}`}
+            onPress={() => {
+              Clipboard.setStringAsync(r.install).catch(() => {});
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 
@@ -76,7 +85,9 @@ export function LanguageServers({ projectId }: { projectId: string }) {
       {appSwitch.data === false ? (
         <>
           <Hint>Language servers are switched off for the whole app: none starts in any project.</Hint>
-          <View style={styles.action}><FactoryButton label="Switch On" disabled={busy} onPress={() => run(() => act('set-language-servers', [true]))} /></View>
+          <View style={styles.action}>
+            <FactoryButton label="Switch On" disabled={busy} onPress={() => run(() => act('set-language-servers', [true]))} />
+          </View>
         </>
       ) : null}
       {!answer && !failed ? <Hint>{"Looking at the project's folders…"}</Hint> : null}

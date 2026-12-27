@@ -39,10 +39,15 @@ interface FileWindowApi {
 
 /** window.api as this window reads it (the overload says so). */
 function api(): FileWindowApi;
-function api(): object { return window.api; }
+function api(): object {
+  return window.api;
+}
 
 /** The page: where the editor goes, and the window's pin, which closes the toolbar's row of buttons. */
-interface FileWindowPage { host: HTMLElement; pin: HTMLElement | null }
+interface FileWindowPage {
+  host: HTMLElement;
+  pin: HTMLElement | null;
+}
 
 function placePin({ pin }: FileWindowPage, controls: Element | null): void {
   if (pin) controls?.appendChild(pin);
@@ -52,13 +57,19 @@ export async function startFileWindow(): Promise<void> {
   const query = new URLSearchParams(location.search);
   const page: FileWindowPage = { host: present(document.getElementById('file-window'), '#file-window'), pin: document.getElementById('tool-window-pin') };
   const untitled = query.get('untitled');
-  if (!untitled) { await showFile(page, query.get('file') || ''); return; }
+  if (!untitled) {
+    await showFile(page, query.get('file') || '');
+    return;
+  }
   document.title = untitled;
-  placePin(page, startUntitledWindow(page.host, untitled, (filePath, at) => {
-    // The window's page is the file's from now on, a reload included.
-    history.replaceState(null, '', `?${new URLSearchParams({ file: filePath })}`);
-    void showFile(page, filePath, at);
-  }));
+  placePin(
+    page,
+    startUntitledWindow(page.host, untitled, (filePath, at) => {
+      // The window's page is the file's from now on, a reload included.
+      history.replaceState(null, '', `?${new URLSearchParams({ file: filePath })}`);
+      void showFile(page, filePath, at);
+    }),
+  );
 }
 
 /** The editor of `filePath` in the window. `at`: it was being written here; it stays in the editor, the cursor there. */
@@ -68,23 +79,33 @@ async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace):
   document.title = name;
 
   const panel = new ViewerPanel(host, {
-    copyPath: true, copyContent: true, language: 'auto',
+    copyPath: true,
+    copyContent: true,
+    language: 'auto',
     // Without a key the choice of preview is this window's alone.
     ...(at ? {} : { storageKey: 'markdownPreviewMode', previewByDefault: true }),
     onSave: (path, content, options) => api().saveFileForPanel(path, content, options),
     // This window stays its file's: a linked file opens in a window of its own.
-    openLinked: async (filePath) => { await api().openFileWindow(filePath); },
+    openLinked: async (filePath) => {
+      await api().openFileWindow(filePath);
+    },
   });
   placePin(page, panel.toolbar.el.querySelector('.viewer-toolbar-controls') || panel.toolbar.el);
 
   const showMessage = (text: string): void => {
+    panel.toolbar.setTitle(name);
+    panel.toolbar.setPath(filePath);
     // The React root's own element, never in the page: the message is portalled into the host.
     const root = host.ownerDocument.createElement('div');
     mountIsland(root, createPortal(<FileWindowMessage text={text} />, host), { sync: true });
   };
 
   let result: FileWindowResult | null | undefined;
-  try { result = await api().readFileForPanel(filePath); } catch (err) { result = { ok: false, error: messageOf(err) }; }
+  try {
+    result = await api().readFileForPanel(filePath);
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
   // Unsaved text of a file that is gone is still shown, to be saved again.
   const draft = result?.ok ? null : api().getDraft?.(filePath);
   if (draft) {
@@ -92,14 +113,10 @@ async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace):
     return;
   }
   if (await openUnsupportedFile(result, filePath)) {
-    panel.toolbar.setTitle(name);
-    panel.toolbar.setPath(filePath);
     showMessage('This file has no preview here: it opened in its default application.');
     return;
   }
   if (!result?.ok) {
-    panel.toolbar.setTitle(name);
-    panel.toolbar.setPath(filePath);
     showMessage(result?.error || 'Unable to open the file.');
     return;
   }

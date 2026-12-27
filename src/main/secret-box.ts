@@ -30,7 +30,10 @@ interface SafeStorageLike {
 }
 
 /** A secret that was read: the text, and whether it should be sealed again (it was sealed in another mode, or the keychain says so). */
-interface Opened { plain: string; reseal: boolean }
+interface Opened {
+  plain: string;
+  reseal: boolean;
+}
 
 interface SecretBox {
   readonly mode: SecretMode;

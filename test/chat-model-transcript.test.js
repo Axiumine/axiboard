@@ -28,12 +28,18 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
       { type: 'file-history-snapshot' },
       user('u1', 'Fix the login page'),
       user('meta', 'Caveat: internal', { isMeta: true }),
-      assistant('a1', [{ type: 'thinking', thinking: 'hmm' }, { type: 'text', text: 'Looking at **login.ts**.' }]),
+      assistant('a1', [
+        { type: 'thinking', thinking: 'hmm' },
+        { type: 'text', text: 'Looking at **login.ts**.' },
+      ]),
     ]);
-    assert.deepEqual(items.map((i) => [i.kind, 'text' in i ? i.text : '']), [
-      ['user', 'Fix the login page'],
-      ['assistant', 'Looking at **login.ts**.'],
-    ]);
+    assert.deepEqual(
+      items.map((i) => [i.kind, 'text' in i ? i.text : '']),
+      [
+        ['user', 'Fix the login page'],
+        ['assistant', 'Looking at **login.ts**.'],
+      ],
+    );
   });
 
   test('a tool call gets its result when the result arrives, even in a later read', () => {
@@ -65,11 +71,11 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
 
   test('a notification that a person pasted stays their message; one without a summary still reads as a line', () => {
     const t = new Transcript();
-    const items = t.add([
-      user('p1', notice('Agent "Pairing" finished'), { origin: { kind: 'human' } }),
-      user('n1', '<task-notification>\n<task-id>a1</task-id>\n</task-notification>', { origin: { kind: 'task-notification' } }),
-    ]);
-    assert.deepEqual(items.map((i) => i.kind), ['user', 'notice']);
+    const items = t.add([user('p1', notice('Agent "Pairing" finished'), { origin: { kind: 'human' } }), user('n1', '<task-notification>\n<task-id>a1</task-id>\n</task-notification>', { origin: { kind: 'task-notification' } })]);
+    assert.deepEqual(
+      items.map((i) => i.kind),
+      ['user', 'notice'],
+    );
     assert.equal(items[1].text, 'Background task update');
   });
 
@@ -79,15 +85,17 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
   test('a side question is a line in its place by time, once, and a tool still gets its result', () => {
     const t = new Transcript();
     const asked = aside('btw:1', at(1), 'what is a cursor?\nin short');
-    t.add([
-      { ...user('u1', 'Start'), timestamp: at(0) },
-      { ...assistant('a1', [{ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'ls' } }]), timestamp: at(2) },
-      asked,
-    ]);
+    t.add([{ ...user('u1', 'Start'), timestamp: at(0) }, { ...assistant('a1', [{ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'ls' } }]), timestamp: at(2) }, asked]);
     const items = t.add([{ ...user('u2', [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'done' }]), timestamp: at(3) }, asked]);
-    assert.deepEqual(items.map((i) => i.kind), ['user', 'notice', 'tool']);
+    assert.deepEqual(
+      items.map((i) => i.kind),
+      ['user', 'notice', 'tool'],
+    );
     assert.deepEqual(items[1], {
-      kind: 'notice', id: 'btw:1', text: '/btw what is a cursor?', time: at(1),
+      kind: 'notice',
+      id: 'btw:1',
+      text: '/btw what is a cursor?',
+      time: at(1),
       detail: 'what is a cursor?\nin short',
     });
     assert.equal(items[2].result, 'done');
@@ -96,17 +104,20 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
   test('a side question older than what was read waits for the earlier messages', () => {
     const t = new Transcript();
     const first = t.add([{ ...user('u2', 'Later'), timestamp: at(5) }, aside('btw:1', at(1), 'why?')]);
-    assert.deepEqual(first.map((i) => i.id), ['u2:0']);
+    assert.deepEqual(
+      first.map((i) => i.id),
+      ['u2:0'],
+    );
     const all = t.prepend([{ ...user('u1', 'Start'), timestamp: at(0) }]);
-    assert.deepEqual(all.map((i) => i.id), ['u1:0', 'btw:1', 'u2:0']);
+    assert.deepEqual(
+      all.map((i) => i.id),
+      ['u1:0', 'btw:1', 'u2:0'],
+    );
   });
 
   test('slash commands and their output read as one item', () => {
     const t = new Transcript();
-    const items = t.add([
-      user('c1', '<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args>keep the plan</command-args>'),
-      user('c2', '<local-command-stdout>Compacted.</local-command-stdout>'),
-    ]);
+    const items = t.add([user('c1', '<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args>keep the plan</command-args>'), user('c2', '<local-command-stdout>Compacted.</local-command-stdout>')]);
     assert.deepEqual(items, [{ kind: 'command', id: 'c1:0', text: '/compact keep the plan', output: 'Compacted.', time: undefined }]);
   });
 
@@ -119,7 +130,10 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
       user('s2', `${summary}<system-reminder>tools used</system-reminder>`),
       user('u1', 'Now the signup page'),
     ]);
-    assert.deepEqual(items.map((i) => i.kind), ['compact', 'compact', 'user']);
+    assert.deepEqual(
+      items.map((i) => i.kind),
+      ['compact', 'compact', 'user'],
+    );
     assert.partialDeepStrictEqual(items[1], { kind: 'compact', id: 's2:0', text: summary });
   });
 
@@ -170,7 +184,10 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
     const t = new Transcript();
     const items = t.add([
       user('u1', [png('aGk=')]),
-      user('u2', [{ type: 'image', source: { type: 'url', url: 'https://example.com/a.png' } }, { type: 'text', text: 'and this' }]),
+      user('u2', [
+        { type: 'image', source: { type: 'url', url: 'https://example.com/a.png' } },
+        { type: 'text', text: 'and this' },
+      ]),
     ]);
     assert.deepEqual(items, [
       { kind: 'user', id: 'u1:0', text: '', images: [{ uri: 'data:image/png;base64,aGk=', mediaType: 'image/png' }], time: undefined },
@@ -180,10 +197,7 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
 
   test('a tool result with a screenshot gives the tool item that image', () => {
     const t = new Transcript();
-    const items = t.add([
-      assistant('a1', [{ type: 'tool_use', id: 't1', name: 'mcp__browser__screenshot', input: { fullPage: true } }]),
-      user('u1', [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'Took a screenshot' }, png('c2hvdA==')] }]),
-    ]);
+    const items = t.add([assistant('a1', [{ type: 'tool_use', id: 't1', name: 'mcp__browser__screenshot', input: { fullPage: true } }]), user('u1', [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'Took a screenshot' }, png('c2hvdA==')] }])]);
     assert.equal(items.length, 1);
     assert.partialDeepStrictEqual(items[0], { kind: 'tool', result: 'Took a screenshot', images: [{ uri: 'data:image/png;base64,c2hvdA==', mediaType: 'image/png' }] });
   });
@@ -195,25 +209,28 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
     assert.partialDeepStrictEqual(items[0], { kind: 'tool', name: 'Edit', summary: '/src/app.ts', input });
   });
 
-  test('with thinking on, Claude\'s thinking is an item of its own (empty thinking is not)', () => {
+  test("with thinking on, Claude's thinking is an item of its own (empty thinking is not)", () => {
     const t = new Transcript({ thinking: true });
     const items = t.add([
       assistant('a1', [{ type: 'thinking', thinking: 'Check the header first.' }]),
-      assistant('a2', [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: 'The header is fine.' }]),
+      assistant('a2', [
+        { type: 'thinking', thinking: '', signature: 'x' },
+        { type: 'text', text: 'The header is fine.' },
+      ]),
     ]);
-    assert.deepEqual(items.map((i) => [i.kind, 'text' in i ? i.text : '']), [
-      ['thinking', 'Check the header first.'],
-      ['assistant', 'The header is fine.'],
-    ]);
+    assert.deepEqual(
+      items.map((i) => [i.kind, 'text' in i ? i.text : '']),
+      [
+        ['thinking', 'Check the header first.'],
+        ['assistant', 'The header is fine.'],
+      ],
+    );
   });
 
   test('a tool result counts its lines before it is cut short', () => {
     const t = new Transcript();
     const file = Array.from({ length: 300 }, (_, i) => `${String(i + 1).padStart(6)}\tconst line${i} = ${i};`).join('\n');
-    const items = t.add([
-      assistant('a1', [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: '/src/big.ts' } }]),
-      user('u1', [{ type: 'tool_result', tool_use_id: 't1', content: `${file}\n\n<system-reminder>Whenever you read a file…</system-reminder>\n` }]),
-    ]);
+    const items = t.add([assistant('a1', [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: '/src/big.ts' } }]), user('u1', [{ type: 'tool_result', tool_use_id: 't1', content: `${file}\n\n<system-reminder>Whenever you read a file…</system-reminder>\n` }])]);
     assert.partialDeepStrictEqual(items[0], { kind: 'tool', lines: 300 });
     assert.ok(items[0].result.length < 2100);
   });
@@ -282,7 +299,10 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
   test('an earlier page keeps the thinking when the chat shows it', () => {
     const t = new Transcript({ thinking: true });
     const items = t.prepend([assistant('a1', [{ type: 'thinking', thinking: 'hmm' }])]);
-    assert.deepEqual(items.map((i) => i.kind), ['thinking']);
+    assert.deepEqual(
+      items.map((i) => i.kind),
+      ['thinking'],
+    );
   });
 }
 
@@ -306,7 +326,10 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
       assert.deepEqual(rows.map(shape), ['u', 'tools(t1,t2,t3,t4)', 'a']);
       const group = rows[1];
       assert.equal(group.summary, 'Read 2 files, ran 1 command, edited 1 file');
-      assert.deepEqual(group.tools.map((t) => t.id), ['t1', 't2', 't3', 't4']);
+      assert.deepEqual(
+        group.tools.map((t) => t.id),
+        ['t1', 't2', 't3', 't4'],
+      );
     });
 
     it('keeps a single tool call as a plain row', () => {
@@ -348,12 +371,7 @@ const { groupTools, timeLabel, toolKind, toolsSummary, withSeparators } = shared
     const now = new Date(2026, 10, 3, 18, 0).getTime();
 
     it('puts the time above the first message, and again after more than 30 minutes', () => {
-      const rows = withSeparators(groupTools([
-        user('u1', 'a', at(3, 9, 12)),
-        assistant('a1', 'b', at(3, 9, 40)),
-        user('u2', 'c', at(3, 10, 11)),
-        assistant('a2', 'd', at(3, 10, 12)),
-      ]), now);
+      const rows = withSeparators(groupTools([user('u1', 'a', at(3, 9, 12)), assistant('a1', 'b', at(3, 9, 40)), user('u2', 'c', at(3, 10, 11)), assistant('a2', 'd', at(3, 10, 12))]), now);
       assert.deepEqual(rows.map(shape), ['time(Today, 09:12)', 'u1', 'a1', 'time(Today, 10:11)', 'u2', 'a2']);
     });
 

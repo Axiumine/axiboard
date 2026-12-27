@@ -37,12 +37,11 @@ import { refreshSidebar } from '../../app/shell/sidebar-controls';
 import { app, el } from '../../app/shell/state';
 import { nodeOf } from '../../ui/event-target';
 import { shortProjectPath } from '../../ui/utils';
-import { saidBy } from '../../../common/unknown-values';
 import { hideViewerPanels } from '../plans/controller';
 import { projectHelpers } from '../projects/helpers-island';
 import { onTaskLogShown } from '../project-page/routing';
 import { updateProjectTaskIndicators } from '../projects/list-rows';
-import { disposeTaskLog, fitTaskLog, gpuId, keepTaskLog, taskLogViews, taskViewKey, writeTaskOutput } from './task-log-view';
+import { disposeTaskLog, fitTaskLog, gpuId, keepTaskLog, loadRetainedOutput, taskLogViews, taskViewKey, writeTaskOutput } from './task-log-view';
 import type { TaskLogEntry } from './task-log-view';
 import { TaskPopoverBody } from './TaskPopover';
 import type { PopoverActions } from './TaskPopover';
@@ -54,11 +53,13 @@ export { runningTaskCount, taskStateText } from './model';
 export type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
 
 /** The project helpers' findTreeProject and taskPseudoProject (a page without them has none: the guards keep what the calls did). */
-const helpers = (): { findTreeProject?(id: string | null | undefined): unknown; taskPseudoProject?(node: unknown): TaskProject } =>
-  projectHelpers();
+const helpers = (): { findTreeProject?(id: string | null | undefined): unknown; taskPseudoProject?(node: unknown): TaskProject } => projectHelpers();
 
 /** The task log on screen, kept in the page's activeTaskView (sidebar, overview and tiles read it). */
-interface ActiveTaskView { projectPath: string; label: string }
+interface ActiveTaskView {
+  projectPath: string;
+  label: string;
+}
 /** The popover on screen, kept in the page's openTaskPopover. */
 interface OpenTaskPopover {
   projectPath: string;
@@ -73,8 +74,18 @@ let taskPopover: OpenTaskPopover | null = null;
 
 /** The module's variables, read and set by whoever replaces them (the page variables activeTaskView and openTaskPopover of a test's world). */
 export const taskRunnerPageVariables = {
-  activeTaskView: { get: (): ActiveTaskView | null => taskView, set: (value: ActiveTaskView | null): void => { taskView = value; } },
-  openTaskPopover: { get: (): OpenTaskPopover | null => taskPopover, set: (value: OpenTaskPopover | null): void => { taskPopover = value; } },
+  activeTaskView: {
+    get: (): ActiveTaskView | null => taskView,
+    set: (value: ActiveTaskView | null): void => {
+      taskView = value;
+    },
+  },
+  openTaskPopover: {
+    get: (): OpenTaskPopover | null => taskPopover,
+    set: (value: OpenTaskPopover | null): void => {
+      taskPopover = value;
+    },
+  },
 };
 
 /** The task log on screen (sidebar, overview, tiles and the shell read it), or null. */
@@ -83,7 +94,9 @@ export function activeTaskView(): ActiveTaskView | null {
 }
 
 /** The task log on screen, or none (the project page reads it by import). */
-export function taskViewOnScreen(): ActiveTaskView | null { return taskView; }
+export function taskViewOnScreen(): ActiveTaskView | null {
+  return taskView;
+}
 
 // Every folder's tasks by path, including folders that only a project knows
 // about (attached folders and project roots with no sessions of their own).
@@ -94,7 +107,7 @@ const projectLists = (): TaskProject[][] => [app.cachedProjects, app.cachedAllPr
 
 export function findProject(projectPath: string): TaskProject | null {
   for (const projects of projectLists()) {
-    const project = projects.find(item => item.projectPath === projectPath);
+    const project = projects.find((item) => item.projectPath === projectPath);
     if (project) return project;
   }
   const entry = tasksByPath.get(projectPath);
@@ -104,10 +117,14 @@ export function findProject(projectPath: string): TaskProject | null {
 
 export async function hydrateProjectTasks(projectLists: TaskProject[][], extraPaths: string[] = []): Promise<void> {
   const projects = projectLists.flat();
-  const paths = [...new Set([...projects.map(project => project.projectPath), ...extraPaths])];
+  const paths = [...new Set([...projects.map((project) => project.projectPath), ...extraPaths])];
   if (!paths.length) return;
   let results: Record<string, TaskListing | undefined>;
-  try { results = await window.api.listTasksForProjects(paths); } catch { return; }
+  try {
+    results = await window.api.listTasksForProjects(paths);
+  } catch {
+    return;
+  }
   for (const p of paths) {
     const result = results[p] || { tasks: [], error: null, hasTaskFile: false };
     tasksByPath.set(p, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
@@ -144,16 +161,12 @@ export function updateTaskButton(button: HTMLElement, project: TaskProject | nul
     badge.textContent = count ? String(count) : '';
     badge.style.display = count ? '' : 'none';
   }
-  button.title = project?.taskError
-    ? project.taskError
-    : (count
-      ? `${count} task${count === 1 ? '' : 's'} running`
-      : (project?.hasTaskFile ? 'Run project task' : 'Set up project tasks'));
+  button.title = project?.taskError ? project.taskError : count ? `${count} task${count === 1 ? '' : 's'} running` : project?.hasTaskFile ? 'Run project task' : 'Set up project tasks';
 }
 
 export function updateProjectTaskButtons(projectPath: string): void {
   const project = findProject(projectPath);
-  queryAllInPage<HTMLElement>('.project-task-btn').forEach(button => {
+  queryAllInPage<HTMLElement>('.project-task-btn').forEach((button) => {
     if (button.dataset.projectPaths) {
       // Projects tab: the button is a union over several folders.
       if (!button.dataset.projectPaths.split('\n').includes(projectPath)) return;
@@ -213,8 +226,11 @@ export function showTaskPopover(project: TaskProject, anchor: HTMLElement): void
   popover.style.left = `${left}px`;
   popover.style.top = `${top}px`;
   taskPopover = {
-    projectPath: project.projectPath, element: popover, anchor,
-    projectPaths: project.projectPaths || null, projectId: project.id || null,
+    projectPath: project.projectPath,
+    element: popover,
+    anchor,
+    projectPaths: project.projectPaths || null,
+    projectId: project.id || null,
   };
   setTimeout(() => listenForTaskPopoverDismiss(), 0);
 }
@@ -232,15 +248,9 @@ export function dismissTaskPopover(event: Event): void {
   closeTaskPopover();
 }
 
-export function createTaskLogView(projectPath: string, label: string): TaskLogEntry {
-  const key = taskViewKey(projectPath, label);
-  const existing = taskLogViews.get(key);
-  if (existing) return existing;
-
-  const container = document.createElement('div');
-  container.className = 'terminal-container task-log-container';
-  el('terminalsEl').appendChild(container);
-  const terminal = new Terminal({
+/** The xterm of a log: what is typed goes to the task, and it looks as the sessions' terminals do. */
+function newLogTerminal(): Terminal {
+  return new Terminal({
     fontSize: terminalFontSize(),
     rows: terminalInitialRows(),
     fontFamily: "'SF Mono', 'Fira Code', 'Cascadia Code', Menlo, monospace",
@@ -252,9 +262,24 @@ export function createTaskLogView(projectPath: string, label: string): TaskLogEn
     allowProposedApi: true,
     macOptionClickForcesSelection: true,
   });
+}
+
+export function createTaskLogView(projectPath: string, label: string): TaskLogEntry {
+  const key = taskViewKey(projectPath, label);
+  const existing = taskLogViews.get(key);
+  if (existing) return existing;
+
+  const container = document.createElement('div');
+  container.className = 'terminal-container task-log-container';
+  el('terminalsEl').appendChild(container);
+  const terminal = newLogTerminal();
   const fitAddon = new FitAddon();
   terminal.loadAddon(fitAddon);
-  terminal.loadAddon(new WebLinksAddon((_event, url) => { void window.api.openExternal(url); }));
+  terminal.loadAddon(
+    new WebLinksAddon((_event, url) => {
+      void window.api.openExternal(url);
+    }),
+  );
   terminal.loadAddon(new UnicodeGraphemesAddon());
   terminal.unicode.activeVersion = '15';
   terminal.open(container);
@@ -262,12 +287,19 @@ export function createTaskLogView(projectPath: string, label: string): TaskLogEn
   // WebGL only while the log is on screen and within the page's budget (after terminal.open(): it needs the attached DOM).
   pageGpu()?.register(gpuId(key), terminal, container);
 
-  terminal.onData(data => window.api.sendTaskInput(projectPath, label, data));
+  terminal.onData((data) => window.api.sendTaskInput(projectPath, label, data));
   terminal.onResize(({ cols, rows }) => window.api.resizeTask(projectPath, label, cols, rows));
   const isMac = platformIsMac(); // what the page global isMac was
   const entry: TaskLogEntry = {
-    key, projectPath, label, terminal, fitAddon, element: container,
-    loading: false, outputMirror: '', queued: [],
+    key,
+    projectPath,
+    label,
+    terminal,
+    fitAddon,
+    element: container,
+    loading: false,
+    outputMirror: '',
+    queued: [],
   };
   keepTaskLog(entry);
   terminal.loadAddon(createTerminalZoomAddon(entry, { mac: isMac }));
@@ -277,7 +309,7 @@ export function createTaskLogView(projectPath: string, label: string): TaskLogEn
 export function updateTaskHeader(run: TaskRun | null | undefined): void {
   if (!taskView || !run) return;
   if (run.projectPath !== taskView.projectPath || run.label !== taskView.label) return;
-  el('terminalHeaderStatus').className = run.running ? 'running' : (run.state === 'failed' ? 'failed' : 'stopped');
+  el('terminalHeaderStatus').className = run.running ? 'running' : run.state === 'failed' ? 'failed' : 'stopped';
   el('terminalHeaderStatus').textContent = taskStateText(run) || 'Ready';
   el('terminalStopBtn').style.display = run.running ? '' : 'none';
   const restartButton = document.getElementById('terminal-restart-task-btn');
@@ -287,8 +319,8 @@ export function updateTaskHeader(run: TaskRun | null | undefined): void {
 /** The page for a log: the session panes give way to it, and the header says which task it is and where it runs. */
 function showLogHeader(projectPath: string, label: string): void {
   setActiveSession(null);
-  queryAllInPage('.session-item.active').forEach(item => item.classList.remove('active'));
-  document.querySelectorAll('.terminal-container').forEach(element => element.classList.remove('visible'));
+  queryAllInPage('.session-item.active').forEach((item) => item.classList.remove('active'));
+  document.querySelectorAll('.terminal-container').forEach((element) => element.classList.remove('visible'));
   // Inside a project the log opens beside the session pane, not over it.
   hideViewerPanels();
   onTaskLogShown();
@@ -301,39 +333,6 @@ function showLogHeader(projectPath: string, label: string): void {
   el('terminalHeaderShell').style.display = '';
   const ptyTitle = document.getElementById('terminal-header-pty-title');
   if (ptyTitle) ptyTitle.style.display = 'none';
-}
-
-/** Shows what main kept of a task's output, unless the log already shows it, with what came while it was asked for. */
-function writeRetainedOutput(entry: TaskLogEntry, run: TaskRun): void {
-  const queued = entry.queued.join('');
-  let retainedOutput = run.output || '';
-  if (queued && !retainedOutput.endsWith(queued)) retainedOutput += queued;
-  if (entry.outputMirror !== retainedOutput) {
-    entry.terminal.reset();
-    entry.terminal.write(retainedOutput);
-    entry.outputMirror = retainedOutput;
-  }
-}
-
-/** Asks main for the task's run and shows its output in the log; the run, or null when main has none. */
-async function loadRetainedOutput(entry: TaskLogEntry): Promise<TaskRun | null> {
-  const { projectPath, label } = entry;
-  entry.loading = true;
-  entry.queued = [];
-  let run: TaskRun | null = null;
-  try {
-    run = await window.api.getTaskRun(projectPath, label);
-  } catch (error) {
-    run = {
-      projectPath, label, state: 'failed', running: false,
-      output: `\r\n[Could not load retained task output: ${saidBy(error)}]\r\n`,
-    };
-  }
-  // A log that was left while it loaded has no terminal any more: there is nothing to write to.
-  if (run && taskLogViews.get(entry.key) === entry) writeRetainedOutput(entry, run);
-  entry.queued = [];
-  entry.loading = false;
-  return run;
 }
 
 export async function showTaskLog(projectPath: string, label: string): Promise<void> {
@@ -387,11 +386,11 @@ export async function restartProjectTask(projectPath: string, label: string, { s
 export function applyTaskRun(run: TaskRun | null | undefined): void {
   if (!run?.projectPath || !run.label) return;
   for (const projects of projectLists()) {
-    const project = projects.find(item => item.projectPath === run.projectPath);
-    const task = project?.tasks?.find(item => item.label === run.label);
+    const project = projects.find((item) => item.projectPath === run.projectPath);
+    const task = project?.tasks?.find((item) => item.label === run.label);
     if (task) task.run = run;
   }
-  const byPath = tasksByPath.get(run.projectPath)?.tasks?.find(item => item.label === run.label);
+  const byPath = tasksByPath.get(run.projectPath)?.tasks?.find((item) => item.label === run.label);
   if (byPath) byPath.run = run;
   updateProjectTaskButtons(run.projectPath);
   updateTaskHeader(run);
@@ -408,10 +407,12 @@ export function applyTaskRun(run: TaskRun | null | undefined): void {
 export async function restoreActiveTaskView(): Promise<void> {
   if (app.activeSessionId) return;
   let saved: { projectPath?: string; label?: string } | null | undefined;
-  try { saved = JSON.parse(sessionStorage.getItem('activeTaskView') || 'null'); } catch {}
+  try {
+    saved = JSON.parse(sessionStorage.getItem('activeTaskView') || 'null');
+  } catch {}
   if (!saved?.projectPath || !saved.label) return;
   const project = findProject(saved.projectPath);
-  if (project?.tasks?.some(task => task.label === saved.label)) {
+  if (project?.tasks?.some((task) => task.label === saved.label)) {
     await showTaskLog(saved.projectPath, saved.label);
   }
 }
@@ -419,10 +420,14 @@ export async function restoreActiveTaskView(): Promise<void> {
 /** A folder's task file changed: read its tasks again, and draw the sidebar anew. */
 async function reloadProjectTasks(projectPath: string): Promise<void> {
   let result: TaskListing;
-  try { result = await window.api.listProjectTasks(projectPath); } catch { return; }
+  try {
+    result = await window.api.listProjectTasks(projectPath);
+  } catch {
+    return;
+  }
   tasksByPath.set(projectPath, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
   for (const projects of projectLists()) {
-    const project = projects.find(item => item.projectPath === projectPath);
+    const project = projects.find((item) => item.projectPath === projectPath);
     if (!project) continue;
     project.tasks = result.tasks || [];
     project.taskError = result.error || null;
@@ -449,9 +454,9 @@ export function installTaskRunner(): void {
       else writeTaskOutput(entry, data);
     });
 
-    window.api.onTaskStateChanged(run => applyTaskRun(run));
+    window.api.onTaskStateChanged((run) => applyTaskRun(run));
 
-    window.api.onProjectTasksChanged(async projectPath => reloadProjectTasks(projectPath));
+    window.api.onProjectTasksChanged(async (projectPath) => reloadProjectTasks(projectPath));
   }
 
   document.getElementById('terminal-stop-btn')?.addEventListener('click', async () => {

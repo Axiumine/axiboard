@@ -46,7 +46,7 @@ const EXECUTABLE = 'axiboard-screen';
 const ICON = 'icon.icns';
 
 /** @param {string} text */
-const escaped = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+const escaped = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 
 /**
  * The Info.plist: a program without a window or an icon in the Dock.
@@ -96,7 +96,11 @@ function buildScreenProgram(folder, app, run = execFileSync) {
   for (const list of LISTS) fs.copyFileSync(list, path.join(resources, path.basename(list)));
   const icon = app.resources && path.join(app.resources, ICON);
   if (icon && fs.existsSync(icon)) fs.copyFileSync(icon, path.join(resources, ICON));
-  const files = fs.readdirSync(SOURCE).filter(name => name.endsWith('.swift')).sort().map(name => path.join(SOURCE, name));
+  const files = fs
+    .readdirSync(SOURCE)
+    .filter((name) => name.endsWith('.swift'))
+    .sort()
+    .map((name) => path.join(SOURCE, name));
   const options = ['-swift-version', '5', '-O', '-j4', '-module-name', 'AxiboardScreen', '-target', `arm64-apple-macos${OLDEST}`];
   run('/usr/bin/xcrun', ['swiftc', ...options, ...files, '-o', path.join(contents, 'MacOS', EXECUTABLE)], { stdio: 'inherit' });
   return program;

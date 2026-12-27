@@ -21,10 +21,21 @@ import { saidBy } from '../../common/unknown-values';
 /** What formatJson needs of jsonc-parser (the jsonc-parser package). */
 type JsonFormatter = Pick<typeof JsoncParserModule, 'format' | 'applyEdits'>;
 
-interface FormatJsonOptions { range?: { from: number; to: number } | null; insertSpaces?: boolean; size?: number; eol?: string }
+interface FormatJsonOptions {
+  range?: { from: number; to: number } | null;
+  insertSpaces?: boolean;
+  size?: number;
+  eol?: string;
+}
 
 /** What the main process answers to editor-format. */
-interface FormatResult { unsupported?: boolean; formatted?: string; ignored?: boolean; error?: unknown; message?: string }
+interface FormatResult {
+  unsupported?: boolean;
+  formatted?: string;
+  ignored?: boolean;
+  error?: unknown;
+  message?: string;
+}
 
 /** The smallest change from `current` to `next`: the part between their common start and end. */
 function minimalChange(current: string, next: string): { from: number; to: number; insert: string } | null {
@@ -44,7 +55,10 @@ function minimalChange(current: string, next: string): { from: number; to: numbe
 /** `text` (or [from, to) of it) formatted as JSON by `parser`. */
 function formatWith(parser: JsonFormatter, text: string, { range = null, insertSpaces = true, size = 2, eol = '\n' }: FormatJsonOptions): string {
   const edits = parser.format(text, range ? { offset: range.from, length: range.to - range.from } : undefined, {
-    tabSize: size, insertSpaces, eol, insertFinalNewline: /\n$/.test(text),
+    tabSize: size,
+    insertSpaces,
+    eol,
+    insertFinalNewline: /\n$/.test(text),
   });
   return parser.applyEdits(text, edits);
 }
@@ -86,7 +100,9 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
 
   if (isJson(state, context.file)) {
     let formatted: string;
-    try { formatted = formatWith(JsoncParserModule, text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' }); } catch (err) {
+    try {
+      formatted = formatWith(JsoncParserModule, text, { range, insertSpaces: indentation.insertSpaces, size: indentation.size, eol: '\n' });
+    } catch (err) {
       flash(view, `Could not format: ${saidBy(err)}`);
       return;
     }
@@ -98,8 +114,14 @@ async function runFormat(view: EditorView, selectionOnly: boolean): Promise<void
   if (context.file && typeof window !== 'undefined' && window.api && window.api.editorFormat) {
     result = (await window.api.editorFormat({ filePath: context.file, text, range, indentation, eol })) || { unsupported: true };
   }
-  if (typeof result.formatted === 'string') { applyFormatted(view, doc, result.formatted); return; }
-  if (result.ignored || result.error) { flash(view, result.message || 'Could not format'); return; }
+  if (typeof result.formatted === 'string') {
+    applyFormatted(view, doc, result.formatted);
+    return;
+  }
+  if (result.ignored || result.error) {
+    flash(view, result.message || 'Could not format');
+    return;
+  }
   // A language Prettier does not know: the language server's formatting.
   const link = linkOf(view);
   if (link && link.connection && (await link.connection.format(view, range))) return;

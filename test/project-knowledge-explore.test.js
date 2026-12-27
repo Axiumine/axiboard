@@ -45,8 +45,7 @@ test('the explore views register with the tab', () => {
 
 test('trace arguments: risk labels always, the mode only when not calls, tests when asked', () => {
   const api = load();
-  assert.deepEqual(JSON.parse(JSON.stringify(api.knTraceArgs({ mode: 'calls', tests: false }, 'shop.api.charge', 1, 'both'))),
-    { function_name: 'shop.api.charge', direction: 'both', depth: 1, limit: 200, risk_labels: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(api.knTraceArgs({ mode: 'calls', tests: false }, 'shop.api.charge', 1, 'both'))), { function_name: 'shop.api.charge', direction: 'both', depth: 1, limit: 200, risk_labels: true });
   const args = api.knTraceArgs({ mode: 'data_flow', tests: true }, 'charge', 3, 'outbound');
   assert.equal(args.mode, 'data_flow');
   assert.equal(args.include_tests, true);
@@ -65,7 +64,7 @@ test('the graph keeps hostile names as text and marks the risk on each node', ()
   assert.match(html, /<path d="M/, 'one edge from the root to its callee');
 });
 
-test('source lines are numbered from the symbol\'s first line, and escaped', () => {
+test("source lines are numbered from the symbol's first line, and escaped", () => {
   const api = load();
   const html = api.knSourceHtml('function a() {\n  return "<b>";\n}\n', 10, 10);
   assert.match(html, /kn-src-no">10</);

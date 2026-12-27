@@ -23,7 +23,7 @@ const WORKTREE = '/work/wt/001';
 const human = (patch = {}) => makeJob({ id: 'human', stage: 'needs-human', question: 'Look at this.', humanReason: 'escalation', updatedAt: '2026-12-18T09:00:00.000Z', ...patch });
 
 function buttons(): string[] {
-  return screen.queryAllByRole('button').map(button => button.textContent);
+  return screen.queryAllByRole('button').map((button) => button.textContent);
 }
 
 describe('NeedsYou', () => {
@@ -36,7 +36,7 @@ describe('NeedsYou', () => {
     const { container } = render(<NeedsYou projectId="p1" jobs={[human(), info]} onOpen={() => undefined} />);
     expect(container.querySelector('.fx-section-count')?.textContent).toBe('2');
     const rows = [...container.querySelectorAll('.fx-row')];
-    expect(rows.map(row => row.getAttribute('data-job'))).toEqual(['info', 'human']);
+    expect(rows.map((row) => row.getAttribute('data-job'))).toEqual(['info', 'human']);
     expect(rows[0]?.querySelector('.fx-row-reason')?.textContent).toBe('Question');
     expect(rows[0]?.querySelector('.fx-row-question')?.textContent).toBe('Include archived phases?');
     expect(rows[0]?.querySelector('.fx-row-source')?.textContent).toBe('Todo');
@@ -109,7 +109,7 @@ describe('NeedsYou', () => {
     rerender(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'error' })]} onOpen={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledTimes(2));
-    expect(callsOf(factoryAction).map(call => fieldsOf(fieldsOf(call[1]).action).op)).toEqual(['approve-spec', 'retry']);
+    expect(callsOf(factoryAction).map((call) => fieldsOf(fieldsOf(call[1]).action).op)).toEqual(['approve-spec', 'retry']);
   });
 
   test('an error of the engine shows under the row and keeps the box open; the next try clears it', async () => {
@@ -213,7 +213,7 @@ describe('the pull requests that are ready', () => {
 
   test('are a part of their own, after the inbox, with their link', () => {
     const { container } = render(<NeedsYou projectId="p1" jobs={[ready(), info]} onOpen={() => undefined} />);
-    const parts = [...container.querySelectorAll('section')].map(section => section.getAttribute('aria-label'));
+    const parts = [...container.querySelectorAll('section')].map((section) => section.getAttribute('aria-label'));
     expect(parts).toEqual(['Needs you', 'Pull requests ready']);
     const row = must(container.querySelector<HTMLElement>('.fx-ready .fx-row'));
     expect(row.querySelector('.fx-row-reason')?.textContent).toBe('Ready for review');

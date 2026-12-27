@@ -49,7 +49,7 @@ type Warn = (message: string) => void;
 /** The managed block says how work lands: written again when what it says of the queue changes. */
 function briefFollower({ db, projects }: Pick<MergeQueueWiringDeps, 'db' | 'projects'>, warn: Warn): (projectId: string) => void {
   const written = new Map<string, string>();
-  projects.addBriefSection(id => briefSection(db, id));
+  projects.addBriefSection((id) => briefSection(db, id));
   return (projectId) => {
     const section = briefSection(db, projectId);
     if (written.get(projectId) === section) return;
@@ -92,7 +92,7 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
     run: createProgram(),
     program: () => locateGitMq(),
     store: db,
-    projects: () => db.listProjects().map(({ id, name, root }) => ({ id, name, folders: [root, ...db.listProjectFolders(id).map(folder => folder.path)] })),
+    projects: () => db.listProjects().map(({ id, name, root }) => ({ id, name, folders: [root, ...db.listProjectFolders(id).map((folder) => folder.path)] })),
     checkCommand,
     emit: (projectId) => {
       emit('merge-queue-changed', projectId);
@@ -110,23 +110,49 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
 function createFixers(deps: MergeQueueWiringDeps, engine: QueueEngine, service: () => MergeQueueService, warn: Warn): Fixers {
   const { db, sessions, emit } = deps;
   return new Fixers({
-    engine, warn,
+    engine,
+    warn,
     git: runGit,
     store: db,
     host: sessions.queueHost,
     sessions: sessions.fixerHost,
     projects: () => db.listProjects(),
-    view: projectId => service().view(projectId),
+    view: (projectId) => service().view(projectId),
     quotaFull: quotaCheck(deps),
-    emit: (projectId) => { emit('merge-queue-changed', projectId); },
+    emit: (projectId) => {
+      emit('merge-queue-changed', projectId);
+    },
     now: () => Date.now(),
     newId: () => randomUUID(),
   });
 }
 
+/** What the service tells, handed to who acts on it; at the quit, what runs for it ends. */
+function serviceHooks({ checkCommand, fixers, outcomes, dashboards }: { checkCommand: CheckCommand; fixers: Fixers; outcomes: Outcomes; dashboards: ReturnType<typeof createDashboards> }): ServiceHooks {
+  return {
+    checkCommand,
+    looked: () => {
+      void fixers.look();
+    },
+    followed: (repository) => {
+      void outcomes.look(repository);
+    },
+    turnedOff: (projectId, entryIds) => {
+      void outcomes.turnedOff(projectId, entryIds);
+    },
+    quit: () => {
+      dashboards.closeAll();
+      endPrograms();
+      endChecks();
+    },
+  };
+}
+
 export function createMergeQueue(deps: MergeQueueWiringDeps): MergeQueueService {
   const { db, projects, log, sessions } = deps;
-  const warn: Warn = (message) => { log.warn('[merge-queue]', message); };
+  const warn: Warn = (message) => {
+    log.warn('[merge-queue]', message);
+  };
   const engine = createEngine(deps);
   const host = sessions.queueHost;
   const shared = { engine, git: runGit, host, store: db, projects: () => db.listProjects() };
@@ -135,32 +161,21 @@ export function createMergeQueue(deps: MergeQueueWiringDeps): MergeQueueService 
   const dashboards = createDashboards({ program, emit: deps.emit });
   const checkCommand = checkCommands(deps);
   const fixers: Fixers = createFixers(deps, engine, () => service, warn);
-  const service: MergeQueueService = createService(deps, engine, {
-    checkCommand,
-    looked: () => { void fixers.look(); },
-    followed: (repository) => { void outcomes.look(repository); },
-    turnedOff: (projectId, entryIds) => { void outcomes.turnedOff(projectId, entryIds); },
-    quit: () => {
-      dashboards.closeAll();
-      endPrograms();
-      endChecks();
-    },
-  }, warn);
-  registerMergeQueue(deps.ipcMain, {
-    service, engine, host, dashboards, fixers, program, checkCommand, git: runGit,
-    projectIds: () => db.listProjects().map(project => project.id),
-  });
+  const service: MergeQueueService = createService(deps, engine, serviceHooks({ checkCommand, fixers, outcomes, dashboards }), warn);
+  registerMergeQueue(deps.ipcMain, { service, engine, host, dashboards, fixers, program, checkCommand, git: runGit, projectIds: () => db.listProjects().map((project) => project.id) });
   service.onEvent((projectIds, repository, event) => outcomes.onEvent(projectIds, repository, event));
-  sessions.serveQueue(createQueueSessions({
-    ...shared,
-    outcomes,
-    fixes: fixers,
-    view: projectId => service.view(projectId),
-    update: folder => service.update(folder),
-    pause: (ms, signal) => sleep(ms, undefined, signal ? { signal } : {}).catch(() => {}),
-    now: () => Date.now(),
-    log: warn,
-  }));
+  sessions.serveQueue(
+    createQueueSessions({
+      ...shared,
+      outcomes,
+      fixes: fixers,
+      view: (projectId) => service.view(projectId),
+      update: (folder) => service.update(folder),
+      pause: (ms, signal) => sleep(ms, undefined, signal ? { signal } : {}).catch(() => {}),
+      now: () => Date.now(),
+      log: warn,
+    }),
+  );
   projects.onProjectDeleted(({ projectId }) => {
     service.projectDeleted(projectId).catch((err: unknown) => warn(messageOf(err)));
   });

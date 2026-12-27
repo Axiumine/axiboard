@@ -38,7 +38,10 @@ beforeEach(() => {
   starts = { u1: 0, u2: 300, u3: 600 };
   window.api = partly<typeof window.api>({
     getSetting: vi.fn(() => Promise.resolve(saved)),
-    onGlobalSettingsChanged: (listener: Listener) => { listeners.push(listener); return () => {}; },
+    onGlobalSettingsChanged: (listener: Listener) => {
+      listeners.push(listener);
+      return () => {};
+    },
   });
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(partly<DOMRectList>({ length: 1 }));
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
@@ -59,8 +62,7 @@ const ITEMS = [user('u1', 'first'), assistant('a1'), user('u2', 'second\n  reque
 type Page = { items: ChatItem[]; earlier: number };
 
 /** The view over a transcript that loads its pages as useChatTranscript does: loading first, then the page. */
-function Harness({ pages, asked, fail = false, gate = () => Promise.resolve() }:
-  Readonly<{ pages: Page[]; asked: number[]; fail?: boolean; gate?: () => Promise<void> }>) {
+function Harness({ pages, asked, fail = false, gate = () => Promise.resolve() }: Readonly<{ pages: Page[]; asked: number[]; fail?: boolean; gate?: () => Promise<void> }>) {
   const [at, setAt] = useState(0);
   const [loading, setLoading] = useState(false);
   const page = must(pages[at]);
@@ -74,8 +76,7 @@ function Harness({ pages, asked, fail = false, gate = () => Promise.resolve() }:
   };
   return (
     <div className="chat-panel">
-      <ChatView items={page.items} earlier={page.earlier} loadingEarlier={loading} onLoadEarlier={load}
-        error="" busy={false} active={false} sessionId="s1" />
+      <ChatView items={page.items} earlier={page.earlier} loadingEarlier={loading} onLoadEarlier={load} error="" busy={false} active={false} sessionId="s1" />
     </div>
   );
 }
@@ -90,17 +91,27 @@ function lay(scrollTop: number, height = 1000) {
   Object.defineProperty(scroller(), 'scrollTop', {
     configurable: true,
     get: () => state.scrollTop,
-    set: (value: number) => { state.scrollTop = Math.max(0, Math.min(value, state.height - 300)); },
+    set: (value: number) => {
+      state.scrollTop = Math.max(0, Math.min(value, state.height - 300));
+    },
   });
   return state;
 }
 
 /** Does it and lets what it started come back. */
-const settle = (run: () => void = () => {}) => act(() => { run(); return Promise.resolve(); });
-const press = (name: RegExp | string) => settle(() => { fireEvent.click(screen.getByRole('button', { name })); });
-const key = (code: 'Comma' | 'Period', extra: Partial<KeyboardEventInit> = {}) => settle(() => {
-  fireEvent.keyDown(document.body, { key: code === 'Comma' ? '<' : '>', code, ctrlKey: true, shiftKey: true, ...extra });
-});
+const settle = (run: () => void = () => {}) =>
+  act(() => {
+    run();
+    return Promise.resolve();
+  });
+const press = (name: RegExp | string) =>
+  settle(() => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
+const key = (code: 'Comma' | 'Period', extra: Partial<KeyboardEventInit> = {}) =>
+  settle(() => {
+    fireEvent.keyDown(document.body, { key: code === 'Comma' ? '<' : '>', code, ctrlKey: true, shiftKey: true, ...extra });
+  });
 
 async function mount(pages: Page[] = [{ items: ITEMS, earlier: 0 }], options: { fail?: boolean } = {}) {
   const asked: number[] = [];
@@ -111,9 +122,13 @@ async function mount(pages: Page[] = [{ items: ITEMS, earlier: 0 }], options: { 
 
 test('the requests are the messages and commands of the user, on one line, images said as such', () => {
   const items: ChatItem[] = [
-    user('u', 'one\n\ttwo '), { kind: 'command', id: 'c', text: '/review src' }, assistant('a'),
-    { kind: 'user', id: 'i', text: '', images: [image] }, { kind: 'user', id: 'j', text: '', images: [image, image] },
-    user('x', '[Request interrupted by user]'), { kind: 'compact', id: 'k', text: 'summary' },
+    user('u', 'one\n\ttwo '),
+    { kind: 'command', id: 'c', text: '/review src' },
+    assistant('a'),
+    { kind: 'user', id: 'i', text: '', images: [image] },
+    { kind: 'user', id: 'j', text: '', images: [image, image] },
+    user('x', '[Request interrupted by user]'),
+    { kind: 'compact', id: 'k', text: 'summary' },
     { kind: 'user', id: 't', text: 'timed', time: '2026-03-01T10:00:00Z' },
   ];
   expect(promptsOf(items).map((prompt) => prompt.label)).toEqual(['one two', '/review src', 'Image', '2 images', 'timed']);
@@ -136,7 +151,10 @@ describe('Previous and Next prompt', () => {
     expect(state.scrollTop).toBe(292);
     await press(/Next prompt/);
     expect(state.scrollTop).toBe(592);
-    scroller().scrollTo = () => { state.scrollTop = 900; fireEvent.scroll(scroller()); };
+    scroller().scrollTo = () => {
+      state.scrollTop = 900;
+      fireEvent.scroll(scroller());
+    };
     await press(/Jump to latest/);
     expect(screen.queryByRole('button', { name: /Jump to latest/ })).toBeNull();
   });
@@ -187,14 +205,20 @@ describe('Previous and Next prompt', () => {
     expect(failed.asked).toEqual([20]);
     cleanup();
 
-    const none = await mount([{ items: [assistant('a0')], earlier: 5 }, { items: [assistant('a0')], earlier: 0 }]);
+    const none = await mount([
+      { items: [assistant('a0')], earlier: 5 },
+      { items: [assistant('a0')], earlier: 0 },
+    ]);
     lay(0);
     await press(/Previous prompt/);
     expect(none.asked).toEqual([5]);
     expect(screen.queryByRole('button', { name: /Previous prompt/ })).toBeNull();
     cleanup();
 
-    await mount([{ items: [user('u3', 'third')], earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    await mount([
+      { items: [user('u3', 'third')], earlier: 20 },
+      { items: ITEMS, earlier: 0 },
+    ]);
     const state = lay(0);
     scroller().scrollTo = vi.fn();
     await settle(() => {
@@ -209,9 +233,22 @@ describe('Previous and Next prompt', () => {
 /** A chat whose earlier messages come in when the test says so. */
 async function mountHeld(pages: Page[]) {
   const waiting: (() => void)[] = [];
-  render(<Harness pages={pages} asked={[]} gate={() => new Promise<void>((done) => { waiting.push(done); })} />);
+  render(
+    <Harness
+      pages={pages}
+      asked={[]}
+      gate={() =>
+        new Promise<void>((done) => {
+          waiting.push(done);
+        })
+      }
+    />,
+  );
   await settle();
-  const release = () => settle(() => { must(waiting.shift())(); });
+  const release = () =>
+    settle(() => {
+      must(waiting.shift())();
+    });
   return { release };
 }
 
@@ -241,7 +278,10 @@ describe('while earlier messages are on their way', () => {
     ['a key with the focus on nothing', () => fireEvent.keyDown(document.body, { key: 'ArrowUp' })],
   ];
   test.each(byHand)('scrolled with %s, Previous prompt gives way', async (_how, scrollIt) => {
-    const { release } = await mountHeld([{ items: OLDEST, earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    const { release } = await mountHeld([
+      { items: OLDEST, earlier: 20 },
+      { items: ITEMS, earlier: 0 },
+    ]);
     const state = lay(0);
     await press(/Previous prompt/);
     await settle(() => {
@@ -255,19 +295,29 @@ describe('while earlier messages are on their way', () => {
   });
 
   test('gone to a match of the search, Previous prompt gives way', async () => {
-    const { release } = await mountHeld([{ items: OLDEST, earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    const { release } = await mountHeld([
+      { items: OLDEST, earlier: 20 },
+      { items: ITEMS, earlier: 0 },
+    ]);
     const state = lay(0);
     await press(/Previous prompt/);
-    await settle(() => { fireEvent.keyDown(document.body, { key: 'f', ctrlKey: true }); });
+    await settle(() => {
+      fireEvent.keyDown(document.body, { key: 'f', ctrlKey: true });
+    });
     fireEvent.change(screen.getByPlaceholderText('Find'), { target: { value: 'third' } });
-    await waitFor(() => { expect(screen.getByText('1 of 1')).toBeTruthy(); });
+    await waitFor(() => {
+      expect(screen.getByText('1 of 1')).toBeTruthy();
+    });
     state.height = 2000;
     await release();
     expect(state.scrollTop).toBe(1000);
   });
 
   test('a key that does not scroll the chat leaves it waiting', async () => {
-    const { release } = await mountHeld([{ items: OLDEST, earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    const { release } = await mountHeld([
+      { items: OLDEST, earlier: 20 },
+      { items: ITEMS, earlier: 0 },
+    ]);
     const state = lay(0);
     const box = document.body.appendChild(document.createElement('textarea'));
     await press(/Previous prompt/);
@@ -350,7 +400,12 @@ describe('the Prompts list', () => {
     await press('Prompts');
     expect(rows()).toEqual([]);
     await press('Prompts');
-    await act(() => new Promise<void>((done) => { setTimeout(done, 0); }));
+    await act(
+      () =>
+        new Promise<void>((done) => {
+          setTimeout(done, 0);
+        }),
+    );
     fireEvent.mouseDown(document.body);
     expect(rows()).toEqual([]);
   });
@@ -378,7 +433,10 @@ describe('the Prompts list', () => {
   });
 
   test('says when older requests are missing and loads them', async () => {
-    const { asked } = await mount([{ items: [assistant('a0')], earlier: 7 }, { items: ITEMS, earlier: 0 }]);
+    const { asked } = await mount([
+      { items: [assistant('a0')], earlier: 7 },
+      { items: ITEMS, earlier: 0 },
+    ]);
     lay(0);
     await press('Prompts');
     expect(screen.getByText(/not complete/)).toBeTruthy();
@@ -386,7 +444,9 @@ describe('the Prompts list', () => {
     const list = screen.getByRole('dialog', { name: 'Prompts' });
     expect(document.activeElement).toBe(list);
     // The conversation has its own button for them too.
-    await settle(() => { fireEvent.click(must(screen.getAllByRole('button', { name: /Load 7 earlier messages/ }).at(-1))); });
+    await settle(() => {
+      fireEvent.click(must(screen.getAllByRole('button', { name: /Load 7 earlier messages/ }).at(-1)));
+    });
     expect(asked).toEqual([7]);
     expect(screen.queryByText(/not complete/)).toBeNull();
     expect(rows()).toHaveLength(3);
@@ -394,8 +454,7 @@ describe('the Prompts list', () => {
 
   test('shows the time of a request, and says it is not complete with no way to load more', () => {
     const anchor = document.body.appendChild(document.createElement('button'));
-    render(<PromptList anchor={anchor} prompts={[{ id: 'u1', label: 'first', time: Date.parse('2020-03-01T10:00:00Z') }]}
-      earlier={3} loadingEarlier={false} onLoadEarlier={undefined} onPick={vi.fn()} onClose={vi.fn()} />);
+    render(<PromptList anchor={anchor} prompts={[{ id: 'u1', label: 'first', time: Date.parse('2020-03-01T10:00:00Z') }]} earlier={3} loadingEarlier={false} onLoadEarlier={undefined} onPick={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText(/2020/)).toBeTruthy();
     expect(screen.getByText(/not complete/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Load/ })).toBeNull();
@@ -412,7 +471,10 @@ test('a view with no conversation drawn goes nowhere', () => {
   const scroll = partly<ChatScroll>({ jump: vi.fn(), leave: vi.fn(), moves: { current: 0 } });
   const props = { scroller: { current: null }, scroll, earlier: 0, loadingEarlier: false, onLoadEarlier: undefined };
   const { result } = renderHook(() => usePromptNav(promptsOf(ITEMS), props));
-  act(() => { result.current.step(1); result.current.goTo('u1'); });
+  act(() => {
+    result.current.step(1);
+    result.current.goTo('u1');
+  });
   expect(scroll.jump).not.toHaveBeenCalled();
   expect(scroll.leave).not.toHaveBeenCalled();
 });

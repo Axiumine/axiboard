@@ -48,28 +48,45 @@ export default function GenUiScreen() {
     staleTime: Infinity,
   });
 
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    let message: any;
-    try { message = JSON.parse(event.nativeEvent.data); } catch { return; }
-    if (message.type === 'ready' && shown) {
-      web.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('genui-show', { detail: ${JSON.stringify(shown.source)} }));true;`);
-    } else if (message.type === 'send' && typeof message.text === 'string') {
-      if (!shown?.sessionId || !running) { Alert.alert('Not sent', 'The session is not running.'); return; }
-      sendLine(shown.sessionId, message.text)
-        .then(() => Alert.alert('Sent', 'The answer was sent to the session.'))
-        .catch((err: any) => Alert.alert('Could not send', err?.message || String(err)));
-    } else if (message.type === 'open' && typeof message.url === 'string' && /^https?:\/\//i.test(message.url)) {
-      Alert.alert('Open this link?', message.url, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Open', onPress: () => { void Linking.openURL(message.url); } },
-      ]);
-    }
-  }, [shown, running]);
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      let message: any;
+      try {
+        message = JSON.parse(event.nativeEvent.data);
+      } catch {
+        return;
+      }
+      if (message.type === 'ready' && shown) {
+        web.current?.injectJavaScript(`window.dispatchEvent(new CustomEvent('genui-show', { detail: ${JSON.stringify(shown.source)} }));true;`);
+      } else if (message.type === 'send' && typeof message.text === 'string') {
+        if (!shown?.sessionId || !running) {
+          Alert.alert('Not sent', 'The session is not running.');
+          return;
+        }
+        sendLine(shown.sessionId, message.text)
+          .then(() => Alert.alert('Sent', 'The answer was sent to the session.'))
+          .catch((err: any) => Alert.alert('Could not send', err?.message || String(err)));
+      } else if (message.type === 'open' && typeof message.url === 'string' && /^https?:\/\//i.test(message.url)) {
+        Alert.alert('Open this link?', message.url, [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Open',
+            onPress: () => {
+              void Linking.openURL(message.url);
+            },
+          },
+        ]);
+      }
+    },
+    [shown, running],
+  );
 
   return (
     <KeyboardAvoidingView style={[styles.screen, { paddingBottom: insets.bottom }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
       <Stack.Screen options={{ title: shown?.title || 'Interface' }} />
-      {!shown ? <Text style={styles.note}>This interface is no longer available.</Text> : page.data ? (
+      {!shown ? (
+        <Text style={styles.note}>This interface is no longer available.</Text>
+      ) : page.data ? (
         <WebView
           ref={web}
           source={{ html: page.data }}
@@ -83,9 +100,7 @@ export default function GenUiScreen() {
           accessibilityLabel={shown.title}
         />
       ) : (
-        <View style={styles.center}>
-          {page.error ? <Text style={styles.note}>{page.error.message}</Text> : <ActivityIndicator color={colors.accent} />}
-        </View>
+        <View style={styles.center}>{page.error ? <Text style={styles.note}>{page.error.message}</Text> : <ActivityIndicator color={colors.accent} />}</View>
       )}
     </KeyboardAvoidingView>
   );

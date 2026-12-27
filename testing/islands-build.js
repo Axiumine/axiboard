@@ -50,7 +50,9 @@ function islandsSource(src) {
   // the entry's installs (testing/page-names/README.md).
   const posix = (/** @type {string} */ file) => './' + path.relative(APP_DIR, file).split(path.sep).join('/');
   const page = /^islands-([\w-]+)\.js$/.exec(src)?.[1] ?? '';
-  const helpers = require('./classic/pages').removedTags(page).map((/** @type {string} */ tag) => tag.replace(/\.js$/, ''));
+  const helpers = require('./classic/pages')
+    .removedTags(page)
+    .map((/** @type {string} */ tag) => tag.replace(/\.js$/, ''));
   const publishers = require('./page-names').entryPublishers(path.join(APP_DIR, entry));
   const contents = [
     `import ${JSON.stringify(posix(path.join(APP_DIR, entry)))};`,

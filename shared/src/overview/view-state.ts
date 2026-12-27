@@ -15,7 +15,7 @@ type Read<N extends SourceName> = [N, SourceAnswer<SourceData[N]> | undefined];
 /** The value of a ready source, or the last one of a failed source, with its time. */
 function valueOf<T>(answer: SourceAnswer<T> | undefined): { value: T; readAt: number } | null {
   if (answer?.state === 'ready') return answer;
-  return answer?.state === 'error' ? answer.last ?? null : null;
+  return answer?.state === 'error' ? (answer.last ?? null) : null;
 }
 
 /** For the widgets that join several sources and do without the ones they cannot have. */

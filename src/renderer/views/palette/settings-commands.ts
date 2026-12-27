@@ -34,18 +34,32 @@ async function compact(): Promise<void> {
   gitCommitToast('error' in answer ? `The database was not compacted. ${answer.error}` : compactedText(answer));
 }
 
-const themes = (): Promise<PaletteCommand[]> => Promise.resolve([{ id: DEFAULT_THEME_ID, name: DEFAULT_THEME_NAME, category: 'builtin' }, ...listAppThemes()].map(theme => ({
-  id: `theme:${theme.id}`, label: theme.name, group: theme.category === 'builtin' ? 'Theme' : 'Community theme', keys: '', transient: true as const, run: () => setTheme(theme.id),
-})));
+const themes = (): Promise<PaletteCommand[]> =>
+  Promise.resolve(
+    [{ id: DEFAULT_THEME_ID, name: DEFAULT_THEME_NAME, category: 'builtin' }, ...listAppThemes()].map((theme) => ({
+      id: `theme:${theme.id}`,
+      label: theme.name,
+      group: theme.category === 'builtin' ? 'Theme' : 'Community theme',
+      keys: '',
+      transient: true as const,
+      run: () => setTheme(theme.id),
+    })),
+  );
 
 export function settingsCommands(): PaletteCommand[] {
-  const pages = projectWindow() || sessionWindow() ? [] : keysOf(SETTINGS_PAGES).map(page => own(`settings:${page}`, `Settings: ${SETTINGS_PAGES[page]}`, '', () => openSettingsPage(page)));
+  const pages = projectWindow() || sessionWindow() ? [] : keysOf(SETTINGS_PAGES).map((page) => own(`settings:${page}`, `Settings: ${SETTINGS_PAGES[page]}`, '', () => openSettingsPage(page)));
   return [
     ...pages,
     { ...own('app:theme', 'Change theme…', '', () => undefined), choices: themes },
-    own('app:zoom-in', 'Zoom in', filesKeyHint('⌘=', 'Ctrl+='), () => { window.api.zoomPage(1); }),
-    own('app:zoom-out', 'Zoom out', filesKeyHint('⌘-', 'Ctrl+-'), () => { window.api.zoomPage(-1); }),
-    own('app:zoom-reset', 'Reset the zoom', filesKeyHint('⌘0', 'Ctrl+0'), () => { window.api.zoomPage(0); }),
+    own('app:zoom-in', 'Zoom in', filesKeyHint('⌘=', 'Ctrl+='), () => {
+      window.api.zoomPage(1);
+    }),
+    own('app:zoom-out', 'Zoom out', filesKeyHint('⌘-', 'Ctrl+-'), () => {
+      window.api.zoomPage(-1);
+    }),
+    own('app:zoom-reset', 'Reset the zoom', filesKeyHint('⌘0', 'Ctrl+0'), () => {
+      window.api.zoomPage(0);
+    }),
     own('app:compact', 'Compact the database', '', compact),
   ];
 }

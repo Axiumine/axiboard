@@ -7,7 +7,11 @@ const w = require('../testing/hg-actions-world');
 const skip = !w.haveHg && 'hg is not installed';
 
 const shelves = (dir) => w.hg(dir, '--config=extensions.shelve=', 'shelve', '--list', '--quiet').split('\n').filter(Boolean);
-const tags = (dir) => w.hg(dir, 'tags', '--quiet').split('\n').filter((tag) => tag !== 'tip');
+const tags = (dir) =>
+  w
+    .hg(dir, 'tags', '--quiet')
+    .split('\n')
+    .filter((tag) => tag !== 'tip');
 
 test('stashPush shelves changes, deleted and, when asked, untracked files', { skip }, async () => {
   const dir = w.repo();

@@ -55,18 +55,29 @@ export function openGitHubHere(url: string, title: string) {
 /** A run of the list: its state, title, what started it, branch, when and how long. */
 export const RunRow = memo(function RunRow({ run, now, onPress, onMore }: { run: Run; now: number; onPress: (run: Run) => void; onMore: (run: Run) => void }) {
   const state = stateOf(run);
-  const duration = state.bucket === 'queued' || state.bucket === 'waiting'
-    ? state.label
-    : formatDuration(runDuration(run, now)) || (state.bucket === 'running' ? 'In progress' : '');
+  const duration = state.bucket === 'queued' || state.bucket === 'waiting' ? state.label : formatDuration(runDuration(run, now)) || (state.bucket === 'running' ? 'In progress' : '');
   return (
     <Pressable onPress={() => onPress(run)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${state.a11y}: ${run.title}`}>
-      <View style={styles.rowIcon}><StateIcon state={state} size={18} /></View>
+      <View style={styles.rowIcon}>
+        <StateIcon state={state} size={18} />
+      </View>
       <View style={styles.flex}>
-        <Text style={styles.title} numberOfLines={2}>{run.title || run.workflow}</Text>
-        <Text style={styles.meta} numberOfLines={2}>{run.workflow} #{run.number}: {triggerText(run)}</Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {run.title || run.workflow}
+        </Text>
+        <Text style={styles.meta} numberOfLines={2}>
+          {run.workflow} #{run.number}: {triggerText(run)}
+        </Text>
         <View style={styles.line}>
-          {run.branch && run.event !== 'merge_group' ? <Text style={styles.branch} numberOfLines={1}>{run.fromFork && run.headRepository ? `${run.headRepository.split('/')[0]}:${run.branch}` : run.branch}</Text> : null}
-          <Text style={styles.meta}>{relativeTime(run.createdAt, now)}{duration ? ` · ${duration}` : ''}</Text>
+          {run.branch && run.event !== 'merge_group' ? (
+            <Text style={styles.branch} numberOfLines={1}>
+              {run.fromFork && run.headRepository ? `${run.headRepository.split('/')[0]}:${run.branch}` : run.branch}
+            </Text>
+          ) : null}
+          <Text style={styles.meta}>
+            {relativeTime(run.createdAt, now)}
+            {duration ? ` · ${duration}` : ''}
+          </Text>
         </View>
       </View>
       <Pressable onPress={() => onMore(run)} hitSlop={6} style={({ pressed }) => [styles.more, pressed && styles.pressedButton]} accessibilityRole="button" accessibilityLabel={`More actions for workflow run ${run.number}`}>
@@ -106,14 +117,18 @@ export function StepLog({ text, truncated, search, timestamps }: { text: string;
     const found = new Set<number>();
     if (!needle) return found;
     lines.forEach((line, i) => {
-      if (line.text.toLowerCase().includes(needle)) { found.add(i); if (line.group !== null) found.add(-1 - line.group); }
+      if (line.text.toLowerCase().includes(needle)) {
+        found.add(i);
+        if (line.group !== null) found.add(-1 - line.group);
+      }
     });
     return found;
   }, [lines, needle]);
   const start = Math.max(0, lines.length - SHOWN_LINES);
   const toggle = (i: number) => {
     const next = new Set(open);
-    if (next.has(i)) next.delete(i); else next.add(i);
+    if (next.has(i)) next.delete(i);
+    else next.add(i);
     setOpen(next);
   };
   const rows = [];
@@ -122,15 +137,25 @@ export function StepLog({ text, truncated, search, timestamps }: { text: string;
     if (line.group !== null && !open.has(line.group) && !hits.has(-1 - line.group)) continue;
     const isGroup = line.kind === 'group';
     const groupOpen = isGroup && (open.has(i) || hits.has(-1 - i));
-    const tone = line.kind === 'error' ? colors.danger : line.kind === 'warning' ? colors.attention : (line.kind === 'command' || line.kind === 'notice') ? '#8fa7e8' : isGroup ? colors.accent : colors.text;
+    const tone = line.kind === 'error' ? colors.danger : line.kind === 'warning' ? colors.attention : line.kind === 'command' || line.kind === 'notice' ? '#8fa7e8' : isGroup ? colors.accent : colors.text;
     const body = (
       <Text style={[styles.logLine, { color: tone }, isGroup && styles.logGroup, hits.has(i) && styles.logHit]}>
-        <Text style={styles.logNum}>{String(i + 1).padStart(4, ' ')}  </Text>
-        {timestamps && line.time ? <Text style={styles.logNum}>{logTime(line.time)}  </Text> : null}
-        {line.group !== null ? '  ' : ''}{isGroup ? `${groupOpen ? '▾' : '▸'} ` : ''}{line.text || ' '}
+        <Text style={styles.logNum}>{String(i + 1).padStart(4, ' ')} </Text>
+        {timestamps && line.time ? <Text style={styles.logNum}>{logTime(line.time)} </Text> : null}
+        {line.group !== null ? '  ' : ''}
+        {isGroup ? `${groupOpen ? '▾' : '▸'} ` : ''}
+        {line.text || ' '}
       </Text>
     );
-    rows.push(isGroup ? <Pressable key={i} onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ expanded: groupOpen }}>{body}</Pressable> : <View key={i}>{body}</View>);
+    rows.push(
+      isGroup ? (
+        <Pressable key={i} onPress={() => toggle(i)} accessibilityRole="button" accessibilityState={{ expanded: groupOpen }}>
+          {body}
+        </Pressable>
+      ) : (
+        <View key={i}>{body}</View>
+      ),
+    );
   }
   return (
     <View>

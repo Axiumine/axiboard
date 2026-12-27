@@ -56,12 +56,14 @@ export default function TaskLogScreen() {
       <Stack.Screen options={{ title: label || 'Task' }} />
       <View style={styles.bar}>
         <View style={styles.flex}>
-          <Text style={[styles.state, data?.running && styles.running]} numberOfLines={1}>{data ? runStateLabel(data) : refused || ' '}</Text>
-          <Text style={styles.meta} numberOfLines={1}>{projectPath ? shortProjectPath(projectPath) : ''}</Text>
+          <Text style={[styles.state, data?.running && styles.running]} numberOfLines={1}>
+            {data ? runStateLabel(data) : refused || ' '}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {projectPath ? shortProjectPath(projectPath) : ''}
+          </Text>
         </View>
-        {data?.running
-          ? <Button label="Stop" danger disabled={busy || data.stopRequested} onPress={() => act('stop-task')} />
-          : null}
+        {data?.running ? <Button label="Stop" danger disabled={busy || data.stopRequested} onPress={() => act('stop-task')} /> : null}
         {data ? <Button label="Restart" disabled={busy} onPress={() => act('restart-task')} /> : null}
       </View>
       {!answer && run.isLoading ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
@@ -71,15 +73,21 @@ export default function TaskLogScreen() {
           ref={scroller}
           style={styles.output}
           contentContainerStyle={styles.outputContent}
-          onScrollBeginDrag={() => { following.current = false; }}
+          onScrollBeginDrag={() => {
+            following.current = false;
+          }}
           onScroll={(e) => {
             const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
             if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 24) following.current = true;
           }}
           scrollEventThrottle={64}
-          onContentSizeChange={() => { if (following.current) scroller.current?.scrollToEnd({ animated: false }); }}
+          onContentSizeChange={() => {
+            if (following.current) scroller.current?.scrollToEnd({ animated: false });
+          }}
         >
-          <Text style={styles.outputText} selectable>{output || 'No output yet.'}</Text>
+          <Text style={styles.outputText} selectable>
+            {output || 'No output yet.'}
+          </Text>
         </ScrollView>
       ) : null}
     </View>
@@ -88,13 +96,7 @@ export default function TaskLogScreen() {
 
 function Button({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.button, danger && styles.buttonDanger, pressed && styles.pressed, disabled && styles.disabled]}
-    >
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} style={({ pressed }) => [styles.button, danger && styles.buttonDanger, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.buttonText, danger && styles.buttonTextDanger]}>{label}</Text>
     </Pressable>
   );
@@ -104,8 +106,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1, minWidth: 0 },
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
   },
   state: { color: colors.text, fontSize: 14, fontWeight: '600' },
   running: { color: colors.running },

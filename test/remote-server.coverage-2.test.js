@@ -60,7 +60,9 @@ function connectPhone(port, auth) {
         resolve(phone);
       }
     });
-    ws.on('close', (code) => { phone.closeCode = code; });
+    ws.on('close', (code) => {
+      phone.closeCode = code;
+    });
   });
 }
 
@@ -87,10 +89,16 @@ test('the addresses of a computer with no cards, a card with no addresses, a nam
 
 test('a status listener that fails is logged and the server goes on, and a cleanup that fails is logged on a disconnect and on stop', async () => {
   let fail = true;
-  const { server, auth, logged } = build({ server: {
-    onStatus: () => { if (fail) throw new Error('listener'); },
-    onClientClosed: () => { throw new Error('cleanup'); },
-  } });
+  const { server, auth, logged } = build({
+    server: {
+      onStatus: () => {
+        if (fail) throw new Error('listener');
+      },
+      onClientClosed: () => {
+        throw new Error('cleanup');
+      },
+    },
+  });
   const { port } = await server.start(0);
   assert.match(logged.error[0], /status listener failed/);
   fail = false;
@@ -188,7 +196,14 @@ test('a request with no method, or a failure with no message, closes the connect
   assert.equal(phone.closeCode, CLOSE.PROTOCOL);
   assert.ok(logged.warn.some((line) => /Malformed request/.test(line)));
 
-  const broken = build({ protocol: { ...protocol, desktopChallenge() { throw new Error(''); } } });
+  const broken = build({
+    protocol: {
+      ...protocol,
+      desktopChallenge() {
+        throw new Error('');
+      },
+    },
+  });
   const raw = await broken.server.start(0);
   t.after(() => broken.server.stop());
   // A device the computer does not know is turned away before the protocol is asked, so this one is paired.
@@ -215,7 +230,9 @@ test('a connection to another path than the socket is cut', async (t) => {
 
 test('a port that cannot be listened on for another reason than being busy says what the system said', async (t) => {
   const fake = Object.assign(new EventEmitter(), {
-    listen() { setImmediate(() => fake.emit('error', Object.assign(new Error('listen EACCES: permission denied'), { code: 'EACCES' }))); },
+    listen() {
+      setImmediate(() => fake.emit('error', Object.assign(new Error('listen EACCES: permission denied'), { code: 'EACCES' })));
+    },
   });
   t.mock.method(http, 'createServer', () => fake);
   const { server } = build();
@@ -232,6 +249,6 @@ test('what else the port serves is asked before it answers that there is nothing
   const { server } = build({ server: { web } });
   t.after(() => server.stop());
   const { port } = await server.start(0);
-  const answers = await Promise.all(['/mcp', '/other'].map(url => fetch(`http://127.0.0.1:${port}${url}`)));
+  const answers = await Promise.all(['/mcp', '/other'].map((url) => fetch(`http://127.0.0.1:${port}${url}`)));
   assert.deepEqual([await answers[0].text(), answers[0].status, answers[1].status], ['served', 200, 404]);
 });

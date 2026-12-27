@@ -15,12 +15,25 @@ function setup() {
   const createPageWindow = () => {
     const win = new EventEmitter();
     Object.assign(win, {
-      shown: 0, focused: 0, loaded: null, destroyed: false,
-      loadFile(file, options) { win.loaded = options.query.file; },
-      show() { win.shown++; },
-      focus() { win.focused++; },
-      isDestroyed() { return win.destroyed; },
-      isMinimized() { return false; },
+      shown: 0,
+      focused: 0,
+      loaded: null,
+      destroyed: false,
+      loadFile(file, options) {
+        win.loaded = options.query.file;
+      },
+      show() {
+        win.shown++;
+      },
+      focus() {
+        win.focused++;
+      },
+      isDestroyed() {
+        return win.destroyed;
+      },
+      isMinimized() {
+        return false;
+      },
       restore() {},
     });
     windows.push(win);
@@ -49,7 +62,10 @@ test('without reuse a file opens in a new window as before', () => {
   openFileWindow('/docs/a.md');
   handlers.get('open-file-window')(null, '/docs/a.md');
   assert.equal(windows.length, 2);
-  assert.deepEqual(windows.map(w => w.loaded), ['/docs/a.md', '/docs/a.md']);
+  assert.deepEqual(
+    windows.map((w) => w.loaded),
+    ['/docs/a.md', '/docs/a.md'],
+  );
 });
 
 test('a closed window is not brought forward again', () => {

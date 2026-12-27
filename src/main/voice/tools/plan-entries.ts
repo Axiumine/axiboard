@@ -15,7 +15,11 @@ import { theOne } from './named';
 type Kinds = readonly PlanEntry['kind'][];
 
 /** Who names an entry, and where it is looked for. */
-export interface Looking { entries: readonly PlanEntry[]; conversation: VoiceConversation; withChosen: (ref: string) => object }
+export interface Looking {
+  entries: readonly PlanEntry[];
+  conversation: VoiceConversation;
+  withChosen: (ref: string) => object;
+}
 
 export function planOf(plans: PlanTools | undefined, projectId: string): PlanEntry[] {
   const plan = plans?.read(projectId) ?? refuse('The plans cannot be read now.');
@@ -32,7 +36,11 @@ function whereIs({ kind, phase }: PlanEntry, entries: readonly PlanEntry[]): str
 /** As the user is shown it. What it opens is of no use here: it is chosen, not gone to. */
 const thingOf = (entry: PlanEntry, entries: readonly PlanEntry[]): Thing & { entry: PlanEntry } => ({
   entry,
-  kind: entry.kind === 'phase' ? 'phase' : 'todo', id: entry.id, name: cut(entry.text, LINE), where: whereIs(entry, entries), opens: { kind: 'tab', tab: 'plan' },
+  kind: entry.kind === 'phase' ? 'phase' : 'todo',
+  id: entry.id,
+  name: cut(entry.text, LINE),
+  where: whereIs(entry, entries),
+  opens: { kind: 'tab', tab: 'plan' },
 });
 
 /** The entry a name or a reference is of, or the call ends. Of one that is open and one that is done, the open one is meant. */
@@ -43,7 +51,7 @@ export function entryNamed(given: string, kinds: Kinds, { entries, conversation,
   if (byRef) return byRef;
   const like = (wanted: keyof Found) => {
     const all = those.filter(({ text }) => likeness(plain(given), text) === wanted);
-    return (all.some(isOpen) ? all.filter(isOpen) : all).map(entry => thingOf(entry, entries));
+    return (all.some(isOpen) ? all.filter(isOpen) : all).map((entry) => thingOf(entry, entries));
   };
   return theOne({ same: like('same'), part: like('part'), near: like('near') }, { given, conversation, withChosen }).thing.entry;
 }

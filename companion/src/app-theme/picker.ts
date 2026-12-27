@@ -17,16 +17,17 @@ export type ThemeRow = {
 };
 
 const KINDS: Record<AppThemeType, string> = {
-  dark: 'Dark', light: 'Light', hcDark: 'High contrast dark', hcLight: 'High contrast light',
+  dark: 'Dark',
+  light: 'Light',
+  hcDark: 'High contrast dark',
+  hcLight: 'High contrast light',
 };
 
 /** The choices of the setting, each with its kind and the two colours that show it. */
 export function themeRows(choices: readonly { key: string; label: string }[]): ThemeRow[] {
   return choices.map(({ key, label }) => {
     const theme = getAppTheme(key);
-    return theme
-      ? { key, label, kind: KINDS[theme.type], background: theme.colors['editor.background'], accent: accentOf(theme) }
-      : { key, label, kind: KINDS.dark, background: OWN_BACKGROUND, accent: DEFAULT_ACCENT };
+    return theme ? { key, label, kind: KINDS[theme.type], background: theme.colors['editor.background'], accent: accentOf(theme) } : { key, label, kind: KINDS.dark, background: OWN_BACKGROUND, accent: DEFAULT_ACCENT };
   });
 }
 

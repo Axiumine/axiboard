@@ -33,8 +33,18 @@ const CHANNELS = Object.keys(VALID);
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map(channel => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
-  return { api: createRemoteApi({ getHandler: channel => registry.get(channel) || null }), calls };
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
+  return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 
 test('every Actions channel is callable by a phone, and the downloads are not', async () => {
@@ -75,11 +85,21 @@ test('a shape the desktop would not take never reaches it', async () => {
 test('every kind of change the desktop makes, a phone may ask for', async () => {
   const { api } = setup();
   const samples = {
-    dispatch: { workflowId: 11, ref: 'main' }, rerun: { runId: 900, failedOnly: true, debug: true }, 'rerun-job': { jobId: 31 },
-    cancel: { runId: 900 }, 'force-cancel': { runId: 900 }, 'delete-run': { runId: 900 }, 'delete-logs': { runId: 900 },
-    enable: { workflowId: 'ci.yml' }, disable: { workflowId: 11 }, 'approve-fork': { runId: 900 },
+    dispatch: { workflowId: 11, ref: 'main' },
+    rerun: { runId: 900, failedOnly: true, debug: true },
+    'rerun-job': { jobId: 31 },
+    cancel: { runId: 900 },
+    'force-cancel': { runId: 900 },
+    'delete-run': { runId: 900 },
+    'delete-logs': { runId: 900 },
+    enable: { workflowId: 'ci.yml' },
+    disable: { workflowId: 11 },
+    'approve-fork': { runId: 900 },
     'review-deployments': { runId: 900, environmentIds: [5], state: 'rejected', comment: 'Not now' },
-    'delete-artifact': { artifactId: 7 }, 'delete-cache': { cacheId: 44 }, 'runner-remove': { runnerId: 3 }, 'runner-labels': { runnerId: 3, labels: ['gpu'] },
+    'delete-artifact': { artifactId: 7 },
+    'delete-cache': { cacheId: 44 },
+    'runner-remove': { runnerId: 3 },
+    'runner-labels': { runnerId: 3, labels: ['gpu'] },
   };
   assert.deepEqual(Object.keys(samples).sort(), Object.keys(edits.KINDS).sort());
   for (const [kind, params] of Object.entries(samples)) {

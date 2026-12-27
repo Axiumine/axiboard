@@ -9,7 +9,10 @@ const handlers: Handler[] = [];
 function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented) return;
   for (const handler of [...handlers].reverse()) {
-    if (handler()) { event.preventDefault(); return; }
+    if (handler()) {
+      event.preventDefault();
+      return;
+    }
   }
 }
 

@@ -8,11 +8,21 @@ import type { ColumnKey } from './pending-model';
 
 export type ManagePage = 'caches' | 'runners' | 'pending' | 'deployments';
 
-export interface Notice { kind: 'ok' | 'error' | 'busy'; text: string }
+export interface Notice {
+  kind: 'ok' | 'error' | 'busy';
+  text: string;
+}
 
 /** An answer of main's actions.js: { ok: true, ... } or { error, code? }. */
-export interface Failure { ok?: false; error?: string; code?: string }
-export interface RateInfo { remaining: number; resetAt?: string }
+export interface Failure {
+  ok?: false;
+  error?: string;
+  code?: string;
+}
+export interface RateInfo {
+  remaining: number;
+  resetAt?: string;
+}
 type Rated = { rate?: RateInfo };
 
 export interface Cache {
@@ -32,7 +42,10 @@ export interface CachesAnswer extends Rated {
   usage?: { count: number; size: number } | null;
 }
 
-export interface RunnerLabel { name: string; custom?: boolean }
+export interface RunnerLabel {
+  name: string;
+  custom?: boolean;
+}
 export interface Runner {
   id: number | string;
   name: string;

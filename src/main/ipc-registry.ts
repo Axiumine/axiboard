@@ -8,7 +8,10 @@
 // a null event.
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
-interface RegisteredHandler { kind: 'handle' | 'on'; fn: Handler }
+interface RegisteredHandler {
+  kind: 'handle' | 'on';
+  fn: Handler;
+}
 /** The two methods of Electron's ipcMain that install() wraps. */
 interface IpcMainLike {
   handle(channel: string, fn: Handler): unknown;

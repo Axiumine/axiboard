@@ -23,7 +23,10 @@ const rendererProps = (): RendererProps => {
 };
 
 vi.mock('@openuidev/react-lang', () => ({
-  Renderer: (props: RendererProps) => { seen.props = props; return <div data-testid="openui" />; },
+  Renderer: (props: RendererProps) => {
+    seen.props = props;
+    return <div data-testid="openui" />;
+  },
 }));
 vi.mock('@openuidev/react-ui', () => ({
   ThemeProvider: ({ mode, children }: { mode: string; children: ReactNode }) => <div data-provider-mode={mode}>{children}</div>,
@@ -31,10 +34,17 @@ vi.mock('@openuidev/react-ui', () => ({
 vi.mock('@openuidev/react-ui/genui-lib', () => ({ openuiLibrary: { name: 'library' } }));
 
 const win = byName(window);
-afterEach(() => { delete win.AppTheme; delete win.api; vi.restoreAllMocks(); });
+afterEach(() => {
+  delete win.AppTheme;
+  delete win.api;
+  vi.restoreAllMocks();
+});
 
 // The same object at every read: useSyncExternalStore draws again for a new one.
-const themed = (type: string) => { const theme = { type }; win.AppTheme = { current: () => theme }; };
+const themed = (type: string) => {
+  const theme = { type };
+  win.AppTheme = { current: () => theme };
+};
 
 describe('GenUiRenderer', () => {
   it('hands OpenUI the source, the library and no streaming or observability', () => {
@@ -43,7 +53,10 @@ describe('GenUiRenderer', () => {
   });
 
   it.each([
-    ['light', 'light'], ['hcLight', 'light'], ['dark', 'dark'], ['hcDark', 'dark'],
+    ['light', 'light'],
+    ['hcLight', 'light'],
+    ['dark', 'dark'],
+    ['hcDark', 'dark'],
   ])('draws a %s app theme in %s mode', (type, mode) => {
     themed(type);
     const { container } = render(<GenUiRenderer source="x" className="mine" />);
@@ -51,7 +64,7 @@ describe('GenUiRenderer', () => {
     expect(container.querySelector('.genui-root.mine')).toHaveAttribute('data-genui-mode', mode);
   });
 
-  it('draws the app\'s own dark look when no theme is set', () => {
+  it("draws the app's own dark look when no theme is set", () => {
     const { container } = render(<GenUiRenderer source="x" />);
     expect(container.querySelector('.genui-root')).toHaveAttribute('data-genui-mode', 'dark');
   });
@@ -62,11 +75,13 @@ describe('GenUiRenderer', () => {
     act(() => rendererProps().onError([{ severity: 'warning', message: 'only a warning' }]));
     expect(screen.queryByRole('alert')).toBeNull();
     const long = 'x'.repeat(300);
-    act(() => rendererProps().onError([
-      { severity: 'warning', message: 'a warning' },
-      { severity: 'error', message: long, hint: 'try this' },
-      { severity: 'error', message: 'short' },
-    ]));
+    act(() =>
+      rendererProps().onError([
+        { severity: 'warning', message: 'a warning' },
+        { severity: 'error', message: long, hint: 'try this' },
+        { severity: 'error', message: 'short' },
+      ]),
+    );
     expect(screen.getByRole('alert')).toHaveTextContent('This interface has problems');
     const items = container.querySelectorAll('.genui-error-item');
     expect(items).toHaveLength(2);

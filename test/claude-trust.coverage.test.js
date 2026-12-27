@@ -29,7 +29,9 @@ function fixture(t) {
 function stub(t, owner, name, make) {
   const original = owner[name];
   owner[name] = make(original);
-  t.after(() => { owner[name] = original; });
+  t.after(() => {
+    owner[name] = original;
+  });
 }
 
 test('on Windows the key of a folder has forward slashes', async (t) => {
@@ -145,7 +147,7 @@ test('a lock that stays held is given up on after its tries, with a message of i
   const realSetTimeout = global.setTimeout;
   global.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, ms === 100 ? 0 : ms, ...args);
   try {
-    assert.deepEqual(await recordTrust([dir('work')], { file }), { error: 'Claude Code\'s config is locked' });
+    assert.deepEqual(await recordTrust([dir('work')], { file }), { error: "Claude Code's config is locked" });
   } finally {
     global.setTimeout = realSetTimeout;
   }
@@ -169,10 +171,15 @@ test('a rename that is refused takes the temporary copy of the config with it, a
   const { temp, dir, file, write, read } = fixture(t);
   const folder = dir('work');
   write({ projects: {} });
-  stub(t, fs, 'renameSync', () => (from) => { throw Object.assign(new Error(`EPERM: operation not permitted, rename '${from}'`), { code: 'EPERM' }); });
+  stub(t, fs, 'renameSync', () => (from) => {
+    throw Object.assign(new Error(`EPERM: operation not permitted, rename '${from}'`), { code: 'EPERM' });
+  });
   const result = await recordTrust([folder], { file });
   assert.match(result.error, /EPERM/);
-  assert.deepEqual(fs.readdirSync(temp).filter(name => name.includes('.tmp')), []);
+  assert.deepEqual(
+    fs.readdirSync(temp).filter((name) => name.includes('.tmp')),
+    [],
+  );
   assert.deepEqual(read(), { projects: {} });
 });
 
@@ -185,14 +192,19 @@ test('a write that fails halfway takes what it wrote with it', async (t) => {
     if (String(target).endsWith('.tmp')) throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
   });
   assert.match((await recordTrust([folder], { file })).error, /ENOSPC/);
-  assert.deepEqual(fs.readdirSync(temp).filter(name => name.includes('.tmp')), []);
+  assert.deepEqual(
+    fs.readdirSync(temp).filter((name) => name.includes('.tmp')),
+    [],
+  );
 });
 
 test('a copy that cannot be removed does not hide why the write failed', async (t) => {
   const { dir, file, write } = fixture(t);
   const folder = dir('work');
   write({ projects: {} });
-  stub(t, fs, 'renameSync', () => () => { throw new Error('rename refused'); });
+  stub(t, fs, 'renameSync', () => () => {
+    throw new Error('rename refused');
+  });
   stub(t, fs, 'rmSync', (original) => (target, ...rest) => {
     if (String(target).endsWith('.tmp')) throw new Error('remove refused');
     return original(target, ...rest);

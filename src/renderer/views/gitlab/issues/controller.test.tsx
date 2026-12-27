@@ -11,22 +11,32 @@ import { callsOf } from '../../../../../testing/must';
 import { wantedGitlabIssues } from '../../issues/wanted-issue';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { vi.useRealTimers(); tearDownWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tearDownWorld();
+});
 
 const page = (items: unknown[], extra: Record<string, unknown> = {}) => ({ ok: true, items, nextPage: null, openCount: 3, closedCount: 5, page: 1, ...extra });
 
 describe('opening the view', () => {
   test('names the project, reads the list for the default filter and the sessions started on issues', async () => {
     world.api.getGitlabIssues.mockResolvedValue(page([issue(1), issue(2)], { nextPage: 2 }));
-    world.api.getProjectPlan.mockResolvedValue({ links: [{ file: 'gitlab-issues', itemText: 'acme/widgets#1', sessionId: 's1', kind: 'started', at: 'x' }, { file: 'issues', itemText: 'a/b#1', sessionId: 's2', kind: 'started', at: 'x' }] });
+    world.api.getProjectPlan.mockResolvedValue({
+      links: [
+        { file: 'gitlab-issues', itemText: 'acme/widgets#1', sessionId: 's1', kind: 'started', at: 'x' },
+        { file: 'issues', itemText: 'a/b#1', sessionId: 's2', kind: 'started', at: 'x' },
+      ],
+    });
     const ctl = new IssuesController(PROJECT, PATH);
     await ctl.open(TARGET);
     await flush();
     expect(world.api.getGitlabIssues).toHaveBeenCalledExactlyOnceWith('p1', PATH, { remote: 'origin', filter: defaultFilter(), page: 1, maxAge: ISSUES_STALE_MS });
     expect(ctl.data).toMatchObject({ target: TARGET, openCount: 3, closedCount: 5, nextPage: 2, page: 1, loading: false, error: null });
-    expect(ctl.data.items.map(item => item.number)).toEqual([1, 2]);
-    expect(ctl.data.links.map(link => link.itemText)).toEqual(['acme/widgets#1']);
+    expect(ctl.data.items.map((item) => item.number)).toEqual([1, 2]);
+    expect(ctl.data.links.map((link) => link.itemText)).toEqual(['acme/widgets#1']);
   });
 
   test('a list that is fresh is not read again, one that is old, or that failed, is', async () => {
@@ -64,7 +74,7 @@ describe('opening the view', () => {
     await ctl.open({ ...TARGET, remote: 'fork', path: 'ann/widgets' });
     await flush();
     expect(world.api.getGitlabIssues).toHaveBeenLastCalledWith('p1', PATH, { remote: 'fork', filter: defaultFilter(), page: 1, maxAge: ISSUES_STALE_MS });
-    expect(ctl.data.items.map(item => item.number)).toEqual([9]);
+    expect(ctl.data.items.map((item) => item.number)).toEqual([9]);
     expect(ctl.data.view).toEqual({ kind: 'list' });
     expect(ctl.data.links).toEqual([]);
   });
@@ -72,13 +82,18 @@ describe('opening the view', () => {
   test('a read of the remote that was left, still on its way, is dropped when it arrives', async () => {
     const ctl = new IssuesController(PROJECT, PATH);
     let release: (value: unknown) => void = () => {};
-    world.api.getGitlabIssues.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    world.api.getGitlabIssues.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
     const slow = ctl.open(TARGET);
     world.api.getGitlabIssues.mockResolvedValueOnce(page([issue(9)]));
     await ctl.open({ ...TARGET, remote: 'fork', path: 'ann/widgets' });
     release(page([issue(1)]));
     await slow;
-    expect(ctl.data.items.map(item => item.number)).toEqual([9]);
+    expect(ctl.data.items.map((item) => item.number)).toEqual([9]);
   });
 
   test('a plan that cannot be read, or has no links, is no sessions', async () => {
@@ -105,7 +120,7 @@ describe('the pages of the list', () => {
     world.api.getGitlabIssues.mockResolvedValue(page([issue(2), issue(3)], { nextPage: null, page: 2, openCount: null }));
     await ctl.load({ more: true });
     expect(world.api.getGitlabIssues).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', filter: defaultFilter(), page: 2 });
-    expect(ctl.data.items.map(item => item.number)).toEqual([1, 2, 3]);
+    expect(ctl.data.items.map((item) => item.number)).toEqual([1, 2, 3]);
     expect(ctl.data).toMatchObject({ nextPage: null, page: 2, openCount: 9 });
   });
 
@@ -133,13 +148,18 @@ describe('the pages of the list', () => {
   test('a read that a newer one overtook is dropped', async () => {
     const ctl = makeCtl();
     let release: (value: unknown) => void = () => {};
-    world.api.getGitlabIssues.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    world.api.getGitlabIssues.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
     const slow = ctl.load();
     world.api.getGitlabIssues.mockResolvedValueOnce(page([issue(5)]));
     await ctl.load();
     release(page([issue(6)]));
     await slow;
-    expect(ctl.data.items.map(item => item.number)).toEqual([5]);
+    expect(ctl.data.items.map((item) => item.number)).toEqual([5]);
   });
 
   test('without a project yet, the calls name no remote', async () => {
@@ -197,7 +217,7 @@ describe('the filter and the pages', () => {
     expect(ctl.getVersion()).toBeGreaterThan(0);
   });
 
-  test('an issue\'s page is made once, and the next ones are its own', () => {
+  test("an issue's page is made once, and the next ones are its own", () => {
     const ctl = makeCtl();
     const detail = ctl.detailOf(7);
     expect(ctl.detailOf(7)).toBe(detail);

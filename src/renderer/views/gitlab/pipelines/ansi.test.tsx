@@ -37,7 +37,11 @@ describe('colour codes', () => {
   });
 
   test('other escape codes vanish, a lone escape too, and a carriage return keeps what comes after it', () => {
-    expect(spansOf(`${ESC}[0Kclean${ESC}[2K${ESC}x`).map(span => span.text).join('')).toBe('cleanx');
+    expect(
+      spansOf(`${ESC}[0Kclean${ESC}[2K${ESC}x`)
+        .map((span) => span.text)
+        .join(''),
+    ).toBe('cleanx');
     expect(spansOf('10%\r20%\r30%')).toEqual([{ text: '30%', style: {} }]);
     expect(spansOf(`abc\r${ESC}[0K`)).toEqual([]);
     expect(spansOf(`${ESC}[1m${ESC}[m${ESC}[1;mx`)).toEqual([{ text: 'x', style: {} }]);
@@ -57,7 +61,7 @@ describe('lines and sections', () => {
 
   test('a header opens a section its lines are in, which a new header after the end of the first starts again', () => {
     const lines = parseLog(LOG);
-    expect(lines.map(l => [l.n, l.text, l.header?.name ?? null, l.inside])).toEqual([
+    expect(lines.map((l) => [l.n, l.text, l.header?.name ?? null, l.inside])).toEqual([
       [1, 'Preparing', 'prepare', []],
       [2, 'line inside', null, [0]],
       [3, '$ make', 'script', []],
@@ -71,12 +75,17 @@ describe('lines and sections', () => {
 
   test('a header with no text shows its name, a section that is never closed runs to the end, and an end without a start is passed over', () => {
     const lines = parseLog('section_start:1:empty\r\nsection_end:2:nobody\r\nsection_start:3:outer\rOuter\nsection_start:4:inner[a=b,collapsed=true,c=d]\rIn\nplain\n');
-    expect(lines.map(l => [l.text, l.header?.name ?? null, l.inside])).toEqual([['empty', 'empty', []], ['Outer', 'outer', [0]], ['In', 'inner', [0, 1]], ['plain', null, [0, 1, 2]]]);
+    expect(lines.map((l) => [l.text, l.header?.name ?? null, l.inside])).toEqual([
+      ['empty', 'empty', []],
+      ['Outer', 'outer', [0]],
+      ['In', 'inner', [0, 1]],
+      ['plain', null, [0, 1, 2]],
+    ]);
     expect(lines[2]?.header?.collapsed).toBe(true);
     expect(lines[0]?.header?.collapsed).toBe(false);
     expect(parseLog('section_start:1:onlyname\r\n')[0]?.spans).toEqual([{ text: 'onlyname', style: {} }]);
     expect(parseLog('')).toEqual([{ n: 1, spans: [], text: '', header: null, inside: [] }]);
-    expect(parseLog('x\r\ny\r\n').map(l => l.text)).toEqual(['x', 'y']);
+    expect(parseLog('x\r\ny\r\n').map((l) => l.text)).toEqual(['x', 'y']);
   });
 
   test('a long line of section marks that never end is read in a blink, and kept as text', () => {
@@ -93,6 +102,6 @@ describe('lines and sections', () => {
 
   test('a section closed by its name closes the ones inside it too', () => {
     const lines = parseLog('section_start:1:a\rA\nsection_start:2:b\rB\nsection_end:3:a\r\nafter');
-    expect(lines.map(l => l.inside)).toEqual([[], [0], []]);
+    expect(lines.map((l) => l.inside)).toEqual([[], [0], []]);
   });
 });

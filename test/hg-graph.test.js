@@ -59,7 +59,10 @@ test('the page holds commits newest first, each after its children, with refs an
     { name: 'side', hash: repo.side, isHead: false, upstream: null },
   ]);
   assert.deepEqual(result.refs.remotes, []);
-  assert.deepEqual(result.refs.tags, [{ name: 'here', hash: repo.main, annotated: false }, { name: 'v1', hash: repo.first, annotated: false }]);
+  assert.deepEqual(result.refs.tags, [
+    { name: 'here', hash: repo.main, annotated: false },
+    { name: 'v1', hash: repo.first, annotated: false },
+  ]);
   assert.deepEqual(result.stashes, []);
   assert.equal(result.uncommitted, null);
 });
@@ -114,7 +117,10 @@ test('bookmarks, the active one, and `default` under a bookmark', { skip }, asyn
   hg(dir, 'bookmark', '--inactive');
   const inactive = await graph.getProjectGitGraph(dir);
   assert.deepEqual(names(inactive.refs.heads), ['default', 'work']);
-  assert.deepEqual(inactive.refs.heads.map((head) => head.isHead), [true, false]);
+  assert.deepEqual(
+    inactive.refs.heads.map((head) => head.isHead),
+    [true, false],
+  );
   hg(dir, 'bookmark', '--rev', first, 'zz');
   hg(dir, 'update', '--quiet', 'work');
   const second = commit(dir, 'second', { files: { a: '2\n' } });
@@ -141,7 +147,9 @@ test('a repository with no commit, and a folder with no repository', { skip }, a
   assert.deepEqual(empty.commits, []);
   assert.deepEqual(empty.refs, { heads: [], remotes: [], tags: [] });
   assert.deepEqual(empty.uncommitted, {
-    changeCount: 1, stagedCount: 0, changes: [{ path: 'new.txt', oldPath: null, status: 'untracked', insertions: 2, deletions: 0 }],
+    changeCount: 1,
+    stagedCount: 0,
+    changes: [{ path: 'new.txt', oldPath: null, status: 'untracked', insertions: 2, deletions: 0 }],
   });
   await assert.rejects(graph.getProjectGitGraph(folder()), /no repository|not found/i);
 });

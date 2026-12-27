@@ -5,14 +5,20 @@ import type { ReactElement } from 'react';
 import type { TextBlock } from '../../../../shared/src/factory-consent-text';
 
 export function Points({ points }: Readonly<{ points: readonly string[] }>): ReactElement {
-  return <ul className="fx-points">{points.map(point => <li key={point}>{point}</li>)}</ul>;
+  return (
+    <ul className="fx-points">
+      {points.map((point) => (
+        <li key={point}>{point}</li>
+      ))}
+    </ul>
+  );
 }
 
 /** Each block under its own title, in the order given. */
 export function TextBlocks({ blocks }: Readonly<{ blocks: readonly TextBlock[] }>): ReactElement {
   return (
     <>
-      {blocks.map(block => (
+      {blocks.map((block) => (
         <div key={block.title}>
           <p className="fx-consent-intro">{block.title}</p>
           <Points points={block.points} />

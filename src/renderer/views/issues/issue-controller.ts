@@ -27,7 +27,9 @@ export async function loadIssue(ctl: IssuesController, path: string, number: num
   const detail = ctl.detailOf(path, number);
   await readIssuePage(ctl, detail, more, {
     fetch: () => ask<DetailAnswer>('getIssue', ctl.project.id, path, withRemote(data.remote, { number, ...(more && { after: detail.endCursor }) })),
-    apply: answer => { applyDetail(detail, answer, more); },
+    apply: (answer) => {
+      applyDetail(detail, answer, more);
+    },
   });
 }
 
@@ -76,8 +78,13 @@ export async function createIssue(ctl: IssuesController, path: string): Promise<
   const draft = data.draft;
   if (!draft) return { error: 'There is no issue to create.' };
   const answer = await change(ctl, path, {
-    kind: 'create', repositoryId: draft.repoId, title: draft.title, body: draft.body,
-    labelIds: draft.labels.map(label => label.id), assigneeIds: draft.assignees.map(person => person.id), ...(draft.milestone && { milestoneId: draft.milestone.id }),
+    kind: 'create',
+    repositoryId: draft.repoId,
+    title: draft.title,
+    body: draft.body,
+    labelIds: draft.labels.map((label) => label.id),
+    assigneeIds: draft.assignees.map((person) => person.id),
+    ...(draft.milestone && { milestoneId: draft.milestone.id }),
   });
   if (!answer.ok) return answer;
   const created = fieldsOf(fieldsOf(fieldsOf(answer.result).createIssue).issue).number;

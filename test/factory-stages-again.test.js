@@ -14,16 +14,40 @@ const { createJobFiles } = require(srcPaths.file('src/main/factory/job-files'));
 const { defaultFactorySettings } = require(srcPaths.file('src/common/factory/settings'));
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const REVIEW = { verdict: 'PASS', summary: ['fine'], findings: [], notes: [] };
 const BUILD = { status: 'READY', summary: ['done'], changes: [], acceptance: [], validation: [], log: 'did it', blocked: '' };
 const result = (extra) => ({ ok: true, structured: null, costUsd: 0.5, sessionId: null, denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude', ...extra });
 const ok = (structured) => result({ structured });
-const rejection = (promise) => promise.then(() => assert.fail('it did not fail'), (err) => err);
+const rejection = (promise) =>
+  promise.then(
+    () => assert.fail('it did not fail'),
+    (err) => err,
+  );
 const makeJob = (extra = {}) => ({
-  id: '001-x', projectId: 'p', seq: 1, item: { key: 'todo:1', source: 'todo', id: '1', title: 'T', body: 'B', provenance: { trusted: true } }, folder: '/repo', worktree: '/wt', branch: 'job/001-x',
-  stage: 'build', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: {}, reviews: {}, baseBranch: 'main', dependsOn: [], costUsd: 0, createdAt: 'a', updatedAt: 'a', ...extra,
+  id: '001-x',
+  projectId: 'p',
+  seq: 1,
+  item: { key: 'todo:1', source: 'todo', id: '1', title: 'T', body: 'B', provenance: { trusted: true } },
+  folder: '/repo',
+  worktree: '/wt',
+  branch: 'job/001-x',
+  stage: 'build',
+  level: 'pr',
+  round: 1,
+  roundLimit: 3,
+  surfaces: [],
+  reviewers: {},
+  reviews: {},
+  baseBranch: 'main',
+  dependsOn: [],
+  costUsd: 0,
+  createdAt: 'a',
+  updatedAt: 'a',
+  ...extra,
 });
 
 function setup({ answers }) {
@@ -34,7 +58,10 @@ function setup({ answers }) {
   const queue = typeof answers === 'function' ? [] : [...answers];
   const stages = createStageRunner({
     files,
-    runAgent: async (spec) => { specs.push(spec); return typeof answers === 'function' ? answers(spec) : queue.shift(); },
+    runAgent: async (spec) => {
+      specs.push(spec);
+      return typeof answers === 'function' ? answers(spec) : queue.shift();
+    },
     gitOps: { diff: async () => 'DIFF', changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => defaultFactorySettings(),
     launchFor: async () => ({ launch: { shell: '/bin/zsh' }, env: {} }),
@@ -73,14 +100,36 @@ test('a builder whose run hit a passing fault goes on with the conversation it h
   const failing = { ok: false, structured: null, costUsd: 0.3, sessionId: 's1', denials: [], durationMs: 1, error: 'overloaded', timedOut: false, cancelled: false, provider: 'claude', errorKind: 'transient' };
   const { stages, specs } = setup({ answers: [failing, ok(BUILD)] });
   await stages.build(makeJob(), { sessionId: 's1', resume: false });
-  assert.deepEqual(specs.map(({ sessionId, resume }) => [sessionId, resume]), [['s1', undefined], [undefined, 's1']]);
+  assert.deepEqual(
+    specs.map(({ sessionId, resume }) => [sessionId, resume]),
+    [
+      ['s1', undefined],
+      [undefined, 's1'],
+    ],
+  );
 });
 
 test('a job that is stopped while it waits for another try does not run again', async () => {
   const failing = result({ ok: false, error: 'overloaded', errorKind: 'transient', costUsd: 0.1 });
   let stop = () => {};
-  const { stages, specs } = setup({ answers: (spec) => { spec.onKill?.(() => {}); stop(); return failing; } });
-  const err = await rejection(stages.build(makeJob(), { sessionId: 's1', resume: false }, { onKill: (kill) => { stop = kill; } }));
+  const { stages, specs } = setup({
+    answers: (spec) => {
+      spec.onKill?.(() => {});
+      stop();
+      return failing;
+    },
+  });
+  const err = await rejection(
+    stages.build(
+      makeJob(),
+      { sessionId: 's1', resume: false },
+      {
+        onKill: (kill) => {
+          stop = kill;
+        },
+      },
+    ),
+  );
   assert.match(err.message, /overloaded/);
   assert.equal(specs.length, 1);
 });

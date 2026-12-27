@@ -106,7 +106,7 @@ export function pageHtml(scripts: string[] = []): string {
 <div id="process-viewer" style="display:block"></div>
 <div id="jsonl-viewer" style="display:block"></div>
 <div id="plan-viewer" style="display:none"></div>
-${scripts.map(src => `<script src="${src}"></script>`).join('\n')}
+${scripts.map((src) => `<script src="${src}"></script>`).join('\n')}
 </body></html>`;
 }
 
@@ -160,18 +160,24 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain): 
   const steps: unknown[] = [];
   const effects = (): unknown[] => list(plain(list(env.window.__effects).splice(0)));
   const find = (items: unknown[], path: string[]): Record<string, unknown> => {
-    const item = jsonList(items).find(i => i.label === path[0]);
+    const item = jsonList(items).find((i) => i.label === path[0]);
     if (!item) throw new Error(`plans fixtures: no menu item "${path[0]}"`);
     return path.length > 1 ? find(list(item.submenu), path.slice(1)) : item;
   };
   const d: Driver = {
     env,
-    call: (name, ...args) => env.run(win => callPage(win, name, ...args)),
-    click: async selector => { await env.click(selector); },
-    change: async (selector, value) => { await env.change(selector, value); },
-    tick: ms => env.tick(ms),
-    set: (name, value) => { env.eval(`${name} = ${JSON.stringify(value)}`); },
-    evalPage: code => env.eval(code),
+    call: (name, ...args) => env.run((win) => callPage(win, name, ...args)),
+    click: async (selector) => {
+      await env.click(selector);
+    },
+    change: async (selector, value) => {
+      await env.change(selector, value);
+    },
+    tick: (ms) => env.tick(ms),
+    set: (name, value) => {
+      env.eval(`${name} = ${JSON.stringify(value)}`);
+    },
+    evalPage: (code) => env.eval(code),
     menu: () => list(env.window.__menu),
     pick: async (...path) => {
       const item = find(list(env.window.__menu), path);
@@ -179,16 +185,18 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain): 
     },
     closeMenu: async () => {
       // The page's context menu removes itself through the remove it was handed back.
-      await env.run(() => { callPage(json(env.window.__lastMenu), 'remove'); });
+      await env.run(() => {
+        callPage(json(env.window.__lastMenu), 'remove');
+      });
     },
-    snap: label => {
+    snap: (label) => {
       const storage: Record<string, string | null> = {};
       for (const key of ['group', 'sort', 'filter.project', 'filter.folder', 'filter.date', 'filter.session']) storage[`plans.${key}`] = env.window.localStorage.getItem(`plans.${key}`);
       steps.push({
         label,
         html: env.html('#plans-content'),
         controlsHtml: env.html('#plans-filters'),
-        viewers: Object.fromEntries(VIEWERS.map(id => [id, element(env.window.document.getElementById(id)).style.display])),
+        viewers: Object.fromEntries(VIEWERS.map((id) => [id, element(env.window.document.getElementById(id)).style.display])),
         storage,
         activePlan: env.eval('typeof currentPlanFilename === "undefined" ? null : [currentPlanFilename, currentPlanFilePath, currentPlanContent]'),
         effects: effects(),
@@ -198,7 +206,9 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain): 
         menu: plain(env.window.__menu),
       });
     },
-    record: (label, value) => { steps.push({ label, value: plain(value) }); },
+    record: (label, value) => {
+      steps.push({ label, value: plain(value) });
+    },
   };
   // The last menu's handle: the stub hands back { remove }, which the page wraps.
   env.eval('window.showContextMenu = (function (inner) { return function (items, options) { const menu = inner(items, options); window.__lastMenu = menu; return menu; }; })(window.showContextMenu)');
@@ -207,7 +217,7 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain): 
 }
 
 const PLAN_API = {
-  getPlans: () => Promise.resolve(PLANS.map(p => ({ ...p }))),
+  getPlans: () => Promise.resolve(PLANS.map((p) => ({ ...p }))),
   readPlan: (filename: string) => Promise.resolve({ content: `# ${filename}\n\n- [x] done\n- [ ] todo\n`, filePath: `/plans/${filename}` }),
   adoptPlan: () => Promise.resolve({ ok: true, phases: 3 }),
 };
@@ -219,14 +229,14 @@ const FILTER_BTN = '#plans-filter-btn';
 export const SCENARIOS: Record<string, () => Scenario> = {
   'initial-controls-and-empty-tab': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       d.snap('before any load');
     },
   }),
   'saved-choices-are-restored': () => ({
     results: PLAN_API,
     localStorage: { 'plans.group': 'folder', 'plans.sort': 'title', 'plans.filter.project': 'p1', 'plans.filter.date': 'month', 'plans.filter.session': 'nonsense' },
-    run: async d => {
+    run: async (d) => {
       d.snap('controls from storage');
       await d.call('loadPlans');
       d.snap('list from storage');
@@ -234,7 +244,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'no-plans-found': () => ({
     results: { ...PLAN_API, getPlans: () => Promise.resolve([]) },
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       d.snap('empty');
       await d.call('setPlansSearchMatch', new Set(['x.md']));
@@ -243,7 +253,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'grouped-by-project': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       d.snap('default: by project, last edited');
       d.record('cachedPlans', d.evalPage('cachedPlans.map(p => p.filename)'));
@@ -251,7 +261,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'groups-and-sorts': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.change(SELECT_GROUP, 'folder');
       d.snap('by folder');
@@ -275,7 +285,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'collapsed-groups': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.click('.plan-group .project-header');
       d.snap('first group closed');
@@ -293,7 +303,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'filter-menu': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.click(FILTER_BTN);
       d.snap('menu open');
@@ -313,7 +323,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'filter-menu-open-close': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.click(FILTER_BTN);
       d.snap('opened');
@@ -328,7 +338,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'filters-hide-everything': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.click(FILTER_BTN);
       await d.pick('Session', 'No session found');
@@ -350,7 +360,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'search-match': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.call('setPlansSearchMatch', new Set(['api-plan.md', 'blog.md', 'unknown.md']));
       d.snap('two plans match');
@@ -361,7 +371,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'saved-project-filter-is-pruned': () => ({
     results: PLAN_API,
     localStorage: { 'plans.filter.project': 'gone', 'plans.filter.folder': '/work/demo/blog' },
-    run: async d => {
+    run: async (d) => {
       d.snap('before the plans are known');
       await d.call('loadPlans');
       d.snap('the missing project is dropped, the folder stays');
@@ -369,18 +379,18 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'open-a-plan': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.click('.plan-item[data-filename="api-plan.md"]');
       d.snap('opened');
       await d.click('.plan-item[data-filename="blog.md"]');
       d.snap('another plan: the viewer has no unsaved changes');
-      d.evalPage("planPanel.leave = false");
+      d.evalPage('planPanel.leave = false');
       await d.click('.plan-item[data-filename="shop-plan.md"]');
       d.snap('unsaved changes: stay on the plan');
       await d.click('.plan-item[data-filename="blog.md"]');
       d.snap('the plan shown again asks nothing');
-      d.evalPage("planPanel.leave = true");
+      d.evalPage('planPanel.leave = true');
       await d.change(SELECT_SORT, 'title');
       d.snap('a redraw keeps the shown plan marked');
       await d.call('markActivePlan', 'zeta.md');
@@ -390,13 +400,9 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'adopt-into-a-project': () => ({
     results: {
       ...PLAN_API,
-      adoptPlan: (projectId: string, filename: string) => Promise.resolve(
-        filename === 'blog.md' ? { error: 'Disk is full' }
-          : filename === 'zeta.md' ? { ok: true, phases: 1 }
-            : { ok: true, phases: 3 },
-      ),
+      adoptPlan: (projectId: string, filename: string) => Promise.resolve(filename === 'blog.md' ? { error: 'Disk is full' } : filename === 'zeta.md' ? { ok: true, phases: 1 } : { ok: true, phases: 3 }),
     },
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       d.snap('no project tree: no adopt buttons');
       d.set('cachedProjectTreeAll', PROJECTS);
@@ -424,7 +430,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       adoptPlan: () => Promise.resolve({ ok: true, phases: 2 }),
     },
     confirm: false,
-    run: async d => {
+    run: async (d) => {
       d.set('cachedProjectTreeAll', PROJECTS);
       await d.call('loadPlans');
       await d.click('.plan-item[data-filename="lost.md"] .session-move-btn');
@@ -434,7 +440,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
   'hide-viewers': () => ({
     results: PLAN_API,
-    run: async d => {
+    run: async (d) => {
       await d.call('loadPlans');
       await d.click('.plan-item[data-filename="api-plan.md"]');
       d.snap('plan shown');

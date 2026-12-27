@@ -33,11 +33,25 @@ type Version = [number, number, number];
 type ReadFile = (file: string, encoding: 'utf8') => string;
 type ExecFileSyncFn = (file: string, args: string[], options: childProcess.ExecFileSyncOptions) => string | Buffer;
 type FetchFn = typeof fetch;
-interface RunOptions { timeout?: number }
+interface RunOptions {
+  timeout?: number;
+}
 type RunFile = (file: string, args: string[], opts?: RunOptions) => Promise<{ stdout: unknown; stderr?: unknown }>;
-interface RegisteredServer { name: string | undefined; command: string; args: string[] }
-interface FoundCbm { path: string; source: string; version: string; ok: boolean }
-interface McpServerEntry { command?: unknown; args?: unknown }
+interface RegisteredServer {
+  name: string | undefined;
+  command: string;
+  args: string[];
+}
+interface FoundCbm {
+  path: string;
+  source: string;
+  version: string;
+  ok: boolean;
+}
+interface McpServerEntry {
+  command?: unknown;
+  args?: unknown;
+}
 
 const CBM_VERSION = '0.13.0';
 // The schemas this code reads (async index jobs, `groups` tables, risk labels),
@@ -47,7 +61,6 @@ const SERVER_NAME = 'codebase-memory-mcp';
 const RELEASES = 'https://github.com/DeusData/codebase-memory-mcp/releases/download';
 const LATEST_API = 'https://api.github.com/repos/DeusData/codebase-memory-mcp/releases/latest';
 const RELEASE_PAGE = 'https://github.com/DeusData/codebase-memory-mcp/releases';
-
 
 function exeName(platform: string = process.platform) {
   return platform === 'win32' ? 'codebase-memory-mcp.exe' : 'codebase-memory-mcp';
@@ -109,8 +122,7 @@ function registeredServer({ configPath = claudeConfigPath(), readFile = fs.readF
     const config = JSON.parse(readFile(configPath, 'utf8')) as { mcpServers?: Record<string, McpServerEntry | undefined> | null } | null;
     const servers = config && typeof config.mcpServers === 'object' ? config.mcpServers : null;
     if (!servers) return null;
-    const name = Object.keys(servers).find(key => key === SERVER_NAME)
-      || Object.keys(servers).find(key => typeof servers[key]?.command === 'string' && path.basename(servers[key].command as string).startsWith(SERVER_NAME));
+    const name = Object.keys(servers).find((key) => key === SERVER_NAME) || Object.keys(servers).find((key) => typeof servers[key]?.command === 'string' && path.basename(servers[key].command as string).startsWith(SERVER_NAME));
     const server = name ? servers[name] : null;
     if (!server || typeof server.command !== 'string' || !server.command) return null;
     return { name, command: server.command, args: isList(server.args) ? server.args.map(String) : [] };
@@ -127,7 +139,11 @@ function codexConfigPath({ env = process.env, home = os.homedir() }: { env?: Nod
 /** Whether Codex has a codebase-memory-mcp server in its config ([mcp_servers.<name>] with CBM's command). */
 function codexRegistered({ configPath = codexConfigPath(), readFile = fs.readFileSync }: { configPath?: string; readFile?: ReadFile } = {}) {
   let text: string;
-  try { text = readFile(configPath, 'utf8'); } catch { return false; }
+  try {
+    text = readFile(configPath, 'utf8');
+  } catch {
+    return false;
+  }
   if (new RegExp(`^\\s*\\[mcp_servers\\.(?:"${SERVER_NAME}"|${SERVER_NAME})]`, 'm').test(text)) return true;
   // Another server name whose command is CBM's binary.
   return /^\s*\[mcp_servers\.[^\]]+][^[]*?^\s*command\s*=\s*"[^"]*codebase-memory-mcp(?:\.exe)?"/m.test(text);
@@ -145,11 +161,10 @@ function codexRegistered({ configPath = codexConfigPath(), readFile = fs.readFil
 function opencodeConfigFiles({ env = process.env, home = os.homedir(), platform = process.platform, folder = null }: { env?: NodeJS.ProcessEnv; home?: string; platform?: string; folder?: string | null } = {}) {
   const inFolder = (dir: string) => [path.join(dir, 'opencode.json'), path.join(dir, 'opencode.jsonc')];
   const absolute = (value: unknown): string | null => (typeof value === 'string' && path.isAbsolute(value) ? value : null);
-  const system = platform === 'darwin' ? '/Library/Application Support/opencode'
-    : platform === 'win32' ? path.join(env.ProgramData || 'C:\\ProgramData', 'opencode') : '/etc/opencode';
+  const system = platform === 'darwin' ? '/Library/Application Support/opencode' : platform === 'win32' ? path.join(env.ProgramData || 'C:\\ProgramData', 'opencode') : '/etc/opencode';
   const usual = path.join(absolute(env.XDG_CONFIG_HOME) || path.join(home, '.config'), 'opencode');
   const users = [...new Set([absolute(env.OPENCODE_CONFIG_DIR), usual].filter((dir): dir is string => Boolean(dir)))];
-  const files = [...inFolder(system), ...users.flatMap(user => [path.join(user, 'config.json'), ...inFolder(user)])];
+  const files = [...inFolder(system), ...users.flatMap((user) => [path.join(user, 'config.json'), ...inFolder(user)])];
   const named = absolute(env.OPENCODE_CONFIG);
   if (named) files.push(named);
   for (let dir: string | null = folder ? path.resolve(folder) : null; dir; dir = path.dirname(dir) === dir ? null : path.dirname(dir)) {
@@ -163,7 +178,7 @@ const CBM_BINARY = new RegExp(`^${SERVER_NAME}(\\.exe)?$`, 'i');
 /** Does a command (OpenCode's is a list) run CBM's binary? */
 function runsCbm(command: unknown) {
   const words: unknown[] = Array.isArray(command) ? command : typeof command === 'string' ? command.split(/\s+/) : [];
-  return words.some(word => typeof word === 'string' && CBM_BINARY.test(word.replace(/^.*[\\/]/s, '')));
+  return words.some((word) => typeof word === 'string' && CBM_BINARY.test(word.replace(/^.*[\\/]/s, '')));
 }
 
 /** A configuration's MCP servers, in OpenCode 1.x's form (mcp.<name>) and 2.x's (mcp.servers.<name>). */
@@ -183,7 +198,11 @@ function opencodeServers(config: unknown): Array<[string, unknown]> {
  */
 function opencodeRegistered({ env = process.env, home = os.homedir(), readFile = fs.readFileSync, folder = null, platform = process.platform }: { env?: NodeJS.ProcessEnv; home?: string; readFile?: ReadFile; folder?: string | null; platform?: string } = {}) {
   const texts: Array<string | null> = opencodeConfigFiles({ env, home, platform, folder }).map((file) => {
-    try { return readFile(file, 'utf8'); } catch { return null; }
+    try {
+      return readFile(file, 'utf8');
+    } catch {
+      return null;
+    }
   });
   if (typeof env.OPENCODE_CONFIG_CONTENT === 'string') texts.push(env.OPENCODE_CONFIG_CONTENT);
   return texts.some((text) => {
@@ -194,7 +213,16 @@ function opencodeRegistered({ env = process.env, home = os.homedir(), readFile =
 }
 
 /** Where a CBM may be, in the order locateCbm takes them. */
-function candidatesOf({ override, configured, home, platform, env, pathEnv, exists, registered }: {
+function candidatesOf({
+  override,
+  configured,
+  home,
+  platform,
+  env,
+  pathEnv,
+  exists,
+  registered,
+}: {
   override: string | undefined;
   configured: string | null;
   home: string;
@@ -213,7 +241,7 @@ function candidatesOf({ override, configured, home, platform, env, pathEnv, exis
   candidates.push({ path: path.join(defaultInstallDir({ home, platform, env }), exe), source: 'installed' });
   const onPath = findBinary(exe, { pathEnv, exists });
   if (onPath) candidates.push({ path: onPath, source: 'installed' });
-  return candidates.filter((candidate, at) => candidates.findIndex(other => other.path === candidate.path) === at);
+  return candidates.filter((candidate, at) => candidates.findIndex((other) => other.path === candidate.path) === at);
 }
 
 /** Every CBM this computer has, for choosing which one runs: what locateCbm looks at, each with its version. */
@@ -323,7 +351,11 @@ function run(file: string, args: string[], opts: RunOptions = {}): Promise<{ std
   return new Promise((resolve, reject) => {
     childProcess.execFile(file, args, { encoding: 'utf8', timeout: 5 * 60 * 1000, maxBuffer: 4 * 1024 * 1024, ...opts }, (err, stdout, stderr) => {
       if (err) {
-        const detail = String(stderr || stdout || '').trim().split('\n').slice(-3).join(' ');
+        const detail = String(stderr || stdout || '')
+          .trim()
+          .split('\n')
+          .slice(-3)
+          .join(' ');
         reject(new Error(detail ? `${err.message.split('\n')[0]}: ${detail}` : err.message));
       } else resolve({ stdout, stderr });
     });

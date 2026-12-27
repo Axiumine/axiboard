@@ -13,7 +13,11 @@ const jsonOf = (value: unknown): string | undefined => JSON.stringify(value, nul
 
 function stringify(bodyContent: unknown): string {
   if (typeof bodyContent === 'string') return bodyContent;
-  try { return jsonOf(bodyContent) ?? ''; } catch { return String(bodyContent); }
+  try {
+    return jsonOf(bodyContent) ?? '';
+  } catch {
+    return String(bodyContent);
+  }
 }
 
 export function makeInlineContent(className: string, bodyContent: unknown): ContentView {
@@ -100,8 +104,7 @@ const toolRenderers: Record<string, (input: Input) => ToolBlockView> = {
   Agent(input) {
     const desc = str(input.description);
     const type = str(input.subagent_type);
-    const summary = (type ? '<span class="jsonl-tool-detail">' + escapeHtml(type) + '</span> ' : '')
-      + escapeHtml(desc);
+    const summary = (type ? '<span class="jsonl-tool-detail">' + escapeHtml(type) + '</span> ' : '') + escapeHtml(desc);
     return toolBlock('#f0a050', 'Agent', summary, null);
   },
 };
@@ -147,7 +150,12 @@ function pointedDetail(action: string, input: Input): string {
 function renderMcpAction(name: string, input: Input): ToolBlockView {
   const action = str(input.action);
   // Short display name: strip mcp__ prefix, take last segment
-  const shortName = String(name.replace(/^mcp__/, '').split('__').pop());
+  const shortName = String(
+    name
+      .replace(/^mcp__/, '')
+      .split('__')
+      .pop(),
+  );
   const label = ACTION_LABELS[action] || action;
   const summary = '<span class="jsonl-tool-detail">' + escapeHtml(shortName) + '</span>' + typedDetail(action, input) + pointedDetail(action, input);
   const text = str(input.text);
@@ -160,10 +168,18 @@ export function renderToolUse(block: JsonlBlock): ToolBlockView {
   const input = block.input || {};
   const renderer = Object.hasOwn(toolRenderers, name) ? toolRenderers[name] : undefined;
   if (renderer) {
-    try { return renderer(input); } catch { /* the default below */ }
+    try {
+      return renderer(input);
+    } catch {
+      /* the default below */
+    }
   }
   if (input.action) {
-    try { return renderMcpAction(name, input); } catch { /* the default below */ }
+    try {
+      return renderMcpAction(name, input);
+    } catch {
+      /* the default below */
+    }
   }
   // Default: collapsible JSON
   return toolBlock('#8888a0', name, '', [makeCollapsible('jsonl-tool-result', 'Input', input, true)]);

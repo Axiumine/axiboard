@@ -20,7 +20,13 @@ export function MoreButton({ query }: { query: { hasNextPage: boolean; isFetchin
   if (!query.hasNextPage) return null;
   return (
     <View style={activityStyles.actions}>
-      <ActivityButton label="Show more" busy={query.isFetchingNextPage} onPress={() => { void query.fetchNextPage(); }} />
+      <ActivityButton
+        label="Show more"
+        busy={query.isFetchingNextPage}
+        onPress={() => {
+          void query.fetchNextPage();
+        }}
+      />
     </View>
   );
 }
@@ -44,9 +50,18 @@ export function ActivityTimeline({ project, session, hasCost, onBack }: { projec
         <Text style={styles.backText}>‹ Sessions</Text>
       </Pressable>
       <Section title={row?.title ?? 'Session'}>
-        {row ? <Text style={styles.detail}>{row.detail}{row.cost ? ` · ${row.cost}` : ''}</Text> : <Empty>This session is not in the period.</Empty>}
+        {row ? (
+          <Text style={styles.detail}>
+            {row.detail}
+            {row.cost ? ` · ${row.cost}` : ''}
+          </Text>
+        ) : (
+          <Empty>This session is not in the period.</Empty>
+        )}
         {sessionId && conversationOpens(project, sessionId) ? (
-          <View style={activityStyles.actions}><ActivityButton label="Open the conversation" onPress={() => openSession(sessionId)} /></View>
+          <View style={activityStyles.actions}>
+            <ActivityButton label="Open the conversation" onPress={() => openSession(sessionId)} />
+          </View>
         ) : null}
         <SwitchRow label="Only the errors" value={errorsOnly} onChange={setErrorsOnly} />
       </Section>
@@ -57,7 +72,9 @@ export function ActivityTimeline({ project, session, hasCost, onBack }: { projec
         {/* The last filter's answer is not this one's: of it, only the agents to choose from stay. */}
         {query.isPlaceholderData ? null : (
           <>
-            {actions.map((action) => <ActionLine key={action.id} action={action} />)}
+            {actions.map((action) => (
+              <ActionLine key={action.id} action={action} />
+            ))}
             {query.data && !actions.length ? <Empty>{agent ? 'No action matches.' : nothing}</Empty> : null}
             <MoreButton query={query} />
           </>

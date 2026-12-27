@@ -13,14 +13,22 @@ function fakeWindow() {
   return {
     background: null,
     destroyed: false,
-    on(type, fn) { listeners[type] = fn; },
-    isDestroyed() { return this.destroyed; },
-    setBackgroundColor(color) { this.background = color; },
-    close() { listeners.closed?.(); },
+    on(type, fn) {
+      listeners[type] = fn;
+    },
+    isDestroyed() {
+      return this.destroyed;
+    },
+    setBackgroundColor(color) {
+      this.background = color;
+    },
+    close() {
+      listeners.closed?.();
+    },
   };
 }
 
-test('the app\'s own look keeps the windows and the system as they were', () => {
+test("the app's own look keeps the windows and the system as they were", () => {
   for (const id of [undefined, null, 'axiboard', 'no-such-theme']) {
     assert.equal(windowBackground(id, '#111118'), '#111118');
     assert.equal(windowBackground(id), undefined);
@@ -64,12 +72,17 @@ test('a change reaches every open window, and the default gives each its own bac
   assert.deepEqual([main.background, page.background], ['#ffffff', '#111118']);
 });
 
-test('every window on screen is made with the theme\'s background and follows it', () => {
+test("every window on screen is made with the theme's background and follows it", () => {
   const root = path.dirname(srcPaths.file('main.ts'));
   let onScreen = 0;
   // main.js's parts in app/ too (app/page-windows.ts makes the pages' windows).
-  const files = [root, path.join(root, 'app')].flatMap(dir => fs.readdirSync(dir).filter(name => /\.(js|ts)$/.test(name)).map(name => path.join(dir, name)));
-  for (const file of files.map(abs => path.relative(root, abs))) {
+  const files = [root, path.join(root, 'app')].flatMap((dir) =>
+    fs
+      .readdirSync(dir)
+      .filter((name) => /\.(js|ts)$/.test(name))
+      .map((name) => path.join(dir, name)),
+  );
+  for (const file of files.map((abs) => path.relative(root, abs))) {
     const made = fs.readFileSync(path.join(root, file), 'utf8').split('new BrowserWindow(').slice(1);
     for (const after of made) {
       // A window that is never shown (it draws a project's icon) keeps the colours of what it draws.

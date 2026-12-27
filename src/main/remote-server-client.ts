@@ -29,7 +29,11 @@ export interface Channel {
 }
 export interface RemoteProtocol {
   desktopChallenge(hello: unknown, identity: KeyPair): { message: unknown; state: HandshakeState };
-  desktopVerifyProof(proof: unknown, state: HandshakeState, identity: KeyPair): {
+  desktopVerifyProof(
+    proof: unknown,
+    state: HandshakeState,
+    identity: KeyPair,
+  ): {
     channel: Channel;
     devicePublicKey: Uint8Array;
     pairingCode: Uint8Array | null;
@@ -78,7 +82,9 @@ export function sendAnswer(log: Logger, client: Client, { id, method }: { id?: u
 
 export function closeClient(client: Client, code: number, reason: string): void {
   clearTimeout(client.projectsTimer);
-  try { client.ws.close(code, reason); } catch {
+  try {
+    client.ws.close(code, reason);
+  } catch {
     // A connection that cannot be closed is gone already.
   }
 }
@@ -104,6 +110,6 @@ export function sendEvent(log: Logger, client: Client, event: string, args: unkn
  * alone are left out of the open ones (manage/confirmations.ts).
  */
 export function forPhones(event: string, args: unknown[]): unknown[] {
-  if (event === 'confirmations-changed') return args.map(open => (isList(open) ? open.filter(question => isForPhones(fieldsOf(question))) : []));
+  if (event === 'confirmations-changed') return args.map((open) => (isList(open) ? open.filter((question) => isForPhones(fieldsOf(question))) : []));
   return event === 'terminal-notification' ? [args[0], '', ...args.slice(2)] : args;
 }

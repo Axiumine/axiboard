@@ -29,7 +29,10 @@ export async function network(ctx: HgCtx, args: readonly string[]): Promise<void
   try {
     await hg(ctx, ['--config=ui.message-output=stderr', ...args], { allowExitCodes: [1], ...(progress && { onProgress: progress }) });
   } catch (err) {
-    const lines = messageOf(err).split(/\r\n|\r|\n/).filter(Boolean).slice(-ERROR_LINES);
+    const lines = messageOf(err)
+      .split(/\r\n|\r|\n/)
+      .filter(Boolean)
+      .slice(-ERROR_LINES);
     throw new Error(lines.join('\n').replace(/^abort: /gm, ''), { cause: err });
   }
 }
@@ -43,10 +46,15 @@ async function remoteUrl(ctx: HgCtx, remote: string): Promise<string> {
 /** The bookmarks of the remote, by name. */
 export async function remoteBookmarks(ctx: HgCtx, remote: string): Promise<Map<string, string>> {
   const out = await hg(ctx, ['debugpushkey', '--', await remoteUrl(ctx, remote), 'bookmarks']);
-  return new Map(out.split('\n').filter(Boolean).map((line) => {
-    const at = line.lastIndexOf('\t');
-    return [line.slice(0, at), line.slice(at + 1).trim()];
-  }));
+  return new Map(
+    out
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const at = line.lastIndexOf('\t');
+        return [line.slice(0, at), line.slice(at + 1).trim()];
+      }),
+  );
 }
 
 /** The commit a bookmark, or a named branch, of the remote is on. */

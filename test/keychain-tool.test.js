@@ -10,7 +10,10 @@ const { fakeSecurity } = require('../testing/fake-security');
 const { createToolKey, keychainEntry, runProgram, runSecurity } = require(srcPaths.file('keychain-tool'));
 
 const ENTRY = { service: 'Probe secret key', account: 'default' };
-const counter = () => { let n = 0; return (size) => Buffer.alloc(size, ++n); };
+const counter = () => {
+  let n = 0;
+  return (size) => Buffer.alloc(size, ++n);
+};
 const make = (security, random = counter()) => createToolKey({ run: security.run, random, entry: ENTRY });
 
 test('the entry of the installed app is `default`, and any other data folder has an account of its own, named after its path', () => {
@@ -39,7 +42,10 @@ test('a key that is not there is made once, written through the standard input a
   assert.deepEqual(made, Buffer.alloc(32, 1));
   assert.equal(security.entries.size, 1);
   const hex = made.toString('hex');
-  assert.ok(security.calls.every((call) => !call.args.join(' ').includes(hex)), 'the key is in no argument');
+  assert.ok(
+    security.calls.every((call) => !call.args.join(' ').includes(hex)),
+    'the key is in no argument',
+  );
   assert.ok(security.calls.some((call) => call.input?.includes(hex)));
   assert.deepEqual(await key.get(true), made);
   assert.deepEqual(await key.get(false), made);
@@ -54,7 +60,10 @@ test('a key that is there is read, by a new run too; reading without permission 
   const empty = fakeSecurity();
   await assert.rejects(make(empty).get(false), /not in the keychain any more/);
   assert.equal(empty.entries.size, 0);
-  assert.deepEqual(empty.calls.map((call) => call.args[0]), ['find-generic-password']);
+  assert.deepEqual(
+    empty.calls.map((call) => call.args[0]),
+    ['find-generic-password'],
+  );
 });
 
 test('two questions at once make one key', async () => {
@@ -78,7 +87,7 @@ test('a keychain that refuses, a key that is not one and a keychain that will no
   const retry = fakeSecurity({ failFind: true });
   const key = make(retry);
   await assert.rejects(key.get(true));
-  assert.equal((await key.get(true).catch(() => null)), null, 'a failure is not remembered as an answer: the next call asks again');
+  assert.equal(await key.get(true).catch(() => null), null, 'a failure is not remembered as an answer: the next call asks again');
   assert.equal(retry.calls.filter((call) => call.args[0] === 'find-generic-password').length, 2);
 });
 

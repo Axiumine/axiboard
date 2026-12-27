@@ -33,8 +33,7 @@ function withoutGaps(value: string): string {
 }
 
 /** A text on its lines; a character that would not be seen is written out, and a long blank run is counted. */
-export const visible = (value: string): string => withoutGaps(value.replace(HIDDEN, char => (char === '\n' || char === '\t' ? char : written(char))))
-  .replace(SPACES, run => `[${run.length} spaces]`);
+export const visible = (value: string): string => withoutGaps(value.replace(HIDDEN, (char) => (char === '\n' || char === '\t' ? char : written(char)))).replace(SPACES, (run) => `[${run.length} spaces]`);
 
 const onOneLine = (name: string): string => name.replace(/\s+/g, ' ').replace(HIDDEN, written);
 
@@ -55,7 +54,7 @@ const [MOST_START, MOST_END] = [80, 60];
  * in it is unseen. Of a long one both ends are there, with how much is left out between them.
  */
 export function inQuotes(name: string): string {
-  const line = onOneLine(name).replace(QUOTES, '\'').trim();
+  const line = onOneLine(name).replace(QUOTES, "'").trim();
   const left = line.length - MOST_START - MOST_END;
   if (left <= 0) return line;
   // Not in the middle of an emoji.

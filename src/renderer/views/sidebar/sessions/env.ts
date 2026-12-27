@@ -10,10 +10,7 @@ import { clearUnread, markUnread } from '../../../app/shell/activity';
 import { loadProjects } from '../../../app/shell/projects';
 import { confirmAndStopSession, dismissSession, isDismissibleSession, pollActiveSessions } from '../../../app/shell/running';
 import { leaveOutOfSearch, refreshSidebar } from '../../../app/shell/sidebar-controls';
-import {
-  app, attentionSessions, el, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionMap,
-  sessionSubagentState,
-} from '../../../app/shell/state';
+import { app, attentionSessions, el, openSessions, pendingSessions, responseReadySessions, sessionBusyState, sessionMap, sessionSubagentState } from '../../../app/shell/state';
 import { paintSessionMemory, sessionMemoryElement } from '../../../app/shell/status-bar';
 import { forgetTerminalHistory } from '../../../terminal/terminal-manager';
 import { showContextMenu } from '../../../ui/context-menu';
@@ -34,7 +31,9 @@ import type { SessionListPrefs } from '../session-list';
 
 /** Another module's function or the shell's state, with this list's view of its types (the overload says so). */
 function as<T>(value: unknown): T;
-function as(value: unknown): unknown { return value; }
+function as(value: unknown): unknown {
+  return value;
+}
 
 interface MenuItem {
   label?: string;
@@ -45,26 +44,64 @@ interface MenuItem {
 /** What the list asks of the page. */
 export const env = {
   // ---- state ----
-  get activePtyIds(): Set<string> { return app.activePtyIds; },
-  get pendingSessions(): Map<string, { exited?: boolean }> { return as(pendingSessions); },
-  get attentionSessions(): Set<string> { return attentionSessions; },
-  get responseReadySessions(): Set<string> { return responseReadySessions; },
-  get sessionBusyState(): Map<string, boolean> { return sessionBusyState; },
-  get sessionSubagentState(): Map<string, boolean> | undefined { return sessionSubagentState; },
-  get sessionMap(): Map<string, SidebarSession> { return as(sessionMap()); },
-  get openSessions(): Map<string, { closed?: boolean; terminal: { focus(): void } }> { return as(openSessions); },
-  get activeSessionId(): string | null { return app.activeSessionId; },
-  get searchMatchIds(): Set<string> | null { return app.searchMatchIds; },
-  get sessionListPrefs(): SessionListPrefs { return as(app.sessionListPrefs); },
-  get visibleSessionCount(): number { return app.visibleSessionCount; },
-  get sessionMaxAgeDays(): number { return app.sessionMaxAgeDays; },
-  get hideSidebarMessageCount(): boolean { return app.hideSidebarMessageCount; },
-  get cachedProjects(): SidebarFolder[] { return as(app.cachedProjects); },
-  get cachedAllProjects(): SidebarFolder[] { return as(app.cachedAllProjects); },
-  get sidebarContent(): HTMLElement { return el('sidebarContent'); },
+  get activePtyIds(): Set<string> {
+    return app.activePtyIds;
+  },
+  get pendingSessions(): Map<string, { exited?: boolean }> {
+    return as(pendingSessions);
+  },
+  get attentionSessions(): Set<string> {
+    return attentionSessions;
+  },
+  get responseReadySessions(): Set<string> {
+    return responseReadySessions;
+  },
+  get sessionBusyState(): Map<string, boolean> {
+    return sessionBusyState;
+  },
+  get sessionSubagentState(): Map<string, boolean> | undefined {
+    return sessionSubagentState;
+  },
+  get sessionMap(): Map<string, SidebarSession> {
+    return as(sessionMap());
+  },
+  get openSessions(): Map<string, { closed?: boolean; terminal: { focus(): void } }> {
+    return as(openSessions);
+  },
+  get activeSessionId(): string | null {
+    return app.activeSessionId;
+  },
+  get searchMatchIds(): Set<string> | null {
+    return app.searchMatchIds;
+  },
+  get sessionListPrefs(): SessionListPrefs {
+    return as(app.sessionListPrefs);
+  },
+  get visibleSessionCount(): number {
+    return app.visibleSessionCount;
+  },
+  get sessionMaxAgeDays(): number {
+    return app.sessionMaxAgeDays;
+  },
+  get hideSidebarMessageCount(): boolean {
+    return app.hideSidebarMessageCount;
+  },
+  get cachedProjects(): SidebarFolder[] {
+    return as(app.cachedProjects);
+  },
+  get cachedAllProjects(): SidebarFolder[] {
+    return as(app.cachedAllProjects);
+  },
+  get sidebarContent(): HTMLElement {
+    return el('sidebarContent');
+  },
   /** The shell's `sortedOrder` (app.sortedOrder; an app.js `let`, assigned as sidebar.js did). */
-  get sortedOrder(): OrderEntry[] { return as(app.sortedOrder); },
-  set sortedOrder(value: OrderEntry[]) { app.sortedOrder = as(value); },
+  get sortedOrder(): OrderEntry[] {
+    return as(app.sortedOrder);
+  },
+  set sortedOrder(value: OrderEntry[]) {
+    app.sortedOrder = as(value);
+  },
 
   // ---- The app shell (app/shell/): slug state, the sidebar's refresh, unread marks, polling ----
   getExpandedSlugs: (): Set<string> => getExpandedSlugs(),
@@ -106,13 +143,27 @@ export const env = {
   currentLaunchIndex: (): unknown => projectHelpers().currentLaunchIndex(),
 
   // ---- what the legacy code guarded with typeof x === 'function' (always there in index.html) ----
-  get projectRootLabel() { return as<(projectPath: string) => string | null>(projectHelpers().projectRootLabel); },
-  get projectFolderMode() { return as<(projectPath: string) => string | null>(projectHelpers().projectFolderMode); },
-  get projectForSession() { return as<(session: SidebarSession) => { project?: { name: string } } | null | undefined>(projectHelpers().projectForSession); },
-  get isDismissibleSession() { return as<(sessionId: string) => boolean>(isDismissibleSession); },
-  get scheduleChipHtml() { return as<(session: SidebarSession, options?: { compact?: boolean }) => string>(scheduleChipHtml); },
-  get launchChipHtml() { return as<(session: SidebarSession, index: unknown) => string>(projectHelpers().launchChipHtml); },
-  get launchMenuItems() { return as<(session: SidebarSession, index: unknown, select: unknown) => MenuItem[]>(projectHelpers().launchMenuItems); },
+  get projectRootLabel() {
+    return as<(projectPath: string) => string | null>(projectHelpers().projectRootLabel);
+  },
+  get projectFolderMode() {
+    return as<(projectPath: string) => string | null>(projectHelpers().projectFolderMode);
+  },
+  get projectForSession() {
+    return as<(session: SidebarSession) => { project?: { name: string } } | null | undefined>(projectHelpers().projectForSession);
+  },
+  get isDismissibleSession() {
+    return as<(sessionId: string) => boolean>(isDismissibleSession);
+  },
+  get scheduleChipHtml() {
+    return as<(session: SidebarSession, options?: { compact?: boolean }) => string>(scheduleChipHtml);
+  },
+  get launchChipHtml() {
+    return as<(session: SidebarSession, index: unknown) => string>(projectHelpers().launchChipHtml);
+  },
+  get launchMenuItems() {
+    return as<(session: SidebarSession, index: unknown, select: unknown) => MenuItem[]>(projectHelpers().launchMenuItems);
+  },
 };
 
 export type { MenuItem };

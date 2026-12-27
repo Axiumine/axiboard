@@ -15,12 +15,16 @@ const { UntitledWindows } = require(paths.file('src/main/app/untitled-window.ts'
 const { createFileWindow } = require(paths.file('src/main/app/file-window.ts'));
 const { PlaceAsker } = require(paths.file('src/main/app/place-asker.ts'));
 
-const soon = () => new Promise(resolve => { setImmediate(resolve); });
+const soon = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** A page: it keeps what main sends, and answers where it is when it has a place. */
 function makePage(world, folder) {
   const page = Object.assign(new EventEmitter(), {
-    sent: [], crashed: false,
+    sent: [],
+    crashed: false,
     isCrashed: () => page.crashed,
     isDestroyed: () => false,
     send(channel, ...args) {
@@ -33,15 +37,31 @@ function makePage(world, folder) {
 
 function makeWindow(world, page) {
   const win = Object.assign(new EventEmitter(), {
-    webContents: page, gone: false, shown: 0, loaded: null,
+    webContents: page,
+    gone: false,
+    shown: 0,
+    loaded: null,
     isDestroyed: () => win.gone,
-    loadFile(file, { query }) { win.loaded = [file, query]; },
-    show() { win.shown += 1; },
-    destroy() { win.gone = true; win.emit('closed'); },
+    loadFile(file, { query }) {
+      win.loaded = [file, query];
+    },
+    show() {
+      win.shown += 1;
+    },
+    destroy() {
+      win.gone = true;
+      win.emit('closed');
+    },
     /** What the close button does. Returns whether the window stays. */
     close() {
       let stays = false;
-      const event = { defaultPrevented: false, preventDefault() { stays = true; event.defaultPrevented = true; } };
+      const event = {
+        defaultPrevented: false,
+        preventDefault() {
+          stays = true;
+          event.defaultPrevented = true;
+        },
+      };
       win.emit('close', event);
       if (!stays) win.destroy();
       return stays;
@@ -63,36 +83,61 @@ function setup(t, { places = {}, pick = null, defaultAck = false } = {}) {
     world.windows.push(win);
     return win;
   };
-  const folder = name => (name in places ? places[name](dir) : undefined);
+  const folder = (name) => (name in places ? places[name](dir) : undefined);
   world.main = makeWindow(world, makePage(world, folder('main')));
   world.session = makeWindow(world, makePage(world, folder('session')));
-  const files = createFileWindow(ipcMain, () => {}, () => ({ openedFiles: { existingFilePath: file => file }, createPageWindow, path, appPaths: { page: name => name } }));
+  const files = createFileWindow(
+    ipcMain,
+    () => {},
+    () => ({ openedFiles: { existingFilePath: (file) => file }, createPageWindow, path, appPaths: { page: (name) => name } }),
+  );
   world.files = files;
   world.untitled = new UntitledWindows(ipcMain, {
-    files, mainWindow: () => world.main,
-    isPlace: page => page === world.session.webContents,
+    files,
+    mainWindow: () => world.main,
+    isPlace: (page) => page === world.session.webContents,
     isFor: (id, { key, metaKey }, page) => id === 'new-untitled-file' && key === 'N' && metaKey && page !== world.recording,
-    projectsRoot: () => projectsRoot, ...(defaultAck ? {} : { ackMs: 20 }), places: new PlaceAsker(ipcMain, Object.keys(places).length ? undefined : 20),
+    projectsRoot: () => projectsRoot,
+    ...(defaultAck ? {} : { ackMs: 20 }),
+    places: new PlaceAsker(ipcMain, Object.keys(places).length ? undefined : 20),
     dialog: {
-      showSaveDialog: async (win, options) => { world.dialogs.push([win, options]); return world.pick ? { canceled: false, filePath: world.pick } : { canceled: true }; },
+      showSaveDialog: async (win, options) => {
+        world.dialogs.push([win, options]);
+        return world.pick ? { canceled: false, filePath: world.pick } : { canceled: true };
+      },
       // The box stays open until a test answers it, or its signal goes (as the real one does).
-      showMessageBox: (win, options) => new Promise((resolve) => {
-        const box = { win, options, answer: response => resolve({ response }), open: true };
-        world.boxes.push(box);
-        world.box = box;
-        options.signal.addEventListener('abort', () => { box.open = false; resolve({ response: options.cancelId }); });
-      }),
+      showMessageBox: (win, options) =>
+        new Promise((resolve) => {
+          const box = { win, options, answer: (response) => resolve({ response }), open: true };
+          world.boxes.push(box);
+          world.box = box;
+          options.signal.addEventListener('abort', () => {
+            box.open = false;
+            resolve({ response: options.cancelId });
+          });
+        }),
     },
   });
   world.press = (page, over = {}) => {
     let taken = false;
-    page.emit('before-input-event', { preventDefault() { taken = true; } }, { type: 'keyDown', key: 'N', code: 'KeyN', meta: true, shift: true, control: false, alt: false, isAutoRepeat: false, ...over });
+    page.emit(
+      'before-input-event',
+      {
+        preventDefault() {
+          taken = true;
+        },
+      },
+      { type: 'keyDown', key: 'N', code: 'KeyN', meta: true, shift: true, control: false, alt: false, isAutoRepeat: false, ...over },
+    );
     return taken;
   };
   world.untitled.hear(world.main.webContents);
   world.untitled.hear(world.session.webContents);
   /** A new untitled window, opened from `from`. */
-  world.open = (from = world.main) => { world.press(from.webContents); return world.windows.at(-1); };
+  world.open = (from = world.main) => {
+    world.press(from.webContents);
+    return world.windows.at(-1);
+  };
   return world;
 }
 
@@ -100,15 +145,30 @@ test('the shortcut opens an empty file, whatever page has the keys', (t) => {
   const world = setup(t);
   assert.equal(world.press(world.main.webContents), true);
   assert.equal(world.press(world.session.webContents), true);
-  assert.deepEqual(world.windows.map(win => win.loaded), [['file-window.html', { untitled: 'Untitled-1' }], ['file-window.html', { untitled: 'Untitled-2' }]]);
-  assert.deepEqual(world.windows.map(win => [win.kind, win.spec.title, win.offset]), [['file', 'Untitled-1', 0], ['file', 'Untitled-2', 24]]);
+  assert.deepEqual(
+    world.windows.map((win) => win.loaded),
+    [
+      ['file-window.html', { untitled: 'Untitled-1' }],
+      ['file-window.html', { untitled: 'Untitled-2' }],
+    ],
+  );
+  assert.deepEqual(
+    world.windows.map((win) => [win.kind, win.spec.title, win.offset]),
+    [
+      ['file', 'Untitled-1', 0],
+      ['file', 'Untitled-2', 24],
+    ],
+  );
   assert.equal(world.files.viewerFileWindows.size, 2);
 });
 
 test('the command palette opens one too, from the window it was run in', (t) => {
   const world = setup(t);
   world.call('open-untitled-file', world.session.webContents);
-  assert.deepEqual(world.windows.map(win => [win.kind, win.spec.title]), [['file', 'Untitled-1']]);
+  assert.deepEqual(
+    world.windows.map((win) => [win.kind, win.spec.title]),
+    [['file', 'Untitled-1']],
+  );
 });
 
 test('another key, the key let go, and one held down open nothing', (t) => {
@@ -132,7 +192,7 @@ test('the number of a closed window is used again', (t) => {
 });
 
 test('Save asks where, starting in the folder the user is in, and suggests Markdown', async (t) => {
-  const world = setup(t, { places: { main: dir => dir } });
+  const world = setup(t, { places: { main: (dir) => dir } });
   const win = world.open();
   assert.deepEqual(await world.call('save-untitled-file', win.webContents, 'hello'), { canceled: true });
   const [[over, options]] = world.dialogs;
@@ -143,22 +203,36 @@ test('Save asks where, starting in the folder the user is in, and suggests Markd
   assert.equal(win.gone, false);
 });
 
-test('the folder is the one of the window it was opened from, then the main window\'s, then the projects\'', async (t) => {
+test("the folder is the one of the window it was opened from, then the main window's, then the projects'", async (t) => {
   const started = async (places, from) => {
     const world = setup(t, { places });
     await world.call('save-untitled-file', world.open(world[from]).webContents, 'x');
     return path.relative(world.dir, path.dirname(world.dialogs[0][1].defaultPath));
   };
-  const sub = name => (dir) => { fs.mkdirSync(path.join(dir, name)); return path.join(dir, name); };
+  const sub = (name) => (dir) => {
+    fs.mkdirSync(path.join(dir, name));
+    return path.join(dir, name);
+  };
   assert.equal(await started({ main: sub('main'), session: sub('session') }, 'session'), 'session');
   assert.equal(await started({ main: sub('main'), session: () => null }, 'session'), 'main');
   // A folder that is gone, a file, a page that never answers.
-  assert.equal(await started({ main: dir => path.join(dir, 'gone') }, 'main'), 'projects');
-  assert.equal(await started({ main: (dir) => { fs.writeFileSync(path.join(dir, 'file'), ''); return path.join(dir, 'file'); } }, 'main'), 'projects');
+  assert.equal(await started({ main: (dir) => path.join(dir, 'gone') }, 'main'), 'projects');
+  assert.equal(
+    await started(
+      {
+        main: (dir) => {
+          fs.writeFileSync(path.join(dir, 'file'), '');
+          return path.join(dir, 'file');
+        },
+      },
+      'main',
+    ),
+    'projects',
+  );
   assert.equal(await started({}, 'main'), 'projects');
 });
 
-test('with no main window and no projects\' folder yet, the home folder', async (t) => {
+test("with no main window and no projects' folder yet, the home folder", async (t) => {
   const world = setup(t);
   const win = world.open();
   world.main.gone = true;
@@ -167,7 +241,7 @@ test('with no main window and no projects\' folder yet, the home folder', async 
   assert.equal(path.dirname(world.dialogs[0][1].defaultPath), os.homedir());
 });
 
-test('saved, the window is the file\'s: it closes without a question and the file comes forward when opened again', async (t) => {
+test("saved, the window is the file's: it closes without a question and the file comes forward when opened again", async (t) => {
   const world = setup(t);
   const win = world.open();
   world.pick = path.join(world.dir, 'Makefile');
@@ -244,7 +318,7 @@ test('before the app goes, every unsaved window is asked in turn; one that stays
   const world = setup(t);
   const [a, b, empty] = [world.open(), world.open(), world.open()];
   for (const win of [a, b]) world.call('set-untitled-dirty', win.webContents, true);
-  const askedOf = win => win.webContents.sent.some(([channel]) => channel === 'untitled-close-asked');
+  const askedOf = (win) => win.webContents.sent.some(([channel]) => channel === 'untitled-close-asked');
 
   let settled = world.untitled.settle();
   await soon();
@@ -285,7 +359,10 @@ test('saved from the question, the window closes', async (t) => {
   assert.equal(win.gone, true);
 });
 
-const later = ms => new Promise(resolve => { setTimeout(resolve, ms); });
+const later = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 test('a page that says it got the question is waited for as long as the user takes', async (t) => {
   const world = setup(t);
@@ -318,7 +395,7 @@ test('a page that does not say it got the question: the user is asked, and Close
   assert.equal(win.gone, true);
 });
 
-test('Wait keeps waiting, the question comes back after a while, and the page\'s own word ends it', async (t) => {
+test("Wait keeps waiting, the question comes back after a while, and the page's own word ends it", async (t) => {
   const world = setup(t);
   const win = world.open();
   world.call('set-untitled-dirty', win.webContents, true);

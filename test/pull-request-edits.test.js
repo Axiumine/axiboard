@@ -43,17 +43,13 @@ const CASES = [
   [{ kind: 'react', subjectId: 'IC_1', content: 'ROCKET' }, 'addReaction', { subjectId: 'IC_1', content: 'ROCKET' }, ''],
   [{ kind: 'unreact', subjectId: 'IC_1', content: 'ROCKET' }, 'removeReaction', { subjectId: 'IC_1', content: 'ROCKET' }, ''],
   [{ kind: 'review', pullRequestId: 'PR_7', event: 'APPROVE' }, 'addPullRequestReview', { pullRequestId: 'PR_7', event: 'APPROVE', body: null }, 'Review submitted: approved.'],
-  [{ kind: 'review', pullRequestId: 'PR_7', event: 'REQUEST_CHANGES', body: 'Rename it', pendingReviewId: 'PRR_9' }, 'submitPullRequestReview',
-    { pendingReviewId: 'PRR_9', event: 'REQUEST_CHANGES', body: 'Rename it' }, 'Review submitted: changes requested.'],
+  [{ kind: 'review', pullRequestId: 'PR_7', event: 'REQUEST_CHANGES', body: 'Rename it', pendingReviewId: 'PRR_9' }, 'submitPullRequestReview', { pendingReviewId: 'PRR_9', event: 'REQUEST_CHANGES', body: 'Rename it' }, 'Review submitted: changes requested.'],
   [{ kind: 'update-branch', pullRequestId: 'PR_7', headOid: HEAD, method: 'REBASE' }, 'updatePullRequestBranch', { pullRequestId: 'PR_7', headOid: HEAD, method: 'REBASE' }, 'The branch is rebased on its base.'],
   [{ kind: 'viewed', pullRequestId: 'PR_7', path: 'src/a b.js' }, 'markFileAsViewed', { pullRequestId: 'PR_7', path: 'src/a b.js' }, ''],
   [{ kind: 'unviewed', pullRequestId: 'PR_7', path: 'src/a.js' }, 'unmarkFileAsViewed', { pullRequestId: 'PR_7', path: 'src/a.js' }, ''],
-  [{ kind: 'reviewers', pullRequestId: 'PR_7', users: ['dev-two', 'helper[bot]'], teams: ['core'] }, 'requestReviewsByLogin',
-    { pullRequestId: 'PR_7', users: ['dev-two', 'helper[bot]'], teams: ['core'] }, 'Reviewers saved.'],
-  [{ kind: 'labels', pullRequestId: 'PR_7', add: ['L_1'], remove: [] }, 'addLabelsToLabelable',
-    { pullRequestId: 'PR_7', add: ['L_1'], remove: [], adding: true, removing: false }, 'Labels saved.'],
-  [{ kind: 'assignees', pullRequestId: 'PR_7', add: [], remove: ['U_1'] }, 'removeAssigneesFromAssignable',
-    { pullRequestId: 'PR_7', add: [], remove: ['U_1'], adding: false, removing: true }, 'Assignees saved.'],
+  [{ kind: 'reviewers', pullRequestId: 'PR_7', users: ['dev-two', 'helper[bot]'], teams: ['core'] }, 'requestReviewsByLogin', { pullRequestId: 'PR_7', users: ['dev-two', 'helper[bot]'], teams: ['core'] }, 'Reviewers saved.'],
+  [{ kind: 'labels', pullRequestId: 'PR_7', add: ['L_1'], remove: [] }, 'addLabelsToLabelable', { pullRequestId: 'PR_7', add: ['L_1'], remove: [], adding: true, removing: false }, 'Labels saved.'],
+  [{ kind: 'assignees', pullRequestId: 'PR_7', add: [], remove: ['U_1'] }, 'removeAssigneesFromAssignable', { pullRequestId: 'PR_7', add: [], remove: ['U_1'], adding: false, removing: true }, 'Assignees saved.'],
 ];
 
 test('every change is one fixed gh api graphql call, its texts only in the variables on stdin', async () => {
@@ -77,7 +73,9 @@ test('every kind has a case, and reviewers replace the whole set', () => {
 });
 
 const MADE = { createPullRequest: { pullRequest: { id: 'PR_1', number: 12, url: 'https://github.com/acme/widgets/pull/12' } } };
-const reply = (...data) => (args, opts, n) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: data[n - 1] }) });
+const reply =
+  (...data) =>
+  (args, opts, n) => ({ code: 0, stderr: '', stdout: JSON.stringify({ data: data[n - 1] }) });
 
 test('create reads the repository id, then makes the pull request and says which one it is', async () => {
   const calls = setup(reply({ repository: { id: 'R_1' } }, MADE));
@@ -93,13 +91,11 @@ test('create reads the repository id, then makes the pull request and says which
 
 test('create without a description or a draft flag sends none, and copes with an answer that names nothing', async () => {
   const calls = setup(reply({ repository: { id: 'R_1' } }, MADE));
-  assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' }),
-    { ok: true, kind: 'create', message: 'Pull request #12 created.', number: 12, url: 'https://github.com/acme/widgets/pull/12' });
+  assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' }), { ok: true, kind: 'create', message: 'Pull request #12 created.', number: 12, url: 'https://github.com/acme/widgets/pull/12' });
   assert.deepEqual(calls[1].input.variables, { repositoryId: 'R_1', base: 'main', head: 'feat/x', title: 'Add x', body: null, draft: false });
   for (const answer of [{ createPullRequest: { pullRequest: null } }, { done: {} }]) {
     setup(reply({ repository: { id: 'R_1' } }, answer));
-    assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' }),
-      { ok: true, kind: 'create', message: 'Pull request created.', number: null, url: null });
+    assert.deepEqual(await edits.edit(DIR, { kind: 'create', base: 'main', head: 'feat/x', title: 'Add x' }), { ok: true, kind: 'create', message: 'Pull request created.', number: null, url: null });
   }
 });
 
@@ -127,11 +123,14 @@ test('re-runs are a POST whose path holds only the id', async () => {
   assert.deepEqual(await edits.edit(DIR, { kind: 'rerun', runId: 123456789012 }), { ok: true, kind: 'rerun', message: 'The failed jobs run again.' });
   assert.deepEqual(await edits.edit(DIR, { kind: 'rerun', runId: 5, failedOnly: false }), { ok: true, kind: 'rerun', message: 'The workflow runs again.' });
   assert.deepEqual(await edits.edit(DIR, { kind: 'rerun-job', jobId: 131772433205 }), { ok: true, kind: 'rerun-job', message: 'The job runs again.' });
-  assert.deepEqual(calls.map(c => c.args), [
-    ['api', '--hostname', 'github.com', '--method', 'POST', 'repos/acme/widgets/actions/runs/123456789012/rerun-failed-jobs'],
-    ['api', '--hostname', 'github.com', '--method', 'POST', 'repos/acme/widgets/actions/runs/5/rerun'],
-    ['api', '--hostname', 'github.com', '--method', 'POST', 'repos/acme/widgets/actions/jobs/131772433205/rerun'],
-  ]);
+  assert.deepEqual(
+    calls.map((c) => c.args),
+    [
+      ['api', '--hostname', 'github.com', '--method', 'POST', 'repos/acme/widgets/actions/runs/123456789012/rerun-failed-jobs'],
+      ['api', '--hostname', 'github.com', '--method', 'POST', 'repos/acme/widgets/actions/runs/5/rerun'],
+      ['api', '--hostname', 'github.com', '--method', 'POST', 'repos/acme/widgets/actions/jobs/131772433205/rerun'],
+    ],
+  );
 });
 
 test('anything that is not one of the kinds, or not in its shape, is refused before gh runs', async () => {
@@ -174,7 +173,7 @@ test('anything that is not one of the kinds, or not in its shape, is refused bef
   assert.equal(calls.length, 0);
 });
 
-test('branch names follow git\'s rules', () => {
+test("branch names follow git's rules", () => {
   for (const name of ['main', 'release/2.0', 'feature/a-b_c', 'v1.2.3', 'dependabot/npm_and_yarn/x-1.0']) assert.ok(edits.isBranchName(name), name);
   for (const name of ['', '-x', '/main', 'main/', 'a..b', 'a//b', 'a@{1}', 'with space', 'a~1', 'a^', 'a:b', 'a?', 'a*', 'a[b', 'a\\b', 'x.lock', 'a/.hidden', 'end.', '@', 'x'.repeat(256)]) {
     assert.ok(!edits.isBranchName(name), name);
@@ -183,11 +182,15 @@ test('branch names follow git\'s rules', () => {
 
 test('the base and the branch update wait for a merge of the same repository, other changes do not', async () => {
   let release;
-  setup((args) => (args[1] === 'merge'
-    ? new Promise((resolve) => { release = () => resolve({ code: 0, stdout: '', stderr: '' }); })
-    : { code: 0, stderr: '', stdout: JSON.stringify({ data: {} }) }));
+  setup((args) =>
+    args[1] === 'merge'
+      ? new Promise((resolve) => {
+          release = () => resolve({ code: 0, stdout: '', stderr: '' });
+        })
+      : { code: 0, stderr: '', stdout: JSON.stringify({ data: {} }) },
+  );
   const merging = pr.runAction(DIR, { number: 7, action: 'merge', method: 'merge' });
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal((await edits.edit(DIR, { kind: 'base', pullRequestId: 'PR_7', base: 'main' })).code, 'busy');
   assert.equal((await edits.edit(DIR, { kind: 'update-branch', pullRequestId: 'PR_7', headOid: HEAD, method: 'MERGE' })).code, 'busy');
   assert.equal((await edits.edit(DIR, { kind: 'comment', pullRequestId: 'PR_7', body: 'x' })).ok, true);
@@ -200,8 +203,8 @@ test('the base and the branch update wait for a merge of the same repository, ot
   assert.equal((await edits.edit(DIR, { kind: 'base', pullRequestId: 'PR_7', base: 'gone' })).code, 'gh-failed');
 });
 
-test('GitHub\'s refusals come back in plain words', async () => {
-  const refuse = message => setup(() => ({ code: 0, stderr: '', stdout: JSON.stringify({ errors: [{ message }] }) }));
+test("GitHub's refusals come back in plain words", async () => {
+  const refuse = (message) => setup(() => ({ code: 0, stderr: '', stdout: JSON.stringify({ errors: [{ message }] }) }));
   refuse('Review Can not approve your own pull request');
   assert.equal((await edits.edit(DIR, { kind: 'review', pullRequestId: 'PR_7', event: 'APPROVE' })).error, 'You cannot approve your own pull request.');
   refuse('Review Can not request changes on your own pull request');
@@ -209,8 +212,7 @@ test('GitHub\'s refusals come back in plain words', async () => {
   refuse('User can only have one pending review per pull request');
   assert.match((await edits.edit(DIR, { kind: 'review', pullRequestId: 'PR_7', event: 'COMMENT', body: 'x' })).error, /pending review/);
   refuse("Could not resolve to a node with the global id of 'IC_1'");
-  assert.deepEqual(await edits.edit(DIR, { kind: 'comment-delete', type: 'issue', id: 'IC_1' }),
-    { error: 'GitHub no longer has it: it may have been deleted meanwhile. Refresh to see the pull request as it is now.', code: 'not-found' });
+  assert.deepEqual(await edits.edit(DIR, { kind: 'comment-delete', type: 'issue', id: 'IC_1' }), { error: 'GitHub no longer has it: it may have been deleted meanwhile. Refresh to see the pull request as it is now.', code: 'not-found' });
   refuse('Expected head oid did not match');
   assert.match((await edits.edit(DIR, { kind: 'update-branch', pullRequestId: 'PR_7', headOid: HEAD, method: 'MERGE' })).error, /New commits/);
   setup(() => ({ code: 4, stderr: 'gh auth login', stdout: '' }));
@@ -221,7 +223,13 @@ test('GitHub\'s refusals come back in plain words', async () => {
 
 test('without a GitHub remote nothing is changed', async () => {
   const calls = [];
-  pr.init({ git: { remoteList: async () => [], configListIncludes: async () => [] }, runGh: async (args) => { calls.push(args); return {}; } });
+  pr.init({
+    git: { remoteList: async () => [], configListIncludes: async () => [] },
+    runGh: async (args) => {
+      calls.push(args);
+      return {};
+    },
+  });
   assert.equal((await edits.edit(DIR, { kind: 'comment', pullRequestId: 'PR_7', body: 'x' })).code, 'no-github-remote');
   assert.equal(calls.length, 0);
 });

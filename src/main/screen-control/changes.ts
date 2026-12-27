@@ -30,7 +30,9 @@ export class Changes {
   }
 
   /** One more scroll would be one too many of those that move nothing. */
-  get isStuck(): boolean { return this.#scrolls >= MOST_STILL; }
+  get isStuck(): boolean {
+    return this.#scrolls >= MOST_STILL;
+  }
 
   done(act: HandAct | null, before: Shot): void {
     this.#last = { act, before };

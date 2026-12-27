@@ -25,16 +25,42 @@ import { headScriptValue } from '../../theme/paint';
 /** The control of each setting the panel draws. */
 export const CONTROL_IDS: Record<string, string> = {
   disabledHarnesses: 'sv-harness-toggle',
-  permissionMode: 'sv-perm-mode', worktree: 'sv-worktree', worktreeName: 'sv-worktree-name', chrome: 'sv-chrome',
-  addDirs: 'sv-add-dirs', codexSandbox: 'sv-codex-sandbox', codexApproval: 'sv-codex-approval', codexModel: 'sv-codex-model',
-  preLaunchCmd: 'sv-pre-launch', appTheme: 'sv-app-theme', accentColor: 'sv-accent-color', uiFont: 'sv-ui-font', codeFont: 'sv-code-font',
-  shellProfile: 'sv-shell-profile', visibleSessionCount: 'sv-visible-count', sessionMaxAgeDays: 'sv-max-age', sidebarMessageCount: 'sv-sidebar-message-count', navBackDepth: 'sv-nav-back-depth',
-  terminalEngine: 'sv-terminal-engine', projectsRoot: 'sv-projects-root', mcpEmulation: 'sv-mcp-emulation', ideBasePort: 'sv-ide-base-port',
-  desktopNotifications: 'sv-desktop-notifications', notifyAttention: 'sv-notify-attention', notifyFinished: 'sv-notify-finished', notifyQuietMinutes: 'sv-notify-quiet-minutes', notifyAgents: 'sv-notify-agents',
-  agentTextComputer: 'sv-agent-text-computer', agentTextPhone: 'sv-agent-text-phone',
-  notificationsNumber: 'sv-notifications-number', notificationsArchiveDays: 'sv-notifications-archive-days', notificationsDeleteDays: 'sv-notifications-delete-days',
+  permissionMode: 'sv-perm-mode',
+  worktree: 'sv-worktree',
+  worktreeName: 'sv-worktree-name',
+  chrome: 'sv-chrome',
+  addDirs: 'sv-add-dirs',
+  codexSandbox: 'sv-codex-sandbox',
+  codexApproval: 'sv-codex-approval',
+  codexModel: 'sv-codex-model',
+  preLaunchCmd: 'sv-pre-launch',
+  appTheme: 'sv-app-theme',
+  accentColor: 'sv-accent-color',
+  uiFont: 'sv-ui-font',
+  codeFont: 'sv-code-font',
+  shellProfile: 'sv-shell-profile',
+  visibleSessionCount: 'sv-visible-count',
+  sessionMaxAgeDays: 'sv-max-age',
+  sidebarMessageCount: 'sv-sidebar-message-count',
+  navBackDepth: 'sv-nav-back-depth',
+  terminalEngine: 'sv-terminal-engine',
+  projectsRoot: 'sv-projects-root',
+  mcpEmulation: 'sv-mcp-emulation',
+  ideBasePort: 'sv-ide-base-port',
+  desktopNotifications: 'sv-desktop-notifications',
+  notifyAttention: 'sv-notify-attention',
+  notifyFinished: 'sv-notify-finished',
+  notifyQuietMinutes: 'sv-notify-quiet-minutes',
+  notifyAgents: 'sv-notify-agents',
+  agentTextComputer: 'sv-agent-text-computer',
+  agentTextPhone: 'sv-agent-text-phone',
+  notificationsNumber: 'sv-notifications-number',
+  notificationsArchiveDays: 'sv-notifications-archive-days',
+  notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
-  quietSessions: 'sv-quiet-sessions', sessionPullRequests: 'sv-session-pull-requests', sessionLater: 'sv-session-later',
+  quietSessions: 'sv-quiet-sessions',
+  sessionPullRequests: 'sv-session-pull-requests',
+  sessionLater: 'sv-session-later',
   skillUsage: 'sv-skill-usage',
   scheduleConditions: 'sv-schedule-conditions',
   scheduleTemplates: 'sv-schedule-templates',
@@ -47,10 +73,16 @@ export const CONTROL_IDS: Record<string, string> = {
   overlappingPulls: 'sv-overlapping-pulls',
   warnAgentSetup: 'sv-warn-agent-setup',
   showOpenQuestions: 'sv-show-open-questions',
-  agentsSeeScreen: 'sv-agents-see-screen', axiboardUsesScreen: 'sv-axiboard-uses-screen',
+  agentsSeeScreen: 'sv-agents-see-screen',
+  axiboardUsesScreen: 'sv-axiboard-uses-screen',
   agentSessions: 'sv-agent-sessions',
-  agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
-  agentSessionsMaxRunning: 'sv-agent-sessions-max-running', agentSessionsQuotaPercent: 'sv-agent-sessions-quota', agentSessionsRead: 'sv-agent-sessions-read', agentSessionsGuard: 'sv-agent-sessions-guard', agentSessionsForbid: 'sv-agent-sessions-forbid',
+  agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
+  agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
+  agentSessionsMaxRunning: 'sv-agent-sessions-max-running',
+  agentSessionsQuotaPercent: 'sv-agent-sessions-quota',
+  agentSessionsRead: 'sv-agent-sessions-read',
+  agentSessionsGuard: 'sv-agent-sessions-guard',
+  agentSessionsForbid: 'sv-agent-sessions-forbid',
 };
 
 type Follower<E> = { follow(onChange: (event: E) => void, isLive: () => boolean): void; stop(): void };
@@ -69,7 +101,10 @@ export function createChangeFollower<E>(subscribe: (cb: (event: E) => void) => (
   function follow(onChange: (event: E) => void, isLive: () => boolean) {
     stop();
     const off = subscribe((event) => {
-      if (isLive()) { onChange(event); return; }
+      if (isLive()) {
+        onChange(event);
+        return;
+      }
       off();
       if (current === off) current = null;
     });
@@ -114,12 +149,14 @@ type Ctx = {
 export const isTyping = (el: { type: string } | null): boolean => !!el && (el as unknown) === activeElementInPage() && (el.type === 'text' || el.type === 'number' || el.type === 'textarea');
 
 const harnessToggles = (body: HTMLElement) => [...body.querySelectorAll<HTMLInputElement>('.sv-harness-toggle')];
-const controlOf = (body: HTMLElement, key: string): Control | null =>
-  (key === 'disabledHarnesses' ? harnessToggles(body)[0] : body.querySelector<Control>('#' + CONTROL_IDS[key])) || null;
+const controlOf = (body: HTMLElement, key: string): Control | null => (key === 'disabledHarnesses' ? harnessToggles(body)[0] : body.querySelector<Control>('#' + CONTROL_IDS[key])) || null;
 const drawnControl = (body: HTMLElement, key: string): Control => present(controlOf(body, key), `control of ${key}`);
 
 function readControl(body: HTMLElement, key: string): unknown {
-  if (key === 'disabledHarnesses') return harnessToggles(body).filter(t => !t.checked).map(t => t.dataset.harness);
+  if (key === 'disabledHarnesses')
+    return harnessToggles(body)
+      .filter((t) => !t.checked)
+      .map((t) => t.dataset.harness);
   const el = drawnControl(body, key);
   if (key === 'accentColor') {
     const color = accent().normalize(el.value);
@@ -134,14 +171,14 @@ function readControl(body: HTMLElement, key: string): unknown {
 /** The CLI toggle that is the last one on is locked (the form draws the lock and why). */
 function syncHarnessLock(c: Ctx): void {
   const toggles = harnessToggles(c.body);
-  const on = toggles.filter(t => t.checked);
-  c.fields.setLocked(new Set(on.length === 1 ? on.map(t => String(t.dataset.harness)) : []));
+  const on = toggles.filter((t) => t.checked);
+  c.fields.setLocked(new Set(on.length === 1 ? on.map((t) => String(t.dataset.harness)) : []));
 }
 
 function showAccent(body: HTMLElement, color: string): void {
   const group = body.querySelector('.sv-accent');
   if (!group) return;
-  group.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => {
+  group.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach((b) => {
     const on = b.dataset.accent === color;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
@@ -151,10 +188,12 @@ function showAccent(body: HTMLElement, color: string): void {
 }
 
 /** Shows or hides the accent's field as the theme `themeId` takes it or not. */
-const accentFieldShower = (body: HTMLElement) => (themeId: unknown): void => {
-  const field = body.querySelector<HTMLElement>('#sv-accent-field');
-  if (field) field.hidden = !accentShown(themeId);
-};
+const accentFieldShower =
+  (body: HTMLElement) =>
+  (themeId: unknown): void => {
+    const field = body.querySelector<HTMLElement>('#sv-accent-field');
+    if (field) field.hidden = !accentShown(themeId);
+  };
 
 /** A theme or a font is applied to the app at once. */
 function applyLook(key: string, value: unknown, showAccentField: (themeId: unknown) => void): void {
@@ -172,7 +211,10 @@ function writeControl(c: Ctx, key: string, value: unknown): void {
     syncHarnessLock(c);
     return;
   }
-  if (key === 'accentColor') { showAccent(c.body, accent().apply(value)); return; }
+  if (key === 'accentColor') {
+    showAccent(c.body, accent().apply(value));
+    return;
+  }
   applyLook(key, value, accentFieldShower(c.body));
   const el = controlOf(c.body, key);
   if (!el) return;
@@ -181,9 +223,9 @@ function writeControl(c: Ctx, key: string, value: unknown): void {
 }
 
 const controlsOf = (c: Ctx): PanelControls => ({
-  of: key => controlOf(c.body, key),
-  drawn: key => drawnControl(c.body, key),
-  read: key => readControl(c.body, key),
+  of: (key) => controlOf(c.body, key),
+  drawn: (key) => drawnControl(c.body, key),
+  read: (key) => readControl(c.body, key),
   write: (key, value) => writeControl(c, key, value),
   typing: isTyping,
   toggles: () => harnessToggles(c.body),
@@ -212,8 +254,12 @@ function bindAccent(body: HTMLElement, save: () => void): void {
       showAccent(body, accent().apply(color));
       save();
     };
-    accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => { b.onclick = () => choose(b.dataset.accent); });
-    picker.addEventListener('input', () => { accent().apply(picker.value); });
+    accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach((b) => {
+      b.onclick = () => choose(b.dataset.accent);
+    });
+    picker.addEventListener('input', () => {
+      accent().apply(picker.value);
+    });
     picker.addEventListener('change', () => choose(picker.value));
   }
 }
@@ -221,11 +267,16 @@ function bindAccent(body: HTMLElement, save: () => void): void {
 function fillTemplates(body: HTMLElement): void {
   const openTemplates = body.querySelector<HTMLElement>('#sv-open-templates');
   if (openTemplates) {
-    api().listTemplates().then(result => {
-      const dirEl = body.querySelector('#sv-templates-dir');
-      if (dirEl && result?.dir) dirEl.textContent = result.dir;
-      openTemplates.onclick = () => { if (result?.dir) api().openPath(result.dir); };
-    }).catch(() => {});
+    api()
+      .listTemplates()
+      .then((result) => {
+        const dirEl = body.querySelector('#sv-templates-dir');
+        if (dirEl && result?.dir) dirEl.textContent = result.dir;
+        openTemplates.onclick = () => {
+          if (result?.dir) api().openPath(result.dir);
+        };
+      })
+      .catch(() => {});
   }
 }
 
@@ -238,7 +289,12 @@ function engineText(status: TerminalEngineAnswer | null): string {
 function fillEngineStatus(body: HTMLElement): void {
   const engineStatus = body.querySelector('#sv-terminal-engine-status');
   if (engineStatus && api().getTerminalEngine) {
-    api().getTerminalEngine?.().then(status => { engineStatus.textContent = engineText(status); }).catch(() => {});
+    api()
+      .getTerminalEngine?.()
+      .then((status) => {
+        engineStatus.textContent = engineText(status);
+      })
+      .catch(() => {});
   }
 }
 
@@ -251,7 +307,10 @@ function bindButtons(c: Ctx): void {
   const githubBtn = body.querySelector('#sv-github-btn');
   if (githubBtn) githubBtn.addEventListener('click', () => api().openExternal(c.repositoryUrl));
   const licensesBtn = body.querySelector('#sv-licenses-btn');
-  if (licensesBtn) licensesBtn.addEventListener('click', () => { void c.openLicenses(); });
+  if (licensesBtn)
+    licensesBtn.addEventListener('click', () => {
+      void c.openLicenses();
+    });
 }
 
 /** Starts the Editor, Node Knowledge and Prompt improver sections of the page. */
@@ -262,7 +321,11 @@ function drawSections(c: Ctx): void {
   const knowledgeSection = body.querySelector<HTMLElement>('#sv-knowledge');
   if (knowledgeSection) {
     const live = () => !c.superseded() && knowledgeSection.isConnected;
-    void c.stores.knowledge.render({ follow: onChange => { if (live()) c.knowledgeChanges.follow(onChange, live); } });
+    void c.stores.knowledge.render({
+      follow: (onChange) => {
+        if (live()) c.knowledgeChanges.follow(onChange, live);
+      },
+    });
   }
   const improverSection = body.querySelector<HTMLElement>('#sv-prompt-improver');
   if (improverSection) {
@@ -286,7 +349,12 @@ export function bindPanel(c: Ctx): () => void {
   const { body, data } = c;
   const isProject = data.isProject;
   let globalSettings = data.globalSettings;
-  const values = valuesOf({ ...data, get globalSettings() { return globalSettings; } });
+  const values = valuesOf({
+    ...data,
+    get globalSettings() {
+      return globalSettings;
+    },
+  });
   const controls = controlsOf(c);
 
   const form = present(body.querySelector<HTMLElement>('.settings-form'), 'settings form');
@@ -295,15 +363,18 @@ export function bindPanel(c: Ctx): () => void {
   controls.syncLock();
 
   // --- Saving: each setting as it changes ---
-  const drawnKeys = Object.keys(CONTROL_IDS).filter(key => controls.of(key));
+  const drawnKeys = Object.keys(CONTROL_IDS).filter((key) => controls.of(key));
   const saving = bindSaving({ body, fields: c.fields, settingsKey: c.settingsKey, isProject, controls, values, drawnKeys });
   bindLooks(controls, accentFieldShower(body));
   bindAccent(body, () => saving.save('accentColor'));
-  c.changes.follow(({ settings, changed }) => {
-    const next: Settings = settings || {};
-    if (isProject) globalSettings = next;
-    for (const key of changed || []) saving.follow(key, next);
-  }, () => !c.superseded() && form.isConnected);
+  c.changes.follow(
+    ({ settings, changed }) => {
+      const next: Settings = settings || {};
+      if (isProject) globalSettings = next;
+      for (const key of changed || []) saving.follow(key, next);
+    },
+    () => !c.superseded() && form.isConnected,
+  );
 
   // --- Actions and the sections that draw themselves ---
   bindButtons(c);
@@ -311,7 +382,10 @@ export function bindPanel(c: Ctx): () => void {
   const donateSlot = body.querySelector('#sv-donate');
   const donateBox = donateSlot ? donateSlot.appendChild(buildDonateBox()) : null;
   const removeBtn = body.querySelector('#sv-remove-btn');
-  if (removeBtn) removeBtn.addEventListener('click', () => { void hideFolder(c); });
+  if (removeBtn)
+    removeBtn.addEventListener('click', () => {
+      void hideFolder(c);
+    });
   // What outlives the form when it goes: each one would keep it alive, and with it every form before.
   return () => {
     unbindSearch();

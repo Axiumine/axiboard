@@ -180,11 +180,17 @@ export class SessionToolsServer {
     if (!tools) return;
     const { db, isQuitting, log, mcpDir } = this.deps;
     const steps = [
-      () => { db.clearControlTokenHash(tools.tokenHash); },
-      () => { if (tools.launchId) removeLaunchFiles(mcpDir(), tools.launchId); },
+      () => {
+        db.clearControlTokenHash(tools.tokenHash);
+      },
+      () => {
+        if (tools.launchId) removeLaunchFiles(mcpDir(), tools.launchId);
+      },
     ];
     for (const step of steps) {
-      try { step(); } catch (err) {
+      try {
+        step();
+      } catch (err) {
         if (!isQuitting()) log.error("[session-control] could not remove a session's token or file", err);
       }
     }

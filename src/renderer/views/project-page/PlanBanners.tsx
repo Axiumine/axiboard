@@ -30,7 +30,83 @@ function writerName(sessionId: string | null): string {
 
 /** Close button of a banner. */
 function Dismiss({ id, onClick }: { id: string; onClick(): void }): ReactElement {
-  return <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id={id} title="Dismiss" onClick={onClick}>×</button>;
+  return (
+    <button type="button" className="ws-ghost ws-ghost--sm ws-ghost--muted" id={id} title="Dismiss" onClick={onClick}>
+      ×
+    </button>
+  );
+}
+
+/** The plan could not be moved into the database yet: read only, with Retry. */
+function MigrationBanner({ project, state, error }: Readonly<{ project: ShellProject; state: PlanTabState; error: string | null | undefined }>): ReactElement {
+  const retry = async (): Promise<void> => {
+    let result: Awaited<ReturnType<typeof window.api.retryPlanMigration>>;
+    try {
+      result = await window.api.retryPlanMigration(project.id);
+    } catch (err) {
+      result = { error: textIn(err) };
+    }
+    if (!result?.ok) alertOnTarget(result?.error || 'The plan could not be moved');
+    await own.reloadPlanAndRender(project, state);
+  };
+  return (
+    <div className="ws-plan-banner ws-plan-banner--warn" id="plan-migrate-banner">
+      <span className="ws-plan-banner-text">
+        {'Axiboard could not move this plan into its database yet, so it shows plan-tracker.md and todos.md as they are, read only.'}
+        {error ? ` ${error}` : ''}
+      </span>
+      <button
+        type="button"
+        className="ws-ghost ws-ghost--sm"
+        id="plan-migrate-retry"
+        onClick={() => {
+          void retry();
+        }}
+      >
+        Retry
+      </button>
+    </div>
+  );
+}
+
+/** The sessions that still write the old files. */
+function WritersBanner({ writers, onDismiss }: Readonly<{ writers: NonNullable<PlanTabState['writers']>; onDismiss: () => void }>): ReactElement {
+  return (
+    <div className="ws-plan-banner" id="plan-writers-banner">
+      <span className="ws-plan-banner-text">
+        {writers.map((w) => `${writerName(w.sessionId)} still writes ${w.file}.`).join(' ')}
+        {' Axiboard reads it into the plan; restart the session so it gets the new rules and uses the plan tools.'}
+      </span>
+      <Dismiss id="plan-writers-close" onClick={onDismiss} />
+    </div>
+  );
+}
+
+interface UndoBannerProps {
+  project: ShellProject;
+  state: PlanTabState;
+  text: string;
+  onDismiss: () => void;
+}
+
+/** The Undo of the last deletion. */
+function UndoBanner({ project, state, text, onDismiss }: Readonly<UndoBannerProps>): ReactElement {
+  return (
+    <div className="ws-plan-banner" id="plan-undo-bar">
+      <span className="ws-plan-banner-text">{`Deleted "${text}".`}</span>
+      <button
+        type="button"
+        className="ws-ghost ws-ghost--sm"
+        id="plan-undo"
+        onClick={() => {
+          void undoDelete(project, state);
+        }}
+      >
+        Undo
+      </button>
+      <Dismiss id="plan-undo-close" onClick={onDismiss} />
+    </div>
+  );
 }
 
 export function PlanBanners({ project, state, tab, redraw }: BannerProps): ReactElement | null {
@@ -40,44 +116,39 @@ export function PlanBanners({ project, state, tab, redraw }: BannerProps): React
   const failed = data?.store === 'files';
   if (!failed && !writers.length && !undo && !state.notice) return null;
 
-  const retry = async (): Promise<void> => {
-    let result: Awaited<ReturnType<typeof window.api.retryPlanMigration>>;
-    try { result = await window.api.retryPlanMigration(project.id); } catch (err) { result = { error: textIn(err) }; }
-    if (!result?.ok) alertOnTarget(result?.error || 'The plan could not be moved');
-    await own.reloadPlanAndRender(project, state);
-  };
-
   return (
     <div className="ws-plan-banners">
-      {failed ? (
-        <div className="ws-plan-banner ws-plan-banner--warn" id="plan-migrate-banner">
-          <span className="ws-plan-banner-text">
-            {'Axiboard could not move this plan into its database yet, so it shows plan-tracker.md and todos.md as they are, read only.'}
-            {data?.migrationError ? ` ${data.migrationError}` : ''}
-          </span>
-          <button type="button" className="ws-ghost ws-ghost--sm" id="plan-migrate-retry" onClick={() => { void retry(); }}>Retry</button>
-        </div>
-      ) : null}
+      {failed ? <MigrationBanner project={project} state={state} error={data?.migrationError} /> : null}
       {writers.length ? (
-        <div className="ws-plan-banner" id="plan-writers-banner">
-          <span className="ws-plan-banner-text">
-            {writers.map(w => `${writerName(w.sessionId)} still writes ${w.file}.`).join(' ')}
-            {' Axiboard reads it into the plan; restart the session so it gets the new rules and uses the plan tools.'}
-          </span>
-          <Dismiss id="plan-writers-close" onClick={() => { state.writers = []; redraw(); }} />
-        </div>
+        <WritersBanner
+          writers={writers}
+          onDismiss={() => {
+            state.writers = [];
+            redraw();
+          }}
+        />
       ) : null}
       {undo ? (
-        <div className="ws-plan-banner" id="plan-undo-bar">
-          <span className="ws-plan-banner-text">{`Deleted "${undo.text}".`}</span>
-          <button type="button" className="ws-ghost ws-ghost--sm" id="plan-undo" onClick={() => { void undoDelete(project, state); }}>Undo</button>
-          <Dismiss id="plan-undo-close" onClick={() => { state.undo = null; redraw(); }} />
-        </div>
+        <UndoBanner
+          project={project}
+          state={state}
+          text={undo.text}
+          onDismiss={() => {
+            state.undo = null;
+            redraw();
+          }}
+        />
       ) : null}
       {state.notice ? (
         <div className="ws-plan-banner" id="plan-notice">
           <span className="ws-plan-banner-text">{state.notice}</span>
-          <Dismiss id="plan-notice-close" onClick={() => { state.notice = null; redraw(); }} />
+          <Dismiss
+            id="plan-notice-close"
+            onClick={() => {
+              state.notice = null;
+              redraw();
+            }}
+          />
         </div>
       ) : null}
     </div>

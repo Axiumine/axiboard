@@ -21,7 +21,10 @@ export const stubs = {
   hideProjectChrome: vi.fn(),
   reopenCoveredOverview: vi.fn(() => false),
   loadProjects: vi.fn(() => Promise.resolve()),
-  knInstallAgents: vi.fn((done?: () => void) => { done?.(); return Promise.resolve(); }),
+  knInstallAgents: vi.fn((done?: () => void) => {
+    done?.();
+    return Promise.resolve();
+  }),
   confirm: vi.fn((message?: string): boolean => typeof message === 'string'),
 };
 
@@ -47,7 +50,12 @@ export function defaultApi(): Api {
   return {
     getSetting: vi.fn((key: string) => Promise.resolve(key === 'global' ? { visibleSessionCount: 12, appTheme: 'axiboard' } : { permissionMode: 'plan' })),
     getEffectiveSettings: vi.fn(ok({ sessionMaxAgeDays: 5, mcpEmulation: true })),
-    getHarnesses: vi.fn(ok([{ id: 'claude', label: 'Claude Code', enabled: true }, { id: 'codex', label: 'Codex', enabled: true }])),
+    getHarnesses: vi.fn(
+      ok([
+        { id: 'claude', label: 'Claude Code', enabled: true },
+        { id: 'codex', label: 'Codex', enabled: true },
+      ]),
+    ),
     getShellProfiles: vi.fn(ok([{ id: 'zsh', name: 'zsh' }])),
     patchSetting: vi.fn((_key: string, patch: Record<string, unknown>) => Promise.resolve({ ok: true, settings: { ...patch } })),
     listTemplates: vi.fn(ok({ dir: '/templates' })),
@@ -93,7 +101,10 @@ export function resetPage(extra: Partial<Api> = {}, { accent = true }: { accent?
   if (accent) {
     w.AccentColor = {
       DEFAULT: '#8088ff',
-      PRESETS: [{ color: '#8088ff', label: 'Violet' }, { color: '#ff8080', label: 'Red' }],
+      PRESETS: [
+        { color: '#8088ff', label: 'Violet' },
+        { color: '#ff8080', label: 'Red' },
+      ],
       normalize: (c: unknown) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#8088ff'),
       apply: vi.fn((c: unknown) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#8088ff')),
     };
@@ -126,19 +137,27 @@ export async function drawOnce(open: () => Promise<unknown>, close: () => void):
   }
 }
 
-export const body =(): HTMLElement => byId('settings-viewer-body');
+export const body = (): HTMLElement => byId('settings-viewer-body');
 export const q = (selector: string): HTMLElement => first(body(), selector);
 export const qi = (selector: string): HTMLInputElement => must(body().querySelector<HTMLInputElement>(selector), selector);
 export const qs = (selector: string): HTMLSelectElement => must(body().querySelector<HTMLSelectElement>(selector), selector);
-export const flushAll = async (times = 6): Promise<void> => { for (let i = 0; i < times; i++) await Promise.resolve(); };
+export const flushAll = async (times = 6): Promise<void> => {
+  for (let i = 0; i < times; i++) await Promise.resolve();
+};
 
 export type Followers = { settings: (event: unknown) => void; knowledge: (event: unknown) => void; off: Fn; offKnowledge: Fn };
 
 /** Makes the api hand out the listeners the page registers for changes made elsewhere. */
 export function followers(api: Api): Followers {
   const out = { settings: () => {}, knowledge: () => {}, off: vi.fn(), offKnowledge: vi.fn() } as Followers;
-  api.onGlobalSettingsChanged = vi.fn((cb: (event: unknown) => void) => { out.settings = cb; return out.off; });
-  api.onKnowledgeChanged = vi.fn((cb: (event: unknown) => void) => { out.knowledge = cb; return out.offKnowledge; });
+  api.onGlobalSettingsChanged = vi.fn((cb: (event: unknown) => void) => {
+    out.settings = cb;
+    return out.off;
+  });
+  api.onKnowledgeChanged = vi.fn((cb: (event: unknown) => void) => {
+    out.knowledge = cb;
+    return out.offKnowledge;
+  });
   return out;
 }
 

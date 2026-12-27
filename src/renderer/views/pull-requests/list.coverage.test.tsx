@@ -21,14 +21,27 @@ type LiveMocks = { [K in keyof RowLive]: Mock<RowLive[K]> };
 
 function makeLive(): LiveMocks {
   return {
-    toggle: vi.fn<RowLive['toggle']>(), merge: vi.fn<RowLive['merge']>(), more: vi.fn<RowLive['more']>(), copyUrl: vi.fn<RowLive['copyUrl']>(),
-    openHere: vi.fn<RowLive['openHere']>(), openWindow: vi.fn<RowLive['openWindow']>(), openBrowser: vi.fn<RowLive['openBrowser']>(),
-    editTitle: vi.fn<RowLive['editTitle']>(), titleInput: vi.fn<RowLive['titleInput']>(), saveTitle: vi.fn<RowLive['saveTitle']>(), cancelTitle: vi.fn<RowLive['cancelTitle']>(),
+    toggle: vi.fn<RowLive['toggle']>(),
+    merge: vi.fn<RowLive['merge']>(),
+    more: vi.fn<RowLive['more']>(),
+    copyUrl: vi.fn<RowLive['copyUrl']>(),
+    openHere: vi.fn<RowLive['openHere']>(),
+    openWindow: vi.fn<RowLive['openWindow']>(),
+    openBrowser: vi.fn<RowLive['openBrowser']>(),
+    editTitle: vi.fn<RowLive['editTitle']>(),
+    titleInput: vi.fn<RowLive['titleInput']>(),
+    saveTitle: vi.fn<RowLive['saveTitle']>(),
+    cancelTitle: vi.fn<RowLive['cancelTitle']>(),
   };
 }
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const row = (live: LiveMocks, extra: object = {}) => render(<PrRow pr={PR} deps={deps} live={live} {...extra} />);
 const el = (selector: string): HTMLElement => first(document, selector);
@@ -43,11 +56,17 @@ describe('the copy button of a row', () => {
     expect(live.copyUrl).toHaveBeenCalledTimes(1);
     expect(button.querySelector('[data-i="check"]')).not.toBeNull();
     expect(button.className).toContain('is-done');
-    act(() => { vi.advanceTimersByTime(800); });
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
     fireEvent.click(button);
-    act(() => { vi.advanceTimersByTime(800); });
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
     expect(button.className).toContain('is-done');
-    act(() => { vi.advanceTimersByTime(500); });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
     expect(button.querySelector('[data-i="link"]')).not.toBeNull();
     expect(button.className).not.toContain('is-done');
   });
@@ -57,7 +76,9 @@ describe('the copy button of a row', () => {
     const view = row(live);
     fireEvent.click(el('[data-act="copy-url"]'));
     view.unmount();
-    expect(() => { vi.advanceTimersByTime(2000); }).not.toThrow();
+    expect(() => {
+      vi.advanceTimersByTime(2000);
+    }).not.toThrow();
   });
 
   test('a row with no handlers has a button that does nothing', () => {
@@ -141,7 +162,11 @@ describe('a repository that could not be read', () => {
   test('without a message it has the general title and an empty line; its button asks again for this repository', () => {
     const retry = vi.fn();
     const live = partly<ListLive>({ retry });
-    const { container } = render(<ListLiveProvider live={live}><PrError data={{}} /></ListLiveProvider>);
+    const { container } = render(
+      <ListLiveProvider live={live}>
+        <PrError data={{}} />
+      </ListLiveProvider>,
+    );
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('The pull requests could not be read');
     fireEvent.click(first(container, '[data-act="retry"]'));
     expect(retry).toHaveBeenCalledWith(null);
@@ -151,7 +176,11 @@ describe('a repository that could not be read', () => {
     const retry = vi.fn();
     const live = partly<ListLive>({ retry });
     const entry = { tag: { name: 'demo-b', color: '#f00' }, index: 3 };
-    const { container } = render(<ListLiveProvider live={live}><PrError data={{ error: 'boom', errorCode: 'gh-auth' }} entry={entry} /></ListLiveProvider>);
+    const { container } = render(
+      <ListLiveProvider live={live}>
+        <PrError data={{ error: 'boom', errorCode: 'gh-auth' }} entry={entry} />
+      </ListLiveProvider>,
+    );
     expect(container.querySelector('.pr-error-repo')?.textContent).toBe('demo-b');
     expect(container.querySelector('.git-empty-title')?.textContent).toBe('Sign in to GitHub');
     fireEvent.click(first(container, '[data-act="retry"]'));
@@ -162,11 +191,13 @@ describe('a repository that could not be read', () => {
 describe('the footer and the list of several repositories', () => {
   const page = (extra: object = {}) => ({ items: [], totalCount: 0, ...extra });
   const entry = (index: number, data: Partial<RepoData>): MultiEntry => ({
-    path: `/demo/${index}`, index, tag: { name: `repo${index}` },
+    path: `/demo/${index}`,
+    index,
+    tag: { name: `repo${index}` },
     data: { open: { repo: null, items: [] }, page: page({ loaded: true }), expanded: new Set(), ...data },
   });
 
-  test('with nothing to show in the filter\'s paged states there is no footer', () => {
+  test("with nothing to show in the filter's paged states there is no footer", () => {
     expect(render(<PrMultiFooter entries={[entry(0, {})]} merged={{ rows: [] }} filter={['open', 'draft']} />).container.innerHTML).toBe('');
   });
 
@@ -180,7 +211,7 @@ describe('the footer and the list of several repositories', () => {
     expect(render(<PrMultiFooter entries={[none]} merged={{ rows: [] }} filter={['merged']} />).container.innerHTML).toBe('');
   });
 
-  test('a repository whose page failed has its line, and the others\' counts follow', () => {
+  test("a repository whose page failed has its line, and the others' counts follow", () => {
     const failing = entry(0, { page: page({ error: 'rate limit' }) });
     const fine = entry(1, { page: page({ loaded: true, totalCount: 3, items: [PR], hasNextPage: true }) });
     const { container } = render(<PrMultiFooter entries={[failing, fine]} merged={{ rows: [] }} filter={['merged']} />);

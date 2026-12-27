@@ -95,11 +95,14 @@ function unzipped(t, archive) {
 const DAMAGED = /the zip archive is damaged/;
 
 test('unzipInto reads stored entries as well as deflated ones, and makes a folder of an entry that ends in a slash', (t) => {
-  const dest = unzipped(t, zipOf([
-    { name: 'conpty/', method: 0 },
-    { name: 'conpty/stored.txt', data: 'as it is', method: 0 },
-    { name: 'deflated.txt', data: 'packed '.repeat(20) },
-  ]));
+  const dest = unzipped(
+    t,
+    zipOf([
+      { name: 'conpty/', method: 0 },
+      { name: 'conpty/stored.txt', data: 'as it is', method: 0 },
+      { name: 'deflated.txt', data: 'packed '.repeat(20) },
+    ]),
+  );
   assert.equal(fs.readFileSync(path.join(dest, 'conpty', 'stored.txt'), 'utf8'), 'as it is');
   assert.equal(fs.readFileSync(path.join(dest, 'deflated.txt'), 'utf8'), 'packed '.repeat(20));
   assert.deepEqual(fs.readdirSync(dest).sort(), ['conpty', 'deflated.txt']);
@@ -115,8 +118,22 @@ test('unzipInto stops at a central directory that is cut short or does not start
 
 test('unzipInto stops at an entry whose local header is missing, or past the end of the archive', (t) => {
   const dest = path.join(tempDir(t, 'herdr-zip-'), 'into');
-  assert.throws(() => unzipInto(damaged(OK, (b) => b.writeUInt32LE(0, 0)), dest), DAMAGED);
-  assert.throws(() => unzipInto(damaged(OK, (b) => b.writeUInt32LE(b.length, OK.directory + 42)), dest), DAMAGED);
+  assert.throws(
+    () =>
+      unzipInto(
+        damaged(OK, (b) => b.writeUInt32LE(0, 0)),
+        dest,
+      ),
+    DAMAGED,
+  );
+  assert.throws(
+    () =>
+      unzipInto(
+        damaged(OK, (b) => b.writeUInt32LE(b.length, OK.directory + 42)),
+        dest,
+      ),
+    DAMAGED,
+  );
 });
 
 test('unzipInto stops at an entry whose data is shorter or longer than its directory says', (t) => {
@@ -153,7 +170,10 @@ const GOOD = (sha256) => ({ url: 'https://example.com/hc.tar.gz', sha256 });
 async function fetchError(t, options) {
   const served = serve(t, { archive: Buffer.from('not looked at'), ...options });
   const cache = tempDir(t, 'herdr-cache-');
-  const error = await fetchHerdrCore('linux-x86_64', { version: '1.0.0', cache }).then(() => null, (err) => err.message);
+  const error = await fetchHerdrCore('linux-x86_64', { version: '1.0.0', cache }).then(
+    () => null,
+    (err) => err.message,
+  );
   return { error, served };
 }
 
@@ -166,12 +186,7 @@ test('fetchHerdrCore stops when the manifest or the archive cannot be downloaded
 });
 
 test('fetchHerdrCore stops when the manifest has no build for the target, or no address or checksum for it', async (t) => {
-  const cases = [
-    (sha256) => ({ sha256 }),
-    () => ({ targets: { 'macos-aarch64': { url: 'https://example.com/other', sha256: 'x' } } }),
-    () => ({ targets: { 'linux-x86_64': { sha256: 'abc' } } }),
-    () => ({ targets: { 'linux-x86_64': { url: 'https://example.com/hc.tar.gz' } } }),
-  ];
+  const cases = [(sha256) => ({ sha256 }), () => ({ targets: { 'macos-aarch64': { url: 'https://example.com/other', sha256: 'x' } } }), () => ({ targets: { 'linux-x86_64': { sha256: 'abc' } } }), () => ({ targets: { 'linux-x86_64': { url: 'https://example.com/hc.tar.gz' } } })];
   for (const manifest of cases) {
     const { error, served } = await fetchError(t, { manifest });
     assert.match(error, /herdr-core 1\.0\.0 has no linux-x86_64 build/);
@@ -207,8 +222,7 @@ test('fetchHerdrCore puts the notices of a Windows build in order: its own first
   serve(t, { archive: zipOf(files), manifest: (sha256) => ({ targets: { 'windows-x86_64': GOOD(sha256) } }) });
   const cache = tempDir(t, 'herdr-cache-');
   const fetched = await fetchHerdrCore('windows-x86_64', { version: '1.0.0', cache });
-  assert.equal(fs.readFileSync(fetched.notices, 'utf8'),
-    '==> herdr-core-extra.txt <==\n\nOwn extra\n\n==> herdr-core.txt <==\n\nOwn\n\n==> a-library.txt <==\n\nA\n\n==> b-library.txt <==\n\nB\n');
+  assert.equal(fs.readFileSync(fetched.notices, 'utf8'), '==> herdr-core-extra.txt <==\n\nOwn extra\n\n==> herdr-core.txt <==\n\nOwn\n\n==> a-library.txt <==\n\nA\n\n==> b-library.txt <==\n\nB\n');
 });
 
 /** A whole cache of herdr-core 1.0.0 for linux-x86_64 under `root`, so that nothing is downloaded. */
@@ -221,7 +235,7 @@ function fillCache(root) {
 /** The program of the cache fetchHerdrCore finds on `platform` with `env`, with no `cache` given. */
 async function cachedProgram(platform, env) {
   const names = ['HC_CACHE', 'LOCALAPPDATA', 'XDG_CACHE_HOME', 'HOME'];
-  const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform');
   for (const name of names) {
     if (env[name] === undefined) delete process.env[name];
@@ -282,7 +296,9 @@ test('latestHerdrCore gives the version releases.herdr.dev names, and null for a
     () => new Response(JSON.stringify({ version: 'next' })),
     () => new Response(JSON.stringify({ version: 2 })),
     () => new Response('{ not json'),
-    () => { throw new Error('offline'); },
+    () => {
+      throw new Error('offline');
+    },
   ];
   for (const answer of unusable) {
     t.mock.restoreAll();
@@ -293,17 +309,30 @@ test('latestHerdrCore gives the version releases.herdr.dev names, and null for a
 
 test('afterPack takes an arch given by its name, and asks releases.herdr.dev for the latest version once', async (t) => {
   const appOutDir = tempDir(t, 'after-pack-');
-  const write = (name, text) => { fs.writeFileSync(path.join(appOutDir, name), text); return path.join(appOutDir, name); };
+  const write = (name, text) => {
+    fs.writeFileSync(path.join(appOutDir, name), text);
+    return path.join(appOutDir, name);
+  };
   const fetched = { bin: write('program', '#!/bin/sh\n'), license: write('LICENSE', 'Apache'), notices: write('NOTICES', 'Ghostty') };
   const context = { electronPlatformName: 'linux', arch: 'x64', appOutDir, packager: { appInfo: { productFilename: 'Axiboard' } } };
   let latestAsked = 0;
-  answering(t, () => { latestAsked += 1; return new Response(JSON.stringify({ version: '99.0.0' })); });
+  answering(t, () => {
+    latestAsked += 1;
+    return new Response(JSON.stringify({ version: '99.0.0' }));
+  });
   const asked = [];
   const lines = [];
-  const options = { fetchBinary: async (name) => { asked.push(name); return fetched; }, env: {}, log: (line) => lines.push(line) };
+  const options = {
+    fetchBinary: async (name) => {
+      asked.push(name);
+      return fetched;
+    },
+    env: {},
+    log: (line) => lines.push(line),
+  };
   await afterPack(context, options);
   await afterPack(context, options);
   assert.deepEqual(asked, ['linux-x86_64', 'linux-x86_64']);
   assert.equal(latestAsked, 1);
-  assert.equal(lines.filter(line => line.includes('herdr-core 99.0.0 is out')).length, 2);
+  assert.equal(lines.filter((line) => line.includes('herdr-core 99.0.0 is out')).length, 2);
 });

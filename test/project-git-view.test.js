@@ -4,15 +4,13 @@
 const srcPaths = require('../testing/paths');
 // R23g: the editor, marked and DOMPurify are the names on the test's window: the registry the modules ask reads them there.
 require('../testing/page-names/app/page-vendors-window.ts');
-const {
-  skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls,
-} = require('./helpers/project-git-view-rig');
+const { skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls } = require('./helpers/project-git-view-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const MODEL = srcPaths.file('src/renderer/views/git-changes/changes-model.ts');
 const model = require(MODEL);
 
-const labels = (items) => plain(items.map(item => (item.sep ? '—' : item.label)));
+const labels = (items) => plain(items.map((item) => (item.sep ? '—' : item.label)));
 
 // --- Discard and .gitignore: row buttons, right-click menu, confirmation ---
 
@@ -42,11 +40,23 @@ test('Changes rows, its folders and its heading get a Discard button; Staged Cha
   });
   const html = (el) => String(el.innerHTML || '');
   const groups = [...tab.body.querySelectorAll('.git-file-group')];
-  assert.deepEqual(groups.map(el => html(el).includes('data-act="discard-all"')), [false, true]);
+  assert.deepEqual(
+    groups.map((el) => html(el).includes('data-act="discard-all"')),
+    [false, true],
+  );
   const folders = [...tab.body.querySelectorAll('.git-folder-row')];
-  assert.deepEqual(folders.map(el => [el.dataset.key, html(el).includes('data-act="discard"')]), [['staged/lib', false], ['unstaged/src', true]]);
+  assert.deepEqual(
+    folders.map((el) => [el.dataset.key, html(el).includes('data-act="discard"')]),
+    [
+      ['staged/lib', false],
+      ['unstaged/src', true],
+    ],
+  );
   const files = rowsOf(tab.body);
-  assert.deepEqual(files.map(el => html(el).includes('data-act="discard"')), [false, true]);
+  assert.deepEqual(
+    files.map((el) => html(el).includes('data-act="discard"')),
+    [false, true],
+  );
   await tab.env.unmount();
 });
 
@@ -54,7 +64,10 @@ test('Discard asks first, then discards exactly the files it counted', { skip },
   const changes = [porcelain('src/a.js', ' M'), porcelain('src/new.txt', '??'), porcelain('srcx/c.js', ' M')];
   const tab = await openTab({ changes });
   const questions = [];
-  tab.win.gitChangesConfirm = async (question) => { questions.push(plain(question)); return false; };
+  tab.win.gitChangesConfirm = async (question) => {
+    questions.push(plain(question));
+    return false;
+  };
   tab.env.fake.take();
   await tab.env.run(() => tab.mods.store.gitDiscard(tab.store, tab.repo(), { path: 'src', dir: true }));
   assert.equal(apiCalls(tab, 'discardProjectGitFiles').length, 0);
@@ -69,7 +82,10 @@ test('Discard asks first, then discards exactly the files it counted', { skip },
 test('Add to .gitignore runs at once; Remove from Git asks first', { skip }, async () => {
   const tab = await openTab({ changes: [porcelain('dist/a.js', ' M')] });
   let asked = 0;
-  tab.win.gitChangesConfirm = async () => { asked += 1; return false; };
+  tab.win.gitChangesConfirm = async () => {
+    asked += 1;
+    return false;
+  };
   tab.env.fake.take();
   await tab.env.run(() => tab.mods.store.gitIgnore(tab.store, tab.repo(), { path: 'dist', dir: true }, false));
   await tab.env.run(() => tab.mods.store.gitIgnore(tab.store, tab.repo(), { path: 'dist', dir: true }, true));
@@ -83,8 +99,12 @@ function fakeEditorView(text) {
   const view = {
     text,
     destroyed: false,
-    get state() { return { doc: { length: view.text.length, toString: () => view.text } }; },
-    destroy() { view.destroyed = true; },
+    get state() {
+      return { doc: { length: view.text.length, toString: () => view.text } };
+    },
+    destroy() {
+      view.destroyed = true;
+    },
     focus() {},
     requestMeasure() {},
   };
@@ -138,11 +158,12 @@ test('the diff offers Edit for a file on disk, and Exit Edit Mode and Save while
 
   // An older main process: no Edit.
   const older = await editingTab(changes, {
-    setup: (win) => onlyApi(win, {
-      getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [repoOf(changes)] }),
-      getProjectGitDiff: () => Promise.resolve({ ok: true, diff: '+x' }),
-      stageProjectGitFiles: async () => ({ ok: true }),
-    }),
+    setup: (win) =>
+      onlyApi(win, {
+        getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [repoOf(changes)] }),
+        getProjectGitDiff: () => Promise.resolve({ ok: true, diff: '+x' }),
+        stageProjectGitFiles: async () => ({ ok: true }),
+      }),
   });
   await click(older.tab, rowByKey(older.tab.body, 'unstaged\0src/a.js'));
   assert.doesNotMatch(older.tab.body.querySelector('#git-diff-pane').innerHTML, /git-edit-act/);
@@ -197,7 +218,10 @@ test('a file changed on disk is overwritten only after asking', { skip }, async 
   const session = tab.state.editors.get('/repo\0a.txt');
   views[0].view.text = 'mine\n';
   const questions = [];
-  tab.win.gitChangesConfirm = async (q) => { questions.push(plain(q)); return false; };
+  tab.win.gitChangesConfirm = async (q) => {
+    questions.push(plain(q));
+    return false;
+  };
   const saves = [];
   await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   saves.push(...apiCalls(tab, 'saveProjectGitEditFile'));
@@ -209,7 +233,7 @@ test('a file changed on disk is overwritten only after asking', { skip }, async 
   await tab.env.run(() => tab.mods.edit.gitSaveEdit(tab.store, repo, item, { session }));
   saves.push(...apiCalls(tab, 'saveProjectGitEditFile'));
   // The second save of this round goes without a version: it overwrites.
-  assert.deepEqual(plain(saves.map(c => c[5])), ['v1', 'v1', null]);
+  assert.deepEqual(plain(saves.map((c) => c[5])), ['v1', 'v1', null]);
   await tab.env.unmount();
 });
 
@@ -222,7 +246,10 @@ test('Exit Edit Mode drops the editor and what was not saved, and reads the diff
   tab.state.diffs.set(model.gitDiffKey(repo, 'unstaged', 'a.txt'), { diff: 'old' });
   views[0].view.text = 'unsaved\n';
   const questions = [];
-  tab.win.gitChangesConfirm = async (q) => { questions.push(q.confirm); return questions.length > 1; };
+  tab.win.gitChangesConfirm = async (q) => {
+    questions.push(q.confirm);
+    return questions.length > 1;
+  };
   tab.env.fake.take();
   await tab.env.run(() => tab.mods.edit.gitExitEdit(tab.store, repo, item));
   assert.equal(tab.state.editors.size, 1, 'Cancel stays in edit mode');
@@ -232,8 +259,11 @@ test('Exit Edit Mode drops the editor and what was not saved, and reads the diff
   assert.equal(tab.state.editors.size, 0);
   assert.equal(tab.state.diffs.has(model.gitDiffKey(repo, 'unstaged', 'a.txt')), false);
   const calls = apiCalls(tab, 'saveProjectGitEditFile', 'getProjectGitInfo', 'getProjectGitDiff');
-  assert.equal(calls.filter(c => c[0] === 'saveProjectGitEditFile').length, 0);
-  assert.deepEqual(calls.map(c => c[0]), ['getProjectGitInfo', 'getProjectGitDiff']);
+  assert.equal(calls.filter((c) => c[0] === 'saveProjectGitEditFile').length, 0);
+  assert.deepEqual(
+    calls.map((c) => c[0]),
+    ['getProjectGitInfo', 'getProjectGitDiff'],
+  );
   await tab.env.unmount();
 });
 
@@ -261,11 +291,12 @@ async function typingTab(changes, options = {}) {
       if (options.setup) options.setup(win, state, mods, project);
     },
   });
-  const type = (path, text) => tab.env.run(() => {
-    const { view, opts } = editors.get(path);
-    view.text = text;
-    opts.onDocChange();
-  });
+  const type = (path, text) =>
+    tab.env.run(() => {
+      const { view, opts } = editors.get(path);
+      view.text = text;
+      opts.onDocChange();
+    });
   const save = (body = tab.body) => body.querySelector('.git-edit-save');
   const edit = async (path, side, body = tab.body) => {
     await click(tab, rowByKey(body, `${side}\0${path}`));
@@ -314,7 +345,7 @@ test('Save still follows the typing after the Changes are drawn in another eleme
 
 test('two files in edit mode: each shows its own editor and its own Save', { skip }, async () => {
   const { tab, type, save, edit, close } = await typingTab([conflicted('a.txt'), conflicted('b.txt')]);
-  const shown = () => [...tab.body.querySelectorAll('[data-editor-of]')].map(el => el.dataset.editorOf);
+  const shown = () => [...tab.body.querySelectorAll('[data-editor-of]')].map((el) => el.dataset.editorOf);
   await edit('a.txt', 'merge');
   await type('a.txt', 'a\n');
   await edit('b.txt', 'merge');
@@ -324,7 +355,10 @@ test('two files in edit mode: each shows its own editor and its own Save', { ski
   assert.equal(save().disabled, false);
   tab.env.fake.take();
   await click(tab, save());
-  assert.deepEqual(apiCalls(tab, 'saveProjectGitEditFile').map(c => [c[3], c[4]]), [['b.txt', 'b\n']]);
+  assert.deepEqual(
+    apiCalls(tab, 'saveProjectGitEditFile').map((c) => [c[3], c[4]]),
+    [['b.txt', 'b\n']],
+  );
   // Back to the first: its text is still to save.
   await click(tab, rowByKey(tab.body, 'merge\0a.txt'));
   assert.deepEqual(shown(), ['a.txt']);
@@ -334,24 +368,15 @@ test('two files in edit mode: each shows its own editor and its own Save', { ski
 
 // --- A diff's code in the editors' colours ---
 
-const DIFF = [
-  'diff --git a/x.js b/x.js',
-  '--- a/x.js',
-  '+++ b/x.js',
-  '@@ -1,3 +1,3 @@',
-  ' const a = 1;',
-  '-const b = 2;',
-  '+const b = 3;',
-  '\\ No newline at end of file',
-  '@@ -10,2 +10,2 @@ function f() {',
-  '-old',
-  '+new',
-].join('\n');
+const DIFF = ['diff --git a/x.js b/x.js', '--- a/x.js', '+++ b/x.js', '@@ -1,3 +1,3 @@', ' const a = 1;', '-const b = 2;', '+const b = 3;', '\\ No newline at end of file', '@@ -10,2 +10,2 @@ function f() {', '-old', '+new'].join('\n');
 
-test('a diff with a file name has its code coloured by the editors: each hunk\'s old and new sides as wholes, the lines keeping their kind', () => {
+test("a diff with a file name has its code coloured by the editors: each hunk's old and new sides as wholes, the lines keeping their kind", () => {
   const ctx = loadContext();
   const calls = [];
-  ctx.window.cmHighlightLines = (code, filename) => { calls.push([code, filename]); return code.split('\n').map(l => `[${l}]`); };
+  ctx.window.cmHighlightLines = (code, filename) => {
+    calls.push([code, filename]);
+    return code.split('\n').map((l) => `[${l}]`);
+  };
   const html = ctx.gitDiffLines(DIFF, { filename: 'src/x.js' });
   assert.deepEqual(calls, [
     ['const a = 1;\nconst b = 2;', 'src/x.js'],
@@ -383,13 +408,18 @@ test('unsaved text in edit mode is kept as a draft, comes back, and goes with a 
   const drafts = new Map();
   const { tab, views } = await editingTab([porcelain('src/a.js', ' M')], {
     results: {
-      getDraft: filePath => drafts.get(filePath) || null,
-      setDraft: (filePath, draft) => { drafts.set(filePath, draft); return { ok: true }; },
-      removeDraft: filePath => drafts.delete(filePath),
+      getDraft: (filePath) => drafts.get(filePath) || null,
+      setDraft: (filePath, draft) => {
+        drafts.set(filePath, draft);
+        return { ok: true };
+      },
+      removeDraft: (filePath) => drafts.delete(filePath),
     },
     setup: (win) => {
       win.shareViewerDraft = () => {};
-      win.cmSetText = (view, text) => { view.text = text; };
+      win.cmSetText = (view, text) => {
+        view.text = text;
+      };
     },
   });
   const repo = tab.repo();
@@ -420,9 +450,11 @@ test('Staged Changes offers Commit before Unstage All, and opens the commit dial
   const opened = [];
   const tab = await openTab({
     changes: [porcelain('a.js', 'M '), porcelain('b.js', ' M'), change('c.js', { indexStatus: 'U', worktreeStatus: 'U', status: 'conflicted' })],
-    setup: (win) => { win.openCommitDialog = (params) => opened.push(params); },
+    setup: (win) => {
+      win.openCommitDialog = (params) => opened.push(params);
+    },
   });
-  const group = (label) => [...tab.body.querySelectorAll('.git-file-group')].find(el => el.querySelector('.git-file-group-label').textContent === label);
+  const group = (label) => [...tab.body.querySelectorAll('.git-file-group')].find((el) => el.querySelector('.git-file-group-label').textContent === label);
   const staged = group('Staged Changes');
   assert.ok(staged.innerHTML.indexOf('data-act="commit"') >= 0);
   assert.ok(staged.innerHTML.indexOf('data-act="commit"') < staged.innerHTML.indexOf('data-act="unstage-all"'));

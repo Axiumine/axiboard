@@ -32,7 +32,11 @@ beforeEach(() => {
   claudeAccounts.set(ACCOUNTS);
   statusBarView.set({ ...statusBarView.get(), quota: null, quotaShown: false });
 });
-afterEach(() => { cleanup(); claudeAccounts.set([]); app.activeSessionId = null; });
+afterEach(() => {
+  cleanup();
+  claudeAccounts.set([]);
+  app.activeSessionId = null;
+});
 
 const gauge = () => must(document.getElementById('status-bar-quota')).textContent;
 
@@ -50,13 +54,21 @@ test('the status bar shows the account of the session in front', async () => {
 test('an answer for a session left meanwhile is dropped, and a new session has no bars yet', async () => {
   render(<StatusBar onOpenQuota={() => {}} />);
   let late: (usage: unknown) => void = () => {};
-  must(api.getUsage).mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
+  must(api.getUsage).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+  );
   app.activeSessionId = 'work';
   const first = refreshQuotaGauge({ sessionOnly: true });
   await Promise.resolve();
   app.activeSessionId = 'mine';
   await act(() => refreshQuotaGauge({ sessionOnly: true }));
-  await act(async () => { late(limits(99)); await first; });
+  await act(async () => {
+    late(limits(99));
+    await first;
+  });
   expect(gauge()).toBe('~/.claude5h62%');
   app.activeSessionId = 'new';
   await act(() => refreshQuotaGauge({ sessionOnly: true }));
@@ -83,14 +95,24 @@ test('the Stats open on the account of the session in front, and read another on
   must(api.getClaudeAccounts).mockResolvedValue({ accounts: ACCOUNTS, current: WORK, pending: false });
   api.refreshStats = vi.fn(async (id: string) => ({ stats: null, usage: limits(id === WORK ? 12 : 62) }));
   let load: LoadStats = async () => {};
-  const { container } = render(<StatsBody onReady={(fn) => { load = fn; }} />);
+  const { container } = render(
+    <StatsBody
+      onReady={(fn) => {
+        load = fn;
+      }}
+    />,
+  );
   await act(() => load());
   expect(screen.getByRole('tab', { selected: true }).textContent).toBe('~/.claude-work');
   expect(container.textContent).toContain('12%');
   expect(callsOf(api.refreshStats)).toEqual([[WORK]]);
-  await act(async () => { fireEvent.click(screen.getByRole('tab', { name: '~/.claude' })); });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('tab', { name: '~/.claude' }));
+  });
   await waitFor(() => expect(container.textContent).toContain('62%'));
-  await act(async () => { fireEvent.click(screen.getByRole('tab', { name: '~/.claude-work' })); });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('tab', { name: '~/.claude-work' }));
+  });
   expect(container.textContent).toContain('12%');
   expect(callsOf(api.refreshStats)).toEqual([[WORK], ['default']]);
 });
@@ -102,14 +124,20 @@ test('the picker saves the account chosen, or the folder written by hand', async
   picker();
   expect(instance(screen.getByRole('radio', { name: /claude-work/ }), HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole('radio', { name: /Automatic/ }));
-  await act(async () => { fireEvent.click(screen.getByText('Save')); });
+  await act(async () => {
+    fireEvent.click(screen.getByText('Save'));
+  });
   expect(onSave).toHaveBeenLastCalledWith(null);
   cleanup();
   picker();
   fireEvent.change(screen.getByLabelText('Claude folder'), { target: { value: 'wrong' } });
-  await act(async () => { fireEvent.click(screen.getByText('Save')); });
+  await act(async () => {
+    fireEvent.click(screen.getByText('Save'));
+  });
   expect(screen.getByRole('alert').textContent).toBe('Write the whole path');
   fireEvent.change(screen.getByLabelText('Claude folder'), { target: { value: '~/.claude-new' } });
-  await act(async () => { fireEvent.click(screen.getByText('Save')); });
+  await act(async () => {
+    fireEvent.click(screen.getByText('Save'));
+  });
   expect(onSave).toHaveBeenLastCalledWith('/home/me/.claude-new');
 });

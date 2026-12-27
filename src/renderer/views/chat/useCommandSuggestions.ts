@@ -23,7 +23,9 @@ function useCatalog(sessionId: string, typing: boolean): CommandCatalog | null {
       if (live && catalog) setRead({ sessionId, catalog });
     };
     load().catch((err: unknown) => console.error('Could not read the commands:', err));
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [sessionId, typing]);
   return read && read.sessionId === sessionId ? read.catalog : null;
 }
@@ -34,10 +36,13 @@ const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 const picks = (event: KeyboardEvent): boolean => (event.key === 'Tab' || event.key === 'Enter') && !event.shiftKey;
 
 /** Ctrl, Cmd and Alt are shortcuts, and Shift with an arrow selects text: never the list's. */
-const forTheField = (event: KeyboardEvent): boolean =>
-  event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && event.key in STEPS);
+const forTheField = (event: KeyboardEvent): boolean => event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && event.key in STEPS);
 
-interface Held { key: string; index: number; dismissed: boolean }
+interface Held {
+  key: string;
+  index: number;
+  dismissed: boolean;
+}
 const NOTHING_HELD: Held = { key: '', index: 0, dismissed: false };
 
 /** The active option and an Escape, for one text of one session: any change forgets them. */

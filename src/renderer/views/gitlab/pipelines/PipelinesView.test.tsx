@@ -4,9 +4,7 @@
 // reads again while it is on screen.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  PATH, detailOf, flush, jobDetail, makeStore, pick, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { PATH, detailOf, flush, jobDetail, makeStore, pick, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import type { GitlabController } from '../controller';
 import type { GitlabRepository } from '../page-deps';
@@ -17,8 +15,14 @@ import { unchecked } from '../../../../../testing/stand-in';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
-afterEach(() => { vi.useRealTimers(); tearDownApi(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tearDownApi();
+});
 
 const ctl = unchecked<GitlabController>({ project: { id: 'p1' } });
 const repo: GitlabRepository = { path: PATH };
@@ -35,7 +39,7 @@ describe('the view and its side', () => {
     const view = await draw();
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
     expect(view.container.querySelector('h2')?.textContent).toBe('Pipelines');
-    expect([...view.container.querySelectorAll('.act-nav-item')].map(item => item.textContent)).toEqual(['Pipelines', 'CI/CD file', 'Schedules', 'Runners', 'Environments', 'Deployments']);
+    expect([...view.container.querySelectorAll('.act-nav-item')].map((item) => item.textContent)).toEqual(['Pipelines', 'CI/CD file', 'Schedules', 'Runners', 'Environments', 'Deployments']);
     expect(pick(view.container, '[data-nav="pipelines"]').getAttribute('aria-current')).toBe('page');
   });
 
@@ -99,23 +103,35 @@ describe('reading again', () => {
   test('the view looks every two seconds whether the list is due, and stops when it goes', async () => {
     vi.useFakeTimers();
     const view = render(<PipelinesView ctl={ctl} repo={repo} target={target} />);
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(POLL_MS); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(POLL_MS);
+    });
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(LIST_EVERY_MS); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIST_EVERY_MS);
+    });
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(2);
     view.unmount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(LIST_EVERY_MS * 2); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIST_EVERY_MS * 2);
+    });
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(2);
   });
 
   test('a view the Git tab has put away, kept until GitLab is drawn again, asks GitLab nothing', async () => {
     vi.useFakeTimers();
     const view = render(<PipelinesView ctl={ctl} repo={repo} target={target} />);
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     view.container.remove();
-    await act(async () => { await vi.advanceTimersByTimeAsync(LIST_EVERY_MS * 3); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LIST_EVERY_MS * 3);
+    });
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
   });
 });

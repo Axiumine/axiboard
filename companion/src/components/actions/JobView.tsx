@@ -50,7 +50,13 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
   }
 
   if (!answer) {
-    return <View style={s.center}><Stack.Screen options={{ title: title || 'Job' }} /><ActivityIndicator color={colors.accent} /><Text style={s.emptyText}>Reading the job…</Text></View>;
+    return (
+      <View style={s.center}>
+        <Stack.Screen options={{ title: title || 'Job' }} />
+        <ActivityIndicator color={colors.accent} />
+        <Text style={s.emptyText}>Reading the job…</Text>
+      </View>
+    );
   }
   if (!answer.ok) {
     return (
@@ -58,7 +64,9 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
         <Stack.Screen options={{ title: title || 'Job' }} />
         <Text style={s.emptyTitle}>{errorTitle(answer.code)}</Text>
         <Text style={s.emptyText}>{answer.error || 'The job could not be read.'}</Text>
-        <Pressable onPress={() => job.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => job.refetch()} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   }
@@ -71,7 +79,8 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
   const shown = open ?? new Set<number>();
   const toggle = (n: number) => {
     const next = new Set(shown);
-    if (next.has(n)) next.delete(n); else next.add(n);
+    if (next.has(n)) next.delete(n);
+    else next.add(n);
     setOpen(next);
   };
   const rerun = () => {
@@ -79,7 +88,7 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
       const result = await editActions(actionsRef, { kind: 'rerun-job', jobId: j.id, debug });
       Alert.alert(result.ok ? 'Re-running the job' : 'GitHub did not do it', result.ok ? `${j.name} and the jobs that need it run again.` : result.error || 'Try again.');
     };
-    Alert.alert(`Re-run ${j.name}?`, 'It runs again with the run\'s commit, ref and actor, with the jobs that need it.', [
+    Alert.alert(`Re-run ${j.name}?`, "It runs again with the run's commit, ref and actor, with the jobs that need it.", [
       { text: 'Cancel', style: 'cancel' },
       { text: 'With debug logging', onPress: () => go(true) },
       { text: 'Re-run job', onPress: () => go(false) },
@@ -95,21 +104,30 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
           <View style={s.flex}>
             <Text style={styles.title}>{j.name}</Text>
             <Text style={s.faint}>{active ? `${state.verb}${took ? ` for ${took}` : ''}` : `${state.verb} ${relativeTime(j.completedAt || j.startedAt)}${took ? ` in ${took}` : ''}`}</Text>
-            {j.runnerName ? <Text style={s.faint}>Runner: {j.runnerName}{j.runnerGroup ? ` · ${j.runnerGroup}` : ''}{j.labels.length ? ` · ${j.labels.join(', ')}` : ''}</Text> : null}
+            {j.runnerName ? (
+              <Text style={s.faint}>
+                Runner: {j.runnerName}
+                {j.runnerGroup ? ` · ${j.runnerGroup}` : ''}
+                {j.labels.length ? ` · ${j.labels.join(', ')}` : ''}
+              </Text>
+            ) : null}
           </View>
         </View>
         <View style={[s.buttons, styles.pad]}>
           {canWrite && !active && runDone ? (
             <Pressable onPress={rerun} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-              <Ionicons name="refresh" size={14} color={colors.textDim} /><Text style={s.buttonText}>Re-run this job</Text>
+              <Ionicons name="refresh" size={14} color={colors.textDim} />
+              <Text style={s.buttonText}>Re-run this job</Text>
             </Pressable>
           ) : null}
           {canDownload && !active ? <DownloadButton prepare={actionsLog(actionsRef, { jobId: j.id }, j.name)} accessibilityLabel="Download the job's log" label="Log" style={s.button} textStyle={s.buttonText} /> : null}
           <Pressable onPress={() => setTimestamps(!timestamps)} style={({ pressed }) => [s.button, timestamps && s.primary, pressed && s.pressed]} accessibilityRole="switch" accessibilityState={{ checked: timestamps }}>
-            <Ionicons name="time-outline" size={14} color={timestamps ? colors.accent : colors.textDim} /><Text style={[s.buttonText, timestamps && s.primaryText]}>Timestamps</Text>
+            <Ionicons name="time-outline" size={14} color={timestamps ? colors.accent : colors.textDim} />
+            <Text style={[s.buttonText, timestamps && s.primaryText]}>Timestamps</Text>
           </Pressable>
           <Pressable onPress={() => openGitHubHere(j.url, j.name)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-            <Ionicons name="globe-outline" size={14} color={colors.textDim} /><Text style={s.buttonText}>GitHub</Text>
+            <Ionicons name="globe-outline" size={14} color={colors.textDim} />
+            <Text style={s.buttonText}>GitHub</Text>
           </Pressable>
         </View>
 
@@ -119,8 +137,15 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
             {answer.annotations.map((a, i) => (
               <View key={i} style={[styles.annotation, { borderLeftColor: a.level === 'failure' ? colors.danger : a.level === 'warning' ? colors.attention : '#8fa7e8' }]}>
                 {a.title ? <Text style={s.faint}>{a.title}</Text> : null}
-                <Text style={s.text} numberOfLines={8}>{a.message}</Text>
-                {a.path && a.path !== '.github' ? <Text style={s.mono}>{a.path}{a.startLine ? `#L${a.startLine}` : ''}</Text> : null}
+                <Text style={s.text} numberOfLines={8}>
+                  {a.message}
+                </Text>
+                {a.path && a.path !== '.github' ? (
+                  <Text style={s.mono}>
+                    {a.path}
+                    {a.startLine ? `#L${a.startLine}` : ''}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </View>
@@ -132,18 +157,18 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
         </View>
 
         <View style={styles.steps}>
-          {j.steps.length ? j.steps.map((step) => (
-            <StepBlock key={step.number} actionsRef={actionsRef} job={j} step={step} now={now} open={shown.has(step.number)} onToggle={() => toggle(step.number)} search={search} timestamps={timestamps} />
-          )) : <Text style={[s.faint, styles.pad]}>{state.bucket === 'skipped' ? 'This job was skipped: it ran no steps.' : active ? 'This job has not started its steps yet.' : 'This job has no steps.'}</Text>}
+          {j.steps.length ? (
+            j.steps.map((step) => <StepBlock key={step.number} actionsRef={actionsRef} job={j} step={step} now={now} open={shown.has(step.number)} onToggle={() => toggle(step.number)} search={search} timestamps={timestamps} />)
+          ) : (
+            <Text style={[s.faint, styles.pad]}>{state.bucket === 'skipped' ? 'This job was skipped: it ran no steps.' : active ? 'This job has not started its steps yet.' : 'This job has no steps.'}</Text>
+          )}
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function StepBlock({ actionsRef, job, step, now, open, onToggle, search, timestamps }: {
-  actionsRef: ActionsRef; job: Job; step: Step; now: number; open: boolean; onToggle: () => void; search: string; timestamps: boolean;
-}) {
+function StepBlock({ actionsRef, job, step, now, open, onToggle, search, timestamps }: { actionsRef: ActionsRef; job: Job; step: Step; now: number; open: boolean; onToggle: () => void; search: string; timestamps: boolean }) {
   const state = stateOf(step);
   const done = step.status === 'completed';
   const log = useStepLog(actionsRef, job.id, step.number, open && done);
@@ -154,15 +179,35 @@ function StepBlock({ actionsRef, job, step, now, open, onToggle, search, timesta
       body = (
         <View style={styles.live}>
           <Text style={s.faint}>{state.bucket === 'running' ? 'This step is running. GitHub gives its log once it has finished.' : 'This step has not started yet.'}</Text>
-          {state.bucket === 'running' && job.url ? <Pressable onPress={() => openGitHubHere(job.url, job.name)} accessibilityRole="button"><Text style={s.link}>Follow live on GitHub</Text></Pressable> : null}
+          {state.bucket === 'running' && job.url ? (
+            <Pressable onPress={() => openGitHubHere(job.url, job.name)} accessibilityRole="button">
+              <Text style={s.link}>Follow live on GitHub</Text>
+            </Pressable>
+          ) : null}
         </View>
       );
     } else if (!log.data) {
-      body = <View style={styles.live}><ActivityIndicator size="small" color={colors.accent} /><Text style={s.faint}>Reading the log…</Text></View>;
+      body = (
+        <View style={styles.live}>
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={s.faint}>Reading the log…</Text>
+        </View>
+      );
     } else if (!log.data.ok) {
-      body = <View style={styles.live}><Text style={[s.faint, { color: colors.danger }]}>{log.data.pending ? missingStepLog(isActive(job.status)) : log.data.error || 'The log could not be read.'}</Text><Pressable onPress={() => log.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable></View>;
+      body = (
+        <View style={styles.live}>
+          <Text style={[s.faint, { color: colors.danger }]}>{log.data.pending ? missingStepLog(isActive(job.status)) : log.data.error || 'The log could not be read.'}</Text>
+          <Pressable onPress={() => log.refetch()} accessibilityRole="button">
+            <Text style={s.link}>Try again</Text>
+          </Pressable>
+        </View>
+      );
     } else {
-      body = <View style={styles.logBox}><StepLog text={log.data.text} truncated={log.data.truncated} search={search} timestamps={timestamps} /></View>;
+      body = (
+        <View style={styles.logBox}>
+          <StepLog text={log.data.text} truncated={log.data.truncated} search={search} timestamps={timestamps} />
+        </View>
+      );
     }
   }
   return (
@@ -170,7 +215,9 @@ function StepBlock({ actionsRef, job, step, now, open, onToggle, search, timesta
       <Pressable onPress={onToggle} style={({ pressed }) => [styles.stepRow, pressed && s.pressed]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={13} color={colors.textFaint} />
         <StateIcon state={state} size={15} />
-        <Text style={styles.stepName} numberOfLines={1}>{step.name}</Text>
+        <Text style={styles.stepName} numberOfLines={1}>
+          {step.name}
+        </Text>
         <Text style={s.faint}>{took}</Text>
       </Pressable>
       {body}

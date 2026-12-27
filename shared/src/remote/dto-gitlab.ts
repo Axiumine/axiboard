@@ -111,35 +111,35 @@ export type MrFile = { path: string; oldPath: string; status: 'added' | 'deleted
 export type MrPipeline = PipelineMark & { iid: number; ref: string; sha: string; source: string; createdAt: string | null; updatedAt: string | null };
 export type MrJob = { id: number; name: string; stage: string; status: string; allowFailure: boolean; duration: number | null; url: string | null };
 
-export type MergeRequestsAnswer = GitlabFailure | (GitlabProject & {
-  ok: true;
-  state: 'opened' | 'merged' | 'closed' | 'all';
-  page: number;
-  items: MergeRequestRow[];
-  nextPage: number | null;
-  total: number | null;
-  /** How many there are in each state for the same filters; null when GitLab did not say. */
-  counts: { opened: number | null; merged: number | null; closed: number | null; all: number | null };
-  /** The rows' pipeline and approval were added from GraphQL. */
-  decorated: boolean;
-});
+export type MergeRequestsAnswer =
+  | GitlabFailure
+  | (GitlabProject & {
+      ok: true;
+      state: 'opened' | 'merged' | 'closed' | 'all';
+      page: number;
+      items: MergeRequestRow[];
+      nextPage: number | null;
+      total: number | null;
+      /** How many there are in each state for the same filters; null when GitLab did not say. */
+      counts: { opened: number | null; merged: number | null; closed: number | null; all: number | null };
+      /** The rows' pipeline and approval were added from GraphQL. */
+      decorated: boolean;
+    });
 
 /** One part of a merge request's page. */
-export type MergeRequestAnswer = GitlabFailure | (GitlabProject & (
-  | { ok: true; part: 'overview'; head: MergeRequestHead; timeline: { items: MrTimelineItem[]; truncated: boolean; error: string | null }; approvals: MrApprovals | null; me: string | null }
-  | { ok: true; part: 'commits'; commits: MrCommit[]; truncated: boolean }
-  | { ok: true; part: 'changes'; files: MrFile[]; truncated: boolean }
-  | { ok: true; part: 'pipelines'; pipelines: MrPipeline[] }
-  | { ok: true; part: 'jobs'; pipeline: number; jobs: MrJob[]; truncated: boolean }
-));
+export type MergeRequestAnswer =
+  | GitlabFailure
+  | (GitlabProject &
+      (
+        | { ok: true; part: 'overview'; head: MergeRequestHead; timeline: { items: MrTimelineItem[]; truncated: boolean; error: string | null }; approvals: MrApprovals | null; me: string | null }
+        | { ok: true; part: 'commits'; commits: MrCommit[]; truncated: boolean }
+        | { ok: true; part: 'changes'; files: MrFile[]; truncated: boolean }
+        | { ok: true; part: 'pipelines'; pipelines: MrPipeline[] }
+        | { ok: true; part: 'jobs'; pipeline: number; jobs: MrJob[]; truncated: boolean }
+      ));
 
 export type MrBranch = { name: string; default: boolean; protected: boolean };
-export type MergeRequestCandidatesAnswer = GitlabFailure | (GitlabProject & { ok: true; more: boolean } & (
-  | { kind: 'labels'; items: MrLabel[] }
-  | { kind: 'users'; items: MrPerson[] }
-  | { kind: 'milestones'; items: MrMilestone[] }
-  | { kind: 'branches'; items: MrBranch[] }
-));
+export type MergeRequestCandidatesAnswer = GitlabFailure | (GitlabProject & { ok: true; more: boolean } & ({ kind: 'labels'; items: MrLabel[] } | { kind: 'users'; items: MrPerson[] } | { kind: 'milestones'; items: MrMilestone[] } | { kind: 'branches'; items: MrBranch[] }));
 
 /** The kinds `templates` (the list, and the branch read) and `template` (one's text). */
 export type MergeRequestTemplatesAnswer = GitlabFailure | { ok: true; items?: { name: string; path: string }[]; ref?: string; text?: string };
@@ -187,16 +187,18 @@ export type IssueFilter = {
   sort?: string;
 };
 
-export type IssuesAnswer = GitlabFailure | (GitlabProject & {
-  ok: true;
-  filter: Required<IssueFilter>;
-  page: number;
-  items: IssueRow[];
-  nextPage: number | null;
-  totalCount: number | null;
-  openCount: number | null;
-  closedCount: number | null;
-});
+export type IssuesAnswer =
+  | GitlabFailure
+  | (GitlabProject & {
+      ok: true;
+      filter: Required<IssueFilter>;
+      page: number;
+      items: IssueRow[];
+      nextPage: number | null;
+      totalCount: number | null;
+      openCount: number | null;
+      closedCount: number | null;
+    });
 
 export type IssueReaction = { name: string; count: number; mine: boolean; mineId: string | null; users: string[] };
 export type IssueMessage = {
@@ -251,18 +253,16 @@ export type IssueHead = {
 };
 
 /** An issue (on the first page only) and one page of its notes, oldest first. */
-export type IssueAnswer = GitlabFailure | (GitlabProject & {
-  ok: true;
-  number: number;
-  issue?: IssueHead;
-  timeline: { items: (IssueMessage | IssueEvent)[]; totalCount: number | null; nextPage: number | null };
-});
+export type IssueAnswer =
+  | GitlabFailure
+  | (GitlabProject & {
+      ok: true;
+      number: number;
+      issue?: IssueHead;
+      timeline: { items: (IssueMessage | IssueEvent)[]; totalCount: number | null; nextPage: number | null };
+    });
 
-export type IssueCandidatesAnswer = GitlabFailure | (
-  | { ok: true; kind: 'labels'; items: IssueLabel[]; totalCount: number }
-  | { ok: true; kind: 'users'; items: IssuePerson[]; totalCount: number }
-  | { ok: true; kind: 'milestones'; items: (IssueMilestone & { description: string })[]; totalCount: number }
-);
+export type IssueCandidatesAnswer = GitlabFailure | ({ ok: true; kind: 'labels'; items: IssueLabel[]; totalCount: number } | { ok: true; kind: 'users'; items: IssuePerson[]; totalCount: number } | { ok: true; kind: 'milestones'; items: (IssueMilestone & { description: string })[]; totalCount: number });
 
 export type IssueEditAnswer = GitlabFailure | (GitlabProject & { ok: true; kind: string; message: string; result: unknown });
 
@@ -327,22 +327,26 @@ export type JobRow = {
 
 export type PipelineStage = { name: string; status: string; jobs: JobRow[] };
 
-export type PipelineAnswer = GitlabFailure | {
-  ok: true;
-  pipeline: PipelineRow;
-  stages: PipelineStage[];
-  /** The test report's totals, when the project has one. */
-  summary: { total: number; success: number; failed: number; skipped: number; error: number; time: number | null } | null;
-  /** The variables the pipeline ran with; `value` is null when it is masked or protected. Null when GitLab does not say. */
-  variables: { key: string; type: string; value: string | null }[] | null;
-};
+export type PipelineAnswer =
+  | GitlabFailure
+  | {
+      ok: true;
+      pipeline: PipelineRow;
+      stages: PipelineStage[];
+      /** The test report's totals, when the project has one. */
+      summary: { total: number; success: number; failed: number; skipped: number; error: number; time: number | null } | null;
+      /** The variables the pipeline ran with; `value` is null when it is masked or protected. Null when GitLab does not say. */
+      variables: { key: string; type: string; value: string | null }[] | null;
+    };
 
-export type JobAnswer = GitlabFailure | {
-  ok: true;
-  job: JobRow;
-  commit: { shortId: string; title: string; author: string; webUrl: string | null } | null;
-  pipeline: { id: number; ref: string; sha: string; status: string } | null;
-};
+export type JobAnswer =
+  | GitlabFailure
+  | {
+      ok: true;
+      job: JobRow;
+      commit: { shortId: string; title: string; author: string; webUrl: string | null } | null;
+      pipeline: { id: number; ref: string; sha: string; status: string } | null;
+    };
 
 /** A job's log as GitLab keeps it (colour codes in it), its last 2 MB when it is longer. */
 export type JobLogAnswer = GitlabFailure | { ok: true; text: string; truncated: boolean };
@@ -393,14 +397,16 @@ export type PipelinesSection = keyof PipelinesLists;
 export type PipelinesManageAnswer<S extends PipelinesSection = 'schedules'> = GitlabFailure | { ok: true; section: S; items: PipelinesLists[S][]; page: number; nextPage: number | null };
 
 /** The CI configuration at a ref, with GitLab's check of it. */
-export type CiFileAnswer = GitlabFailure | {
-  ok: true;
-  path: string;
-  ref: string;
-  defaultBranch: string;
-  /** Null when the file is not there or not readable; `note` says why. */
-  text: string | null;
-  note: string | null;
-  lint: { valid: boolean; errors: string[]; warnings: string[]; includes: { type: string; location: string }[]; mergedYaml: string | null } | null;
-  lintError: string | null;
-};
+export type CiFileAnswer =
+  | GitlabFailure
+  | {
+      ok: true;
+      path: string;
+      ref: string;
+      defaultBranch: string;
+      /** Null when the file is not there or not readable; `note` says why. */
+      text: string | null;
+      note: string | null;
+      lint: { valid: boolean; errors: string[]; warnings: string[]; includes: { type: string; location: string }[]; mergedYaml: string | null } | null;
+      lintError: string | null;
+    };

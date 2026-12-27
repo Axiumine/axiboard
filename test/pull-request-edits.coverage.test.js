@@ -12,7 +12,9 @@ const edits = require(srcPaths.file('pull-request-edits'));
 test('gh that cannot run for a re-run is a failure, not a throw', async () => {
   pr.init({
     git: { remoteList: async () => [{ name: 'origin', url: 'git@github.com:acme/widgets.git' }], configListIncludes: async () => [] },
-    runGh: async () => { throw Object.assign(new Error('gh is gone'), { code: 'gh-failed' }); },
+    runGh: async () => {
+      throw Object.assign(new Error('gh is gone'), { code: 'gh-failed' });
+    },
   });
   assert.deepEqual(await edits.edit('/code/widgets', { kind: 'rerun-job', jobId: 12 }), { error: 'gh is gone', code: 'gh-failed' });
 });

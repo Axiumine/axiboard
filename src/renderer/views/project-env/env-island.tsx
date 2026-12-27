@@ -11,7 +11,11 @@ let draws = 0;
 
 export function renderEnvTab(project: Project, body: HTMLElement): void {
   if (isMounted(body)) {
-    try { unmountIsland(body, { sync: true }); } catch { /* its DOM was replaced by another tab */ }
+    try {
+      unmountIsland(body, { sync: true });
+    } catch {
+      /* its DOM was replaced by another tab */
+    }
   }
   body.replaceChildren();
   mountIsland(body, <EnvTab key={++draws} project={project} body={body} />, { sync: true });

@@ -12,9 +12,23 @@ import { renderOverview, renderOverviewBody, renderPlanMeta } from '../../../../
 import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, openProjectTabWindow, renderGitCompareWindow, renderGitFileWindow, showProjectWindow, switchProjectWindowTab } from '../../../../src/renderer/views/project-page/project-window';
 import { revealSessionInProjects, showTrackInDrawer, trackGroupIndex } from '../../../../src/renderer/views/project-page/reveal';
 import {
-  applySessionStatus, editingInPage, enterWorking, ensureWorkingTerminalVisible, hideProjectChrome, leaveProjectViews, leaveWorking,
-  onMessagesShown, onSessionShown, onTaskLogShown, refreshProjectViews, showProjectHome, showProjectOverview,
-  showProjectTab, showRememberedProjectView, syncWorkingHeaderHeight, workingHeaderHeight,
+  applySessionStatus,
+  editingInPage,
+  enterWorking,
+  ensureWorkingTerminalVisible,
+  hideProjectChrome,
+  leaveProjectViews,
+  leaveWorking,
+  onMessagesShown,
+  onSessionShown,
+  onTaskLogShown,
+  refreshProjectViews,
+  showProjectHome,
+  showProjectOverview,
+  showProjectTab,
+  showRememberedProjectView,
+  syncWorkingHeaderHeight,
+  workingHeaderHeight,
 } from '../../../../src/renderer/views/project-page/routing';
 import { buildCardSessionRow, buildTrackCard, cardSessionKey, sessionsOfTrack } from '../../../../src/renderer/views/project-page/TrackCard';
 
@@ -25,35 +39,65 @@ import { keysOf } from '../../../must';
 /** The functions the first half defined, by their global names. */
 export const PROJECT_SHELL_FUNCTIONS = {
   // The main area.
-  hideProjectChrome, showRememberedProjectView, showProjectHome, leaveProjectViews, refreshProjectViews,
-  ensureWorkingTerminalVisible, editingInPage, cardSessionKey, applySessionStatus,
-  onSessionShown, onMessagesShown, onTaskLogShown, enterWorking, syncWorkingHeaderHeight, leaveWorking,
-  showProjectTab, showProjectOverview,
+  hideProjectChrome,
+  showRememberedProjectView,
+  showProjectHome,
+  leaveProjectViews,
+  refreshProjectViews,
+  ensureWorkingTerminalVisible,
+  editingInPage,
+  cardSessionKey,
+  applySessionStatus,
+  onSessionShown,
+  onMessagesShown,
+  onTaskLogShown,
+  enterWorking,
+  syncWorkingHeaderHeight,
+  leaveWorking,
+  showProjectTab,
+  showProjectOverview,
   // Folder git state.
-  folderGit, folderBranch, folderChipLabel, folderChipLabelHtml, folderSettingsText,
-  folderChipHtml, bindDetachButtons, loadProjectGit, applyGitStatus,
+  folderGit,
+  folderBranch,
+  folderChipLabel,
+  folderChipLabelHtml,
+  folderSettingsText,
+  folderChipHtml,
+  bindDetachButtons,
+  loadProjectGit,
+  applyGitStatus,
   // The page.
-  renderOverview, renderPlanMeta, renderOverviewBody,
+  renderOverview,
+  renderPlanMeta,
+  renderOverviewBody,
   // A tab of the project in a window of its own.
-  switchProjectWindowTab, openProjectTabWindow, tabWithWindow, projectWindowHeaderHtml,
-  renderGitCompareWindow, renderGitFileWindow, showProjectWindow,
+  switchProjectWindowTab,
+  openProjectTabWindow,
+  tabWithWindow,
+  projectWindowHeaderHtml,
+  renderGitCompareWindow,
+  renderGitFileWindow,
+  showProjectWindow,
   // Track cards.
-  sessionsOfTrack, buildCardSessionRow, buildTrackCard, showTrackInDrawer, revealSessionInProjects, trackGroupIndex,
+  sessionsOfTrack,
+  buildCardSessionRow,
+  buildTrackCard,
+  showTrackInDrawer,
+  revealSessionInProjects,
+  trackGroupIndex,
 } as const;
 
 export type ProjectShellFunctionName = keyof typeof PROJECT_SHELL_FUNCTIONS;
 
 /** The values the first half declared (read by bare name). */
 export const PROJECT_SHELL_VALUES = {
-  PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, GIT_STATUS_TTL_MS,
+  PROJECT_WINDOW_TAB_LABELS,
+  PROJECT_WINDOW_TAB_ORDER,
+  GIT_STATUS_TTL_MS,
 } as const;
 
 /** Every name the first half publishes: the functions, the values, `PROJECT_WINDOW_RUN`, the elements and the header height. */
-export const PROJECT_SHELL_GLOBALS: readonly string[] = [
-  ...Object.keys(PROJECT_SHELL_FUNCTIONS),
-  ...Object.keys(PROJECT_SHELL_VALUES),
-  'PROJECT_WINDOW_RUN', 'projectViewer', 'mainEl', 'workingHeaderHeight',
-];
+export const PROJECT_SHELL_GLOBALS: readonly string[] = [...Object.keys(PROJECT_SHELL_FUNCTIONS), ...Object.keys(PROJECT_SHELL_VALUES), 'PROJECT_WINDOW_RUN', 'projectViewer', 'mainEl', 'workingHeaderHeight'];
 
 export function installProjectShell(target: Record<string, unknown> = pageWindow()): void {
   // project-window.js: the window's own constants.

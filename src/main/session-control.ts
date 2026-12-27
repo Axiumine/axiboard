@@ -150,12 +150,26 @@ function createViews({ db, projects, squads, liveState, liveStates, readTail, se
 
   const settingsOf = (id: string): FolderSettings => settingsFor(String(reads.rowOf(id).projectPath)); // no folder: the settings of none, as no folder is "null"
   const scope: ReadScope = new ReadScope({
-    squadOf: id => db.getMeta(id)?.squadId, projectOf: id => reads.projectOfSession(id)?.id,
-    exists: id => !!(liveState(id) ?? db.getCachedSessionInfo(id)), levelOf: id => levelOf(settingsOf(id).agentSessionsRead), isGiven: (callerId, id) => isGivenBy(app, callerId, id),
+    squadOf: (id) => db.getMeta(id)?.squadId,
+    projectOf: (id) => reads.projectOfSession(id)?.id,
+    exists: (id) => !!(liveState(id) ?? db.getCachedSessionInfo(id)),
+    levelOf: (id) => levelOf(settingsOf(id).agentSessionsRead),
+    isGiven: (callerId, id) => isGivenBy(app, callerId, id),
   });
   const reads: SessionReads = new SessionReads({
-    db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse, scope, currentId: live.currentId,
-    stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
+    db,
+    projects,
+    squads,
+    liveState,
+    liveStates,
+    readTail,
+    projectByFolder,
+    refuse,
+    scope,
+    currentId: live.currentId,
+    stateOf: live.stateOf,
+    projectOf: (id, folder) => placeOf(id, folder).project,
+    unread: () => app?.unread() ?? [],
   });
 
   return { ...places, settingsOf, scope, reads };
@@ -167,18 +181,29 @@ type Views = ReturnType<typeof createViews>;
 function createStarting(deps: SessionControlDeps, { live, limits, squadLinks, runningSession }: Core, views: Views) {
   const { launcher, db, projects, liveState, liveStates, settingsFor, isCliEnabled, newId, log, createWorktree, carryClaudeAnswers = async () => {}, plans, app } = deps;
   const { projectByFolder, placeOf, hasFolder, destination, settingsOf, scope, reads } = views;
-  const resumed = new ResumeSession<FolderSettings>({
-    launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled,
-    cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse,
-  });
-  const starts = new SessionStarts({
-    launcher, db, live, limits, squadLinks, resumed, runningSession, destination, settingsFor, isCliEnabled, createWorktree, carryClaudeAnswers, newId, log,
-  });
+  const resumed = new ResumeSession<FolderSettings>({ launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled, cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse });
+  const starts = new SessionStarts({ launcher, db, live, limits, squadLinks, resumed, runningSession, destination, settingsFor, isCliEnabled, createWorktree, carryClaudeAnswers, newId, log });
   const { inTurn } = starts;
   const linkedStart = { launcher, db, live, limits, squadLinks, launchOptions, newId, inTurn, destination, refuse };
   const manage = createManageControl({
-    app: app ?? ABSENT_APP, ...linkedStart, projects, plans, reads, scope, projectByFolder, settingsOf, liveState, currentId: live.currentId, liveStates, stateOf: live.stateOf, log, runningSession, settingsFor, isCliEnabled, checkedPrompt,
-    squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
+    app: app ?? ABSENT_APP,
+    ...linkedStart,
+    projects,
+    plans,
+    reads,
+    scope,
+    projectByFolder,
+    settingsOf,
+    liveState,
+    currentId: live.currentId,
+    liveStates,
+    stateOf: live.stateOf,
+    log,
+    runningSession,
+    settingsFor,
+    isCliEnabled,
+    checkedPrompt,
+    squadOf: (id) => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map((member) => member.sessionId)],
   });
 
   return { starts, inTurn, manage };
@@ -187,12 +212,12 @@ function createStarting(deps: SessionControlDeps, { live, limits, squadLinks, ru
 /** wait_for_sessions and stop_session. */
 function createWaitAndStop({ stopSession, stopEnded = () => null, log }: SessionControlDeps, { live, limits, reachableId }: Core, reads: SessionReads) {
   async function waitForSessions(caller: FollowedSession, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until?: string; timeoutSeconds: number }, signal?: AbortSignal) {
-    const ids = sessionIds.map(id => reachableId(caller, id));
+    const ids = sessionIds.map((id) => reachableId(caller, id));
     const result = await live.waitFor(ids, { until, seconds: timeoutSeconds, signal });
     return result ?? refuse(CANCELLED);
   }
 
-  const stop = createStopSession({ stopSession, stopEnded, live, rowOf: id => reads.rowOf(id), log, refuse });
+  const stop = createStopSession({ stopSession, stopEnded, live, rowOf: (id) => reads.rowOf(id), log, refuse });
 
   async function stopOne(caller: FollowedSession, args: { sessionId: string }) {
     const id = reachableId(caller, args.sessionId);
@@ -213,7 +238,7 @@ function createCall(run: Record<string, Tool>, live: Core['live'], log: SessionC
   return async function call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {
     let caller: FollowedSession | null = null;
     try {
-      const tool = TOOLS.find(candidate => candidate.name === name);
+      const tool = TOOLS.find((candidate) => candidate.name === name);
       if (!tool) return { ok: false, error: `Unknown tool: ${name}.` };
       const checked = readArguments(tool, args);
       if ('error' in checked) return { ok: false, error: checked.error };
@@ -259,7 +284,10 @@ export function createSessionControl(deps: SessionControlDeps) {
   const squad = createSquadTools(deps, { reads, placeOf, stateOf: live.stateOf, runningSession });
   const ui = createUiTools(genUi, reads);
   const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
-    plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => reads.projectOfSession(id),
+    plans,
+    listProjects: () => projects.listProjects(),
+    refuse,
+    projectOf: (id) => reads.projectOfSession(id),
   });
   const run = toolTable(starting, reads, waits, {
     send_message: squad.sendMessage,
@@ -276,7 +304,12 @@ export function createSessionControl(deps: SessionControlDeps) {
 
   // `shared` is for the apps outside Axiboard (external/): the same sessions, limits and turns, without a session that calls.
   return {
-    call: createCall(run, live, deps.log), checkCaller, givesImages: true, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory: squad.squadStory,
+    call: createCall(run, live, deps.log),
+    checkCaller,
+    givesImages: true,
+    tools: () => TOOLS,
+    onLiveEvent: live.onEvent,
+    squadStory: squad.squadStory,
     shared: { live, limits, inTurn: starting.inTurn, stop: waits.stop, placeOf, projectByFolder },
   };
 }
@@ -326,9 +359,7 @@ function withoutReminders(entry: Entry | null | undefined): Entry | null | undef
   const content = entry?.message?.content;
   if (entry?.type !== 'user' || !content) return entry;
   const clean = (value: unknown): unknown => (typeof value === 'string' ? value.replace(REMINDER, '') : value);
-  const cleaned = Array.isArray(content)
-    ? (content as ({ type?: string; text?: unknown } | null)[]).map(block => (block?.type === 'text' ? { ...block, text: clean(block.text) } : block))
-    : clean(content);
+  const cleaned = Array.isArray(content) ? (content as ({ type?: string; text?: unknown } | null)[]).map((block) => (block?.type === 'text' ? { ...block, text: clean(block.text) } : block)) : clean(content);
   return { ...entry, message: { ...entry.message, content: cleaned } };
 }
 

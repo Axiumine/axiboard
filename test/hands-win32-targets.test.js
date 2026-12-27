@@ -14,19 +14,27 @@ const { whyNever } = require(srcPaths.file('src/main/hands/never'));
 const BIG = { x: 0, y: 0, width: 800, height: 600 };
 const AT = { x: 10, y: 10 };
 const PROGRAMS = {
-  40: { exe: 'C:\\Windows\\notepad.exe' }, 41: { exe: 'C:\\Program Files\\Calc\\CalculatorApp.EXE', level: 0x1000 }, 42: { exe: 'C:\\Windows\\System32\\ApplicationFrameHost.exe' },
-  43: { exe: 'C:\\Windows\\System32\\cmd.exe' }, 44: { exe: 'C:\\Edge\\msedgewebview2.exe' }, 45: { exe: 'C:\\Windows\\explorer.exe' },
+  40: { exe: 'C:\\Windows\\notepad.exe' },
+  41: { exe: 'C:\\Program Files\\Calc\\CalculatorApp.EXE', level: 0x1000 },
+  42: { exe: 'C:\\Windows\\System32\\ApplicationFrameHost.exe' },
+  43: { exe: 'C:\\Windows\\System32\\cmd.exe' },
+  44: { exe: 'C:\\Edge\\msedgewebview2.exe' },
+  45: { exe: 'C:\\Windows\\explorer.exe' },
 };
 const targets = (more) => {
   const { koffi, world } = fakeWin32({ programs: PROGRAMS, ...more });
   return { targets: new Win32Targets(koffi), world };
 };
-const never = target => whyNever({ ...target, isOurs: false });
+const never = (target) => whyNever({ ...target, isOurs: false });
 const OVERLAPPED = 0xcf0000;
 const POPUP = -0x80000000;
 
 test('a window is told by its number, its program, its title and its kind, also from a part of it', () => {
-  const { targets: { under }, targets: all, world } = targets({ windows: { 100: { kind: 'Notepad', title: 'è.txt', pid: 40, style: OVERLAPPED }, 101: { in: 100, pid: 40, at: BIG }, 102: { in: 101, pid: 40, at: { ...BIG, width: 50 } } } });
+  const {
+    targets: { under },
+    targets: all,
+    world,
+  } = targets({ windows: { 100: { kind: 'Notepad', title: 'è.txt', pid: 40, style: OVERLAPPED }, 101: { in: 100, pid: 40, at: BIG }, 102: { in: 101, pid: 40, at: { ...BIG, width: 50 } } } });
   assert.equal(typeof under, 'function');
   for (const at of [AT, { x: 99.6, y: 10 }]) assert.deepEqual(all.under(at), { id: '100', app: 'notepad', title: 'è.txt', kind: 'Notepad', pid: 40 });
   assert.equal(all.under({ x: 900, y: 10 }), null);
@@ -35,7 +43,12 @@ test('a window is told by its number, its program, its title and its kind, also 
 
 test('what the keys go to is asked of the thread in front, and is the window itself where that does not say', () => {
   const windows = { 100: { pid: 40, thread: 7 }, 101: { in: 100, pid: 40 }, 200: { pid: 41 } };
-  for (const [front, threads, id] of [[100, { 7: { focus: 101 } }, '100'], [100, { 7: { active: 200 } }, '200'], [100, { 7: {} }, '100'], [200, {}, '200']]) {
+  for (const [front, threads, id] of [
+    [100, { 7: { focus: 101 } }, '100'],
+    [100, { 7: { active: 200 } }, '200'],
+    [100, { 7: {} }, '100'],
+    [200, {}, '200'],
+  ]) {
     assert.equal(targets({ windows, front, threads }).targets.front().id, id);
   }
   for (const front of [0, 999]) assert.equal(targets({ windows, front }).targets.front(), null, 'none, or one that is gone by now');
@@ -43,7 +56,10 @@ test('what the keys go to is asked of the thread in front, and is the window its
 
 test('while a menu of Windows is open it has the keys, as one of the window it belongs to', () => {
   const windows = { 100: { pid: 40, thread: 7 }, 101: { in: 100, pid: 40 }, 200: { pid: 40, thread: 7 } };
-  const front = threads => { const { id, isMenu, of } = targets({ windows, front: 200, threads }).targets.front(); return [id, isMenu, of]; };
+  const front = (threads) => {
+    const { id, isMenu, of } = targets({ windows, front: 200, threads }).targets.front();
+    return [id, isMenu, of];
+  };
   assert.deepEqual(front({ 7: { focus: 200, menuOwner: 101 } }), ['100', true, '100']);
   assert.deepEqual(front({ 7: { focus: 200 } }), ['200', undefined, undefined]);
   assert.equal(targets({ windows, front: 200, threads: { 7: { menuOwner: 999 } } }).targets.front(), null, 'it is gone by now');
@@ -62,7 +78,14 @@ test('an app of the Store is told by its own name, not by that of the window aro
 
 test('one that runs as an administrator, or that nobody may ask about, is never touched', () => {
   const editor = { exe: 'C:\\Editor.exe' };
-  for (const [program, why] of [[{ ...editor, level: 0x3000 }, 'above'], [{ ...editor, level: 0x2010 }, 'above'], [{ ...editor, level: -1 }, 'above'], [{ ...editor, level: 0 }, 'above'], [{ ...editor, isEnding: true }, 'unknown'], [{}, 'unknown']]) {
+  for (const [program, why] of [
+    [{ ...editor, level: 0x3000 }, 'above'],
+    [{ ...editor, level: 0x2010 }, 'above'],
+    [{ ...editor, level: -1 }, 'above'],
+    [{ ...editor, level: 0 }, 'above'],
+    [{ ...editor, isEnding: true }, 'unknown'],
+    [{}, 'unknown'],
+  ]) {
     const { targets: all, world } = targets({ windows: { 100: { pid: 50, at: BIG } }, programs: { 50: program }, front: 100 });
     assert.equal(never(all.under(AT)), why, JSON.stringify(program));
     assert.equal(never(all.front()), why);
@@ -71,7 +94,7 @@ test('one that runs as an administrator, or that nobody may ask about, is never 
 });
 
 test('nor a window with a part of one that never is, such as a console; another program in it changes nothing', () => {
-  const windows = pid => ({ 100: { pid: 40, title: 'Tabs' }, 101: { in: 100, pid }, 102: { in: 101, pid, at: BIG } });
+  const windows = (pid) => ({ 100: { pid: 40, title: 'Tabs' }, 101: { in: 100, pid }, 102: { in: 101, pid, at: BIG } });
   assert.equal(never(targets({ windows: windows(43) }).targets.under(AT)), 'commands');
   assert.equal(never(targets({ windows: windows(99) }).targets.under(AT)), 'unknown');
   const above = targets({ windows: windows(46), programs: { ...PROGRAMS, 46: { exe: 'C:\\Editor.exe', level: 0x3000 } } }).targets.under(AT);
@@ -83,7 +106,7 @@ test('nor a window with a part of one that never is, such as a console; another 
 });
 
 test('of the program that shows files only those windows, not its bar', () => {
-  const kindOf = kind => never(targets({ windows: { 100: { pid: 45, kind }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView', at: BIG } } }).targets.under(AT));
+  const kindOf = (kind) => never(targets({ windows: { 100: { pid: 45, kind }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView', at: BIG } } }).targets.under(AT));
   assert.deepEqual(['CabinetWClass', 'Shell_TrayWnd', 'Progman'].map(kindOf), [null, 'opens', 'opens']);
 });
 
@@ -95,7 +118,10 @@ const nested = (kind, kinds, { pid = 45, beside = [] } = {}) => {
   if (!kinds.length) windows[100].at = BIG;
   return targets({ windows, front: 100, threads: { 7: { focus: 100 + kinds.length } } }).targets;
 };
-const filesOf = (...args) => { const all = nested(...args); return [all.under(AT).files, all.front().files]; };
+const filesOf = (...args) => {
+  const all = nested(...args);
+  return [all.under(AT).files, all.front().files];
+};
 
 test('of the windows of files only the list may be used, and where that is not found, nothing', () => {
   const inList = ['ShellTabWindowClass', 'DUIViewWndClassName', 'DirectUIHWND', 'CtrlNotifySink', 'SHELLDLL_DefView', 'DirectUIHWND'];
@@ -109,7 +135,7 @@ test('of the windows of files only the list may be used, and where that is not f
 });
 
 test('in a dialog that opens or saves a file all may be clicked but the address, and only what is known may have the keys', () => {
-  const dialog = parts => filesOf('#32770', parts, { pid: 40, beside: ['DUIViewWndClassName', 'WorkerW'] });
+  const dialog = (parts) => filesOf('#32770', parts, { pid: 40, beside: ['DUIViewWndClassName', 'WorkerW'] });
   const address = ['WorkerW', 'ReBarWindow32', 'Address Band Root', 'msctls_progress32'];
   assert.deepEqual(dialog([...address, 'ComboBoxEx32', 'ComboBox', 'Edit']), ['address', 'address']);
   assert.deepEqual(dialog([...address, 'Breadcrumb Parent', 'ToolbarWindow32']), ['address', 'address']);
@@ -121,7 +147,7 @@ test('in a dialog that opens or saves a file all may be clicked but the address,
 
 test('the menus of a window of files may be used, and not those of the bar or the desktop', () => {
   for (const kind of ['#32768', 'Microsoft.UI.Content.PopupWindowSiteBridge']) {
-    const of = owner => never(targets({ windows: { 100: { pid: 45, kind: owner }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView' }, 200: { pid: 45, kind, of: 101, at: BIG } }, threads: { 45: { menuOwner: 101 } } }).targets.under(AT));
+    const of = (owner) => never(targets({ windows: { 100: { pid: 45, kind: owner }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView' }, 200: { pid: 45, kind, of: 101, at: BIG } }, threads: { 45: { menuOwner: 101 } } }).targets.under(AT));
     assert.deepEqual(['CabinetWClass', 'Shell_TrayWnd', 'Progman'].map(of), [null, 'opens', 'opens'], kind);
   }
   assert.equal(never(targets({ windows: { 200: { pid: 45, kind: '#32768', at: BIG } } }).targets.under(AT)), 'opens', 'nor one that belongs to nobody knows what');
@@ -141,14 +167,20 @@ test('what was written in an address before, which opens under it, is as the add
 
 test('what is sent comes through only at the desktop of the user, and with no program in front that runs above the others', () => {
   const { targets: all, world } = targets({ windows: { 100: { pid: 40 }, 200: { pid: 50 }, 300: { pid: 51 } }, programs: { ...PROGRAMS, 50: { exe: 'C:\\Editor.exe', level: 0x3000 } } });
-  const isOpen = (more) => { Object.assign(world, { desktop: 'Default', front: 100 }, more); return all.isOpen(); };
+  const isOpen = (more) => {
+    Object.assign(world, { desktop: 'Default', front: 100 }, more);
+    return all.isOpen();
+  };
   assert.deepEqual([{}, { front: 0 }, { front: 200 }, { front: 300 }, { desktop: null }, { desktop: 'Winlogon' }].map(isOpen), [true, true, false, false, false, false]);
   assert.equal(world.open, 0);
 });
 
 test('a menu says so, and whose it is, through other menus too', () => {
   const window = { pid: 40, style: OVERLAPPED };
-  const menuOf = (menus, more = {}) => { const { isMenu, of } = targets({ windows: { 100: window, 101: { in: 100, pid: 40 }, ...menus }, ...more }).targets.under(AT); return [isMenu, of]; };
+  const menuOf = (menus, more = {}) => {
+    const { isMenu, of } = targets({ windows: { 100: window, 101: { in: 100, pid: 40 }, ...menus }, ...more }).targets.under(AT);
+    return [isMenu, of];
+  };
   // Those of the programs that draw their own: out of the bar, or never with the keys.
   for (const more of [0x80, 0x8000000]) assert.deepEqual(menuOf({ 200: { pid: 40, style: POPUP, more, of: 101, at: BIG } }), [true, '100']);
   assert.deepEqual(menuOf({ 200: { pid: 40, more: 0x80, of: 100 }, 201: { pid: 40, more: 0x80, of: 200, at: BIG } }), [true, '100']);

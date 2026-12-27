@@ -13,11 +13,91 @@ import type { ChatItem } from './transcript';
 // Kinds of file a path in `code` ends in. Without a slash or an extension
 // from here, `code` is taken for code: `useState`, `/compact`, `0.0.0.0`.
 const EXTENSIONS = new Set([
-  'md', 'mdx', 'markdown', 'txt', 'rst', 'json', 'jsonc', 'json5', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'xml', 'plist',
-  'csv', 'tsv', 'log', 'lock', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'mts', 'cts', 'tsx', 'vue', 'svelte', 'astro', 'html', 'htm',
-  'css', 'scss', 'sass', 'less', 'py', 'pyi', 'rb', 'go', 'rs', 'java', 'kt', 'kts', 'swift', 'm', 'mm', 'c', 'h', 'cc', 'cpp',
-  'hpp', 'cs', 'php', 'lua', 'r', 'dart', 'scala', 'ex', 'exs', 'erl', 'hs', 'sql', 'graphql', 'gql', 'proto', 'sh', 'bash',
-  'zsh', 'fish', 'ps1', 'gradle', 'properties', 'tf', 'ipynb', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'patch', 'diff',
+  'md',
+  'mdx',
+  'markdown',
+  'txt',
+  'rst',
+  'json',
+  'jsonc',
+  'json5',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'cfg',
+  'conf',
+  'xml',
+  'plist',
+  'csv',
+  'tsv',
+  'log',
+  'lock',
+  'js',
+  'mjs',
+  'cjs',
+  'jsx',
+  'ts',
+  'mts',
+  'cts',
+  'tsx',
+  'vue',
+  'svelte',
+  'astro',
+  'html',
+  'htm',
+  'css',
+  'scss',
+  'sass',
+  'less',
+  'py',
+  'pyi',
+  'rb',
+  'go',
+  'rs',
+  'java',
+  'kt',
+  'kts',
+  'swift',
+  'm',
+  'mm',
+  'c',
+  'h',
+  'cc',
+  'cpp',
+  'hpp',
+  'cs',
+  'php',
+  'lua',
+  'r',
+  'dart',
+  'scala',
+  'ex',
+  'exs',
+  'erl',
+  'hs',
+  'sql',
+  'graphql',
+  'gql',
+  'proto',
+  'sh',
+  'bash',
+  'zsh',
+  'fish',
+  'ps1',
+  'gradle',
+  'properties',
+  'tf',
+  'ipynb',
+  'svg',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'pdf',
+  'patch',
+  'diff',
 ]);
 const NAMES = new Set(['Makefile', 'Dockerfile', 'Gemfile', 'Procfile', 'LICENSE']);
 
@@ -94,7 +174,10 @@ export type PlanRef = { text: string; file: string | null; title: string };
 
 /** The first heading of a plan, or its first line. */
 function planTitle(text: string): string {
-  const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
   const heading = lines.find((line) => /^#\s/.test(line)) ?? lines[0] ?? '';
   const title = heading.replace(/^#+\s*/, '').trim();
   return title.length > 200 ? `${title.slice(0, 200)}…` : title;
@@ -116,14 +199,4 @@ function homeShort(path: string): string {
   return path.replace(/^\/(?:Users|home)\/[^/]+(?=\/)/, '~');
 }
 
-export {
-  stripLocation,
-  looksLikePath,
-  pathsInText,
-  localLinkPath,
-  toolFilePath,
-  isFolderPath,
-  planTitle,
-  planOf,
-  homeShort,
-};
+export { stripLocation, looksLikePath, pathsInText, localLinkPath, toolFilePath, isFolderPath, planTitle, planOf, homeShort };

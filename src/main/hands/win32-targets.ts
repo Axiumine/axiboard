@@ -71,7 +71,11 @@ function callsOf(koffi: NativeCalls): Calls {
   };
 }
 
-interface OfThread { active: number; focus: number; menuOwner: number }
+interface OfThread {
+  active: number;
+  focus: number;
+  menuOwner: number;
+}
 type Whose = Pick<Target, 'app' | 'kind' | 'pid' | 'isAbove'>;
 
 const isSame = (one: Handle, other: Handle): boolean => String(one) === String(other);
@@ -153,8 +157,8 @@ export class Win32Targets {
     // What a menu may do depends on what it is the menu of.
     const whole = menu.of === undefined ? root : BigInt(menu.of);
     const kind = programs.classOf(whole);
-    const kinds = (menu.isMenu ? [root] : parts).map(part => programs.classOf(part));
-    const files = menu.isMenu && !kinds.includes(SUGGESTIONS) ? undefined : filesOf(kind, { kinds, hasKeys, has: each => programs.hasPart(whole, each) });
+    const kinds = (menu.isMenu ? [root] : parts).map((part) => programs.classOf(part));
+    const files = menu.isMenu && !kinds.includes(SUGGESTIONS) ? undefined : filesOf(kind, { kinds, hasKeys, has: (each) => programs.hasPart(whole, each) });
     const whose = this.partNeverTouched(parts, root) ?? { ...this.whoseIs(programs.ownerOf(root)), kind };
     return { id: String(root), title: programs.titleOf(root), ...whose, ...(files && { files }), ...menu };
   }
@@ -175,9 +179,11 @@ export class Win32Targets {
   private partNeverTouched(parts: readonly Handle[], root: Handle): Whose | undefined {
     const { programs } = this;
     const own = [programs.processOf(root), programs.ownerOf(root)];
-    return parts.map(part => ({ part, pid: programs.processOf(part) })).filter(({ pid }) => !own.includes(pid))
+    return parts
+      .map((part) => ({ part, pid: programs.processOf(part) }))
+      .filter(({ pid }) => !own.includes(pid))
       .map(({ part, pid }) => ({ ...this.whoseIs(pid), kind: programs.classOf(part) }))
-      .find(each => whyNever({ ...each, title: '', isOurs: false }));
+      .find((each) => whyNever({ ...each, title: '', isOurs: false }));
   }
 
   private isMenu(root: Handle): boolean {

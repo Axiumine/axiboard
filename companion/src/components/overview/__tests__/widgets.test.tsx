@@ -25,11 +25,12 @@ let run: jest.Mock<RunOf>;
 
 const frameOf = (id: WidgetId, width: number): CardFrame => ({ id, h: minOf(id).h, grows: false, left: 0, top: 0, width, height: 300 });
 const all = (id: WidgetId, answer: SourceAnswer<never>): WidgetInput['sources'] => Object.fromEntries(sourcesOf(id).map((name) => [name, answer]));
-const draw = (id: WidgetId, sources: WidgetInput['sources'], { frame = frameOf(id, 320), at = now, isOnScreen = true } = {}) => screen.draw(
-  <QueryClientProvider client={queryClient}>
-    <Widget id={id} frame={frame} project={project} sources={sources} now={at} sight={SIGHT} isOnScreen={isOnScreen} run={run} />
-  </QueryClientProvider>,
-);
+const draw = (id: WidgetId, sources: WidgetInput['sources'], { frame = frameOf(id, 320), at = now, isOnScreen = true } = {}) =>
+  screen.draw(
+    <QueryClientProvider client={queryClient}>
+      <Widget id={id} frame={frame} project={project} sources={sources} now={at} sight={SIGHT} isOnScreen={isOnScreen} run={run} />
+    </QueryClientProvider>,
+  );
 
 beforeEach(() => {
   now += 86_400_000;
@@ -68,11 +69,35 @@ describe.each([320, 1200])('every widget of the catalogue, %i dp wide', (width) 
 });
 
 describe('a widget', () => {
-  const pulls = (title: string, updatedAt = now - 60_000) => ready({
-    parts: [{ key: 'shop', name: 'shop', service: 'github', repoPath: '/work/shop', total: 1, readAt: NOW, items: [{
-      service: 'github', repoPath: '/work/shop', number: 7, title, author: 'ada', draft: false, review: null, checks: null, additions: null, deletions: null, createdAt: null, updatedAt: new Date(updatedAt).toISOString(),
-    }] }],
-  }) as WidgetInput['sources']['pulls'];
+  const pulls = (title: string, updatedAt = now - 60_000) =>
+    ready({
+      parts: [
+        {
+          key: 'shop',
+          name: 'shop',
+          service: 'github',
+          repoPath: '/work/shop',
+          total: 1,
+          readAt: NOW,
+          items: [
+            {
+              service: 'github',
+              repoPath: '/work/shop',
+              number: 7,
+              title,
+              author: 'ada',
+              draft: false,
+              review: null,
+              checks: null,
+              additions: null,
+              deletions: null,
+              createdAt: null,
+              updatedAt: new Date(updatedAt).toISOString(),
+            },
+          ],
+        },
+      ],
+    }) as WidgetInput['sources']['pulls'];
 
   it('that fails says so in its card, and the log hears of each error once', async () => {
     const warned = jest.spyOn(console, 'warn').mockImplementation(() => {});

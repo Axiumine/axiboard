@@ -19,8 +19,14 @@ export interface OverviewPrefs {
   [key: string]: unknown;
 }
 /** What the page's last render counted (session-overview.js). */
-export interface OverviewResults { total: number; runningIds: string[] }
-export interface FolderInfo { key: string; label: string }
+export interface OverviewResults {
+  total: number;
+  runningIds: string[];
+}
+export interface FolderInfo {
+  key: string;
+  label: string;
+}
 export type CachedFolder = TaskProject & { folder?: string; sessions?: OverviewSession[]; [key: string]: unknown };
 
 export const OVP_SEARCH_DEBOUNCE_MS = 200;
@@ -31,7 +37,10 @@ export const OVP_MENU_PROJECTS = 12;
 export const OVP_MENU_FOLDERS = 6;
 
 /** The search on the page: the query and the ids it found. */
-export interface OverviewSearch { query: string; ids: Set<string> }
+export interface OverviewSearch {
+  query: string;
+  ids: Set<string>;
+}
 
 // The search on the page: { query, ids: Set of session ids }, or null. The page
 // variable overviewSearch (the tests' page names make it an accessor

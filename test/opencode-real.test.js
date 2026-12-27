@@ -32,9 +32,7 @@
 // called it. In place of codebase-memory-mcp, a small stdio MCP server
 // (fakeGraphServer) records where it starts and each call.
 const srcPaths = require('../testing/paths');
-const {
-  skip, skipTui, sleep, until, startFakeModel, isolate, fakeGraphServer, listedIn, appSide, startTui, endTui, serviceOf, startService, recordsIn, assertPtyWorks, callsOf,
-} = require('./helpers/opencode-real-rig');
+const { skip, skipTui, sleep, until, startFakeModel, isolate, fakeGraphServer, listedIn, appSide, startTui, endTui, serviceOf, startService, recordsIn, assertPtyWorks, callsOf } = require('./helpers/opencode-real-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -52,7 +50,10 @@ test('the service is found and checked, has the route, and the app never starts 
   const version = world.said(['--version']).split(/\s+/).at(-1).replace(/^v/, '');
   assert.equal(world.said(['service', 'get', 'disabled']), 'false');
   assert.equal(world.opencode(['service', 'start']).status, 0);
-  const found = await until(async () => { const answer = await service.discover(); return answer.ok && answer; }, 'the service');
+  const found = await until(async () => {
+    const answer = await service.discover();
+    return answer.ok && answer;
+  }, 'the service');
   assert.equal(found.version, version);
   assert.equal(await service.supportsClientMcp(), 'yes');
   const registration = world.at('state', 'opencode', 'service.json');
@@ -70,17 +71,26 @@ test('a first turn through the launch script, in two TUIs of one folder: each ca
   const second = startTui(world, app, { key: 'window-2' });
   await until(() => callsOf(app, 'window-1').length && callsOf(app, 'window-2').length, 'a call from each session', 90_000);
   // Each call was made as its own session, before OpenCode had a row for it (the keys are the temporary ones).
-  assert.deepEqual(callsOf(app, 'window-1').map(call => call.name), ['list_sessions']);
-  assert.deepEqual(callsOf(app, 'window-2').map(call => call.name), ['list_sessions']);
+  assert.deepEqual(
+    callsOf(app, 'window-1').map((call) => call.name),
+    ['list_sessions'],
+  );
+  assert.deepEqual(
+    callsOf(app, 'window-2').map((call) => call.name),
+    ['list_sessions'],
+  );
   const { INSTRUCTIONS } = require(srcPaths.file('session-control-tools'));
   for (const launch of [first, second]) {
-    const own = model.requests.filter(request => request.sessionId === launch.launchId);
+    const own = model.requests.filter((request) => request.sessionId === launch.launchId);
     assert.ok(own.length > 0, `requests of ${launch.launchId}`);
     const firstRequest = JSON.stringify(own[0].body);
     assert.ok(firstRequest.includes(INSTRUCTIONS.split('\n')[0].slice(0, 60)), 'the instructions are in the first request');
     assert.ok(firstRequest.includes(name), 'and so are the tools, under their name');
   }
-  assert.deepEqual(app.log.lines.filter(line => line.startsWith('error')), []);
+  assert.deepEqual(
+    app.log.lines.filter((line) => line.startsWith('error')),
+    [],
+  );
   assert.deepEqual([...app.texts].sort(), [first.launchId, second.launchId].sort(), 'both texts are recorded');
 });
 
@@ -94,10 +104,13 @@ test('a subagent acts as its main session', { skip: skipTui, timeout: 180_000 },
   const main = startTui(world, app, { key: 'main' });
   model.plans.set(main.launchId, 'subagent');
   await until(() => callsOf(app, 'main').length, 'a call from the subagent', 120_000);
-  const children = model.requests.map(request => request.sessionId).filter(id => id && id !== main.launchId);
+  const children = model.requests.map((request) => request.sessionId).filter((id) => id && id !== main.launchId);
   assert.ok(children.length > 0, 'a subagent made requests');
   assert.equal(opencodeHarness.parentSessionId(children[0]), main.launchId);
-  assert.equal(app.calls.every(call => call.callerId === 'main'), true);
+  assert.equal(
+    app.calls.every((call) => call.callerId === 'main'),
+    true,
+  );
 });
 
 test('after the service restarts, the folder is connected again and a new session has the tools in its first turn', { skip: skipTui, timeout: 240_000 }, async (t) => {
@@ -113,24 +126,33 @@ test('after the service restarts, the folder is connected again and a new sessio
   await until(() => callsOf(app, 'after').length, 'a call after the restart', 120_000);
 });
 
-test('a call may last 590 s: OpenCode cuts at 600 s, and the tools wait 570 s at most', {
-  skip: skipTui || (process.env.AXIBOARD_TEST_OPENCODE_SLOW !== '1' && 'set AXIBOARD_TEST_OPENCODE_SLOW=1 for the 10-minute call'),
-  timeout: 900_000,
-}, async (t) => {
-  const model = await startFakeModel(t);
-  const world = isolate(t, model.port);
-  model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
-  const app = appSide(world, { waitMs: 590_000 });
-  t.after(() => app.tools.close());
-  const long = startTui(world, app, { key: 'long' });
-  model.plans.set(long.launchId, 'wait');
-  await until(() => callsOf(app, 'long').length, 'the long call', 120_000);
-  const started = Date.now();
-  await until(() => model.requests.some(request => request.sessionId === long.launchId && request.body.messages?.at(-1)?.role === 'tool'), 'its result', 700_000);
-  assert.ok(Date.now() - started >= 580_000);
-  const result = JSON.stringify(model.requests.filter(request => request.sessionId === long.launchId).at(-1).body.messages.at(-1));
-  assert.ok(result.includes('wait_for_sessions'), result.slice(0, 500));
-});
+test(
+  'a call may last 590 s: OpenCode cuts at 600 s, and the tools wait 570 s at most',
+  {
+    skip: skipTui || (process.env.AXIBOARD_TEST_OPENCODE_SLOW !== '1' && 'set AXIBOARD_TEST_OPENCODE_SLOW=1 for the 10-minute call'),
+    timeout: 900_000,
+  },
+  async (t) => {
+    const model = await startFakeModel(t);
+    const world = isolate(t, model.port);
+    model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
+    const app = appSide(world, { waitMs: 590_000 });
+    t.after(() => app.tools.close());
+    const long = startTui(world, app, { key: 'long' });
+    model.plans.set(long.launchId, 'wait');
+    await until(() => callsOf(app, 'long').length, 'the long call', 120_000);
+    const started = Date.now();
+    await until(() => model.requests.some((request) => request.sessionId === long.launchId && request.body.messages?.at(-1)?.role === 'tool'), 'its result', 700_000);
+    assert.ok(Date.now() - started >= 580_000);
+    const result = JSON.stringify(
+      model.requests
+        .filter((request) => request.sessionId === long.launchId)
+        .at(-1)
+        .body.messages.at(-1),
+    );
+    assert.ok(result.includes('wait_for_sessions'), result.slice(0, 500));
+  },
+);
 
 // --- States, stops, model and effort (design 5c) ---
 
@@ -144,7 +166,7 @@ test("states: each TUI's own records are its session's, and the service sees a q
   const quiet = startTui(world, app, { key: 'quiet' });
   model.plans.set(quiet.launchId, 'text');
   // Created but not prompted yet, a session is idle for the service: its turn first.
-  await until(() => model.requests.some(request => request.sessionId === quiet.launchId && request.body.tools?.length), 'its first turn');
+  await until(() => model.requests.some((request) => request.sessionId === quiet.launchId && request.body.tools?.length), 'its first turn');
   await until(async () => (await app.tools.state('quiet')) === 'idle', 'the first one done');
   // The second asks the user a question: it waits for the answer.
   const asking = startTui(world, app, { key: 'asking' });
@@ -153,11 +175,18 @@ test("states: each TUI's own records are its session's, and the service sees a q
   assert.equal(await app.tools.state('quiet'), 'idle', "another session's question is not this one's");
   // What the first TUI showed meanwhile: whatever its summary said, none of its own records said it worked or waited.
   const { isOwnStatusReport } = require(srcPaths.file('cli-state'));
-  const own = recordsIn(quiet.output.text).filter(report => isOwnStatusReport(report, quiet.launchId));
-  assert.equal(own.some(report => report.state === 'attention'), false, JSON.stringify(own));
+  const own = recordsIn(quiet.output.text).filter((report) => isOwnStatusReport(report, quiet.launchId));
+  assert.equal(
+    own.some((report) => report.state === 'attention'),
+    false,
+    JSON.stringify(own),
+  );
   t.diagnostic(`the first TUI's records: ${JSON.stringify(recordsIn(quiet.output.text).map(({ state, id }) => [state, id]))}`);
-  assert.equal(recordsIn(asking.output.text).some(report => report.id === asking.launchId && report.state === 'attention'), true,
-    'the second says it waits, with its id');
+  assert.equal(
+    recordsIn(asking.output.text).some((report) => report.id === asking.launchId && report.state === 'attention'),
+    true,
+    'the second says it waits, with its id',
+  );
   endTui(world, app, asking);
 });
 
@@ -174,12 +203,17 @@ test('stop: a session and its subagent, which runs a command through opencode-pt
   model.otherPlan = 'shell';
   const opencodeHarness = require(srcPaths.file('harnesses')).getHarness('opencode');
   const active = async () => Object.keys((await service.request('GET', '/api/session/active')).body?.data ?? {});
-  const childId = await until(async () => (await active()).find(id => id !== main.launchId && opencodeHarness.parentSessionId(id) === main.launchId),
-    'the subagent runs its command', 120_000);
+  const childId = await until(async () => (await active()).find((id) => id !== main.launchId && opencodeHarness.parentSessionId(id) === main.launchId), 'the subagent runs its command', 120_000);
   // Woken by its subagent's result, the main session must not start another one: OpenCode cannot stop that by interrupts.
   model.plans.set(main.launchId, 'text');
   // Its model request comes only once the command has ended: the command itself is looked for.
-  await until(() => spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' }).stdout.split('\n').some(line => line.trim() === model.command), 'its command runs');
+  await until(
+    () =>
+      spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
+        .stdout.split('\n')
+        .some((line) => line.trim() === model.command),
+    'its command runs',
+  );
   await sleep(2000);
   assertPtyWorks(world);
   const stopped = await app.tools.stop('main', main.session);
@@ -188,7 +222,9 @@ test('stop: a session and its subagent, which runs a command through opencode-pt
   const left = await active();
   assert.equal(left.includes(main.launchId) || left.includes(childId), false, `still active: ${left}`);
   for (const id of [main.launchId, childId]) assert.equal((await service.request('GET', `/api/session/${id}`)).status, 200, `${id} is still there`);
-  const sleeping = spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' }).stdout.split('\n').filter(line => line.trim() === model.command);
+  const sleeping = spawnSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
+    .stdout.split('\n')
+    .filter((line) => line.trim() === model.command);
   t.diagnostic(`the subagent's command after the stop: ${sleeping.length ? 'still running' : 'gone'}`);
   endTui(world, app, main);
 });
@@ -214,9 +250,9 @@ test('model and effort: a new session gets them in its one POST, a resumed one b
   const created = startTui(world, app, { key: 'new', options, launchId, choice });
   model.plans.set(launchId, 'text');
   assert.deepEqual(await created.prepared, { ok: true });
-  await until(() => model.requests.some(request => request.sessionId === launchId), 'its first request', 90_000);
-  assert.equal(model.requests.find(request => request.sessionId === launchId).body.model, 'fake2');
-  const info = async id => (await service.request('GET', `/api/session/${id}`)).body?.data?.model;
+  await until(() => model.requests.some((request) => request.sessionId === launchId), 'its first request', 90_000);
+  assert.equal(model.requests.find((request) => request.sessionId === launchId).body.model, 'fake2');
+  const info = async (id) => (await service.request('GET', `/api/session/${id}`)).body?.data?.model;
   assert.deepEqual(await info(launchId), { providerID: 'fake', id: 'fake2', variant: 'deep' });
   await until(async () => (await app.tools.state('new')) === 'idle', 'its turn is over');
   endTui(world, app, created);
@@ -231,8 +267,7 @@ test('model and effort: a new session gets them in its one POST, a resumed one b
   const busy = startTui(world, app, { key: 'busy', options: { dangerouslySkipPermissions: true } });
   model.plans.set(busy.launchId, 'shell');
   await until(async () => (await app.tools.state('busy')) === 'working', 'it works', 120_000);
-  assert.deepEqual(await check({ opencodeModel: 'fake/fake2' }, { launchId: busy.launchId, isNew: false }),
-    { error: 'Axiboard could not set the model for this OpenCode session, so it was not started.' });
+  assert.deepEqual(await check({ opencodeModel: 'fake/fake2' }, { launchId: busy.launchId, isNew: false }), { error: 'Axiboard could not set the model for this OpenCode session, so it was not started.' });
   assert.notEqual((await info(busy.launchId))?.id, 'fake2', 'its model is as it was');
   await app.tools.stop('busy', busy.session);
   endTui(world, app, busy);
@@ -252,7 +287,7 @@ test("the code graph: with the tools off, added for the session's folder before 
   model.plans.set(first.launchId, 'graph');
   await until(() => graph.calls().length, 'a call of the first turn to the graph', 120_000);
   // Its first request had the graph's tool: the script waited for it.
-  const firstRequest = JSON.stringify(model.requests.find(request => request.sessionId === first.launchId)?.body ?? {});
+  const firstRequest = JSON.stringify(model.requests.find((request) => request.sessionId === first.launchId)?.body ?? {});
   assert.ok(firstRequest.includes('graph_ping'), 'the graph is in the first request');
   const [started] = graph.starts();
   assert.equal(started.started, world.at('repo'), "it starts in the session's folder");
@@ -273,7 +308,10 @@ test("the code graph: with the tools off, added for the session's folder before 
   // Turned off: what the app added goes.
   app.tools.graphOff([world.at('repo')]);
   await until(async () => (await listedIn(service, world.at('repo')))['codebase-memory-mcp'] === undefined, 'the graph taken away', 30_000);
-  assert.deepEqual(app.log.lines.filter(line => line.startsWith('error')), []);
+  assert.deepEqual(
+    app.log.lines.filter((line) => line.startsWith('error')),
+    [],
+  );
 });
 
 test("a user's codebase-memory-mcp, in their own configuration or the project's, stays theirs: nothing is added, and turning the graph off removes nothing", { skip: skipTui, timeout: 300_000 }, async (t) => {
@@ -301,7 +339,8 @@ test("a user's codebase-memory-mcp, in their own configuration or the project's,
     assert.equal((await listedIn(service, world.at('repo')))['codebase-memory-mcp'], 'connected', `${where}: still there`);
     assert.equal(theirs.calls().length > before, true, where);
     endTui(world, app, launch);
-    if (file === globalFile) fs.writeFileSync(globalFile, JSON.stringify(userConfig, null, 2)); else fs.rmSync(file);
+    if (file === globalFile) fs.writeFileSync(globalFile, JSON.stringify(userConfig, null, 2));
+    else fs.rmSync(file);
     assert.equal(world.opencode(['service', 'restart'], 30_000).status, 0);
     await until(async () => (await service.discover()).ok, 'the service after its restart', 30_000);
   }

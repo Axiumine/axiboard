@@ -22,7 +22,10 @@ function folder() {
   dirs.push(dir);
   return dir;
 }
-const put = (dir, name, content) => { fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); fs.writeFileSync(path.join(dir, name), content); };
+const put = (dir, name, content) => {
+  fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+  fs.writeFileSync(path.join(dir, name), content);
+};
 const entries = (counts) => [...counts].sort(([a], [b]) => a.localeCompare(b));
 
 test('the lines of a text file are counted, the last one too when it has no newline, and an empty file has none', async () => {
@@ -31,7 +34,12 @@ test('the lines of a text file are counted, the last one too when it has no newl
   put(dir, 'sub/b.txt', 'one\ntwo\nthree');
   put(dir, 'empty.txt', '');
   put(dir, 'blank.txt', '\n');
-  assert.deepEqual(entries(await untrackedLineCounts(dir, ['a.txt', 'sub/b.txt', 'empty.txt', 'blank.txt'])), [['a.txt', 2], ['blank.txt', 1], ['empty.txt', 0], ['sub/b.txt', 3]]);
+  assert.deepEqual(entries(await untrackedLineCounts(dir, ['a.txt', 'sub/b.txt', 'empty.txt', 'blank.txt'])), [
+    ['a.txt', 2],
+    ['blank.txt', 1],
+    ['empty.txt', 0],
+    ['sub/b.txt', 3],
+  ]);
   assert.deepEqual(entries(await untrackedLineCounts(dir, [])), []);
 });
 
@@ -85,8 +93,12 @@ test('the files are read four at a time, not all at once and not one after the o
   mock.method(fs.promises, 'readFile', async (...args) => {
     reading += 1;
     most = Math.max(most, reading);
-    await new Promise(resolve => setTimeout(resolve, 5));
-    try { return await real.apply(fs.promises, args); } finally { reading -= 1; }
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    try {
+      return await real.apply(fs.promises, args);
+    } finally {
+      reading -= 1;
+    }
   });
   assert.equal((await untrackedLineCounts(dir, names)).size, 24);
   assert.equal(most, 4);

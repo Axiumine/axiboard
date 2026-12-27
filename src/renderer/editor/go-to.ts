@@ -39,21 +39,23 @@ function askGraph(file: string, relation: Relation, at: { word: string; line: nu
 
 async function linesOf(view: EditorView, file: string): Promise<string[]> {
   if (file === view.state.facet(editorContext).file) return view.state.doc.toJSON();
-  const read = await optionalApi()?.readFileForPanel?.(file).catch(() => null);
+  const read = await optionalApi()
+    ?.readFileForPanel?.(file)
+    .catch(() => null);
   return typeof read?.content === 'string' ? read.content.split(/\r\n|\r|\n/) : [];
 }
 
 /** A server's places, with the text of their lines. */
 async function withText(view: EditorView, places: Place[]): Promise<Place[]> {
-  const files = [...new Set(places.map(p => p.file))].slice(0, MAX_READ);
-  const texts = new Map(await Promise.all(files.map(async file => [file, await linesOf(view, file)] as const)));
-  return places.map(p => ({ ...p, text: texts.get(p.file)?.[p.line]?.trim().slice(0, 200) }));
+  const files = [...new Set(places.map((p) => p.file))].slice(0, MAX_READ);
+  const texts = new Map(await Promise.all(files.map(async (file) => [file, await linesOf(view, file)] as const)));
+  return places.map((p) => ({ ...p, text: texts.get(p.file)?.[p.line]?.trim().slice(0, 200) }));
 }
 
 /** The code graph's places, which count from 1. */
 function placesOf(answer: PlacesAnswer | null): { places: Place[]; more: boolean } {
   const found = answer?.locations ?? [];
-  return { places: found.map(l => ({ ...l, line: Math.max(0, l.line - 1), character: Math.max(0, l.column - 1) })), more: !!answer?.more };
+  return { places: found.map((l) => ({ ...l, line: Math.max(0, l.line - 1), character: Math.max(0, l.column - 1) })), more: !!answer?.more };
 }
 
 /** The places tied to the symbol at the cursor, or why there are none. */
@@ -74,11 +76,17 @@ async function relatedPlaces(view: EditorView, relation: Relation, connection: C
 async function goToRelated(view: EditorView, relation: Relation, connection: Connection): Promise<void> {
   const { places, more, why } = await relatedPlaces(view, relation, connection);
   const first = maybe(places[0]);
-  if (!first) { flash(view, why); return; }
+  if (!first) {
+    flash(view, why);
+    return;
+  }
   const hooks = view.state.facet(editorContext).hooks;
   const openLocation = hooks?.openLocation?.bind(hooks);
-  if (connection && openLocation) connection.setOpener(file => openLocation(file, {}));
-  if (places.length === 1) { await openPlace(view, first); return; }
+  if (connection && openLocation) connection.setOpener((file) => openLocation(file, {}));
+  if (places.length === 1) {
+    await openPlace(view, first);
+    return;
+  }
   showPlaceList(view, places, `${RELATIONS[relation].title}: ${places.length}${more ? '+' : ''}`);
 }
 

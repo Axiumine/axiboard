@@ -43,8 +43,7 @@ export interface CheckResult {
   log: string;
 }
 
-export const defaultPrograms = (platform: string = process.platform, env: NodeJS.ProcessEnv = process.env): CheckPrograms =>
-  ({ platform, env, spawn: cp.spawn, graceMs: GRACE_MS });
+export const defaultPrograms = (platform: string = process.platform, env: NodeJS.ProcessEnv = process.env): CheckPrograms => ({ platform, env, spawn: cp.spawn, graceMs: GRACE_MS });
 
 function checkEnv({ env, platform }: CheckPrograms): Record<string, string | undefined> {
   const kept = Object.fromEntries(Object.entries(buildPtyEnv(env)).filter(([name]) => !DROPPED.test(name)));
@@ -59,7 +58,11 @@ function start(programs: CheckPrograms, { command, cwd }: CheckRequest): ChildPr
   const file = windows ? (env.ComSpec ?? 'cmd.exe') : '/bin/sh';
   const args = windows ? ['/d', '/s', '/c', `"${command}"`] : ['-c', command];
   return spawn(file, args, {
-    cwd, env: checkEnv(programs), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, windowsVerbatimArguments: windows,
+    cwd,
+    env: checkEnv(programs),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+    windowsVerbatimArguments: windows,
     // Its own process group, so that it is stopped with all it started.
     detached: !windows,
   });
@@ -104,10 +107,15 @@ function follow(child: ChildProcess, programs: CheckPrograms, request: CheckRequ
     };
     const onAbort = (): void => end('stopped');
     const timer = setTimeout(end, request.timeoutMs, 'timedOut');
-    const keep = (chunk: Buffer | string): void => { result.log = (result.log + String(chunk)).slice(-MAX_LOG_CHARS); };
+    const keep = (chunk: Buffer | string): void => {
+      result.log = (result.log + String(chunk)).slice(-MAX_LOG_CHARS);
+    };
     child.stdout?.on('data', keep);
     child.stderr?.on('data', keep);
-    child.on('error', (err: Error) => { keep(`\n${err.message}`); finish(); });
+    child.on('error', (err: Error) => {
+      keep(`\n${err.message}`);
+      finish();
+    });
     child.on('exit', (code) => {
       result.code = code;
       drained = setTimeout(finish, DRAINED_MS);

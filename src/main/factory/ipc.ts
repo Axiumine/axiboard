@@ -139,22 +139,24 @@ function providerKeyOf(raw: Raw): FactoryActionRequest | null {
 }
 
 /** One parser for each op: the request, built only from the fields checked, or null. */
-const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(Object.entries({
-  enqueue: enqueueOf,
-  job: jobOf,
-  pause: (raw) => (typeof raw.on === 'boolean' ? { op: 'pause', on: raw.on } : null),
-  'stop-all': () => ({ op: 'stop-all' }),
-  mark: (raw) => (isText(raw.key) && typeof raw.on === 'boolean' ? { op: 'mark', key: raw.key, on: raw.on } : null),
-  consent: consentOf,
-  revoke: revokeOf,
-  'provider-consent': providerConsentOf,
-  'provider-key': providerKeyOf,
-  'opencode-offered': opencodeOfferedOf,
-  autonomy: autonomyOf,
-  'trust-bot': (raw) => (isText(raw.login) ? { op: 'trust-bot', login: raw.login } : null),
-  seen: () => ({ op: 'seen' }),
-  'open-session': (raw) => (isText(raw.jobId) ? { op: 'open-session', jobId: raw.jobId } : null),
-}));
+const PARSERS = new Map<string, (raw: Raw) => FactoryActionRequest | null>(
+  Object.entries({
+    enqueue: enqueueOf,
+    job: jobOf,
+    pause: (raw) => (typeof raw.on === 'boolean' ? { op: 'pause', on: raw.on } : null),
+    'stop-all': () => ({ op: 'stop-all' }),
+    mark: (raw) => (isText(raw.key) && typeof raw.on === 'boolean' ? { op: 'mark', key: raw.key, on: raw.on } : null),
+    consent: consentOf,
+    revoke: revokeOf,
+    'provider-consent': providerConsentOf,
+    'provider-key': providerKeyOf,
+    'opencode-offered': opencodeOfferedOf,
+    autonomy: autonomyOf,
+    'trust-bot': (raw) => (isText(raw.login) ? { op: 'trust-bot', login: raw.login } : null),
+    seen: () => ({ op: 'seen' }),
+    'open-session': (raw) => (isText(raw.jobId) ? { op: 'open-session', jobId: raw.jobId } : null),
+  }),
+);
 
 /** The request a page sent, or null when it is not one. */
 function requestOf(action: unknown): FactoryActionRequest | null {
@@ -164,22 +166,32 @@ function requestOf(action: unknown): FactoryActionRequest | null {
 
 /** What each request does to the engine; the ones that only change its own state answer `{ ok: true }`. */
 const PERFORM: { [Op in FactoryActionRequest['op']]: (engine: FactoryEngine, projectId: string, request: Request<Op>, deps: FactoryIpcDeps) => FactoryAnswer | Promise<FactoryAnswer> } = {
-  enqueue: (engine, projectId, { keys, level, folder }) =>
-    engine.enqueue(projectId, keys, { ...(level === undefined ? {} : { level }), ...(folder === undefined ? {} : { folder }) }),
+  enqueue: (engine, projectId, { keys, level, folder }) => engine.enqueue(projectId, keys, { ...(level === undefined ? {} : { level }), ...(folder === undefined ? {} : { folder }) }),
   job: (engine, projectId, { jobId, action, stage }) => (movedOn(engine, projectId, jobId, stage) ? { error: JOB_MOVED_ON } : engine.act(projectId, jobId, action)),
   consent: (engine, projectId, { what, typed }) => engine.consent(projectId, what, typed),
   revoke: (engine, projectId, { what }) => engine.revoke(projectId, what),
   'open-session': (engine, projectId, { jobId }) => engine.openSession(projectId, jobId),
-  seen: (engine, projectId) => { engine.seen(projectId); return { ok: true }; },
+  seen: (engine, projectId) => {
+    engine.seen(projectId);
+    return { ok: true };
+  },
   'provider-consent': (engine, projectId, { provider, on }) => engine.providerConsent(projectId, provider, on),
   'opencode-offered': (engine, projectId, { on }) => engine.offerOpencode(projectId, on),
   'provider-key': (_engine, _projectId, { key }, deps) => deps.openrouter?.setKey(key) ?? NO_OPENROUTER,
-  autonomy: (engine, projectId, { to, typed, runNow }) =>
-    engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
+  autonomy: (engine, projectId, { to, typed, runNow }) => engine.setAutonomy(projectId, to, { ...(typed === undefined ? {} : { typed }), ...(runNow === undefined ? {} : { runNow }) }),
   'trust-bot': (engine, projectId, { login }) => engine.trustBot(projectId, login),
-  pause: (engine, projectId, { on }) => { engine.pause(projectId, on); return { ok: true }; },
-  mark: (engine, projectId, { key, on }) => { engine.setMark(projectId, key, on); return { ok: true }; },
-  'stop-all': (engine, projectId) => { engine.stopAll(projectId); return { ok: true }; },
+  pause: (engine, projectId, { on }) => {
+    engine.pause(projectId, on);
+    return { ok: true };
+  },
+  mark: (engine, projectId, { key, on }) => {
+    engine.setMark(projectId, key, on);
+    return { ok: true };
+  },
+  'stop-all': (engine, projectId) => {
+    engine.stopAll(projectId);
+    return { ok: true };
+  },
 };
 
 async function perform<Op extends FactoryActionRequest['op']>(deps: FactoryIpcDeps, projectId: string, op: Op, request: Request<Op>): Promise<FactoryAnswer> {
@@ -247,16 +259,40 @@ function models(deps: FactoryIpcDeps, provider: unknown, options: unknown) {
 /** Registers the eight handlers of the Factory tab; `get` hands over the engine when one asks. */
 export function registerFactory(ipcMain: Pick<IpcMainLike, 'handle'>, wrappers: Pick<Wrappers, 'guarded'>, get: () => FactoryIpcDeps): void {
   const { guarded } = wrappers;
-  ipcMain.handle('get-factory-state', guarded((projectId: unknown) => {
-    const deps = get();
-    const found = projectOf(deps, projectId);
-    return isBad(found) ? found : deps.engine.state(found.id);
-  }));
-  ipcMain.handle('get-factory-work-items', guarded((projectId: unknown, source: unknown) => workItems(get(), projectId, source)));
-  ipcMain.handle('factory-action', guarded((projectId: unknown, action: unknown) => factoryAction(get(), projectId, action)));
-  ipcMain.handle('save-factory-settings', guarded((projectId: unknown, patch: unknown) => saveSettings(get(), projectId, patch)));
-  ipcMain.handle('read-factory-job-file', guarded((projectId: unknown, jobId: unknown, name: unknown) => jobFile(get(), projectId, jobId, name)));
-  ipcMain.handle('ask-factory', guarded((projectId: unknown, text: unknown) => askFactory(get(), projectId, text)));
-  ipcMain.handle('factory-preflight', guarded((projectId: unknown, folder: unknown) => preflight(get(), projectId, folder)));
-  ipcMain.handle('factory-models', guarded((provider: unknown, options: unknown) => models(get(), provider, options)));
+  ipcMain.handle(
+    'get-factory-state',
+    guarded((projectId: unknown) => {
+      const deps = get();
+      const found = projectOf(deps, projectId);
+      return isBad(found) ? found : deps.engine.state(found.id);
+    }),
+  );
+  ipcMain.handle(
+    'get-factory-work-items',
+    guarded((projectId: unknown, source: unknown) => workItems(get(), projectId, source)),
+  );
+  ipcMain.handle(
+    'factory-action',
+    guarded((projectId: unknown, action: unknown) => factoryAction(get(), projectId, action)),
+  );
+  ipcMain.handle(
+    'save-factory-settings',
+    guarded((projectId: unknown, patch: unknown) => saveSettings(get(), projectId, patch)),
+  );
+  ipcMain.handle(
+    'read-factory-job-file',
+    guarded((projectId: unknown, jobId: unknown, name: unknown) => jobFile(get(), projectId, jobId, name)),
+  );
+  ipcMain.handle(
+    'ask-factory',
+    guarded((projectId: unknown, text: unknown) => askFactory(get(), projectId, text)),
+  );
+  ipcMain.handle(
+    'factory-preflight',
+    guarded((projectId: unknown, folder: unknown) => preflight(get(), projectId, folder)),
+  );
+  ipcMain.handle(
+    'factory-models',
+    guarded((provider: unknown, options: unknown) => models(get(), provider, options)),
+  );
 }

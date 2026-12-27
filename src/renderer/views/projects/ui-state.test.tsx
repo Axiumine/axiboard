@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sidebar's open drawers survive an app restart: a new window starts with an empty
 // sessionStorage and the same localStorage.
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { createProjectsUi, saveProjectsUi } from './ui-state';
 
 beforeEach(() => {
@@ -35,4 +35,19 @@ test('a drawer closed before the restart stays closed', () => {
   const again = createProjectsUi();
   expect(again.expandedProjects).toEqual({});
   expect(again.otherOpen).toBe(false);
+});
+
+test('a localStorage that cannot be read gives the defaults, and what sessionStorage holds is kept', () => {
+  sessionStorage.setItem('projects.selected', 'p1');
+  const denied = (): never => {
+    throw new Error('denied');
+  };
+  vi.stubGlobal('localStorage', { getItem: denied });
+  const ui = createProjectsUi();
+  vi.unstubAllGlobals();
+
+  expect(ui.groupMode).toBe('time');
+  expect(ui.expandedProjects).toEqual({});
+  expect(ui.otherOpen).toBe(false);
+  expect(ui.selectedProjectId).toBe('p1');
 });

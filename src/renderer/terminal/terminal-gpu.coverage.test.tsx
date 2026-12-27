@@ -20,11 +20,12 @@ describe('the budget', () => {
     const c = make('c');
     register(a, b, c);
     expect(active()).toEqual([]);
-    show(a); show(b);
+    show(a);
+    show(b);
     expect(active()).toEqual(['a', 'b']);
     show(c);
     expect(active()).toEqual(['b', 'c']);
-    expect(addons.filter(addon => addon.disposed === 1)).toHaveLength(1);
+    expect(addons.filter((addon) => addon.disposed === 1)).toHaveLength(1);
     expect(addonOf(a, 0).disposed).toBe(1);
     budget.touch('a');
     expect(active()).toEqual(['a', 'c']);
@@ -38,13 +39,15 @@ describe('the budget', () => {
     const b = make('b');
     const c = make('c');
     register(a, b, c);
-    show(a); show(b); show(c);
+    show(a);
+    show(b);
+    show(c);
     show(b, false);
     expect(addonOf(b, 0).disposed).toBe(1);
     expect(active()).toEqual(['a', 'c']);
     show(a, false);
     expect(active()).toEqual(['c']);
-    expect(addons.every(addon => addon.disposed <= 1)).toBe(true);
+    expect(addons.every((addon) => addon.disposed <= 1)).toBe(true);
   });
 
   test('a released addon frees its WebGL context right after the dispose', () => {
@@ -73,8 +76,23 @@ describe('the budget', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       let addon!: FakeAddon;
       const budget = createGpuBudget({
-        makeAddon: () => (addon = { disposed: 0, owner: '', lossHandlers: [], onContextLoss(h) { this.lossHandlers.push(h); }, dispose() { this.disposed++; }, loseContext() {} }),
-        observe: (_element, cb) => { cb(true); return () => {}; },
+        makeAddon: () =>
+          (addon = {
+            disposed: 0,
+            owner: '',
+            lossHandlers: [],
+            onContextLoss(h) {
+              this.lossHandlers.push(h);
+            },
+            dispose() {
+              this.disposed++;
+            },
+            loseContext() {},
+          }),
+        observe: (_element, cb) => {
+          cb(true);
+          return () => {};
+        },
       });
       const item = { id: 'a', element: document.createElement('div'), terminal: { loadAddon() {} } };
       budget.register('a', item.terminal, item.element);
@@ -103,9 +121,25 @@ describe('the budget', () => {
     const elements = new Map<string, (visible: boolean) => void>();
     const budget = createGpuBudget({
       max: 1,
-      makeAddon: () => ({ onContextLoss(handler: () => void) { lose = handler; }, dispose() { calls.push('dispose'); } }),
-      observe: (element, cb) => { elements.set(element.id, cb); return () => {}; },
-      freeContext: () => { calls.push('find'); return () => { calls.push('free'); throw new Error('boom'); }; },
+      makeAddon: () => ({
+        onContextLoss(handler: () => void) {
+          lose = handler;
+        },
+        dispose() {
+          calls.push('dispose');
+        },
+      }),
+      observe: (element, cb) => {
+        elements.set(element.id, cb);
+        return () => {};
+      },
+      freeContext: () => {
+        calls.push('find');
+        return () => {
+          calls.push('free');
+          throw new Error('boom');
+        };
+      },
       setTimer: () => 1,
       warn: (...args) => warnings.push(args),
     });
@@ -133,16 +167,26 @@ describe('the budget', () => {
     let show!: (visible: boolean) => void;
     const budget = createGpuBudget({
       max: 1,
-      makeAddon: () => ({ onContextLoss() {}, dispose() { disposed++; } }),
-      observe: (_element, cb) => { show = cb; return () => {}; },
-      freeContext: () => { throw new Error('no lookup'); },
+      makeAddon: () => ({
+        onContextLoss() {},
+        dispose() {
+          disposed++;
+        },
+      }),
+      observe: (_element, cb) => {
+        show = cb;
+        return () => {};
+      },
+      freeContext: () => {
+        throw new Error('no lookup');
+      },
       warn: (...args) => warnings.push(args),
     });
     budget.register('a', { loadAddon() {} }, document.createElement('div'));
     show(true);
     budget.unregister('a');
     expect(disposed).toBe(1);
-    expect(warnings.map(args => args[0])).toEqual(['[terminal] finding the WebGL context failed']);
+    expect(warnings.map((args) => args[0])).toEqual(['[terminal] finding the WebGL context failed']);
   });
 
   test('an addon that throws on dispose is reported, not thrown', () => {
@@ -150,14 +194,22 @@ describe('the budget', () => {
     let show!: (visible: boolean) => void;
     const budget = createGpuBudget({
       max: 1,
-      makeAddon: () => ({ onContextLoss() {}, dispose() { throw new Error('dispose failed'); } }),
-      observe: (_element, cb) => { show = cb; return () => {}; },
+      makeAddon: () => ({
+        onContextLoss() {},
+        dispose() {
+          throw new Error('dispose failed');
+        },
+      }),
+      observe: (_element, cb) => {
+        show = cb;
+        return () => {};
+      },
       warn: (...args) => warnings.push(args),
     });
     budget.register('a', { loadAddon() {} }, document.createElement('div'));
     show(true);
     expect(() => budget.unregister('a')).not.toThrow();
-    expect(warnings.map(args => args[0])).toEqual(['[terminal] WebGL addon dispose failed']);
+    expect(warnings.map((args) => args[0])).toEqual(['[terminal] WebGL addon dispose failed']);
   });
 
   test('an addon that fails to load is disposed and the terminal stays on the DOM renderer, not tried again', () => {
@@ -166,11 +218,27 @@ describe('the budget', () => {
     let show!: (visible: boolean) => void;
     const budget = createGpuBudget({
       max: 1,
-      makeAddon: () => ({ onContextLoss() {}, dispose() { disposed += 1; } }),
-      observe: (_element, cb) => { show = cb; return () => {}; },
+      makeAddon: () => ({
+        onContextLoss() {},
+        dispose() {
+          disposed += 1;
+        },
+      }),
+      observe: (_element, cb) => {
+        show = cb;
+        return () => {};
+      },
       warn: (...args) => warnings.push(args),
     });
-    budget.register('a', { loadAddon() { throw new Error('no WebGL'); } }, document.createElement('div'));
+    budget.register(
+      'a',
+      {
+        loadAddon() {
+          throw new Error('no WebGL');
+        },
+      },
+      document.createElement('div'),
+    );
     show(true);
     expect(disposed).toBe(1);
     expect(budget.active()).toEqual([]);
@@ -185,8 +253,13 @@ describe('the budget', () => {
     let show!: (visible: boolean) => void;
     const budget = createGpuBudget({
       max: 2,
-      makeAddon: () => { throw new Error('no WebGL'); },
-      observe: (_element, cb) => { show = cb; return () => {}; },
+      makeAddon: () => {
+        throw new Error('no WebGL');
+      },
+      observe: (_element, cb) => {
+        show = cb;
+        return () => {};
+      },
       warn: (...args) => warnings.push(args),
     });
     budget.register('a', { loadAddon() {} }, document.createElement('div'));
@@ -254,7 +327,8 @@ describe('the budget', () => {
     const a = make('a');
     const b = make('b');
     register(a, b);
-    show(a); show(b);
+    show(a);
+    show(b);
     addonOf(a, 0).loseContext();
     expect(pending()).toHaveLength(1);
     budget.unregister('a');
@@ -287,10 +361,10 @@ describe('the budget', () => {
     const a = make('a');
     const b = make('b');
     register(a, b);
-    show(a); show(b);
+    show(a);
+    show(b);
     expect(active()).toEqual(['b']);
     a.element.dispatchEvent(new Event('focusin'));
     expect(active()).toEqual(['a']);
   });
 });
-

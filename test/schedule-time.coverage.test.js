@@ -128,7 +128,10 @@ test('describeNextRun says how far off a run is', () => {
 });
 
 test('the tables the dialog offers', () => {
-  assert.deepEqual(S.PRESETS.map((p) => p.every), ['15m', '30m', 'hour', 'day', 'weekdays', 'week']);
+  assert.deepEqual(
+    S.PRESETS.map((p) => p.every),
+    ['15m', '30m', 'hour', 'day', 'weekdays', 'week'],
+  );
   assert.equal(S.EVERY_VALUES.has('cron'), true);
   assert.equal(S.WEEKDAYS.length, 7);
 });

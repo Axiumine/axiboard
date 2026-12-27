@@ -24,7 +24,10 @@ export const ipc: Partial<Record<IpcName, (...args: never[]) => unknown>> = {};
 
 /** window.api of a test: the calls the panel makes, and the registrations it asks. */
 export function panelApi() {
-  const register = (name: IpcName) => vi.fn((callback: (...args: never[]) => unknown) => { ipc[name] = callback; });
+  const register = (name: IpcName) =>
+    vi.fn((callback: (...args: never[]) => unknown) => {
+      ipc[name] = callback;
+    });
   return {
     platform: 'linux',
     mcpDiffResponse: vi.fn<(sessionId: string, diffId: string, action: string, content: string | null) => unknown>(() => true),
@@ -74,7 +77,10 @@ export function setUpFilePanel(): void {
     Object.assign(window, { api: api });
     localStorage.clear();
     // The terminal refit runs on the next frame: run it at once.
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callback(0); return 0; });
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      callback(0);
+      return 0;
+    });
     buildPage();
   });
   afterEach(() => {

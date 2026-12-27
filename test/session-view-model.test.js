@@ -12,10 +12,15 @@ const model = require(srcPaths.file('public/session-view-model'));
 const DAY = 86400000;
 // A local time at midday, so that "today" and "yesterday" do not depend on the zone.
 const NOW = new Date(2026, 5, 15, 12).getTime();
-const ago = days => new Date(NOW - days * DAY).toISOString();
+const ago = (days) => new Date(NOW - days * DAY).toISOString();
 
 const session = (id, { days = 0, ...extra } = {}) => ({
-  sessionId: id, name: id, modified: ago(days), created: ago(days + 1), projectPath: '/demo/alpha', ...extra,
+  sessionId: id,
+  name: id,
+  modified: ago(days),
+  created: ago(days + 1),
+  projectPath: '/demo/alpha',
+  ...extra,
 });
 
 /** Sessions in two folders, one of them in a project, in every state. */
@@ -34,15 +39,15 @@ const PROJECTS = { p1: { id: 'p1', name: 'Zulu project' }, p2: { id: 'p2', name:
 
 function context(extra = {}) {
   return {
-    isOpen: id => OPEN.includes(id),
-    isRunning: id => OPEN.includes(id),
-    needsInput: id => id === 'asks',
-    isBusy: id => id === 'busy',
-    isResponseReady: id => id === 'done',
-    timeOf: s => Date.parse(s.modified),
-    folderOf: s => ({ key: s.projectPath, label: s.projectPath.split('/').pop() }),
-    projectOf: s => PROJECTS[s.project] || null,
-    launchGroupOf: s => (s.sessionId === 'busy' ? { key: 'by:open', label: 'Started by Task 10' } : { key: 'none', label: 'Not started by a session', last: true }),
+    isOpen: (id) => OPEN.includes(id),
+    isRunning: (id) => OPEN.includes(id),
+    needsInput: (id) => id === 'asks',
+    isBusy: (id) => id === 'busy',
+    isResponseReady: (id) => id === 'done',
+    timeOf: (s) => Date.parse(s.modified),
+    folderOf: (s) => ({ key: s.projectPath, label: s.projectPath.split('/').pop() }),
+    projectOf: (s) => PROJECTS[s.project] || null,
+    launchGroupOf: (s) => (s.sessionId === 'busy' ? { key: 'by:open', label: 'Started by Task 10' } : { key: 'none', label: 'Not started by a session', last: true }),
     now: NOW,
     ...extra,
   };
@@ -61,12 +66,12 @@ function view(patch = {}) {
 }
 
 const build = (patch, ctx = {}, sessions = SESSIONS) => model.buildSessionGroups(sessions, view(patch), context(ctx));
-const ids = result => result.groups.flatMap(group => group.cards.map(card => card.id));
-const grouped = result => Object.fromEntries(result.groups.map(group => [group.label, group.cards.map(card => card.id)]));
-const everything = patch => ({ includeClosed: true, showArchived: true, ...patch });
+const ids = (result) => result.groups.flatMap((group) => group.cards.map((card) => card.id));
+const grouped = (result) => Object.fromEntries(result.groups.map((group) => [group.label, group.cards.map((card) => card.id)]));
+const everything = (patch) => ({ includeClosed: true, showArchived: true, ...patch });
 
 test('the controls offer these choices, and the defaults hide nothing but closed sessions', () => {
-  const values = list => list.map(([value]) => value);
+  const values = (list) => list.map(([value]) => value);
   assert.deepEqual(values(model.STATUS_FILTERS), ['all', 'running', 'attention', 'stopped']);
   assert.deepEqual(values(model.PIN_FILTERS), ['all', 'pinned', 'unpinned']);
   assert.deepEqual(values(model.PERIODS), ['any', 'today', 'yesterday', '3d', '7d', '30d']);
@@ -88,14 +93,21 @@ test('the controls offer these choices, and the defaults hide nothing but closed
 test('saved choices of any age or shape load; what is unknown goes back to the default', () => {
   assert.deepEqual(model.normalizeView(null), model.defaults());
   assert.deepEqual(model.normalizeView('junk'), model.defaults());
-  assert.deepEqual(model.normalizeView({
-    includeClosed: 'yes', showArchived: 1,
-    filters: { status: 'busy', pinned: true, clis: ['codex', 'vim', 'claude'], period: 'year', place: { kind: 'folder' } },
-    sort: { by: 'size', dir: 'up' }, group: { by: 'colour' }, layout: {},
-  }), { ...model.defaults(), filters: { ...model.defaults().filters, clis: ['claude', 'codex'] } });
+  assert.deepEqual(
+    model.normalizeView({
+      includeClosed: 'yes',
+      showArchived: 1,
+      filters: { status: 'busy', pinned: true, clis: ['codex', 'vim', 'claude'], period: 'year', place: { kind: 'folder' } },
+      sort: { by: 'size', dir: 'up' },
+      group: { by: 'colour' },
+      layout: {},
+    }),
+    { ...model.defaults(), filters: { ...model.defaults().filters, clis: ['claude', 'codex'] } },
+  );
   const saved = everything({
     filters: { status: 'running', pinned: 'unpinned', clis: ['claude'], period: '7d', place: { kind: 'project', id: 'p1' } },
-    sort: { by: 'name', dir: 'asc' }, group: { by: 'launcher' },
+    sort: { by: 'name', dir: 'asc' },
+    group: { by: 'launcher' },
   });
   assert.deepEqual(model.normalizeView(saved), saved);
 });
@@ -106,7 +118,7 @@ test('closed sessions are listed when asked for, archived ones only with "Show a
   // "Show archived" alone does not bring closed ones.
   assert.deepEqual(ids(build({ showArchived: true })), OPEN);
   // An open session shows even when archived.
-  assert.ok(ids(build({}, { isOpen: id => id === 'gone' })).includes('gone'));
+  assert.ok(ids(build({}, { isOpen: (id) => id === 'gone' })).includes('gone'));
 });
 
 test('a search lists its matches whatever is closed or archived, and the filters still apply', () => {
@@ -133,7 +145,7 @@ test('pinned, CLI and period filters', () => {
   assert.deepEqual(ids(build(everything({ filters: { clis: ['claude'] } }))), ['open', 'gone', 'done', 'pinned', 'old']);
   assert.deepEqual(ids(build(everything({ filters: { clis: ['codex', 'terminal'] } }))), ['busy', 'term']);
   assert.deepEqual(ids(build(everything({ filters: { clis: ['opencode'] } }))), ['asks']);
-  const period = value => ids(build(everything({ filters: { period: value } })));
+  const period = (value) => ids(build(everything({ filters: { period: value } })));
   assert.deepEqual(period('today'), ['open', 'busy']);
   assert.deepEqual(period('yesterday'), ['asks']);
   assert.deepEqual(period('3d'), ['open', 'busy', 'asks', 'term']);
@@ -158,7 +170,7 @@ test('filters combine: each one narrows the others', () => {
 
 test('every sort, both directions', () => {
   const order = (by, dir = 'desc') => ids(build({ includeClosed: true, sort: { by, dir } }));
-  const reversed = by => assert.deepEqual(order(by, 'asc'), [...order(by)].reverse(), by);
+  const reversed = (by) => assert.deepEqual(order(by, 'asc'), [...order(by)].reverse(), by);
   assert.deepEqual(order('activity'), ['open', 'busy', 'asks', 'term', 'done', 'pinned', 'old']);
   // Running and pinned, then running, then pinned, then the rest, each newest first.
   assert.deepEqual(order('priority'), ['asks', 'open', 'busy', 'term', 'pinned', 'done', 'old']);
@@ -177,18 +189,24 @@ test('the sorts apply to what the filters leave', () => {
 });
 
 test('every grouping', () => {
-  const by = value => grouped(build({ includeClosed: true, group: { by: value } }));
+  const by = (value) => grouped(build({ includeClosed: true, group: { by: value } }));
   assert.deepEqual(by('none'), { '': ['open', 'busy', 'asks', 'term', 'done', 'pinned', 'old'] });
   assert.deepEqual(by('folder'), { alpha: ['open', 'asks', 'done'], beta: ['busy', 'term', 'pinned'], gamma: ['old'] });
-  const projects = build({ includeClosed: true, group: { by: 'project' } }).groups.map(g => g.label);
+  const projects = build({ includeClosed: true, group: { by: 'project' } }).groups.map((g) => g.label);
   assert.deepEqual(projects, ['Zulu project', 'Mike project', 'No project']);
   assert.deepEqual(by('cli'), { 'Claude Code': ['open', 'done', 'pinned', 'old'], Codex: ['busy'], OpenCode: ['asks'], Terminal: ['term'] });
   assert.deepEqual(by('kind'), { Agent: ['open', 'busy', 'asks', 'done', 'pinned', 'old'], Terminal: ['term'] });
   assert.deepEqual(Object.keys(by('status')), ['Needs input', 'Working', 'Response ready', 'Idle', 'Not running']);
   assert.deepEqual(Object.keys(by('period')), ['Today', 'Yesterday', 'Last 3 days', 'Last week', 'Last month', 'Older']);
   // Pinned first, whatever the sort says.
-  assert.deepEqual(Object.entries(by('pinned')), [['Pinned', ['asks', 'pinned']], ['Others', ['open', 'busy', 'term', 'done', 'old']]]);
-  assert.deepEqual(build({ includeClosed: true, group: { by: 'launcher' } }).groups.map(g => g.label), ['Started by Task 10', 'Not started by a session']);
+  assert.deepEqual(Object.entries(by('pinned')), [
+    ['Pinned', ['asks', 'pinned']],
+    ['Others', ['open', 'busy', 'term', 'done', 'old']],
+  ]);
+  assert.deepEqual(
+    build({ includeClosed: true, group: { by: 'launcher' } }).groups.map((g) => g.label),
+    ['Started by Task 10', 'Not started by a session'],
+  );
 });
 
 test('groups hold the cards in the sort order, after the filters', () => {
@@ -197,21 +215,30 @@ test('groups hold the cards in the sort order, after the filters', () => {
 });
 
 test('inside a project there is no project to filter, group or sort by', () => {
-  const alpha = SESSIONS.filter(s => s.project === 'p1');
+  const alpha = SESSIONS.filter((s) => s.project === 'p1');
   const inProject = (patch, ctx = {}) => build(patch, { inProject: true, ...ctx }, alpha);
-  assert.deepEqual(model.groupChoices(true).map(([v]) => v), ['none', 'folder', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher']);
+  assert.deepEqual(
+    model.groupChoices(true).map(([v]) => v),
+    ['none', 'folder', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher'],
+  );
   assert.deepEqual(model.groupChoices(false, true), model.GROUPS);
-  assert.deepEqual(model.sortChoices(true).find(([v]) => v === 'place'), ['place', 'Folder']);
+  assert.deepEqual(
+    model.sortChoices(true).find(([v]) => v === 'place'),
+    ['place', 'Folder'],
+  );
   assert.deepEqual(model.sortChoices(false), model.SORTS);
 
   // A project filter or grouping chosen elsewhere does nothing here.
   const ignored = inProject({ includeClosed: true, filters: { place: { kind: 'project', id: 'p2' } }, group: { by: 'project' } });
   assert.deepEqual(ids(ignored), ['open', 'asks', 'done']);
-  assert.deepEqual(ignored.groups.map(g => g.key), [model.ALL_KEY]);
+  assert.deepEqual(
+    ignored.groups.map((g) => g.key),
+    [model.ALL_KEY],
+  );
 
   // A folder of the project filters; one of another project does not.
   const two = [...alpha, session('moved', { days: 0.5, projectPath: '/demo/aaa', project: 'p1' })];
-  const folder = path => ids(build({ includeClosed: true, filters: { place: { kind: 'folder', path } } }, { inProject: true }, two));
+  const folder = (path) => ids(build({ includeClosed: true, filters: { place: { kind: 'folder', path } } }, { inProject: true }, two));
   assert.deepEqual(folder('/demo/aaa'), ['moved']);
   assert.deepEqual(folder('/demo/zzz'), ['open', 'moved', 'asks', 'done']);
 
@@ -220,18 +247,18 @@ test('inside a project there is no project to filter, group or sort by', () => {
 });
 
 test('every other filter and sort works inside a project as outside', () => {
-  const alpha = SESSIONS.filter(s => s.project === 'p1');
+  const alpha = SESSIONS.filter((s) => s.project === 'p1');
   const patches = [
-    ...['running', 'attention', 'stopped'].map(status => ({ filters: { status } })),
-    ...['pinned', 'unpinned'].map(pinned => ({ filters: { pinned } })),
-    ...model.CLIS.map(cli => ({ filters: { clis: [cli] } })),
-    ...['today', 'yesterday', '3d', '7d', '30d'].map(period => ({ filters: { period } })),
+    ...['running', 'attention', 'stopped'].map((status) => ({ filters: { status } })),
+    ...['pinned', 'unpinned'].map((pinned) => ({ filters: { pinned } })),
+    ...model.CLIS.map((cli) => ({ filters: { clis: [cli] } })),
+    ...['today', 'yesterday', '3d', '7d', '30d'].map((period) => ({ filters: { period } })),
     ...model.SORTS.filter(([by]) => by !== 'place').map(([by]) => ({ sort: { by, dir: 'asc' } })),
   ];
   for (const patch of patches) {
     for (const shown of [{}, { includeClosed: true }, { includeClosed: true, showArchived: true }]) {
       const combined = { ...patch, ...shown };
-      const outside = ids(build(combined)).filter(id => alpha.some(s => s.sessionId === id));
+      const outside = ids(build(combined)).filter((id) => alpha.some((s) => s.sessionId === id));
       assert.deepEqual(ids(build(combined, { inProject: true }, alpha)), outside, JSON.stringify(combined));
     }
   }

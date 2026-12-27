@@ -67,7 +67,9 @@ export const page = {
   openUnsupportedFile: (result: unknown, filePath: string): Promise<boolean> => needed('openUnsupportedFile')(result, filePath),
   remapFileActionPath: (value: string, change: unknown): string | null => needed('remapFileActionPath')(value, change),
   editorProjectName: (filePath: string): string => needed('editorProjectName')(filePath),
-  hideProjectChrome: (): void => { if (typeof world.hideProjectChrome === 'function') needed('hideProjectChrome')(); },
+  hideProjectChrome: (): void => {
+    if (typeof world.hideProjectChrome === 'function') needed('hideProjectChrome')();
+  },
   newEditorTabs: (host: HTMLElement, options: EditorTabsOptions): EditorTabsHandle => new (needed('EditorTabs'))(host, options),
   newViewerPanel: (host: HTMLElement, options: PanelOptions): FilePanel => new (needed('ViewerPanel'))(host, options),
   el: (id: string): HTMLElement => element(document.getElementById(id)),

@@ -9,5 +9,5 @@ import { QueueTab } from './QueueTab';
 const draw = tabDrawer();
 
 export function renderMergeQueueTab(project: PProject, body: HTMLElement): void {
-  draw(project.id, body, key => <QueueTab key={key} project={project} body={body} />);
+  draw(project.id, body, (key) => <QueueTab key={key} project={project} body={body} />);
 }

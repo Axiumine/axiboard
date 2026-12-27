@@ -23,7 +23,8 @@ export function projectOf(variant: ProjectVariant): Record<string, unknown> {
   if (variant === 'bare') return { id, root: ROOT, folders: [] };
   if (variant === 'empty') return { id, folders: [] };
   return {
-    id, root: ROOT,
+    id,
+    root: ROOT,
     folders: [
       { path: APP, mode: 'in-place' },
       { path: API, mode: 'in-place' },
@@ -36,8 +37,14 @@ export function projectOf(variant: ProjectVariant): Record<string, unknown> {
 
 export const BINARY = {
   found: { path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', source: 'agents', ok: true },
-  minimum: '0.12.1', pinned: '0.12.1', latest: '0.12.1', updateAvailable: false, canDownload: true,
-  installDir: '/home/demo/.local/bin', releasePage: 'https://example.test/cbm/releases', download: null,
+  minimum: '0.12.1',
+  pinned: '0.12.1',
+  latest: '0.12.1',
+  updateAvailable: false,
+  canDownload: true,
+  installDir: '/home/demo/.local/bin',
+  releasePage: 'https://example.test/cbm/releases',
+  download: null,
 };
 
 export const SETTINGS = { enabled: true, autoRefresh: true, mode: 'full', crossRepo: true, toolProfile: 'all', savedQueries: [] as unknown[] };
@@ -57,9 +64,14 @@ export function folderStatus(path: string, fields: Folder = {}): Folder {
 
 export function indexedFolder(path: string, [name, nodes, minutes]: [string, number, number], fields: Folder = {}): Folder {
   return folderStatus(path, {
-    name, indexed: true,
+    name,
+    indexed: true,
     index: {
-      status: 'ready', nodes, edges: nodes * 3, indexed_at: ago(minutes), root_path: path,
+      status: 'ready',
+      nodes,
+      edges: nodes * 3,
+      indexed_at: ago(minutes),
+      root_path: path,
       cross_repo: { status: 'never_run' },
     },
     ...fields,
@@ -69,15 +81,24 @@ export function indexedFolder(path: string, [name, nodes, minutes]: [string, num
 /** The status of the full project: the project folder, two repositories and a worktree, all indexed. */
 export function fullStatus(): Status {
   return {
-    binary: { ...BINARY }, client: { running: true }, settings: { ...SETTINGS }, agents: { ...AGENTS },
+    binary: { ...BINARY },
+    client: { running: true },
+    settings: { ...SETTINGS },
+    agents: { ...AGENTS },
     folders: [
       indexedFolder(ROOT, ['work-demo', 300, 90], { mode: 'project' }),
       indexedFolder(APP, ['work-demo-app', 1200, 5], {
         mode: 'in-place',
         index: {
-          status: 'ready', nodes: 1200, edges: 3600, indexed_at: ago(5), root_path: APP,
+          status: 'ready',
+          nodes: 1200,
+          edges: 3600,
+          indexed_at: ago(5),
+          root_path: APP,
           cross_repo: { status: 'ran', targets: ['demo-api'], total_cross_edges: 12 },
-          parse_partial: { count: 2 }, parse_unusable: { count: 1 }, skipped: { count: 1 },
+          parse_partial: { count: 2 },
+          parse_unusable: { count: 1 },
+          skipped: { count: 1 },
           not_indexed: { files_count: 3, dirs_count: 3 },
         },
         inner: [{ name: 'work-demo-app-src', rel: 'src' }],
@@ -90,14 +111,12 @@ export function fullStatus(): Status {
 
 /** Like fullStatus, with the folders `edit` rewrites (by path). */
 export function withFolder(status: Status, path: string, edit: (folder: Folder) => Folder): Status {
-  return { ...status, folders: status.folders.map(f => (f.path === path ? edit(f) : f)) };
+  return { ...status, folders: status.folders.map((f) => (f.path === path ? edit(f) : f)) };
 }
 
 /** The status of a project that has one repository, not indexed yet. */
 export function freshStatus(variant: 'single' | 'bare' = 'single'): Status {
-  const folders = variant === 'bare'
-    ? [folderStatus(ROOT, { mode: 'project' })]
-    : [folderStatus(ROOT, { mode: 'project' }), folderStatus(APP, { name: 'work-demo-app', mode: 'in-place' })];
+  const folders = variant === 'bare' ? [folderStatus(ROOT, { mode: 'project' })] : [folderStatus(ROOT, { mode: 'project' }), folderStatus(APP, { name: 'work-demo-app', mode: 'in-place' })];
   return { binary: { ...BINARY }, client: { running: false }, settings: { ...SETTINGS, mode: 'moderate' }, agents: { ...AGENTS }, folders };
 }
 

@@ -37,8 +37,15 @@ function boxOf({ platform = 'darwin', releaseBuild = false, security = fakeSecur
   return { box, security, storage };
 }
 
-test('the mode is the build\'s: system for a release build and on a computer that is not a Mac, tool for any other build on a Mac', () => {
-  const modes = [['darwin', false, 'tool'], ['darwin', true, 'system'], ['win32', false, 'system'], ['win32', true, 'system'], ['linux', false, 'system'], ['linux', true, 'system']];
+test("the mode is the build's: system for a release build and on a computer that is not a Mac, tool for any other build on a Mac", () => {
+  const modes = [
+    ['darwin', false, 'tool'],
+    ['darwin', true, 'system'],
+    ['win32', false, 'system'],
+    ['win32', true, 'system'],
+    ['linux', false, 'system'],
+    ['linux', true, 'system'],
+  ];
   for (const [platform, release, mode] of modes) {
     // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- the name of a function that picks a mode, not a secret
     assert.equal(secretModeFor(platform, release), mode);
@@ -57,8 +64,10 @@ test('a release build is a constant written when the bundle is built: from the s
     delete process.env.AXIBOARD_RELEASE_BUILD;
     assert.equal(isReleaseBuild(), true);
   } finally {
-    if (had) Object.defineProperty(globalThis, '__AXIBOARD_RELEASE_BUILD__', had); else delete globalThis.__AXIBOARD_RELEASE_BUILD__;
-    if (hadVariable === undefined) delete process.env.AXIBOARD_RELEASE_BUILD; else process.env.AXIBOARD_RELEASE_BUILD = hadVariable;
+    if (had) Object.defineProperty(globalThis, '__AXIBOARD_RELEASE_BUILD__', had);
+    else delete globalThis.__AXIBOARD_RELEASE_BUILD__;
+    if (hadVariable === undefined) delete process.env.AXIBOARD_RELEASE_BUILD;
+    else process.env.AXIBOARD_RELEASE_BUILD = hadVariable;
   }
 });
 
@@ -158,7 +167,16 @@ test('the installed app and each other data folder have a key of their own', asy
 
 test('the real keychain is the one used when no tool is given, and safeStorage is got only when it is needed', async () => {
   let got = 0;
-  const box = createSecretBoxFor({ service: 'Probe', dataDir: undefined, releaseBuild: true, platform: 'linux', safeStorage: () => { got += 1; return fakeStorage(); } });
+  const box = createSecretBoxFor({
+    service: 'Probe',
+    dataDir: undefined,
+    releaseBuild: true,
+    platform: 'linux',
+    safeStorage: () => {
+      got += 1;
+      return fakeStorage();
+    },
+  });
   assert.equal(got, 0);
   await box.seal(SECRET);
   assert.equal(got, 1);

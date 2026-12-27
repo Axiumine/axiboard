@@ -5,13 +5,10 @@
 // the list, the notice of the last change, and the dialog that is open. The components draw what it holds; it reads
 // again while a pipeline or a job goes (poll), and after a change.
 import { isActive } from './format';
-import type {
-  CiFile, Edited, Filters, JobDetail, JobLog, ManageAnswer, Page, PipelineDetail, PipelineList, RunForm, Schedule, Section,
-} from './types';
+import type { CiFile, Edited, Filters, JobDetail, JobLog, ManageAnswer, Page, PipelineDetail, PipelineList, RunForm, Schedule, Section } from './types';
 import { wantedPipelines, type WantedPipeline } from './wanted-pipeline';
 
-type ApiMethod = 'getGitlabPipelines' | 'getGitlabPipeline' | 'getGitlabJob' | 'getGitlabJobLog' | 'getGitlabCiFile'
-  | 'getGitlabRunForm' | 'getGitlabPipelinesManage' | 'editGitlabPipelines' | 'saveGitlabJobLog' | 'saveGitlabJobArtifacts';
+type ApiMethod = 'getGitlabPipelines' | 'getGitlabPipeline' | 'getGitlabJob' | 'getGitlabJobLog' | 'getGitlabCiFile' | 'getGitlabRunForm' | 'getGitlabPipelinesManage' | 'editGitlabPipelines' | 'saveGitlabJobLog' | 'saveGitlabJobArtifacts';
 
 /** What main answers: the data with `ok`, a failure with its words, or a download the user cancelled. */
 export type Answer<T> = (T & { ok: true; cancelled?: undefined }) | { ok?: false; error: string; code?: string; cancelled?: undefined } | { cancelled: true; ok?: undefined; error?: undefined; code?: undefined };
@@ -34,10 +31,7 @@ export interface Notice {
 }
 
 /** A dialog that is open over the page. */
-export type Dialog =
-  | { kind: 'confirm'; title: string; body: string; primaryLabel: string; danger: boolean; params: Record<string, unknown>; after?: (result: Edited) => void }
-  | { kind: 'run' }
-  | { kind: 'schedule'; schedule: Schedule | null };
+export type Dialog = { kind: 'confirm'; title: string; body: string; primaryLabel: string; danger: boolean; params: Record<string, unknown>; after?: (result: Edited) => void } | { kind: 'run' } | { kind: 'schedule'; schedule: Schedule | null };
 
 export interface ManageFilters {
   page: number;
@@ -90,7 +84,9 @@ export class PipelinesStore {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getVersion = (): number => this.version;
@@ -194,11 +190,22 @@ export class PipelinesStore {
   /** Read what a page shows. */
   loadPage(page: Page, quiet = false): void {
     switch (page.kind) {
-      case 'list': void this.loadList(quiet); break;
-      case 'pipeline': void this.loadPipeline(page.id, quiet); break;
-      case 'job': void this.loadJob(page.id, quiet); void this.loadLog(page.id, quiet); break;
-      case 'ci': void this.loadCi(); break;
-      case 'manage': void this.loadManage(page.section, quiet); break;
+      case 'list':
+        void this.loadList(quiet);
+        break;
+      case 'pipeline':
+        void this.loadPipeline(page.id, quiet);
+        break;
+      case 'job':
+        void this.loadJob(page.id, quiet);
+        void this.loadLog(page.id, quiet);
+        break;
+      case 'ci':
+        void this.loadCi();
+        break;
+      case 'manage':
+        void this.loadManage(page.section, quiet);
+        break;
     }
   }
 
@@ -262,7 +269,10 @@ export class PipelinesStore {
   refreshSoon(): void {
     this.loadPage(this.page, true);
     for (const ms of AFTER_CHANGE_MS) {
-      const timer = setTimeout(() => { this.timers.delete(timer); this.loadPage(this.page, true); }, ms);
+      const timer = setTimeout(() => {
+        this.timers.delete(timer);
+        this.loadPage(this.page, true);
+      }, ms);
       this.timers.add(timer);
     }
   }

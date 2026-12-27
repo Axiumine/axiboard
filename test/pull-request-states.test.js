@@ -17,11 +17,19 @@ const NOT_FOUND = { error: 'GitHub does not know it.', code: 'not-found' };
 /** GitHub with the pull requests of `known` (by repository), or what `answers` says next. */
 function world({ known = {}, answers = [] } = {}) {
   const h = { now: NOW, rows: [], known, answers, asked: [], saved: {}, linked: [], changes: 0, closedToo: [] };
-  h.row = (number, { repo = 'o/shop', readAt = null, idleFor = 0 } = {}) => { h.rows.push({ ...pullRequestAt(address(number, repo)), readAt, activeAt: h.now - idleFor }); };
+  h.row = (number, { repo = 'o/shop', readAt = null, idleFor = 0 } = {}) => {
+    h.rows.push({ ...pullRequestAt(address(number, repo)), readAt, activeAt: h.now - idleFor });
+  };
   h.states = new PullRequestStates({
     links: {
-      toRead: ({ withClosed }) => { h.closedToo.push(withClosed); return h.rows; },
-      save: (url, reading, readAt) => { h.saved[url] = reading; for (const row of h.rows) if (row.url === url) row.readAt = readAt; },
+      toRead: ({ withClosed }) => {
+        h.closedToo.push(withClosed);
+        return h.rows;
+      },
+      save: (url, reading, readAt) => {
+        h.saved[url] = reading;
+        for (const row of h.rows) if (row.url === url) row.readAt = readAt;
+      },
       link: (...args) => h.linked.push(args),
     },
     graphql: async (target, query, { owner, repo, ...numbers }) => {
@@ -30,24 +38,32 @@ function world({ known = {}, answers = [] } = {}) {
       const next = h.answers.shift();
       if (next) return next;
       const there = h.known[`${owner}/${repo}`];
-      const found = Object.values(numbers).map(number => there?.[number]);
+      const found = Object.values(numbers).map((number) => there?.[number]);
       if (!there || found.includes(undefined)) return NOT_FOUND;
       return { ok: true, data: { repository: Object.fromEntries(found.map((one, i) => [`p${i}`, one])) } };
     },
-    changed: () => { h.changes += 1; }, now: () => h.now,
+    changed: () => {
+      h.changes += 1;
+    },
+    now: () => h.now,
   });
   return h;
 }
 
 test('one request for each repository; what it says is kept', async () => {
-  const h = world({ known: {
-    'o/shop': { 1: node(1), 2: node(2, { state: 'MERGED', title: null, commits: null }), 3: node(3, { state: 'CLOSED', isDraft: true, reviewDecision: 'APPROVED' }) },
-    'o/site': { 1: null },
-  } });
+  const h = world({
+    known: {
+      'o/shop': { 1: node(1), 2: node(2, { state: 'MERGED', title: null, commits: null }), 3: node(3, { state: 'CLOSED', isDraft: true, reviewDecision: 'APPROVED' }) },
+      'o/site': { 1: null },
+    },
+  });
   for (const number of [1, 2, 3]) h.row(number);
   h.row(1, { repo: 'o/site' });
   await Promise.all([h.states.look(), h.states.look()]);
-  assert.deepEqual(h.asked, [['github.com/o/shop', [1, 2, 3]], ['github.com/o/site', [1]]]);
+  assert.deepEqual(h.asked, [
+    ['github.com/o/shop', [1, 2, 3]],
+    ['github.com/o/site', [1]],
+  ]);
   assert.deepEqual(h.saved, {
     [address(1)]: { state: 'OPEN', title: 'T1', isDraft: false, review: null, checks: 'SUCCESS' },
     [address(2)]: { state: 'MERGED', title: '', isDraft: false, review: null, checks: null },
@@ -67,7 +83,10 @@ test('those of a session at work today are asked about each minute, the others e
   h.now += MINUTE;
   h.row(3);
   await h.states.look();
-  assert.deepEqual(h.asked.map(([, numbers]) => numbers), [[1, 3]]);
+  assert.deepEqual(
+    h.asked.map(([, numbers]) => numbers),
+    [[1, 3]],
+  );
   h.now += 14 * MINUTE;
   await h.states.look();
   assert.deepEqual(h.asked.at(-1)[1], [1, 2, 3]);
@@ -94,23 +113,41 @@ test('one that GitHub does not know hides no other; a repository it does not sho
   for (const number of [1, 2, 3]) h.row(number);
   for (const number of [1, 2]) h.row(number, { repo: 'o/secret' });
   await h.states.look();
-  assert.deepEqual(Object.values(h.saved).map(reading => reading.state), ['OPEN', 'GONE', 'OPEN', 'GONE', 'GONE']);
-  assert.deepEqual(h.asked.filter(([name]) => name.endsWith('secret')).map(([, numbers]) => numbers), [[1, 2], []]);
+  assert.deepEqual(
+    Object.values(h.saved).map((reading) => reading.state),
+    ['OPEN', 'GONE', 'OPEN', 'GONE', 'GONE'],
+  );
+  assert.deepEqual(
+    h.asked.filter(([name]) => name.endsWith('secret')).map(([, numbers]) => numbers),
+    [[1, 2], []],
+  );
 });
 
 test('a repository with many is asked for in parts', async () => {
   const numbers = Array.from({ length: PER_REQUEST + 1 }, (_, i) => i + 1);
-  const h = world({ known: { 'o/shop': Object.fromEntries(numbers.map(number => [number, node(number)])) } });
+  const h = world({ known: { 'o/shop': Object.fromEntries(numbers.map((number) => [number, node(number)])) } });
   for (const number of numbers) h.row(number);
   await h.states.look();
-  assert.deepEqual(h.asked.map(([, some]) => some.length), [PER_REQUEST, 1]);
+  assert.deepEqual(
+    h.asked.map(([, some]) => some.length),
+    [PER_REQUEST, 1],
+  );
 });
 
 test('the user links one that GitHub knows, under the address GitHub gives it', async () => {
   const h = world({ known: { 'o/old': { 5: node(5) }, 'o/shop': { 6: node(6, { url: null }) } } });
   assert.deepEqual(await h.states.link('a', address(5, 'o/old')), { ok: true });
   assert.deepEqual(await h.states.link('a', address(6)), { ok: true });
-  assert.deepEqual([h.linked, h.changes], [[['a', address(5)], ['a', address(6)]], 2]);
+  assert.deepEqual(
+    [h.linked, h.changes],
+    [
+      [
+        ['a', address(5)],
+        ['a', address(6)],
+      ],
+      2,
+    ],
+  );
   assert.match((await h.states.link('a', 'shop 5')).error, /Paste the address/);
   assert.match((await h.states.link('a', 'https://example.com/o/shop/pull/5')).error, /Paste the address/);
   assert.deepEqual(await h.states.link('a', address(9)), { error: 'GitHub does not know it.' });

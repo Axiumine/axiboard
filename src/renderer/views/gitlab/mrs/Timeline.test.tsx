@@ -14,7 +14,9 @@ import { must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(items: TimelineItem[], detail: Parameters<typeof ctxOf>[1] = {}) {
@@ -26,12 +28,12 @@ function draw(items: TimelineItem[], detail: Parameters<typeof ctxOf>[1] = {}) {
 describe('events and comments', () => {
   test('a comment is a card of its own, in the order they came', () => {
     const { container } = draw([comment(1), event('approved'), comment(2)]);
-    expect([...container.querySelector('.pr-timeline')?.children ?? []].map(child => child.className.split(' ')[0])).toEqual(['pr-msg', 'pr-event', 'pr-msg']);
+    expect([...(container.querySelector('.pr-timeline')?.children ?? [])].map((child) => child.className.split(' ')[0])).toEqual(['pr-msg', 'pr-event', 'pr-msg']);
   });
 
   test('an event is told by who did it and its first line, with an icon for what it is', () => {
     const { container } = draw([event('approved'), event('label', 'added ~bug label'), event('other', 'did something')]);
-    const texts = [...container.querySelectorAll('.pr-event-text')].map(text => text.textContent);
+    const texts = [...container.querySelectorAll('.pr-event-text')].map((text) => text.textContent);
     expect(texts).toEqual(['bob approved this merge request', 'bob added ~bug label', 'bob did something']);
     expect(container.querySelectorAll('.pr-event-icon svg')).toHaveLength(2);
     expect(container.querySelector('.pr-event--approved')).not.toBeNull();

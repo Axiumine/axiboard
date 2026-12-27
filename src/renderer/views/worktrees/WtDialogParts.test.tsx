@@ -24,11 +24,11 @@ describe('WtCheck', () => {
 describe('WtDialogList', () => {
   test('shows every line up to the cap', () => {
     const { container } = render(<WtDialogList lines={['a', 'b']} />);
-    expect([...container.querySelectorAll('.np-tree-item')].map(el => el.textContent)).toEqual(['a', 'b']);
+    expect([...container.querySelectorAll('.np-tree-item')].map((el) => el.textContent)).toEqual(['a', 'b']);
   });
 
   test('says how many more there are past the cap', () => {
     const { container } = render(<WtDialogList lines={['a', 'b', 'c', 'd']} max={2} />);
-    expect([...container.querySelectorAll('.np-tree-item')].map(el => el.textContent)).toEqual(['a', 'b', '+ 2 more']);
+    expect([...container.querySelectorAll('.np-tree-item')].map((el) => el.textContent)).toEqual(['a', 'b', '+ 2 more']);
   });
 });

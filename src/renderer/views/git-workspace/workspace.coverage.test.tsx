@@ -23,10 +23,7 @@ import { prTabState } from '../pull-requests/tab';
 import * as WorktreesTab from '../worktrees/worktrees-tab';
 import { wtTabState } from '../worktrees/worktrees-actions';
 import { publishRepoRow, readForges, resetGitBars } from './bar-state';
-import * as Parts from './GitWorkspaceParts';
-import {
-  gitChangesConfirm, gitDiffLines, gitTabState, installGitWorkspace, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView, shownGitRepo,
-} from './workspace';
+import { gitTabState, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView, shownGitRepo } from './workspace';
 import { functionsOf, must } from '../../../../testing/must';
 
 type Repo = { selectedRepo?: string | null; selectedRepos?: string[] };
@@ -47,18 +44,22 @@ function on(repos: Record<string, Partial<RepoForges>>) {
 }
 
 /** Let the reads and what they move finish. */
-const settled = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settled = () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  });
 
 afterEach(() => {
   vi.restoreAllMocks();
   resetGitBars();
   Reflect.deleteProperty(window, 'api');
-  Reflect.deleteProperty(window, 'cmHighlightLines');
   document.body.replaceChildren();
 });
 
 describe('the states of the views', () => {
-  test('each view\'s own state of the project, by its own module', () => {
+  test("each view's own state of the project, by its own module", () => {
     const id = fresh();
     expect(pageDeps.gitGraphState(id)).toBe(gitGraphState(id));
     expect(pageDeps.prTabState(id)).toBe(prTabState(id));
@@ -88,7 +89,11 @@ describe('the view the tab draws into its body', () => {
     expect(body.querySelector(`#git-workspace-${view}-tab`)?.classList.contains('active')).toBe(true);
   });
 
-  test.each([['gitlab-mrs', 'mrs'], ['gitlab-issues', 'issues'], ['gitlab-pipelines', 'pipelines']] as const)('%s is GitLab\'s %s view', (view, name) => {
+  test.each([
+    ['gitlab-mrs', 'mrs'],
+    ['gitlab-issues', 'issues'],
+    ['gitlab-pipelines', 'pipelines'],
+  ] as const)("%s is GitLab's %s view", (view, name) => {
     const id = fresh();
     const draw = vi.spyOn(GitlabMount, 'renderGitlabView').mockImplementation(() => undefined);
     gitTabState(id).workspaceView = view;
@@ -178,7 +183,7 @@ describe('setProjectGitView carries the repositories shown to the next view', ()
     expect(states.pulls.selectedRepos).not.toBe(states.history.selectedRepos);
   });
 
-  test('GitLab\'s three views share one repository, which comes and goes as the others\'', () => {
+  test("GitLab's three views share one repository, which comes and goes as the others'", () => {
     const gitlab: Repo = {};
     vi.spyOn(pageDeps, 'gitlabTabState').mockImplementation(() => gitlab);
     states.history = { selectedRepo: '/w/a', selectedRepos: ['/w/a', '/w/b'] };
@@ -237,29 +242,44 @@ describe('setProjectGitView carries the repositories shown to the next view', ()
 });
 
 describe('the repositories on top, and the views of the one shown', () => {
-  const REPOS = ['hub', 'lab', 'both', 'none', 'own'].map(name => ({ path: `/w/${name}` }));
+  const REPOS = ['hub', 'lab', 'both', 'none', 'own'].map((name) => ({ path: `/w/${name}` }));
   const FORGES = { '/w/hub': { github: true }, '/w/lab': { gitlab: true }, '/w/both': { github: true, gitlab: true }, '/w/none': {}, '/w/own': { otherHosts: ['git.example.com'] } };
   let id: string;
   let body: HTMLElement;
   let drawn: string[];
   const states = new Map<string, Repo>();
-  const stateOf = (key: string): Repo => { const state = states.get(key) ?? {}; states.set(key, state); return state; };
+  const stateOf = (key: string): Repo => {
+    const state = states.get(key) ?? {};
+    states.set(key, state);
+    return state;
+  };
 
   /** A view that shows its state's repository, the first one until it has one, and gives its row as the real ones do. */
-  const view = (key: string, name: GitViewId, multi = false) => (project: { id: string }) => {
-    drawn.push(name);
-    const state = stateOf(key);
-    const publish = () => {
-      const primary = state.selectedRepo ?? '/w/hub';
-      if (multi) state.selectedRepo = primary;
-      publishRepoRow(project.id, name, {
-        repos: REPOS, multi, selection: { primary, paths: state.selectedRepos ?? [primary] },
-        onOnly: (repo) => { Object.assign(state, { selectedRepo: repo.path }, multi ? { selectedRepos: [repo.path] } : {}); publish(); },
-        onToggle: (repo) => { state.selectedRepos = [...(state.selectedRepos ?? [primary]), repo.path]; publish(); return true; },
-      });
+  const view =
+    (key: string, name: GitViewId, multi = false) =>
+    (project: { id: string }) => {
+      drawn.push(name);
+      const state = stateOf(key);
+      const publish = () => {
+        const primary = state.selectedRepo ?? '/w/hub';
+        if (multi) state.selectedRepo = primary;
+        publishRepoRow(project.id, name, {
+          repos: REPOS,
+          multi,
+          selection: { primary, paths: state.selectedRepos ?? [primary] },
+          onOnly: (repo) => {
+            Object.assign(state, { selectedRepo: repo.path }, multi ? { selectedRepos: [repo.path] } : {});
+            publish();
+          },
+          onToggle: (repo) => {
+            state.selectedRepos = [...(state.selectedRepos ?? [primary]), repo.path];
+            publish();
+            return true;
+          },
+        });
+      };
+      publish();
     };
-    publish();
-  };
 
   beforeEach(() => {
     id = fresh();
@@ -267,7 +287,9 @@ describe('the repositories on top, and the views of the one shown', () => {
     states.clear();
     body = document.body.appendChild(document.createElement('div'));
     const deps: Record<string, (...args: never[]) => unknown> = pageDeps;
-    const put = (name: string, value: (...args: never[]) => unknown) => { vi.spyOn(deps, name).mockImplementation(value); };
+    const put = (name: string, value: (...args: never[]) => unknown) => {
+      vi.spyOn(deps, name).mockImplementation(value);
+    };
     put('gitGraphState', () => stateOf('history'));
     put('prTabState', () => stateOf('pulls'));
     put('wtTabState', () => stateOf('worktrees'));
@@ -279,21 +301,33 @@ describe('the repositories on top, and the views of the one shown', () => {
     put('renderProjectWorktreesTab', view('worktrees', 'worktrees', true));
     put('renderProjectIssuesTab', view('issues', 'issues'));
     put('renderProjectActionsTab', view('actions', 'actions'));
-    put('renderGitlabView', (project: { id: string }, _body: HTMLElement, name: GitlabView) => { view('gitlab', `gitlab-${name}`)(project); });
+    put('renderGitlabView', (project: { id: string }, _body: HTMLElement, name: GitlabView) => {
+      view('gitlab', `gitlab-${name}`)(project);
+    });
   });
 
-  const open = async () => { act(() => { renderProjectGitWorkspace({ id }, body); }); await settled(); };
-  const tabs = () => [...body.querySelectorAll('.git-workspace-nav-btn')].map(tab => tab.textContent);
+  const open = async () => {
+    act(() => {
+      renderProjectGitWorkspace({ id }, body);
+    });
+    await settled();
+  };
+  const tabs = () => [...body.querySelectorAll('.git-workspace-nav-btn')].map((tab) => tab.textContent);
   const shown = () => body.querySelector('.git-workspace-nav-btn.active')?.textContent;
   const repo = () => body.querySelector('.gg-repo-option.primary')?.textContent;
-  const click = async (selector: string) => { act(() => { body.querySelector<HTMLElement>(selector)?.click(); }); await settled(); };
+  const click = async (selector: string) => {
+    act(() => {
+      body.querySelector<HTMLElement>(selector)?.click();
+    });
+    await settled();
+  };
   const pickRepo = (name: string) => click(`.gg-repo-name[title="/w/${name}"]`);
   const pickView = (name: GitViewId) => click(`#git-workspace-${name}-tab`);
 
   test('the row of repositories is above the bar, and the bar has the views of the repository shown', async () => {
     on(FORGES);
     await open();
-    expect([...body.children].map(el => el.className)).toEqual(['git-workspace-repos', 'git-workspace-subnav', 'git-workspace-view']);
+    expect([...body.children].map((el) => el.className)).toEqual(['git-workspace-repos', 'git-workspace-subnav', 'git-workspace-view']);
     expect(body.querySelectorAll('.gg-repo-picker')).toHaveLength(1);
     expect(tabs()).toEqual(['History', 'Worktrees', 'GH Pull Requests', 'GH Issues', 'GH Actions']);
     await pickRepo('lab');
@@ -307,7 +341,11 @@ describe('the repositories on top, and the views of the one shown', () => {
   test('from a view of GitHub a repository on GitLab opens the one in its place, and back', async () => {
     on(FORGES);
     await open();
-    for (const [github, gitlab] of [['pulls', 'GLab Merge Requests'], ['issues', 'GLab Issues'], ['actions', 'GLab Pipelines']] as const) {
+    for (const [github, gitlab] of [
+      ['pulls', 'GLab Merge Requests'],
+      ['issues', 'GLab Issues'],
+      ['actions', 'GLab Pipelines'],
+    ] as const) {
       await pickView(github);
       const before = shown();
       await pickRepo('lab');
@@ -353,11 +391,11 @@ describe('the repositories on top, and the views of the one shown', () => {
     expect(body.querySelectorAll('.gg-repo-check')).toHaveLength(5);
     await click('.gg-repo-check[aria-label="Also show lab"]');
     await pickView('pulls');
-    expect([...body.querySelectorAll('.gg-repo-check')].map(box => box.getAttribute('aria-label'))).toEqual(['Hide hub', 'Also show both']);
+    expect([...body.querySelectorAll('.gg-repo-check')].map((box) => box.getAttribute('aria-label'))).toEqual(['Hide hub', 'Also show both']);
     expect(stateOf('pulls').selectedRepos).toEqual(['/w/hub']);
   });
 
-  test('a repository on neither says so, and how a server of one\'s own is made known; Read again asks afresh', async () => {
+  test("a repository on neither says so, and how a server of one's own is made known; Read again asks afresh", async () => {
     const asked = on(FORGES);
     await open();
     await pickRepo('none');
@@ -367,7 +405,9 @@ describe('the repositories on top, and the views of the one shown', () => {
     expect(body.querySelector('.git-workspace-note span')?.textContent).toBe('git.example.com: not a server known as GitHub or GitLab. If it is GitLab, run glab auth login --hostname git.example.com');
     asked.mockResolvedValue({ ok: true, repositories: [{ path: '/w/own', github: false, gitlab: true, otherHosts: [] }] });
     const button = () => body.querySelector<HTMLButtonElement>('[data-act="read-forges"]');
-    act(() => { button()?.click(); });
+    act(() => {
+      button()?.click();
+    });
     expect([button()?.disabled, button()?.textContent]).toEqual([true, 'Reading…']);
     await settled();
     expect(asked).toHaveBeenLastCalledWith(id, { fresh: true });
@@ -386,7 +426,9 @@ describe('the repositories on top, and the views of the one shown', () => {
     id = fresh();
     stateOf('issues').selectedRepo = '/w/lab';
     gitTabState(id).workspaceView = 'issues';
-    act(() => { renderProjectGitWorkspace({ id }, body); });
+    act(() => {
+      renderProjectGitWorkspace({ id }, body);
+    });
     body.remove();
     await settled();
     expect(projectGitView(id)).toBe('issues');
@@ -396,7 +438,9 @@ describe('the repositories on top, and the views of the one shown', () => {
     on(FORGES);
     await open();
     await pickRepo('both');
-    vi.mocked(pageDeps.renderProjectIssuesTab).mockImplementation(() => { drawn.push('issues: reading'); });
+    vi.mocked(pageDeps.renderProjectIssuesTab).mockImplementation(() => {
+      drawn.push('issues: reading');
+    });
     await pickView('issues');
     expect([shown(), repo()]).toEqual(['GH Issues', 'both']);
     await click('.gg-repo-check[aria-label="Also show lab"]');
@@ -404,83 +448,5 @@ describe('the repositories on top, and the views of the one shown', () => {
     await pickRepo('hub');
     expect([shown(), repo(), stateOf('issues').selectedRepo]).toEqual(['GH Issues', 'hub', '/w/hub']);
     expect(drawn.slice(-2)).toEqual(['issues: reading', 'issues: reading']);
-  });
-});
-
-describe('a diff in the editors\' colours', () => {
-  const DIFF = ['diff --git a/a.js b/a.js', '--- a/a.js', '+++ b/a.js', '@@ -1,2 +1,3 @@', ' keep', '-gone', '+new', '+newer'].join('\n');
-  const ADD_ONLY = ['@@ -0,0 +1,2 @@', '+one', '+two', '\\ No newline at end of file'].join('\n');
-
-  test('a hunk that only adds has no old side to colour, and a highlighter that gives fewer lines leaves them empty', () => {
-    const highlight = vi.fn((text: string) => text.split('\n').slice(0, 1).map(l => `<b>${l}</b>`));
-    Object.assign(window, { cmHighlightLines: highlight });
-    const out = gitDiffLines(ADD_ONLY, { filename: 'a.js' });
-    expect(out).toContain('<span class="git-diff-sign">+</span><b>one</b>');
-    expect(out).toContain('<span class="git-diff-line code add"><span class="git-diff-sign">+</span></span>');
-    expect(highlight).toHaveBeenCalledTimes(1);
-  });
-
-  test('both sides of a hunk are coloured as wholes, the context on the new side', () => {
-    Object.assign(window, { cmHighlightLines: (text: string) => text.split('\n').map(l => `<i>${l}</i>`) });
-    const out = gitDiffLines(DIFF, { filename: 'a.js' });
-    expect(out).toContain('<span class="git-diff-line code remove"><span class="git-diff-sign">-</span><i>gone</i></span>');
-    expect(out).toContain('<span class="git-diff-line code"><span class="git-diff-sign"> </span><i>keep</i></span>');
-    expect(out).toContain('<span class="git-diff-line header">');
-  });
-});
-
-describe('the entry of the page', () => {
-  test('has nothing to start', () => {
-    expect(() => { installGitWorkspace(); }).not.toThrow();
-  });
-});
-
-describe('the confirm dialog', () => {
-  const buttons = () => ({
-    cancel: document.querySelector<HTMLButtonElement>('.add-project-cancel-btn'),
-    confirm: document.querySelector<HTMLButtonElement>('.gg-dialog-primary-danger'),
-  });
-
-  test('Confirm answers yes, and takes the dialog away', async () => {
-    const answer = gitChangesConfirm({ title: 'Discard?', detail: 'Gone for good', confirm: 'Discard' });
-    expect(document.querySelector('.gg-confirm-dialog h3')?.textContent).toBe('Discard?');
-    expect(document.activeElement).toBe(buttons().cancel);
-    buttons().confirm?.click();
-    await expect(answer).resolves.toBe(true);
-    expect(document.querySelector('.gg-confirm-dialog')).toBeNull();
-  });
-
-  test('Cancel and Escape answer no, once; another key does nothing', async () => {
-    const first = gitChangesConfirm({ title: 't', detail: 'd', confirm: 'c' });
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
-    expect(document.querySelector('.gg-confirm-dialog')).not.toBeNull();
-    buttons().cancel?.click();
-    await expect(first).resolves.toBe(false);
-    const second = gitChangesConfirm({ title: 't', detail: 'd', confirm: 'c' });
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-    document.dispatchEvent(escape);
-    await expect(second).resolves.toBe(false);
-    expect(document.querySelector('.gg-confirm-dialog')).toBeNull();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-  });
-
-  test('a second answer to the same dialog is ignored', async () => {
-    const close = vi.fn();
-    const answers: ((value: boolean) => void)[] = [];
-    vi.spyOn(Parts, 'openGitChangesConfirmDialog').mockImplementation((props) => { answers.push(props.onAnswer); return { close }; });
-    const answer = gitChangesConfirm({ title: 't', detail: 'd', confirm: 'c' });
-    for (const value of [true, false]) answers[0]?.(value);
-    await expect(answer).resolves.toBe(true);
-    expect(close).toHaveBeenCalledTimes(1);
-  });
-
-  test('a page without a body has nobody to ask: no', async () => {
-    const body = document.body;
-    body.remove();
-    try {
-      await expect(gitChangesConfirm({ title: 't', detail: 'd', confirm: 'c' })).resolves.toBe(false);
-    } finally {
-      document.documentElement.appendChild(body);
-    }
   });
 });

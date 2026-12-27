@@ -19,7 +19,13 @@ const mockLeave = jest.fn<() => Promise<boolean>>();
 const mockNote = jest.fn<() => Promise<boolean>>();
 
 jest.mock('../shell', () => {
-  const shell = { onCommand: (heard: Command) => { mockCommand = heard; return () => {}; }, windows: { answerClose: (goes: boolean) => mockAnswer(goes), openInMain: () => {} } };
+  const shell = {
+    onCommand: (heard: Command) => {
+      mockCommand = heard;
+      return () => {};
+    },
+    windows: { answerClose: (goes: boolean) => mockAnswer(goes), openInMain: () => {} },
+  };
   return { shell, needShell: () => shell };
 });
 jest.mock('@/shell/windows.web', () => ({ onTold: () => () => {} }));
@@ -34,8 +40,13 @@ jest.mock('expo-router', () => ({ router: {} }));
 jest.mock('expo-router/build/link/href', () => ({ resolveHref: (href: unknown) => href }));
 
 const start = {
-  main: () => act(async () => { createRoot().render(<ShellCommands />); }),
-  own: async () => { runOwnWindow('{}'); },
+  main: () =>
+    act(async () => {
+      createRoot().render(<ShellCommands />);
+    }),
+  own: async () => {
+    runOwnWindow('{}');
+  },
 };
 /** It is asked, and so much time goes by. */
 const close = async (ms = 1000) => {
@@ -62,7 +73,10 @@ afterEach(() => {
 describe.each(['main', 'own'] as const)('the page of the %s window, asked to close', (which) => {
   beforeEach(() => start[which]());
 
-  it.each([[true, 'left'], [false, 'kept']])('answers %s when the Overview being composed is %s', async (goes) => {
+  it.each([
+    [true, 'left'],
+    [false, 'kept'],
+  ])('answers %s when the Overview being composed is %s', async (goes) => {
     mockLeave.mockResolvedValue(goes);
     await close();
     expect(mockAnswer.mock.calls).toEqual([[goes]]);
@@ -70,7 +84,11 @@ describe.each(['main', 'own'] as const)('the page of the %s window, asked to clo
 
   it('answers only once the user said what becomes of it', async () => {
     let say: (goes: boolean) => void = () => {};
-    mockLeave.mockReturnValue(new Promise((resolve) => { say = resolve; }));
+    mockLeave.mockReturnValue(
+      new Promise((resolve) => {
+        say = resolve;
+      }),
+    );
     await close(60_000);
     expect(mockAnswer).not.toHaveBeenCalled();
     say(true);
@@ -107,7 +125,10 @@ describe('a window of its own', () => {
     expect(mockAnswer.mock.calls).toEqual([[false]]);
   });
 
-  it.each([['Close', true], ['Stay', false]])('asks still about what else is not saved: %s', async (choice, goes) => {
+  it.each([
+    ['Close', true],
+    ['Stay', false],
+  ])('asks still about what else is not saved: %s', async (choice, goes) => {
     const alerts = hearAlerts();
     useReloadHolds.setState({ count: 1 });
     await close();

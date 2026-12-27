@@ -41,10 +41,17 @@ function useCommon(open: OpenEdit, base: EditState['edit']['base']): { isBusy: b
     if (result.state === 'saved') await closeWith(open, result.shown);
     else Alert.alert('The project keeps its own Overview', result.message);
   };
-  const ask = () => Alert.alert('Use the common overview?', followText(name), [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Use the common overview', style: 'destructive', onPress: () => { void follow(); } },
-  ]);
+  const ask = () =>
+    Alert.alert('Use the common overview?', followText(name), [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Use the common overview',
+        style: 'destructive',
+        onPress: () => {
+          void follow();
+        },
+      },
+    ]);
   return { isBusy, ask };
 }
 
@@ -63,9 +70,15 @@ function Scope({ open, edit, onChosen }: ScopeProps) {
     <View style={styles.content}>
       <View role="radiogroup" aria-label="What you compose is for">
         <Heading>What you compose is for</Heading>
-        {ORDER.map((one) => <ScopeChoice key={one} scope={one} hint={scopeHint(one, base.own, name)} isOn={scope === one} onPress={() => setScope(one)} />)}
+        {ORDER.map((one) => (
+          <ScopeChoice key={one} scope={one} hint={scopeHint(one, base.own, name)} isOn={scope === one} onPress={() => setScope(one)} />
+        ))}
       </View>
-      {replacesUnreadable({ ...edit, scope }) ? <Text style={styles.warning} role="alert" aria-live="polite">{UNREADABLE[scope]}</Text> : null}
+      {replacesUnreadable({ ...edit, scope }) ? (
+        <Text style={styles.warning} role="alert" aria-live="polite">
+          {UNREADABLE[scope]}
+        </Text>
+      ) : null}
       <PrimaryButton label="Continue" disabled={common.isBusy} onPress={() => onChosen(scope)} />
       {base.own ? (
         <Pressable onPress={common.ask} disabled={common.isBusy} style={({ pressed }) => [styles.common, pressed && styles.pressed]} accessibilityRole="button" aria-busy={common.isBusy}>
@@ -95,9 +108,13 @@ export function ScopeSheet({ visible, onClose, ...scope }: AskedProps & { visibl
 export function ScopePage({ onClose, ...scope }: AskedProps) {
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Text style={styles.title} accessibilityRole="header">Edit overview</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Edit overview
+      </Text>
       <Scope {...scope} />
-      <Pressable onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]} accessibilityRole="button"><Text style={styles.cancelText}>Cancel</Text></Pressable>
+      <Pressable onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]} accessibilityRole="button">
+        <Text style={styles.cancelText}>Cancel</Text>
+      </Pressable>
     </ScrollView>
   );
 }

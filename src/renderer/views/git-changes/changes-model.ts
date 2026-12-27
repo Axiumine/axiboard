@@ -51,7 +51,10 @@ export interface GitTabState {
 }
 
 export type Side = 'merge' | 'staged' | 'unstaged';
-export interface Item { side: Side; change: GitChange }
+export interface Item {
+  side: Side;
+  change: GitChange;
+}
 
 export const GIT_SIDES: { side: Side; label: string }[] = [
   { side: 'merge', label: 'Merge Changes' },
@@ -61,13 +64,25 @@ export const GIT_SIDES: { side: Side; label: string }[] = [
 
 export function newTabState(): GitTabState {
   return {
-    workspaceView: 'history', repositories: null, selectedRepo: null, selectedFiles: new Map(), selectionHint: new Map(),
-    diffs: new Map(), picked: new Map(), editors: new Map(), busy: false, collapsedFolders: new Map(), request: 0, error: '',
+    workspaceView: 'history',
+    repositories: null,
+    selectedRepo: null,
+    selectedFiles: new Map(),
+    selectionHint: new Map(),
+    diffs: new Map(),
+    picked: new Map(),
+    editors: new Map(),
+    busy: false,
+    collapsedFolders: new Map(),
+    request: 0,
+    error: '',
   };
 }
 
 export function pathBasename(p: string | null | undefined): string {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+  const parts = String(p || '')
+    .split(/[\\/]/)
+    .filter(Boolean);
   return parts[parts.length - 1] || String(p || '');
 }
 
@@ -94,7 +109,10 @@ export function gitChangeCode(change: GitChange): string {
 export function gitSideLists(changes: GitChange[]): Record<Side, GitChange[]> {
   const lists: Record<Side, GitChange[]> = { merge: [], staged: [], unstaged: [] };
   for (const change of changes) {
-    if (change.status === 'conflicted') { lists.merge.push(change); continue; }
+    if (change.status === 'conflicted') {
+      lists.merge.push(change);
+      continue;
+    }
     if (change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?') lists.staged.push(change);
     if (change.status === 'untracked' || (change.worktreeStatus && change.worktreeStatus !== ' ')) lists.unstaged.push(change);
     // A change without the two letters (an old main process) is listed once.
@@ -127,18 +145,18 @@ export const gitEditKey = (repo: { path: string }, path: string): string => `${r
 
 export function gitSideItems(changes: GitChange[]): Item[] {
   const lists = gitSideLists(changes);
-  return GIT_SIDES.flatMap(({ side }) => lists[side].map(change => ({ side, change })));
+  return GIT_SIDES.flatMap(({ side }) => lists[side].map((change) => ({ side, change })));
 }
 
 /** The item to select: the one remembered, or near where it was before it left its list. */
 export function gitSelectedItem(state: GitTabState, repo: { path: string }, items: Item[]): Item | null {
   const key = state.selectedFiles.get(repo.path);
-  let selected: Item | null | undefined = items.find(item => gitSelectionKey(item.side, item.change.path) === key);
+  let selected: Item | null | undefined = items.find((item) => gitSelectionKey(item.side, item.change.path) === key);
   if (!selected && key) {
     const hint = state.selectionHint.get(repo.path);
     if (hint) {
-      const same = items.filter(item => item.side === hint.side);
-      selected = same[Math.min(hint.index, same.length - 1)] || items.find(item => item.change.path === hint.path) || null;
+      const same = items.filter((item) => item.side === hint.side);
+      selected = same[Math.min(hint.index, same.length - 1)] || items.find((item) => item.change.path === hint.path) || null;
     }
   }
   return selected || items[0] || null;
@@ -146,7 +164,7 @@ export function gitSelectedItem(state: GitTabState, repo: { path: string }, item
 
 export function gitWarnings(repo: GitRepo): string {
   const warnings: string[] = [];
-  const conflicts = repo.changes.filter(change => change.status === 'conflicted').length;
+  const conflicts = repo.changes.filter((change) => change.status === 'conflicted').length;
   if (repo.operation) warnings.push(`${repo.operation[0].toUpperCase()}${repo.operation.slice(1)} in progress`);
   if (conflicts) warnings.push(`${conflicts} conflicted file${conflicts === 1 ? '' : 's'}`);
   if (repo.detached) warnings.push(`Detached at ${repo.head || 'HEAD'}`);
@@ -178,9 +196,7 @@ export function gitDiffSideLabel(side: Side, change: GitChange): string {
 // --- The tree ---
 
 export type TreeNode<C = GitChange> = { kind: 'folder'; name: string; children: TreeNode<C>[] } | { kind: 'file'; name: string; change: C };
-export type TreeRow<C = GitChange> =
-  | { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean }
-  | { kind: 'file'; depth: number; name: string; key: string; change: C };
+export type TreeRow<C = GitChange> = { kind: 'folder'; depth: number; name: string; key: string; count: number; collapsed: boolean } | { kind: 'file'; depth: number; name: string; key: string; change: C };
 
 const naturalCompare = (a: string, b: string): number => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 
@@ -204,14 +220,24 @@ function sortTreeLevel<C>(nodes: TreeNode<C>[]): TreeNode<C>[] {
   return sorted;
 }
 
-interface BuildNode<C> { kind: 'folder'; name: string; children: Map<string, BuildNode<C> | BuildFile<C>> }
-interface BuildFile<C> { kind: 'file'; name: string; change: C }
+interface BuildNode<C> {
+  kind: 'folder';
+  name: string;
+  children: Map<string, BuildNode<C> | BuildFile<C>>;
+}
+interface BuildFile<C> {
+  kind: 'file';
+  name: string;
+  change: C;
+}
 
 // Git reports paths with '/' on every platform; renames sit at their new path.
 export function buildGitChangeTree<C extends { path: string } = GitChange>(changes: C[]): TreeNode<C>[] {
   const root = new Map<string, BuildNode<C> | BuildFile<C>>();
   for (const change of changes) {
-    const parts = String(change.path || '').split('/').filter(Boolean);
+    const parts = String(change.path || '')
+      .split('/')
+      .filter(Boolean);
     let level = root;
     for (let i = 0; i < parts.length - 1; i++) {
       const part = parts[i];
@@ -225,8 +251,7 @@ export function buildGitChangeTree<C extends { path: string } = GitChange>(chang
     const fileName = parts[parts.length - 1] || change.path;
     level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
   }
-  const toArray = (map: Map<string, BuildNode<C> | BuildFile<C>>): TreeNode<C>[] =>
-    [...map.values()].map((node): TreeNode<C> => (node.kind === 'folder' ? { kind: 'folder', name: node.name, children: toArray(node.children) } : node));
+  const toArray = (map: Map<string, BuildNode<C> | BuildFile<C>>): TreeNode<C>[] => [...map.values()].map((node): TreeNode<C> => (node.kind === 'folder' ? { kind: 'folder', name: node.name, children: toArray(node.children) } : node));
   return sortTreeLevel(toArray(root));
 }
 

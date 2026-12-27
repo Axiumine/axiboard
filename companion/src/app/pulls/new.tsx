@@ -40,10 +40,16 @@ function Form({ source }: { source: ChoiceSource }) {
     setBusy(true);
     const answer = await editPullRequest({ ...ref, number: 0 }, { kind: 'create', base, head, title, body, draft });
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitHub did not create the pull request.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitHub did not create the pull request.');
+      return;
+    }
     setPullNotice(ref.projectId, { kind: 'ok', text: answer.message || 'Pull request created.' });
     const { number } = answer as { number?: number };
-    if (!number || !detailed) { router.back(); return; }
+    if (!number || !detailed) {
+      router.back();
+      return;
+    }
     router.replace({ pathname: '/pulls/[number]', params: { number: String(number), projectId: ref.projectId, folder: ref.folder, remote: ref.remote ?? '', title } });
   };
 

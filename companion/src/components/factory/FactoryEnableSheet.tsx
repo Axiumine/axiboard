@@ -21,7 +21,12 @@ export type AgreeTyped = { name: string; value: string; onChange: (text: string)
 function Points({ points }: { points: readonly string[] }) {
   return (
     <View style={styles.points}>
-      {points.map((point) => <Text key={point} style={styles.point}>{'•  '}{point}</Text>)}
+      {points.map((point) => (
+        <Text key={point} style={styles.point}>
+          {'•  '}
+          {point}
+        </Text>
+      ))}
     </View>
   );
 }
@@ -84,11 +89,10 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
   );
   const field = typed ? (
     <View style={[styles.typed, tight && styles.grow]}>
-      <Text style={styles.intro}>{TYPED_LABEL}: <Text style={styles.name}>{typed.name}</Text></Text>
-      <TextInput
-        disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name}
-        placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name"
-      />
+      <Text style={styles.intro}>
+        {TYPED_LABEL}: <Text style={styles.name}>{typed.name}</Text>
+      </Text>
+      <TextInput disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name} placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name" />
     </View>
   ) : null;
   const buttons = actions.map((action) => (
@@ -98,7 +102,16 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
     </View>
   ));
   return (
-    <ScrollView ref={body} style={styles.body} keyboardShouldPersistTaps="handled" scrollEventThrottle={16} onScroll={hold} onScrollBeginDrag={() => { heldUntil.current = 0; }}>
+    <ScrollView
+      ref={body}
+      style={styles.body}
+      keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={16}
+      onScroll={hold}
+      onScrollBeginDrag={() => {
+        heldUntil.current = 0;
+      }}
+    >
       {tight ? null : text}
       {/* The field keeps its place in the tree whether the dialog is packed or not: a field that moves is mounted again and loses its focus. */}
       <View style={tight ? styles.row : undefined}>

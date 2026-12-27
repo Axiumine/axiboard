@@ -52,37 +52,64 @@ function projectData({ db, projects, activity, indexer, emit }: MaintenanceWirin
   const factory = new FactoryStore(database);
   const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
   const data = new ProjectData({ database, db, queries: activity.queries, factory, files, handoffs: createHandoffFiles(db.DATA_DIR) });
-  const forget = (): void => { void indexer.maintain({ kind: 'forget-gone' }); };
-  beforeProjectDeleted(project => data.beforeDelete(project));
+  const forget = (): void => {
+    void indexer.maintain({ kind: 'forget-gone' });
+  };
+  beforeProjectDeleted((project) => data.beforeDelete(project));
   projects.onProjectDeleted(({ projectId }) => {
     forget();
     data.afterDelete(projectId);
   });
   return {
-    oldData: new OldProjectData({ database, data, factory, files, indexer, now: () => new Date(), changed: (part, projectId) => { emit(CHANGED[part], projectId); } }),
+    oldData: new OldProjectData({
+      database,
+      data,
+      factory,
+      files,
+      indexer,
+      now: () => new Date(),
+      changed: (part, projectId) => {
+        emit(CHANGED[part], projectId);
+      },
+    }),
     // A deletion that the app did not finish before it quit.
-    goOnDeleting: () => { if (hasGone(database)) forget(); },
+    goOnDeleting: () => {
+      if (hasGone(database)) forget();
+    },
   };
 }
 
 export function createMaintenance(ipcMain: IpcMainLike, deps: MaintenanceWiringDeps): Maintenance {
   const { powerMonitor, db, wrappers, emit, isUpdating, indexer, log } = deps;
   let isShuttingDown = false;
-  const changed = (): void => { emit('database-changed'); };
+  const changed = (): void => {
+    emit('database-changed');
+  };
   const { oldData, goOnDeleting } = projectData(deps);
   const maintenance = new DatabaseMaintenance({
-    database: db.database, getSetting: db.getSetting, setSetting: db.setSetting, indexer, log,
-    changed, isHurried: () => isShuttingDown || isUpdating(),
+    database: db.database,
+    getSetting: db.getSetting,
+    setSetting: db.setSetting,
+    indexer,
+    log,
+    changed,
+    isHurried: () => isShuttingDown || isUpdating(),
   });
-  registerMaintenance(ipcMain, wrappers, { maintenance, oldData, changed, isProject: projectId => db.getProject(projectId) !== null });
-  const look = (): void => { void maintenance.mergeWhenDue(); };
+  registerMaintenance(ipcMain, wrappers, { maintenance, oldData, changed, isProject: (projectId) => db.getProject(projectId) !== null });
+  const look = (): void => {
+    void maintenance.mergeWhenDue();
+  };
   return {
     start() {
       goOnDeleting();
-      powerMonitor.on('shutdown', () => { isShuttingDown = true; });
+      powerMonitor.on('shutdown', () => {
+        isShuttingDown = true;
+      });
       setTimeout(look, FIRST_LOOK_MS).unref();
       setInterval(look, LOOK_MS).unref();
     },
-    beforeClosing: () => { maintenance.beforeClosing(); },
+    beforeClosing: () => {
+      maintenance.beforeClosing();
+    },
   };
 }

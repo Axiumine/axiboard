@@ -14,23 +14,25 @@ test('the Homebrew folders are the two the Finder leaves out of PATH', () => {
 test('findBinary returns the first PATH folder that holds the program', () => {
   const pathEnv = ['/one', '/two', '/three'].join(path.delimiter);
   const seen = [];
-  const exists = (candidate) => { seen.push(candidate); return candidate === path.join('/two', 'tool'); };
+  const exists = (candidate) => {
+    seen.push(candidate);
+    return candidate === path.join('/two', 'tool');
+  };
   assert.equal(findBinary('tool', { pathEnv, exists }), path.join('/two', 'tool'));
   assert.deepEqual(seen, [path.join('/one', 'tool'), path.join('/two', 'tool')]);
 });
 
-test('findBinary tries PATH first, then Homebrew\'s folders in order', () => {
+test("findBinary tries PATH first, then Homebrew's folders in order", () => {
   const seen = [];
-  const exists = (candidate) => { seen.push(candidate); return false; };
+  const exists = (candidate) => {
+    seen.push(candidate);
+    return false;
+  };
   assert.equal(findBinary('tool', { pathEnv: '/one', exists }), null);
-  assert.deepEqual(seen, [
-    path.join('/one', 'tool'),
-    path.join('/opt/homebrew/bin', 'tool'),
-    path.join('/usr/local/bin', 'tool'),
-  ]);
+  assert.deepEqual(seen, [path.join('/one', 'tool'), path.join('/opt/homebrew/bin', 'tool'), path.join('/usr/local/bin', 'tool')]);
 });
 
-test('findBinary finds a program only Homebrew\'s folder has', () => {
+test("findBinary finds a program only Homebrew's folder has", () => {
   const exists = (candidate) => candidate === path.join('/usr/local/bin', 'gh');
   assert.equal(findBinary('gh', { pathEnv: '/one', exists }), path.join('/usr/local/bin', 'gh'));
 });
@@ -38,14 +40,29 @@ test('findBinary finds a program only Homebrew\'s folder has', () => {
 test('findBinary skips empty PATH entries', () => {
   const seen = [];
   const pathEnv = [path.delimiter, '/one', path.delimiter + path.delimiter].join('');
-  findBinary('tool', { pathEnv, exists: (c) => { seen.push(c); return false; } });
+  findBinary('tool', {
+    pathEnv,
+    exists: (c) => {
+      seen.push(c);
+      return false;
+    },
+  });
   assert.equal(seen[0], path.join('/one', 'tool'));
   assert.equal(seen.length, 3);
 });
 
-test('findBinary with an empty PATH searches only Homebrew\'s folders', () => {
+test("findBinary with an empty PATH searches only Homebrew's folders", () => {
   const seen = [];
-  assert.equal(findBinary('tool', { pathEnv: '', exists: (c) => { seen.push(c); return false; } }), null);
+  assert.equal(
+    findBinary('tool', {
+      pathEnv: '',
+      exists: (c) => {
+        seen.push(c);
+        return false;
+      },
+    }),
+    null,
+  );
   assert.equal(seen.length, 2);
 });
 
@@ -84,12 +101,20 @@ test('pathWithHomebrew reads process.env.PATH by default', () => {
   }
 });
 
-test('with no PATH at all findBinary and pathWithHomebrew have Homebrew\'s folders alone', () => {
+test("with no PATH at all findBinary and pathWithHomebrew have Homebrew's folders alone", () => {
   const saved = process.env.PATH;
   try {
     delete process.env.PATH;
     const seen = [];
-    assert.equal(findBinary('tool', { exists: (c) => { seen.push(c); return false; } }), null);
+    assert.equal(
+      findBinary('tool', {
+        exists: (c) => {
+          seen.push(c);
+          return false;
+        },
+      }),
+      null,
+    );
     assert.deepEqual(seen, [path.join('/opt/homebrew/bin', 'tool'), path.join('/usr/local/bin', 'tool')]);
     assert.equal(pathWithHomebrew(), ['/opt/homebrew/bin', '/usr/local/bin'].join(path.delimiter));
   } finally {

@@ -4,7 +4,6 @@
 // empty value instead, and a view's shape is made without a check at every field.
 import { isList } from '../common/unknown-values';
 
-
 export type Node = Record<string, unknown>;
 
 /** Anything that can be read by key: a list too. */

@@ -22,4 +22,6 @@ async function answer(request: TranscriptRequest & { id: number }): Promise<void
 
 // Reads the transcripts of the sessions the main thread asks for (transcript-reads.ts), each by its id, and sends back
 // only the part asked for. The reads go on side by side: a long one does not hold up a short one.
-port.on('message', (request: TranscriptRequest & { id: number }) => { void answer(request); });
+port.on('message', (request: TranscriptRequest & { id: number }) => {
+  void answer(request);
+});

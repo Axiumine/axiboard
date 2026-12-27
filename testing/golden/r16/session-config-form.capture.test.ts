@@ -38,7 +38,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const driver: FormDriver = {
       async mount(args: MountArgs) {
         const id = hosts.length ? `host${hosts.length + 1}` : 'host';
-        await legacy.run(w => {
+        await legacy.run((w) => {
           const host = w.document.createElement('div');
           host.id = id;
           w.document.body.appendChild(host);
@@ -50,12 +50,22 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
           });
         });
       },
-      click: async sel => { await legacy.click(sel); },
-      input: async (sel, value) => { await legacy.input(sel, value); },
-      change: async (sel, value) => { await legacy.change(sel, value); },
+      click: async (sel) => {
+        await legacy.click(sel);
+      },
+      input: async (sel, value) => {
+        await legacy.input(sel, value);
+      },
+      change: async (sel, value) => {
+        await legacy.change(sel, value);
+      },
       settle: () => golden.settle(),
       snap(label) {
-        recorder.snap(label, hosts.map(sel => legacy.html(sel)), legacy.fake.take());
+        recorder.snap(
+          label,
+          hosts.map((sel) => legacy.html(sel)),
+          legacy.fake.take(),
+        );
       },
     };
     await scenario.run(driver);

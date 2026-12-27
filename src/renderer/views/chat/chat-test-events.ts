@@ -12,14 +12,20 @@ export function chatEventHub() {
   const listeners = new Set<{ name: string; callback: Listener }>();
   return {
     /** Forgets every listener (for a test's beforeEach). */
-    reset: (): void => { listeners.clear(); },
-    on: (name: string) => vi.fn((callback: Listener) => {
-      const entry = { name, callback };
-      listeners.add(entry);
-      return () => { listeners.delete(entry); };
-    }),
-    emit: (name: string, ...args: unknown[]) => act(() => {
-      for (const entry of [...listeners]) if (entry.name === name) entry.callback(...args);
-    }),
+    reset: (): void => {
+      listeners.clear();
+    },
+    on: (name: string) =>
+      vi.fn((callback: Listener) => {
+        const entry = { name, callback };
+        listeners.add(entry);
+        return () => {
+          listeners.delete(entry);
+        };
+      }),
+    emit: (name: string, ...args: unknown[]) =>
+      act(() => {
+        for (const entry of [...listeners]) if (entry.name === name) entry.callback(...args);
+      }),
   };
 }

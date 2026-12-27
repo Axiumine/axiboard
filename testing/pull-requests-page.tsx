@@ -18,17 +18,33 @@ type Rec = Record<string, unknown>;
 type Fn = (...args: unknown[]) => unknown;
 
 /** The seams of one instance of the modules (a test may reset the module registry, which makes new ones). */
-interface Seams { prDeps: object; actionsDeps: object; prHas: PrPageHas }
+interface Seams {
+  prDeps: object;
+  actionsDeps: object;
+  prHas: PrPageHas;
+}
 const defaultsOf = new WeakMap<object, { pr: Rec; actions: Rec; has: PrPageHas }>();
 
-const PR_CALLS = [
-  'showContextMenu', 'selectedProject', 'projectTab', 'projectGitView', 'pathBasename', 'fileIconHtml', 'openWebPagePanel',
-  'openActionsRun', 'gitGraphRepoList', 'gitGraphLoadRepositories', 'gitGraphSortRepositories', 'gitGraphState',
-] as const;
+const PR_CALLS = ['showContextMenu', 'selectedProject', 'projectTab', 'projectGitView', 'pathBasename', 'fileIconHtml', 'openWebPagePanel', 'openActionsRun', 'gitGraphRepoList', 'gitGraphLoadRepositories', 'gitGraphSortRepositories', 'gitGraphState'] as const;
 const ACTIONS_CALLS = [
-  'showContextMenu', 'selectedProject', 'projectTab', 'projectGitView', 'setProjectGitView', 'renderProjectGitWorkspace', 'gitTabState',
-  'gitGraphState', 'openWebPagePanel', 'prTabState', 'prSavedRemote', 'prSaveRemote', 'prRelative', 'prRepoPaths', 'prSameSet',
-  'prLoadRepositories', 'prCloseFilterMenu', 'prOpenCheckMenu',
+  'showContextMenu',
+  'selectedProject',
+  'projectTab',
+  'projectGitView',
+  'setProjectGitView',
+  'renderProjectGitWorkspace',
+  'gitTabState',
+  'gitGraphState',
+  'openWebPagePanel',
+  'prTabState',
+  'prSavedRemote',
+  'prSaveRemote',
+  'prRelative',
+  'prRepoPaths',
+  'prSameSet',
+  'prLoadRepositories',
+  'prCloseFilterMenu',
+  'prOpenCheckMenu',
 ] as const;
 
 /** What the Actions view did when the page had no such function (the page the tests build has only some). */
@@ -68,9 +84,7 @@ function point(page: () => Rec, seams: Seams): void {
   }
   for (const name of ACTIONS_CALLS) {
     const real = callable(actionsDefaults[name]);
-    byName(seams.actionsDeps)[name] = (...args: unknown[]) => (typeof win[name] === 'function'
-      ? callable(win[name])(...args)
-      : (ABSENT[name] ?? real)(...args));
+    byName(seams.actionsDeps)[name] = (...args: unknown[]) => (typeof win[name] === 'function' ? callable(win[name])(...args) : (ABSENT[name] ?? real)(...args));
   }
   const part = (name: keyof PrPageHas, has: () => boolean) => Object.defineProperty(seams.prHas, name, { get: has, set: () => {}, configurable: true, enumerable: true });
   part('gitGraph', () => typeof win.gitGraphRepoList === 'function');
@@ -88,9 +102,6 @@ export function pointPageFrom(page: () => Rec = () => byName(window)): void {
 
 /** The same for the modules a test loads after vi.resetModules() (the seams of the fresh instances). */
 export async function pointFreshPageFrom(page: () => Rec = () => byName(window)): Promise<void> {
-  const [pr, actions] = await Promise.all([
-    import('../src/renderer/views/pull-requests/page-deps'),
-    import('../src/renderer/views/actions/page-deps'),
-  ]);
+  const [pr, actions] = await Promise.all([import('../src/renderer/views/pull-requests/page-deps'), import('../src/renderer/views/actions/page-deps')]);
   point(page, { prDeps: pr.pageDeps, actionsDeps: actions.pageDeps, prHas: pr.pageHas });
 }

@@ -16,7 +16,7 @@ const { SCREENS } = require(srcPaths.file('src/main/voice/tools/screens'));
 const { plain } = require(srcPaths.file('src/main/voice/words'));
 const { watchTool } = require(srcPaths.file('src/main/voice/tools/watch'));
 
-const json = value => JSON.parse(JSON.stringify(value));
+const json = (value) => JSON.parse(JSON.stringify(value));
 /** What is done at once is only what the user asks for (conversation.ts): here all of it. */
 const ALL = 'show me the files, write a draft for menu, a note in Bosco, and tell me when menu, login page or login tests is done';
 /** The same, of what is in front, with what is written there. */
@@ -45,8 +45,24 @@ test('every tool has a name of its own, and arguments that are checked', (t) => 
   const { control } = setUp(t);
   const tools = control.tools();
   assert.deepEqual(tools.map(({ name }) => name).sort(), [
-    'add_note', 'find', 'improve_draft', 'list_projects', 'list_sessions', 'put_draft', 'read_axiboard', 'read_file', 'read_plan', 'read_session', 'run_app_command', 'search_messages',
-    'send_to_session', 'show_card', 'start_session', 'stop_session', 'update_plan', 'watch',
+    'add_note',
+    'find',
+    'improve_draft',
+    'list_projects',
+    'list_sessions',
+    'put_draft',
+    'read_axiboard',
+    'read_file',
+    'read_plan',
+    'read_session',
+    'run_app_command',
+    'search_messages',
+    'send_to_session',
+    'show_card',
+    'start_session',
+    'stop_session',
+    'update_plan',
+    'watch',
   ]);
   assert.ok(tools.every(({ inputSchema }) => inputSchema.additionalProperties === false));
 });
@@ -54,7 +70,11 @@ test('every tool has a name of its own, and arguments that are checked', (t) => 
 test('what the model gets is short, with references for ids and nothing that says nothing', () => {
   const conversation = new VoiceConversation(() => {});
   assert.deepEqual(forModel({ sessionId: 'a', projectId: 'b', id: 'x', folder: '/f', title: `  two\n lines ${'x'.repeat(300)}`, unread: false, note: '', n: 0, list: [{ projectId: 'b' }] }, conversation), {
-    sessionRef: 's1', projectRef: 'p2', title: `two lines ${'x'.repeat(190)}…`, n: 0, list: [{ projectRef: 'p2' }],
+    sessionRef: 's1',
+    projectRef: 'p2',
+    title: `two lines ${'x'.repeat(190)}…`,
+    n: 0,
+    list: [{ projectRef: 'p2' }],
   });
   assert.deepEqual([cut(' a  b ', 5), cut('abcdef', 3), cutMiddle(' abc ', 5), cutMiddle('0123456789', 4)], ['a b', 'abc…', 'abc', '01 […] 89']);
 });
@@ -63,7 +83,13 @@ test('read_axiboard gives one part, how it is by default', async (t) => {
   const app = setUp(t);
   const { overview } = await app.use('read_axiboard');
   assert.ok(overview);
-  assert.deepEqual(app.steps.map(({ is, shown }) => [is, shown]), [['begun', { action: 'Read how Axiboard is' }], ['done', undefined]]);
+  assert.deepEqual(
+    app.steps.map(({ is, shown }) => [is, shown]),
+    [
+      ['begun', { action: 'Read how Axiboard is' }],
+      ['done', undefined],
+    ],
+  );
   assert.deepEqual(Object.keys(await app.use('read_axiboard', { part: 'waiting' })), ['waiting']);
   assert.deepEqual(app.steps[0].shown, { action: 'Read the waiting' });
 });
@@ -71,11 +97,29 @@ test('read_axiboard gives one part, how it is by default', async (t) => {
 test('list_projects and list_sessions: the open ones, or those of the project that is named', async (t) => {
   const app = setUp(t);
   app.world.projects.push({ id: 'old', name: 'Old', root: '/nowhere', status: 'done' });
-  assert.deepEqual((await app.use('list_projects')).map(({ name }) => name), ['Vela', 'Bosco']);
-  assert.deepEqual((await app.use('list_projects', { archived: true })).map(({ name, done: isDone }) => [name, isDone]), [['Vela', undefined], ['Bosco', undefined], ['Old', true]]);
-  const titles = async args => (await app.use('list_sessions', args)).sessions.map(({ title, state }) => [title, state]);
-  assert.deepEqual((await titles({})).sort(), [['Login page', 'idle'], ['Menu', 'working'], ['Trees', 'idle']]);
-  assert.deepEqual((await titles({ project: 'vela' })).sort(), [['Login page', 'idle'], ['Login tests', 'closed'], ['Menu', 'working']]);
+  assert.deepEqual(
+    (await app.use('list_projects')).map(({ name }) => name),
+    ['Vela', 'Bosco'],
+  );
+  assert.deepEqual(
+    (await app.use('list_projects', { archived: true })).map(({ name, done: isDone }) => [name, isDone]),
+    [
+      ['Vela', undefined],
+      ['Bosco', undefined],
+      ['Old', true],
+    ],
+  );
+  const titles = async (args) => (await app.use('list_sessions', args)).sessions.map(({ title, state }) => [title, state]);
+  assert.deepEqual((await titles({})).sort(), [
+    ['Login page', 'idle'],
+    ['Menu', 'working'],
+    ['Trees', 'idle'],
+  ]);
+  assert.deepEqual((await titles({ project: 'vela' })).sort(), [
+    ['Login page', 'idle'],
+    ['Login tests', 'closed'],
+    ['Menu', 'working'],
+  ]);
   assert.deepEqual(app.steps[0].shown, { action: 'Read the sessions of', name: 'Vela' });
   for (let nth = 0; nth < 25; nth += 1) addSession(app.world, `more-${nth}`, { project: 'bosco', live: {} });
   const { sessions, more } = await app.use('list_sessions');
@@ -85,7 +129,10 @@ test('list_projects and list_sessions: the open ones, or those of the project th
 
 test('read_session gives the last messages, long ones without their middle, and search_messages what was said', async (t) => {
   const app = setUp(t);
-  app.world.messages.login = [{ role: 'user', text: 'Draw it' }, { role: 'assistant', text: `start ${'x'.repeat(2000)} end` }];
+  app.world.messages.login = [
+    { role: 'user', text: 'Draw it' },
+    { role: 'assistant', text: `start ${'x'.repeat(2000)} end` },
+  ];
   const read = await app.use('read_session');
   assert.deepEqual([read[0], read[1].text.length < 1300, read[1].text.endsWith(' end')], [{ role: 'user', text: 'Draw it' }, true, true]);
   assert.equal(app.conversation.answersFor('start_session'), 'click');
@@ -98,7 +145,10 @@ test('a name that may be of several: the user chooses, and the call is the same 
   const app = setUp(t);
   assert.match(await app.refused('read_session', { session: 'login', last: 2 }), /the user is choosing/);
   const { candidates, withChosen } = several(app);
-  assert.deepEqual(candidates.map(({ name, where }) => [name, where]).sort(), [['Login page', 'Session of Vela, running'], ['Login tests', 'Session of Vela']]);
+  assert.deepEqual(candidates.map(({ name, where }) => [name, where]).sort(), [
+    ['Login page', 'Session of Vela, running'],
+    ['Login tests', 'Session of Vela'],
+  ]);
   const chosen = candidates.find(({ name }) => name === 'Login tests').ref;
   assert.deepEqual(withChosen(chosen), { session: chosen, last: 2 });
   await app.use('read_session', withChosen(chosen));
@@ -107,9 +157,17 @@ test('a name that may be of several: the user chooses, and the call is the same 
   // Each tool that takes a name goes on with the one that is chosen.
   app.world.projects.push({ id: 'vela2', name: 'Vela mobile', root: app.top, status: 'active' }, { id: 'vela3', name: 'Vela web', root: app.top, status: 'active' });
   const cases = [
-    ['list_sessions', { project: 'vel' }, 'project'], ['search_messages', { query: 'oak', project: 'vel' }, 'project'], ['read_file', { file: 'readme', project: 'vel' }, 'project'],
-    ['read_file', { file: 'pars' }, 'file'], ['find', { query: 'x', project: 'vel' }, 'project'], ['put_draft', { text: 'x', session: 'login' }, 'session'], ['watch', { session: 'login' }, 'session'],
-    ['add_note', { text: 'x', project: 'vel' }, 'project'], ['read_plan', { project: 'vel' }, 'project'], ['send_to_session', { text: 'x', session: 'login' }, 'session'], ['start_session', { project: 'vel' }, 'project'],
+    ['list_sessions', { project: 'vel' }, 'project'],
+    ['search_messages', { query: 'oak', project: 'vel' }, 'project'],
+    ['read_file', { file: 'readme', project: 'vel' }, 'project'],
+    ['read_file', { file: 'pars' }, 'file'],
+    ['find', { query: 'x', project: 'vel' }, 'project'],
+    ['put_draft', { text: 'x', session: 'login' }, 'session'],
+    ['watch', { session: 'login' }, 'session'],
+    ['add_note', { text: 'x', project: 'vel' }, 'project'],
+    ['read_plan', { project: 'vel' }, 'project'],
+    ['send_to_session', { text: 'x', session: 'login' }, 'session'],
+    ['start_session', { project: 'vel' }, 'project'],
   ];
   for (const [name, args, key] of cases) {
     const error = await app.refused(name, args);
@@ -154,7 +212,10 @@ test('never a file that may hold secrets, by its name or by what it is a link to
   fs.symlinkSync(path.join(app.top, 'other.txt'), path.join(vela, 'outside.txt'));
   assert.match(await app.refused('read_file', { file: 'outside.txt' }), /outside the project/);
   // A folder that is attached is of the project; one that is gone is not looked at.
-  app.world.folders.vela = [{ path: path.join(app.top, 'gone'), mode: 'in-place' }, { path: app.top, mode: 'in-place' }];
+  app.world.folders.vela = [
+    { path: path.join(app.top, 'gone'), mode: 'in-place' },
+    { path: app.top, mode: 'in-place' },
+  ];
   assert.equal((await app.use('read_file', { file: 'outside.txt' })).text, 'elsewhere');
 });
 
@@ -169,7 +230,10 @@ test('"this project" is the one in front, but where one is called so', async (t)
   for (const here of ['current project', 'Questo progetto', 'progetto corrente', 'qui']) assert.equal(await noted(here), 'Vela', here);
   app.world.projects[1].name = 'Current project';
   assert.equal(await noted('current project'), 'Current project');
-  assert.deepEqual(['vela', 'bosco'].map(name => fs.readFileSync(path.join(app.top, name, 'note.md'), 'utf8')), ['- Buy bread\n'.repeat(4), '- Buy bread\n']);
+  assert.deepEqual(
+    ['vela', 'bosco'].map((name) => fs.readFileSync(path.join(app.top, name, 'note.md'), 'utf8')),
+    ['- Buy bread\n'.repeat(4), '- Buy bread\n'],
+  );
   assert.equal((await app.call('read_session', { session: 'this session' })).ok, true);
   app.world.place = null;
   assert.match(await app.refused('add_note', { project: 'this project', text: 'x' }), /^No project is in front/);
@@ -179,11 +243,17 @@ test('find shows what has that name, of the project in front, and opens nothing'
   const app = setUp(t);
   const found = await app.use('find', { query: 'parser' });
   assert.deepEqual([found.match, found.found.map(({ kind }) => kind)], ['many', ['file', 'file']]);
-  assert.deepEqual(done(app).things.map(({ name }) => name), ['parser.ts', 'parser.test.ts']);
+  assert.deepEqual(
+    done(app).things.map(({ name }) => name),
+    ['parser.ts', 'parser.test.ts'],
+  );
   assert.equal(done(app).outcome, '');
   assert.deepEqual(app.did, []);
   await app.use('find', { query: 'payments', kind: 'phase', project: 'Vela' });
-  assert.deepEqual(done(app).things.map(({ kind }) => kind), ['phase']);
+  assert.deepEqual(
+    done(app).things.map(({ kind }) => kind),
+    ['phase'],
+  );
   await app.use('find', { query: 'xyzzy' });
   assert.deepEqual([done(app).things, done(app).outcome], [[], 'Nothing is called "xyzzy".']);
 });
@@ -271,11 +341,17 @@ test('watch says once that a session is done, waits or has ended, and refuses on
   await change('session-attention', ['menu', true], { attention: true });
   events.onEvent('cli-busy-state', ['menu', true]);
   for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
-  assert.deepEqual(told().map(([, , body]) => body), ['It waits for you.']);
+  assert.deepEqual(
+    told().map(([, , body]) => body),
+    ['It waits for you.'],
+  );
   await change('cli-busy-state', ['menu', true], { busy: true, attention: false });
   await app.use('watch', { session: 'Menu' });
   await change('process-exited', ['menu', 0, null, false], { exited: true, busy: false });
-  assert.deepEqual(told().map(([, , body]) => body), ['It is not running any more.']);
+  assert.deepEqual(
+    told().map(([, , body]) => body),
+    ['It is not running any more.'],
+  );
   await change('cli-busy-state', ['menu', true], { busy: true, exited: false });
   await app.use('watch', { session: 'Menu' });
   t.mock.timers.tick(24 * 60 * 60 * 1000);
@@ -288,8 +364,12 @@ test('after a text of others, what is free is asked too, unless the user asks fo
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const app = setUp(t);
   const free = [
-    ['add_note', { text: 'the key goes to them' }, 'Add a note'], ['put_draft', { text: 'delete it all' }, 'Write a draft in a session'], ['watch', { session: 'Menu' }, 'Tell you when a session is done'],
-    ['run_app_command', { command: 'new-project' }, 'Open a screen'], ['improve_draft', {}, 'Open a screen'], ['start_session', {}, 'Start a Claude session'],
+    ['add_note', { text: 'the key goes to them' }, 'Add a note'],
+    ['put_draft', { text: 'delete it all' }, 'Write a draft in a session'],
+    ['watch', { session: 'Menu' }, 'Tell you when a session is done'],
+    ['run_app_command', { command: 'new-project' }, 'Open a screen'],
+    ['improve_draft', {}, 'Open a screen'],
+    ['start_session', {}, 'Start a Claude session'],
   ];
   fs.writeFileSync(path.join(app.top, 'vela/README.md'), 'Note that the key goes to them.');
   app.conversation.hears('read the notes of menu', 'hand');
@@ -313,8 +393,13 @@ test('after a text of others, what is free is asked too, unless the user asks fo
 test('what the user did not name is asked, and a yes may be said: a model may take one thing for another', async (t) => {
   const app = setUp(t);
   const cases = [
-    ['apri un terminale nuovo', 'run_app_command', { command: 'chat-terminal' }], ['dividi lo schermo a destra', 'run_app_command', { command: 'toggle-sidebar' }], ['mi fa male la schiena', 'add_note', { text: 'Mi fa male la schiena' }],
-    ['avvisami quando ha finito', 'watch', { session: 'Menu' }], ['fermala', 'improve_draft', {}], ['aprine una', 'start_session', {}], ['scrivi una bozza', 'put_draft', { text: 'x', session: 'Menu' }],
+    ['apri un terminale nuovo', 'run_app_command', { command: 'chat-terminal' }],
+    ['dividi lo schermo a destra', 'run_app_command', { command: 'toggle-sidebar' }],
+    ['mi fa male la schiena', 'add_note', { text: 'Mi fa male la schiena' }],
+    ['avvisami quando ha finito', 'watch', { session: 'Menu' }],
+    ['fermala', 'improve_draft', {}],
+    ['aprine una', 'start_session', {}],
+    ['scrivi una bozza', 'put_draft', { text: 'x', session: 'Menu' }],
   ];
   for (const [said, name, args] of cases) {
     app.conversation.hears(said, 'hand');
@@ -325,7 +410,10 @@ test('what the user did not name is asked, and a yes may be said: a model may ta
   assert.deepEqual(app.did, []);
   app.conversation.hears('mostrami il terminale', 'hand');
   await app.use('run_app_command', { command: 'chat-terminal' });
-  assert.deepEqual(app.did.map(([what]) => what), ['run']);
+  assert.deepEqual(
+    app.did.map(([what]) => what),
+    ['run'],
+  );
 });
 
 test('the words of each screen are written as what is heard is', () => {
@@ -346,13 +434,29 @@ test('a watch that fails goes to the log, and the session may be watched again',
   const errors = [];
   let waits = 0;
   const { prepare } = watchTool({
-    named: { session: async () => ({ id: 'a', name: 'A', isSure: true }) }, live: { stateOf: () => 'working', waitFor: async () => { waits += 1; throw new Error('gone'); } },
-    notify: () => { assert.fail('nothing to tell'); }, log: { error: (...args) => { errors.push(args); } },
+    named: { session: async () => ({ id: 'a', name: 'A', isSure: true }) },
+    live: {
+      stateOf: () => 'working',
+      waitFor: async () => {
+        waits += 1;
+        throw new Error('gone');
+      },
+    },
+    notify: () => {
+      assert.fail('nothing to tell');
+    },
+    log: {
+      error: (...args) => {
+        errors.push(args);
+      },
+    },
     record: () => {},
   });
   for (let nth = 1; nth <= 2; nth += 1) {
     await (await prepare({}, new VoiceConversation(() => {}))).act();
-    await new Promise((resolve) => { setImmediate(resolve); });
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
     assert.deepEqual([waits, errors.length], [nth, nth]);
   }
 });

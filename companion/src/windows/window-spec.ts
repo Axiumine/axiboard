@@ -12,9 +12,7 @@ import { basename } from '@/worktrees/model';
 
 export type WindowTab = Exclude<ProjectTab, 'session'>;
 
-export const WINDOW_TABS: readonly WindowTab[] = PROJECT_TABS
-  .map((t) => t.key)
-  .filter((key): key is WindowTab => key !== 'session');
+export const WINDOW_TABS: readonly WindowTab[] = PROJECT_TABS.map((t) => t.key).filter((key): key is WindowTab => key !== 'session');
 
 export type WindowSpec =
   | { kind: 'project'; projectId: string; tab: WindowTab }
@@ -34,7 +32,11 @@ export type WindowSpec =
 export function parseWindowSpec(json: string | undefined): WindowSpec | null {
   if (!json) return null;
   let value: unknown;
-  try { value = JSON.parse(json); } catch { return null; }
+  try {
+    value = JSON.parse(json);
+  } catch {
+    return null;
+  }
   if (!value || typeof value !== 'object') return null;
   const spec = value as Record<string, unknown>;
   if (spec.kind === 'stats' || spec.kind === 'processes' || spec.kind === 'notifications') return { kind: spec.kind };
@@ -51,8 +53,7 @@ export function parseWindowSpec(json: string | undefined): WindowSpec | null {
   if (spec.kind === 'git-changes' && typeof spec.projectId === 'string' && spec.projectId && typeof spec.folder === 'string' && spec.folder) {
     return { kind: 'git-changes', projectId: spec.projectId, folder: spec.folder };
   }
-  if (spec.kind === 'project' && typeof spec.projectId === 'string' && spec.projectId
-    && WINDOW_TABS.includes(spec.tab as WindowTab)) {
+  if (spec.kind === 'project' && typeof spec.projectId === 'string' && spec.projectId && WINDOW_TABS.includes(spec.tab as WindowTab)) {
     return { kind: 'project', projectId: spec.projectId, tab: spec.tab as WindowTab };
   }
   return null;

@@ -13,5 +13,4 @@ function styleOf(place: CellPlace, h: number): CSSProperties {
   return place.shape === 'two' ? { gridColumn: `span ${place.wide ? 2 : 1}`, gridRow: `span ${h}` } : {};
 }
 
-export const cellsOf = (items: readonly Placed[], shape: OverviewShape): Cell[] =>
-  placesOf(items, shape).map(cell => ({ ...cell, style: styleOf(cell.place, cell.h) }));
+export const cellsOf = (items: readonly Placed[], shape: OverviewShape): Cell[] => placesOf(items, shape).map((cell) => ({ ...cell, style: styleOf(cell.place, cell.h) }));

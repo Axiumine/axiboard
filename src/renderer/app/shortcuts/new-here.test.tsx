@@ -15,9 +15,12 @@ import { newHere, newTerminal, openNewMenu, startCli } from './new-here';
 
 const world = vi.hoisted(() => ({ place: null as Place | null, other: null as Window | null, newFile: vi.fn() }));
 vi.mock('../nav/current-place', () => ({ currentPlace: () => world.place }));
-vi.mock('../../ui/overlay-target', async original => ({ ...await original<object>(), lastInWindow: () => world.other }));
+vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), lastInWindow: () => world.other }));
 vi.mock('../../views/project-files/files-tab', () => ({
-  currentFilesRoot: () => '/work/app/docs', filesState: () => ({ selected: 'a.md' }), selectedFolderOf: () => 'sub', explorerNewEntry: world.newFile,
+  currentFilesRoot: () => '/work/app/docs',
+  filesState: () => ({ selected: 'a.md' }),
+  selectedFolderOf: () => 'sub',
+  explorerNewEntry: world.newFile,
 }));
 
 const PROJECT = { id: 'p1', name: 'App', root: '/work/app', defaultCwd: '/work/app/web', sessions: [], tracks: [{ id: 't1', name: 'Build', status: 'active', sessions: [] }] };
@@ -28,13 +31,22 @@ const env = {
   launchTargetFor: () => TARGET,
   projectForSession: (session: { projectId?: string | null }) => (session.projectId ? { project: PROJECT } : null),
   resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({ model: 'folder-default' })),
-  launchNewSession: vi.fn(), launchTerminalSession: vi.fn(), showNewProjectDialog: vi.fn(), showNewSessionDialog: vi.fn(),
-  showContextMenu, showNewSessionPopover: vi.fn(),
+  launchNewSession: vi.fn(),
+  launchTerminalSession: vi.fn(),
+  showNewProjectDialog: vi.fn(),
+  showNewSessionDialog: vi.fn(),
+  showContextMenu,
+  showNewSessionPopover: vi.fn(),
 };
 let before: ListEnv;
-const at = (place: Place | null) => { world.place = place; };
+const at = (place: Place | null) => {
+  world.place = place;
+};
 const menu = () => must(openContextMenu());
-const settle = () => new Promise(resolve => { setTimeout(resolve, 0); });
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -44,7 +56,9 @@ beforeEach(() => {
   world.other = null;
   document.body.innerHTML = '<div id="main"><button id="ws-new"></button><div id="terminal-header"></div></div>';
   // jsdom lays nothing out: everything in the page counts as on screen, unless hidden.
-  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return layoutRects(this); });
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) {
+    return layoutRects(this);
+  });
 });
 afterEach(() => {
   closeContextMenu();
@@ -68,7 +82,7 @@ test('in a plain terminal: another one in its folder', async () => {
   expect(env.launchNewSession).not.toHaveBeenCalled();
 });
 
-test.each(['overview', 'git', 'settings', 'session'])('on a project\'s %s tab: the first of its + menu', async (tab) => {
+test.each(['overview', 'git', 'settings', 'session'])("on a project's %s tab: the first of its + menu", async (tab) => {
   at({ kind: 'project', project: PROJECT, tab });
   newHere();
   await settle();
@@ -80,7 +94,9 @@ test('on Files, Plan and Todos: a file, a phase, a todo, as their buttons do', (
   for (const id of ['plan-phase-add', 'plan-todo-add']) {
     const button = document.createElement('button');
     button.id = id;
-    button.onclick = () => { pressed(id); };
+    button.onclick = () => {
+      pressed(id);
+    };
     document.body.append(button);
   }
   for (const tab of ['plan', 'todos']) {
@@ -111,7 +127,7 @@ test('in the list of projects: a project; anywhere else nothing, and each says s
   expect(openContextMenu()).toBeNull();
 });
 
-test('a session of a CLI and a terminal start in the project\'s folder, or in the session\'s outside any project', async () => {
+test("a session of a CLI and a terminal start in the project's folder, or in the session's outside any project", async () => {
   at({ kind: 'session', session: SESSION });
   expect([startCli('opencode'), newTerminal()]).toEqual([true, true]);
   at({ kind: 'session', session: LOOSE });
@@ -119,23 +135,29 @@ test('a session of a CLI and a terminal start in the project\'s folder, or in th
   newTerminal();
   await settle();
   const loose = { projectPath: '/elsewhere', projectId: null, trackId: null };
-  expect(callsOf(env.launchNewSession)).toEqual([[TARGET, { model: 'folder-default', runtime: 'opencode' }], [loose, { model: 'folder-default', runtime: 'claude' }]]);
+  expect(callsOf(env.launchNewSession)).toEqual([
+    [TARGET, { model: 'folder-default', runtime: 'opencode' }],
+    [loose, { model: 'folder-default', runtime: 'claude' }],
+  ]);
   expect(callsOf(env.launchTerminalSession)).toEqual([[TARGET], [loose]]);
 });
 
 test('the + menu of the project, under its button, chosen in with the keys', () => {
   const button = byId('ws-new');
   button.getBoundingClientRect = () => partly<DOMRect>({ left: 100, top: 20, bottom: 40 });
-  for (const place of [{ kind: 'project', project: PROJECT, tab: 'git' }, { kind: 'session', session: SESSION }] as Place[]) {
+  for (const place of [
+    { kind: 'project', project: PROJECT, tab: 'git' },
+    { kind: 'session', session: SESSION },
+  ] as Place[]) {
     at(place);
     expect(openNewMenu()).toBe(true);
     expect(menu().style.left).toBe('100px');
-    expect([...menu().querySelectorAll('.ctx-label')].map(label => label.textContent)).toEqual(expect.arrayContaining(['Claude', 'Codex', 'OpenCode', 'Terminal', 'Build']));
+    expect([...menu().querySelectorAll('.ctx-label')].map((label) => label.textContent)).toEqual(expect.arrayContaining(['Claude', 'Codex', 'OpenCode', 'Terminal', 'Build']));
     expect(document.activeElement).toBe(menu().querySelector('.ctx-item'));
   }
 });
 
-test('with neither button nor header on screen it opens at the top of the page, or of the sidebar\'s window', () => {
+test("with neither button nor header on screen it opens at the top of the page, or of the sidebar's window", () => {
   at({ kind: 'project', project: PROJECT, tab: 'git' });
   byId('ws-new').hidden = true;
   byId('terminal-header').hidden = true;
@@ -149,7 +171,9 @@ test('with neither button nor header on screen it opens at the top of the page, 
 
 test('a session in no project has the + menu of its folder', () => {
   at({ kind: 'session', session: LOOSE });
-  env.showNewSessionPopover.mockImplementation(() => { document.body.insertAdjacentHTML('beforeend', '<div class="new-session-popover"><button class="popover-option">Claude</button></div>'); });
+  env.showNewSessionPopover.mockImplementation(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="new-session-popover"><button class="popover-option">Claude</button></div>');
+  });
   expect(openNewMenu()).toBe(true);
   expect(env.showNewSessionPopover).toHaveBeenCalledWith({ projectPath: '/elsewhere', projectId: null, trackId: null }, document.getElementById('ws-new'));
   expect(document.activeElement).toHaveTextContent('Claude');

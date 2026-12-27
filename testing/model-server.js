@@ -37,11 +37,17 @@ async function serveFile(t, bytes) {
   const asked = [];
   const server = http.createServer((req, res) => {
     asked.push(req.headers.range ?? null);
-    if (behave.status) { res.writeHead(behave.status).end('no'); return; }
+    if (behave.status) {
+      res.writeHead(behave.status).end('no');
+      return;
+    }
     const whole = behave.send ?? bytes;
     // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored digits, asked by the tests alone
     const from = Number(/^bytes=(\d+)-$/.exec(req.headers.range ?? '')?.[1] ?? 0);
-    if (from > 0 && !behave.noResume && !behave.wrongRange && from >= whole.length) { res.writeHead(416).end(); return; }
+    if (from > 0 && !behave.noResume && !behave.wrongRange && from >= whole.length) {
+      res.writeHead(416).end();
+      return;
+    }
     const start = behave.noResume || behave.wrongRange ? 0 : from;
     const partial = from > 0 && !behave.noResume;
     const body = whole.subarray(start);
@@ -50,11 +56,26 @@ async function serveFile(t, bytes) {
       ...(partial ? { 'content-range': `bytes ${start}-${whole.length - 1}/${whole.length}` } : {}),
     });
     const stop = behave.cutAfter ?? behave.stallAfter;
-    if (stop === undefined) { res.end(body); return; }
-    res.write(body.subarray(0, stop), () => { if (behave.cutAfter !== undefined) setTimeout(() => { res.destroy(); }, 50); });
+    if (stop === undefined) {
+      res.end(body);
+      return;
+    }
+    res.write(body.subarray(0, stop), () => {
+      if (behave.cutAfter !== undefined)
+        setTimeout(() => {
+          res.destroy();
+        }, 50);
+    });
   });
-  await new Promise((resolve) => { server.listen(0, '127.0.0.1', () => { resolve(null); }); });
-  t.after(() => { server.closeAllConnections(); server.close(); });
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve(null);
+    });
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
   return { address: `http://127.0.0.1:${server.address().port}/model.gguf`, behave, asked };
 }
 

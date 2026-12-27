@@ -18,21 +18,28 @@ const CREDENTIAL_TIMEOUT_MS = 5_000;
 /** The token Git keeps for github.com, or null. Nobody is asked for one: no terminal prompt, no window. */
 export function gitToken(env: NodeJS.ProcessEnv = pr.ghEnv()): Promise<string | null> {
   return new Promise((resolve) => {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app (git.ts)
-    const child = cp.execFile('git', ['credential', 'fill'], {
-      cwd: os.tmpdir(),
-      timeout: CREDENTIAL_TIMEOUT_MS,
-      env: { ...env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_ASKPASS: '', SSH_ASKPASS: '' },
-    }, (err, stdout) => { resolve((!err && /^password=(.+)$/m.exec(stdout)?.[1]) || null); });
-    child.stdin?.on('error', () => { /* Git is missing or gone: the callback says so */ });
+    const child = cp.execFile(
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app (git.ts)
+      'git',
+      ['credential', 'fill'],
+      {
+        cwd: os.tmpdir(),
+        timeout: CREDENTIAL_TIMEOUT_MS,
+        env: { ...env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never', GIT_ASKPASS: '', SSH_ASKPASS: '' },
+      },
+      (err, stdout) => {
+        resolve((!err && /^password=(.+)$/m.exec(stdout)?.[1]) || null);
+      },
+    );
+    child.stdin?.on('error', () => {
+      /* Git is missing or gone: the callback says so */
+    });
     child.stdin?.end('protocol=https\nhost=github.com\n\n');
   });
 }
 
 async function ask(env?: Record<string, string>): Promise<GithubStar | 'gh-auth'> {
-  const answer = await pr.graphql<{ repository: { viewerHasStarred: boolean } }>(
-    { host: 'github.com' }, QUERY, { ...REPOSITORY }, ANSWER_TIMEOUT_MS, env ? { env } : {},
-  );
+  const answer = await pr.graphql<{ repository: { viewerHasStarred: boolean } }>({ host: 'github.com' }, QUERY, { ...REPOSITORY }, ANSWER_TIMEOUT_MS, env ? { env } : {});
   if (answer.ok) return answer.data.repository.viewerHasStarred ? 'starred' : 'not-starred';
   if (answer.code === 'gh-auth') return 'gh-auth';
   return answer.code === 'gh-missing' ? 'no-account' : 'error';

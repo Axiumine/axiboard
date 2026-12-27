@@ -3,9 +3,7 @@
 // What the notification center shows and does, in the bell's bubble and in its window:
 // one box at a time, a page of it, read again when the main process says that
 // something changed (onNotificationsChanged), here or on a phone.
-import type {
-  NotificationAction, NotificationBox, NotificationChange, NotificationCounts, UserNotification,
-} from '../../../../shared/src/notifications-model';
+import type { NotificationAction, NotificationBox, NotificationChange, NotificationCounts, UserNotification } from '../../../../shared/src/notifications-model';
 import type { NotificationsApi } from '../../../common/ipc/notifications-api';
 import { ObservableValue } from '../../state/observable';
 
@@ -43,7 +41,9 @@ export class NotificationsStore {
   /** Reads the box in sight and follows its changes; returns what stops following. */
   start(): () => void {
     void this.#read();
-    return notificationsApi().onNotificationsChanged(() => { void this.#read(); });
+    return notificationsApi().onNotificationsChanged(() => {
+      void this.#read();
+    });
   }
 
   show(box: NotificationBox): void {

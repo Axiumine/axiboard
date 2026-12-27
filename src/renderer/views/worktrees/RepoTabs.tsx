@@ -79,9 +79,7 @@ function RepoOption({ repo, index, multi, checked, primary, style, onOnly, onTog
   const label = gitRepoTabLabel(repo);
   return (
     <div className={optionClasses(multi, checked, primary)} data-index={index} style={style}>
-      {multi && (!checkable || checkable(repo)) ? (
-        <RepoCheckbox repo={repo} index={index} label={label} checked={checked} onToggle={onToggle} />
-      ) : null}
+      {multi && (!checkable || checkable(repo)) ? <RepoCheckbox repo={repo} index={index} label={label} checked={checked} onToggle={onToggle} /> : null}
       <button
         type="button"
         className="gg-repo-name"
@@ -89,7 +87,9 @@ function RepoOption({ repo, index, multi, checked, primary, style, onOnly, onTog
         role="tab"
         aria-selected={checked}
         title={repo.title || repo.path}
-        onClick={() => { if (onOnly) onOnly(repo); }}
+        onClick={() => {
+          if (onOnly) onOnly(repo);
+        }}
       >
         {label}
       </button>
@@ -116,28 +116,10 @@ export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsPro
   const colors = colorsProp || {};
 
   return (
-    <div
-      className={pickerClassName(multi, isMulti)}
-      role="tablist"
-      aria-label="Repositories"
-      aria-multiselectable={multi ? 'true' : undefined}
-    >
+    <div className={pickerClassName(multi, isMulti)} role="tablist" aria-label="Repositories" aria-multiselectable={multi ? 'true' : undefined}>
       {list.map((repo, index) => {
         const color = colors[repo.colorKey || repo.path];
-        return (
-          <RepoOption
-            key={index}
-            repo={repo}
-            index={index}
-            multi={multi}
-            checked={multi ? shown.has(repo.path) : repo.path === primary}
-            primary={repo.path === primary}
-            style={color ? painter.style({ '--repo-color': color }) : undefined}
-            onOnly={onOnly}
-            onToggle={onToggle}
-            checkable={checkable}
-          />
-        );
+        return <RepoOption key={index} repo={repo} index={index} multi={multi} checked={multi ? shown.has(repo.path) : repo.path === primary} primary={repo.path === primary} style={color ? painter.style({ '--repo-color': color }) : undefined} onOnly={onOnly} onToggle={onToggle} checkable={checkable} />;
       })}
     </div>
   );

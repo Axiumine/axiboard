@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const AM = require('../shared/src/actions-model.ts');
 
-test('a run\'s state is its conclusion once completed, else its status, with GitHub\'s words', () => {
+test("a run's state is its conclusion once completed, else its status, with GitHub's words", () => {
   assert.deepEqual(AM.runState('completed', 'success'), { key: 'success', bucket: 'success', label: 'Success', a11y: 'completed successfully', verb: 'succeeded' });
   assert.equal(AM.runState('completed', 'failure').bucket, 'failure');
   assert.equal(AM.runState('completed', 'timed_out').label, 'Timed out');
@@ -75,7 +75,7 @@ test('the line under a run says what started it', () => {
   assert.equal(AM.eventWords('pull_request'), 'pull request');
 });
 
-test('the search box\'s qualifiers come out of the text and go back in, in GitHub\'s order', () => {
+test("the search box's qualifiers come out of the text and go back in, in GitHub's order", () => {
   const parsed = AM.parseQuery('is:failure  branch:main workflow:"Deploy site" flaky  created:>=2026-11-01 foo:bar');
   assert.deepEqual(parsed, { is: 'failure', branch: 'main', workflow: 'Deploy site', created: '>=2026-11-01', text: 'flaky foo:bar' });
   assert.equal(AM.queryString(parsed), 'workflow:"Deploy site" is:failure branch:main created:>=2026-11-01 flaky foo:bar');
@@ -85,7 +85,7 @@ test('the search box\'s qualifiers come out of the text and go back in, in GitHu
   assert.deepEqual(AM.parseQuery(''), { text: '' });
 });
 
-test('the qualifiers become the REST API\'s filters, and a value GitHub would not take is refused', () => {
+test("the qualifiers become the REST API's filters, and a value GitHub would not take is refused", () => {
   assert.deepEqual(AM.runFilters(AM.parseQuery('is:Failure event:push branch:feature/x actor:dev-one created:2026-11-01..2026-11-15 workflow:CI')), {
     params: { status: 'failure', event: 'push', branch: 'feature/x', actor: 'dev-one', created: '2026-11-01..2026-11-15' },
     workflow: 'CI',
@@ -101,7 +101,7 @@ test('the qualifiers become the REST API\'s filters, and a value GitHub would no
   }
 });
 
-test('the free words of the search look through a run\'s title, workflow, branch, actor and number', () => {
+test("the free words of the search look through a run's title, workflow, branch, actor and number", () => {
   const run = { number: 42, title: 'Fix the flaky widget test', workflow: 'CI', branch: 'main', actor: 'dev-one', sha: 'abcdef1234', event: 'push' };
   assert.equal(AM.matchesText(run, 'flaky ci'), true);
   assert.equal(AM.matchesText(run, '#42'), true);
@@ -112,21 +112,24 @@ test('the free words of the search look through a run\'s title, workflow, branch
 
 test('workflows: the disabled ones go last, and their state has words', () => {
   const sorted = AM.sortWorkflows([
-    { name: 'lint', state: 'active' }, { name: 'Build', state: 'disabled_manually' }, { name: 'Deploy', state: 'active' },
+    { name: 'lint', state: 'active' },
+    { name: 'Build', state: 'disabled_manually' },
+    { name: 'Deploy', state: 'active' },
   ]);
-  assert.deepEqual(sorted.map(w => w.name), ['Deploy', 'lint', 'Build']);
+  assert.deepEqual(
+    sorted.map((w) => w.name),
+    ['Deploy', 'lint', 'Build'],
+  );
   assert.equal(AM.workflowStateText('disabled_inactivity'), 'Disabled for inactivity');
   assert.equal(AM.workflowStateText('active'), '');
   assert.equal(AM.fileName('.github/workflows/ci.yml'), 'ci.yml');
 });
 
-test('a status badge has GitHub\'s address and Markdown', () => {
+test("a status badge has GitHub's address and Markdown", () => {
   const repo = { owner: 'acme', repo: 'widgets', file: 'ci.yml' };
   assert.equal(AM.badgeUrl(repo), 'https://github.com/acme/widgets/actions/workflows/ci.yml/badge.svg');
-  assert.equal(AM.badgeUrl({ ...repo, branch: 'release/1.x', event: 'push' }),
-    'https://github.com/acme/widgets/actions/workflows/ci.yml/badge.svg?branch=release%2F1.x&event=push');
-  assert.equal(AM.badgeMarkdown({ ...repo, name: 'CI' }),
-    '[![CI](https://github.com/acme/widgets/actions/workflows/ci.yml/badge.svg)](https://github.com/acme/widgets/actions/workflows/ci.yml)');
+  assert.equal(AM.badgeUrl({ ...repo, branch: 'release/1.x', event: 'push' }), 'https://github.com/acme/widgets/actions/workflows/ci.yml/badge.svg?branch=release%2F1.x&event=push');
+  assert.equal(AM.badgeMarkdown({ ...repo, name: 'CI' }), '[![CI](https://github.com/acme/widgets/actions/workflows/ci.yml/badge.svg)](https://github.com/acme/widgets/actions/workflows/ci.yml)');
 });
 
 test('the "Run workflow" fields follow the file\'s inputs, and their values are checked as GitHub would', () => {
@@ -138,13 +141,19 @@ test('the "Run workflow" fields follow the file\'s inputs, and their values are 
     env: { type: 'environment' },
     odd: { type: 'weird' },
   });
-  assert.deepEqual(fields.map(f => [f.name, f.type, f.required, f.default]), [
-    ['target', 'choice', true, 'staging'], ['dry', 'boolean', false, 'true'], ['count', 'number', false, '3'],
-    ['note', 'string', false, ''], ['env', 'environment', false, ''], ['odd', 'string', false, ''],
-  ]);
+  assert.deepEqual(
+    fields.map((f) => [f.name, f.type, f.required, f.default]),
+    [
+      ['target', 'choice', true, 'staging'],
+      ['dry', 'boolean', false, 'true'],
+      ['count', 'number', false, '3'],
+      ['note', 'string', false, ''],
+      ['env', 'environment', false, ''],
+      ['odd', 'string', false, ''],
+    ],
+  );
   assert.deepEqual(fields[0].options, ['staging', 'production']);
-  assert.deepEqual(AM.validateDispatch(fields, { target: 'production', dry: false, count: '5' }).inputs,
-    { target: 'production', dry: 'false', count: '5', note: '', env: '', odd: '' });
+  assert.deepEqual(AM.validateDispatch(fields, { target: 'production', dry: false, count: '5' }).inputs, { target: 'production', dry: 'false', count: '5', note: '', env: '', odd: '' });
   const bad = AM.validateDispatch(fields, { target: 'moon', count: 'many', ghost: 'x' });
   assert.deepEqual(bad.errors, { ghost: 'The workflow has no such input', target: 'Not one of the options', count: 'Not a number' });
   const required = AM.validateDispatch([{ name: 'why', type: 'string', required: true, default: '', options: [] }], {});
@@ -173,40 +182,67 @@ test('the job graph follows needs, groups a matrix and a reusable workflow, and 
     job(6, 'Mystery job', 'completed', 'success', '2026-01-01T10:00:00Z', '2026-01-01T10:00:01Z'),
   ];
   const graph = AM.graphLayout(yaml, api, Date.parse('2026-01-01T10:03:00Z'));
-  assert.deepEqual(graph.columns.map(col => col.map(n => n.key)), [['lint', 'build'], ['test'], ['release'], ['deploy'], ['job:6']]);
-  const byKey = Object.fromEntries(graph.nodes.map(n => [n.key, n]));
-  assert.deepEqual(byKey.build.jobs.map(j => j.id), [2, 3]);
+  assert.deepEqual(
+    graph.columns.map((col) => col.map((n) => n.key)),
+    [['lint', 'build'], ['test'], ['release'], ['deploy'], ['job:6']],
+  );
+  const byKey = Object.fromEntries(graph.nodes.map((n) => [n.key, n]));
+  assert.deepEqual(
+    byKey.build.jobs.map((j) => j.id),
+    [2, 3],
+  );
   assert.deepEqual([byKey.build.group, byKey.build.kind, byKey.build.state.bucket, byKey.build.done, byKey.build.durationMs], [true, 'matrix', 'failure', 2, 120_000]);
   assert.deepEqual([byKey.test.name, byKey.test.group, byKey.test.state.bucket, byKey.test.durationMs], ['test', true, 'running', 60_000]);
-  assert.deepEqual([byKey.release.kind, byKey.release.jobs.map(j => j.id)], ['reusable', [5]]);
+  assert.deepEqual([byKey.release.kind, byKey.release.jobs.map((j) => j.id)], ['reusable', [5]]);
   assert.deepEqual([byKey.lint.name, byKey.lint.group, byKey.lint.kind], ['Lint', false, 'job']);
   assert.deepEqual([byKey.deploy.jobs.length, byKey.deploy.state.bucket], [0, 'queued']);
   // Once the run has finished, a job that never started was skipped.
-  assert.equal(AM.graphLayout(yaml, api, undefined, true).nodes.find(n => n.key === 'deploy').state.bucket, 'skipped');
+  assert.equal(AM.graphLayout(yaml, api, undefined, true).nodes.find((n) => n.key === 'deploy').state.bucket, 'skipped');
   assert.equal(byKey['job:6'].other, true);
   assert.deepEqual(graph.edges, [
-    { from: 'build', to: 'test' }, { from: 'test', to: 'release' }, { from: 'lint', to: 'release' }, { from: 'release', to: 'deploy' },
+    { from: 'build', to: 'test' },
+    { from: 'test', to: 'release' },
+    { from: 'lint', to: 'release' },
+    { from: 'release', to: 'deploy' },
   ]);
 });
 
 test('a workflow without a file (Copilot, Dependabot) puts its jobs in one column, and a cycle does not hang', () => {
-  const api = [{ id: 1, name: 'a', status: 'completed', conclusion: 'success' }, { id: 2, name: 'b', status: 'queued' }];
+  const api = [
+    { id: 1, name: 'a', status: 'completed', conclusion: 'success' },
+    { id: 2, name: 'b', status: 'queued' },
+  ];
   const graph = AM.graphLayout([], api);
-  assert.deepEqual(graph.columns.map(col => col.map(n => n.key)), [['job:1', 'job:2']]);
+  assert.deepEqual(
+    graph.columns.map((col) => col.map((n) => n.key)),
+    [['job:1', 'job:2']],
+  );
   assert.equal(graph.nodes[0].other, false);
-  const cycle = AM.graphLayout([{ key: 'x', needs: ['y'] }, { key: 'y', needs: ['x'] }], []);
+  const cycle = AM.graphLayout(
+    [
+      { key: 'x', needs: ['y'] },
+      { key: 'y', needs: ['x'] },
+    ],
+    [],
+  );
   assert.equal(cycle.nodes.length, 2);
   // A lone job whose name has expressions shows the name GitHub evaluated.
   const lone = AM.graphLayout([{ key: 'greet', name: 'Hello ${{ github.actor }}' }], [{ id: 7, name: 'Hello dev-one', status: 'completed', conclusion: 'success' }]);
   assert.deepEqual([lone.nodes[0].name, lone.nodes[0].group], ['Hello dev-one', false]);
 });
 
-test('usage lists each job\'s run time and their sum', () => {
+test("usage lists each job's run time and their sum", () => {
   const usage = AM.usageRows([
     { id: 1, name: 'a', status: 'completed', conclusion: 'success', startedAt: '2026-01-01T10:00:00Z', completedAt: '2026-01-01T10:01:00Z' },
     { id: 2, name: 'b', status: 'completed', conclusion: 'skipped', startedAt: null, completedAt: null },
   ]);
-  assert.deepEqual(usage.rows.map(r => [r.name, r.ms]), [['a', 60_000], ['b', null]]);
+  assert.deepEqual(
+    usage.rows.map((r) => [r.name, r.ms]),
+    [
+      ['a', 60_000],
+      ['b', null],
+    ],
+  );
   assert.equal(usage.total, 60_000);
 });
 
@@ -225,7 +261,7 @@ test('log lines are sorted by their marks and fold under their group', () => {
   ]);
   // The time on this computer's clock: the same instant, in its own time zone.
   const at = new Date('2026-01-01T10:00:01.123Z');
-  const two = n => String(n).padStart(2, '0');
+  const two = (n) => String(n).padStart(2, '0');
   assert.equal(AM.logTime('2026-01-01T10:00:01.1234567Z'), `${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}`);
   assert.deepEqual([AM.logTime(null), AM.logTime('soon')], ['', '']);
   // A finished step without a log: not ready yet while the job runs, gone once it is over.

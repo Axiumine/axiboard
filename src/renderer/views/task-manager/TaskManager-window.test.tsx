@@ -50,7 +50,11 @@ describe('standaloneHost', () => {
     host.openOwner({ kind: 'session', id: 's2' });
     expect(windowApi.openInMainWindow).toHaveBeenCalledWith({ kind: 'session', id: 's2' });
     const owner = sessionOwner('s2');
-    expect(() => { host.stopRequested(owner); host.stopped(owner); host.forceStopped(owner); }).not.toThrow();
+    expect(() => {
+      host.stopRequested(owner);
+      host.stopped(owner);
+      host.forceStopped(owner);
+    }).not.toThrow();
     dispose();
     windowApi.getProjects.mockClear();
     await vi.advanceTimersByTimeAsync(60000);
@@ -77,10 +81,14 @@ describe('TaskManagerWindow', () => {
     api.getProcessUsage.mockResolvedValue(usage([sessionOwner('s1', { found: true })]));
     const { container, unmount } = render(<TaskManagerWindow />);
     expect(container.querySelector('.pm-empty')?.textContent).toBe('Measuring…');
-    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(api.getProcessUsage).toHaveBeenCalledTimes(1);
     expect(container.querySelector('.pm-owner')).not.toBeNull();
-    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
     expect(api.getProcessUsage).toHaveBeenCalledTimes(2);
     expect(document.getElementById('process-viewer-status')?.textContent).toMatch(/^Live · every 3s/);
     unmount();
@@ -105,17 +113,36 @@ describe('renderTaskManagerWindow', () => {
     expect(body.textContent).toBe('');
     expect(renderReact).toHaveBeenCalledOnce();
     expect(renderReact.mock.calls.at(0)?.[1]).toEqual({ env, container: '#process-viewer-body', lexical: true });
-    expect((renderReact.mock.calls.at(0)?.[0])?.type).toBe(TaskManagerWindow);
+    expect(renderReact.mock.calls.at(0)?.[0]?.type).toBe(TaskManagerWindow);
   });
 });
 
 describe('the memory card of a snapshot with no ring', () => {
   const snap = (extra: Partial<Snapshot> = {}): Snapshot => ({
-    drawn: true, data: null, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(),
-    activeSlice: null, projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: null, disk: null,
-    layout: new LayoutStore(() => {}).snapshot(), graphs: new GraphStore(() => {}).snapshot(), ...extra,
+    drawn: true,
+    data: null,
+    error: null,
+    expanded: new Set(),
+    stopAsked: new Set(),
+    stopInFlight: new Set(),
+    killAsked: new Set(),
+    activeSlice: null,
+    projectDisk: null,
+    openLegend: new Set(),
+    diskDirs: new Map(),
+    mem: null,
+    disk: null,
+    layout: new LayoutStore(() => {}).snapshot(),
+    graphs: new GraphStore(() => {}).snapshot(),
+    ...extra,
   });
-  const draw = (data: ProcessUsage, owners: Owner[] = []) => render(<><MemoryCard snap={snap()} data={{ ...data, owners }} /><DiskCard snap={snap()} data={{ ...data, owners }} /></>);
+  const draw = (data: ProcessUsage, owners: Owner[] = []) =>
+    render(
+      <>
+        <MemoryCard snap={snap()} data={{ ...data, owners }} />
+        <DiskCard snap={snap()} data={{ ...data, owners }} />
+      </>,
+    );
 
   test('draws the card with an empty ring', () => {
     const { container } = draw(usage());

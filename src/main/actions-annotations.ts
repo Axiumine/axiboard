@@ -67,7 +67,7 @@ export async function runAnnotations(target: Target, nodeId: unknown) {
   if (!isNodeId(nodeId)) return byJob;
   let after: string | null | undefined = null;
   for (let page = 0; page < 5; page++) {
-    const answer = await pr.graphql(target, ANNOTATIONS_QUERY, { id: nodeId, after }, pr.READ_TIMEOUT_MS, { repository: false }) as GqlAnswer<{ node?: { checkRuns?: GqlCheckRuns } | null } | null>;
+    const answer = (await pr.graphql(target, ANNOTATIONS_QUERY, { id: nodeId, after }, pr.READ_TIMEOUT_MS, { repository: false })) as GqlAnswer<{ node?: { checkRuns?: GqlCheckRuns } | null } | null>;
     if (!answer.ok) return byJob;
     const connection = answer.data?.node?.checkRuns;
     if (!connection) return byJob;

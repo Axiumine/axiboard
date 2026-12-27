@@ -88,7 +88,7 @@ export class LaunchLimits {
   /** How many started sessions run now, whoever asked for them, and why that leaves no room for one more, or null. */
   runningNow(maxRunning: number): { running: number; refusal: string | null } {
     const { db, liveStates } = this.deps;
-    const running = liveStates().filter(session => !session.exited && starterIdOf(db.getMeta(session.sessionId)?.launchedBy)).length;
+    const running = liveStates().filter((session) => !session.exited && starterIdOf(db.getMeta(session.sessionId)?.launchedBy)).length;
     return { running, refusal: running >= maxRunning ? `${running} sessions started by sessions are already running (limit ${maxRunning}).` : null };
   }
 }

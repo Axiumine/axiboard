@@ -26,12 +26,14 @@ const tree = (ids: string[]): TileNode => ids.slice(1).reduce<TileNode>((a, id) 
 function show(split: Record<string, string[]>, ui: Record<string, unknown> = { expandedProjects: { p3: true } }): void {
   layouts = split;
   Object.assign(world.projectsUi, ui);
-  act(() => { renderProjectList(); });
+  act(() => {
+    renderProjectList();
+  });
 }
 const groupOf = (name: string): HTMLElement => screen.getByRole('group', { name: `Split: ${name}` });
-const rowsIn = (element: ParentNode): (string | undefined)[] => [...element.querySelectorAll<HTMLElement>('.pane-session')].map(row => row.dataset.sessionId);
+const rowsIn = (element: ParentNode): (string | undefined)[] => [...element.querySelectorAll<HTMLElement>('.pane-session')].map((row) => row.dataset.sessionId);
 const drawer = (): HTMLElement => first(document, '.proj-drawer');
-const opened = (): unknown[] => world.effects.filter(e => (unchecked<{ name: string }>(e)).name === 'selectSession').map(e => (unchecked<{ args: unknown[] }>(e)).args[0]);
+const opened = (): unknown[] => world.effects.filter((e) => unchecked<{ name: string }>(e).name === 'selectSession').map((e) => unchecked<{ args: unknown[] }>(e).args[0]);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
@@ -64,10 +66,14 @@ test('a list without a split has no group', () => {
 test('the name follows the page: another pane at the top left, then one session alone', () => {
   show({ L1: ['c16', 'c15'] });
   layouts = { L1: ['c15', 'c16'] };
-  act(() => { refreshProjectDrawers(); });
+  act(() => {
+    refreshProjectDrawers();
+  });
   expect(rowsIn(groupOf('Work on c15'))).toEqual(['c15', 'c16']);
   layouts = {};
-  act(() => { refreshProjectDrawers(); });
+  act(() => {
+    refreshProjectDrawers();
+  });
   expect(screen.queryByRole('group')).toBeNull();
   expect(rowsIn(drawer())).toContain('c16');
 });
@@ -95,7 +101,9 @@ test('folded, a page whose sessions do nothing has no dot, and the one on screen
   expect(groupOf('Work on c1').querySelector('.proj-dot')).toBeNull();
   expect(groupOf('Work on c1').querySelector('.here')).toBeNull();
   world.activeSessionId = 'c2';
-  act(() => { refreshProjectDrawers(); });
+  act(() => {
+    refreshProjectDrawers();
+  });
   expect(groupOf('Work on c1').querySelector('.pane-split-head')).toHaveClass('here');
   expect(groupOf('Work on c3').querySelector('.here')).toBeNull();
 });
@@ -120,7 +128,10 @@ test('in Pinned only the starred sessions are dragged, and a folded group keeps 
   foldSplit('L1', true);
   show({ L1: ['c15', 'c14'] });
   const ordered = [...drawer().querySelectorAll<HTMLElement>('[data-order-group]')];
-  expect(ordered.map(row => [row.dataset.orderGroup, row.dataset.orderId])).toEqual([['pinned:p3', 'c14'], ['pinned:p3', 'c13']]);
+  expect(ordered.map((row) => [row.dataset.orderGroup, row.dataset.orderId])).toEqual([
+    ['pinned:p3', 'c14'],
+    ['pinned:p3', 'c13'],
+  ]);
   expect(rowsIn(groupOf('Work on c15'))).toEqual(['c15', 'c14']);
 });
 
@@ -128,7 +139,7 @@ test('outside every project the sessions of a page are a group too, with the new
   // The folder has thirteen sessions, and shows four: m1 is the newest, m13 the oldest.
   show({ L1: ['m13', 'm1'] }, { expandedProjects: {}, otherOpen: true });
   expect(rowsIn(groupOf('Work on m13'))).toEqual(['m13', 'm1']);
-  expect(rowsIn(drawer()).filter(id => id?.startsWith('m'))).toEqual(['m2', 'm3', 'm4', 'm13', 'm1']);
+  expect(rowsIn(drawer()).filter((id) => id?.startsWith('m'))).toEqual(['m2', 'm3', 'm4', 'm13', 'm1']);
   fireEvent.click(screen.getByRole('button', { name: '+ 8 older' }));
-  expect(rowsIn(drawer()).filter(id => id?.startsWith('m'))).toHaveLength(13);
+  expect(rowsIn(drawer()).filter((id) => id?.startsWith('m'))).toHaveLength(13);
 });

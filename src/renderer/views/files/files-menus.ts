@@ -41,10 +41,8 @@ export interface ProjectMenuContext {
 }
 
 export function projectMenu({ key, pinned, shownPinned }: ProjectGroup, { icons, pinnedProjects, togglePinned, move }: ProjectMenuContext): MenuItem[] {
-  const items: MenuItem[] = [
-    { label: pinned ? 'Unpin project' : 'Pin project to the top', icon: icons.star(!pinned), onClick: () => togglePinned(key, !pinned) },
-  ];
-  if (pinned) items.push(...moveItems(pinnedProjects, shownPinned, key, to => move(key, to)));
+  const items: MenuItem[] = [{ label: pinned ? 'Unpin project' : 'Pin project to the top', icon: icons.star(!pinned), onClick: () => togglePinned(key, !pinned) }];
+  if (pinned) items.push(...moveItems(pinnedProjects, shownPinned, key, (to) => move(key, to)));
   return items;
 }
 
@@ -85,7 +83,7 @@ function openItems(file: FileEntry, { pinned, missing }: RowKind & { missing: bo
 export function fileMenu(file: FileEntry, kind: RowKind & { missing: boolean }, menu: FileMenuContext): MenuItem[] {
   const { opened, pinned, missing, listed, pins } = kind;
   const items = openItems(file, kind, menu);
-  if (pinned && pins) items.push(...moveItems(menu.pinnedPaths(), pins.paths, file.filePath, to => menu.movePinned(file.filePath, to)));
+  if (pinned && pins) items.push(...moveItems(menu.pinnedPaths(), pins.paths, file.filePath, (to) => menu.movePinned(file.filePath, to)));
   items.push({ sep: true }, { label: revealLabel(menu.platform), icon: menu.icons.folderOpen(), disabled: missing, onClick: () => menu.reveal(file.filePath) });
   if (listed) items.push({ label: 'Close', icon: FILES_ICONS.x(14), onClick: () => menu.close(file.filePath) });
   else if (opened) items.push({ label: 'Remove from list', icon: FILES_ICONS.x(14), danger: true, onClick: () => menu.removeFromList(file.filePath) });
@@ -99,10 +97,5 @@ export interface SelectionMenuContext {
 }
 
 export function selectionMenu(count: number, { icons, open, clear }: SelectionMenuContext): MenuItem[] {
-  return [
-    { label: `Open ${count} files here`, icon: FILES_ICONS.here(14), onClick: () => open('here') },
-    { label: `Open ${count} files in new windows`, icon: icons.popOut(), onClick: () => open('window') },
-    { sep: true },
-    { label: 'Clear selection', icon: FILES_ICONS.x(14), onClick: clear },
-  ];
+  return [{ label: `Open ${count} files here`, icon: FILES_ICONS.here(14), onClick: () => open('here') }, { label: `Open ${count} files in new windows`, icon: icons.popOut(), onClick: () => open('window') }, { sep: true }, { label: 'Clear selection', icon: FILES_ICONS.x(14), onClick: clear }];
 }

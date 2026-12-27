@@ -17,7 +17,16 @@ const OUTCOME = { stage: 'review', changes: ['code'] };
 /** Reviews of one job, round after round; what each says came back. */
 function reviews() {
   const kept = new Map();
-  const ctx = { deps: { files: { read: (p, j, n) => kept.get(n) ?? null, write: (p, j, n, text) => { kept.set(n, text); } } } };
+  const ctx = {
+    deps: {
+      files: {
+        read: (p, j, n) => kept.get(n) ?? null,
+        write: (p, j, n, text) => {
+          kept.set(n, text);
+        },
+      },
+    },
+  };
   const review = (round, outputs) => withRepeats(ctx, { projectId: 'p', id: '1', round }, OUTCOME, outputs).repeated;
   return { ctx, kept, review };
 }

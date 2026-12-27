@@ -25,12 +25,21 @@ beforeEach(() => {
   calls.length = 0;
   body = document.createElement('div');
   document.body.appendChild(body);
-  const answer = (name: string, value: unknown) => (...args: unknown[]) => { calls.push(`${name} ${JSON.stringify(args.slice(2))}`); return Promise.resolve(value); };
+  const answer =
+    (name: string, value: unknown) =>
+    (...args: unknown[]) => {
+      calls.push(`${name} ${JSON.stringify(args.slice(2))}`);
+      return Promise.resolve(value);
+    };
   window.api = partly<WindowApi>({
     getActionsWorkflows: answer('workflows', { ok: true, workflows: [], lockfile: false, repo: { nameWithOwner: 'acme/widgets', host: 'github.com', owner: 'acme', repo: 'widgets', canWrite: true, isAdmin: false } }),
     getActionsRuns: answer('runs', { ok: true, total: 0, runs: [] }),
   });
-  w().prLoadRepositories = (_project: unknown, state: TabState) => { calls.push('repositories'); state.repositories = [{ path: '/home/user/demo-shop' }]; return Promise.resolve(); };
+  w().prLoadRepositories = (_project: unknown, state: TabState) => {
+    calls.push('repositories');
+    state.repositories = [{ path: '/home/user/demo-shop' }];
+    return Promise.resolve();
+  };
 });
 
 afterEach(() => {
@@ -42,22 +51,29 @@ afterEach(() => {
   delete w().renderProjectGitWorkspace;
 });
 
-const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 test('draws the tab into the body and reads each thing once, though StrictMode runs the effect twice', async () => {
-  await act(async () => { renderProjectActionsTab(project, body); });
+  await act(async () => {
+    renderProjectActionsTab(project, body);
+  });
   expect(body.className).toBe(ACTIONS_BODY_CLASS);
   await settle();
   expect(body.querySelector('#act-summary')?.textContent).toBe('acme/widgets · 0 workflows');
   expect(body.querySelector('.act-empty-list')?.textContent).toBe('There are no workflow runs yet.');
-  expect(calls.filter(c => c === 'repositories')).toHaveLength(1);
-  expect(calls.filter(c => c.startsWith('workflows'))).toHaveLength(1);
-  expect(calls.filter(c => c.startsWith('runs'))).toHaveLength(1);
+  expect(calls.filter((c) => c === 'repositories')).toHaveLength(1);
+  expect(calls.filter((c) => c.startsWith('workflows'))).toHaveLength(1);
+  expect(calls.filter((c) => c.startsWith('runs'))).toHaveLength(1);
 });
 
 test('says so when no folder is attached', async () => {
   delete w().prLoadRepositories;
-  await act(async () => { renderProjectActionsTab(project, body); });
+  await act(async () => {
+    renderProjectActionsTab(project, body);
+  });
   await settle();
   expect(body.textContent).toContain('No folders attached');
 });

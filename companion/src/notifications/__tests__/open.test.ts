@@ -25,7 +25,17 @@ jest.mock('@/store/connection', () => ({
 }));
 
 const sent: UserNotification = {
-  id: 7, sessionId: '', kind: 'sent', title: 'From Studio', body: 'Look', session: 'From Studio', project: null, count: 1, box: 'unread', createdAt: 1, lastAt: 1,
+  id: 7,
+  sessionId: '',
+  kind: 'sent',
+  title: 'From Studio',
+  body: 'Look',
+  session: 'From Studio',
+  project: null,
+  count: 1,
+  box: 'unread',
+  createdAt: 1,
+  lastAt: 1,
   files: [{ id: 'f1', name: 'a.pdf', size: 5 }],
 };
 
@@ -52,7 +62,7 @@ describe('what another device sent', () => {
   });
 });
 
-describe('a session\'s notification', () => {
+describe("a session's notification", () => {
   it('opens the session, or the change it asks to review', () => {
     openAlert({ sessionId: 's1', kind: 'finished', title: 'Fix', body: '' });
     openAlert({ sessionId: 's1', kind: 'attention', title: 'Fix', body: '', diffId: 'd1' });
@@ -76,7 +86,9 @@ describe('the boxes of this device', () => {
     await actOnAll({ to: 'read', label: '' }, 'unread', 9);
     await actOnAll({ to: 'deleted', label: '' }, 'read', 9);
     expect(mockRequest.mock.calls).toEqual([
-      ['get-notifications', ['unread', null, true]], ['move-all-notifications', ['unread', 'read', 9, true]], ['delete-all-notifications', ['read', 9, true]],
+      ['get-notifications', ['unread', null, true]],
+      ['move-all-notifications', ['unread', 'read', 9, true]],
+      ['delete-all-notifications', ['read', 9, true]],
     ]);
   });
 
@@ -84,6 +96,9 @@ describe('the boxes of this device', () => {
     mockMethods = ['get-notifications'];
     await unreadPage();
     await actOnAll({ to: 'read', label: '' }, 'unread', 9);
-    expect(mockRequest.mock.calls).toEqual([['get-notifications', ['unread']], ['move-all-notifications', ['unread', 'read', 9]]]);
+    expect(mockRequest.mock.calls).toEqual([
+      ['get-notifications', ['unread']],
+      ['move-all-notifications', ['unread', 'read', 9]],
+    ]);
   });
 });

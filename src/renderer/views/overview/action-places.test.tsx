@@ -3,9 +3,7 @@
 // Where the actions of the widgets happen: only where the user still is when the answer comes, in the window that has the
 // tab, and the sessions in the main one. And a question before the ones that need it.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  alerts, api, asked, at, confirms, later, LEFT, openPage, OTHER, page, press, PROJECT, readAgain, seen, settled, SOURCES,
-} from '../../../../testing/overview-actions-world';
+import { alerts, api, asked, at, confirms, later, LEFT, openPage, OTHER, page, press, PROJECT, readAgain, seen, settled, SOURCES } from '../../../../testing/overview-actions-world';
 import type { Action } from '../../../../shared/src/overview/types';
 import { runForOverview, runSessionsAction } from './actions';
 import { dropEdit, isComposed, openEdit, whenEditAsked } from './edit/open-edits';
@@ -20,7 +18,9 @@ const REPO = '/work/shop';
 const said = (): unknown[] => alerts.mock.calls.map(([text]) => text);
 const FILE = { path: 'src/cart.ts', oldPath: null, code: ' M', kind: 'modified' as const, side: 'staged' as const };
 
-beforeEach(() => { openPage(); });
+beforeEach(() => {
+  openPage();
+});
 afterEach(() => {
   dropEdit('p1');
   dropEdit('p2');
@@ -84,7 +84,14 @@ describe('an answer that comes', () => {
 
   test('with the merged worktrees looks again at the Git tab, and at its view', async () => {
     const action: Action = { op: 'open-merged', repoPath: REPO, mainPath: '/work/main' };
-    for (const leave of [() => { at.tab = 'plan'; }, () => { page.projectGitView.mockReturnValue('pulls'); }]) {
+    for (const leave of [
+      () => {
+        at.tab = 'plan';
+      },
+      () => {
+        page.projectGitView.mockReturnValue('pulls');
+      },
+    ]) {
       openPage();
       at.worktrees = [{ mainPath: '/work/main' }];
       const { answer } = later('reload');
@@ -107,7 +114,14 @@ describe('an answer that comes', () => {
   });
 
   test('to a menu, once the user is elsewhere, opens nothing', async () => {
-    openPage({ getProjectGitInfo: { repositories: [{ path: REPO, changes: [{}] }, { path: '/work/shop-api', changes: [{}] }] } });
+    openPage({
+      getProjectGitInfo: {
+        repositories: [
+          { path: REPO, changes: [{}] },
+          { path: '/work/shop-api', changes: [{}] },
+        ],
+      },
+    });
     at.window = { projectId: 'p1', tab: 'overview' };
     await press({ op: 'commit' });
     const lines = unchecked<{ onClick: () => void }[]>(callArg(page.showContextMenu, 0, 0));
@@ -157,7 +171,10 @@ describe('an Overview in a window of its own', () => {
   });
 
   test('moves to the tab that has no window, once it knows what to show', async () => {
-    page.switchProjectWindowTab.mockImplementation(() => { expect(page.setProjectGitView).toHaveBeenCalledOnce(); return Promise.resolve(); });
+    page.switchProjectWindowTab.mockImplementation(() => {
+      expect(page.setProjectGitView).toHaveBeenCalledOnce();
+      return Promise.resolve();
+    });
     expect(await press({ op: 'open-issue', repoPath: REPO, number: 7 })).toBe(true);
     expect(page.switchProjectWindowTab).toHaveBeenCalledExactlyOnceWith(PROJECT, 'git');
     expect(page.showProjectTab).not.toHaveBeenCalled();
@@ -241,7 +258,12 @@ describe('an action another window asked for', () => {
     const editor = document.createElement('div');
     editor.getClientRects = () => partly<DOMRectList>({ length: 1 });
     let isUnsaved = false;
-    const store = partly<EditStore>({ get isUnsaved() { return isUnsaved; }, state: () => partly<EditState>({ edit: partly<Edit>({ scope: 'all' }), isSaving: false }) });
+    const store = partly<EditStore>({
+      get isUnsaved() {
+        return isUnsaved;
+      },
+      state: () => partly<EditState>({ edit: partly<Edit>({ scope: 'all' }), isSaving: false }),
+    });
     const taken = setEditInPage({ project: PROJECT, store }, editor);
     isUnsaved = true;
     await runSessionsAction('p2', { op: 'open-sessions' }, SOURCES);

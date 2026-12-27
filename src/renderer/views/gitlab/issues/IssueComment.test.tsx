@@ -5,8 +5,8 @@ import { fireEvent, screen } from '@testing-library/react';
 import DOMPurify from 'dompurify';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-vi.mock('../../../ui/context-menu', async importOriginal => ({ ...await importOriginal<typeof import('../../../ui/context-menu')>(), showContextMenu: vi.fn() }));
-vi.mock('../../../ui/form-dialog', async importOriginal => ({ ...await importOriginal<typeof import('../../../ui/form-dialog')>(), confirmDestructive: vi.fn() }));
+vi.mock('../../../ui/context-menu', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../ui/context-menu')>()), showContextMenu: vi.fn() }));
+vi.mock('../../../ui/form-dialog', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../ui/form-dialog')>()), confirmDestructive: vi.fn() }));
 
 import { ctxOf, flush, head, makeCtl, menuEntry, menuOf, menuText, message, renderLive, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { HeadExtra, World } from '../../../../../testing/gitlab-issues-kit';
@@ -52,7 +52,10 @@ function draw(target: Message, headExtra: HeadExtra = {}, detail = {}) {
 
 const menu = (): MenuItem[] => menuOf(vi.mocked(showContextMenu));
 const entry = (label: string): MenuItem => menuEntry(vi.mocked(showContextMenu), label);
-const press = async (title: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name: title })); await flush(); };
+const press = async (title: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name: title }));
+  await flush();
+};
 const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(world.api.editGitlabIssue.mock.lastCall?.[2]);
 
 describe('the header', () => {
@@ -100,15 +103,16 @@ describe('the text', () => {
 
 describe('the reactions', () => {
   const reactions = [
-    { name: 'heart', count: 2, mine: true, mineId: '5', users: ['ann', 'bob'] }, { name: 'eyes', count: 1, mine: false, mineId: null, users: ['bob'] },
+    { name: 'heart', count: 2, mine: true, mineId: '5', users: ['ann', 'bob'] },
+    { name: 'eyes', count: 1, mine: false, mineId: null, users: ['bob'] },
     { name: '100', count: 4, mine: false, mineId: null, users: [] },
   ];
 
   test('chips show the emoji and the count; mine is pressed, and the names are the title', () => {
     const { container } = draw(note({ reactions }));
     const chips = [...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')];
-    expect(chips.map(chip => chip.textContent)).toEqual(['❤️2', '👀1', ':100:4']);
-    expect(chips.map(chip => chip.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['❤️2', '👀1', ':100:4']);
+    expect(chips.map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
     expect(chips[0]?.className).toContain('mine');
     expect(chips[0]?.title).toBe('ann, bob');
   });
@@ -116,7 +120,7 @@ describe('the reactions', () => {
   test('no chips without reactions, and they are off when the account may not react', () => {
     expect(draw(note()).container.querySelector('.pr-reactions')).toBeNull();
     const { container } = draw(note({ reactions, can: { update: false, delete: false, react: false } }));
-    expect([...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')].every(chip => chip.disabled)).toBe(true);
+    expect([...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')].every((chip) => chip.disabled)).toBe(true);
   });
 
   test('a click on a chip gives the reaction or takes it back', async () => {

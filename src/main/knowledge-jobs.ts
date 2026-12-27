@@ -78,7 +78,7 @@ async function askJob(folderPath: string, job: Job, repoArgs: Dict, tally: Tally
 export async function pollJob(folderPath: string, job: Job, repoArgs: Dict): Promise<Job> {
   const tally: Tally = { errors: 0, unknown: 0 };
   while (!JOB_DONE.has(job.state)) {
-    await new Promise<void>(r => deps.timers.setTimeout(r, POLL_MS));
+    await new Promise<void>((r) => deps.timers.setTimeout(r, POLL_MS));
     if (memory.jobs.get(folderPath) !== job) return job;
     if (deps.now() - job.startedAt > JOB_MAX_MS) {
       failJob(job, 'codebase-memory-mcp did not finish within two hours');

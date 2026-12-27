@@ -5,10 +5,7 @@
 import '../../../../testing/pull-requests-page-setup';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
-import {
-  IconSvg, PR_ACTION_COPY, PrActionDialog, PrConfirmBody, PrDialogHead, PrFilterMenu, PrMergeBody, PrNotice, PrPeopleMenu, PrPeopleMenuContent,
-  PrRemoteSelect, PrRemotesButton,
-} from './tab-parts';
+import { IconSvg, PR_ACTION_COPY, PrActionDialog, PrConfirmBody, PrDialogHead, PrFilterMenu, PrMergeBody, PrNotice, PrPeopleMenu, PrPeopleMenuContent, PrRemoteSelect, PrRemotesButton } from './tab-parts';
 import { first } from '../../../../testing/must';
 import { queryOf } from '../../../../testing/test-dom';
 import { partly, unchecked } from '../../../../testing/stand-in';
@@ -71,12 +68,15 @@ describe('the Remote choice', () => {
   });
 
   test('two remotes make a combo on the one chosen, or the first, and a pick is told', () => {
-    const remotes = [{ name: 'origin', slug: 'a/b' }, { name: 'upstream', slug: 'c/d' }];
+    const remotes = [
+      { name: 'origin', slug: 'a/b' },
+      { name: 'upstream', slug: 'c/d' },
+    ];
     const onPick = vi.fn();
     const chosen = render(<PrRemoteSelect data={{ remotes, remote: 'upstream' }} onPick={onPick} />).container;
     const select = queryOf(chosen, 'select', HTMLSelectElement);
     expect(select.value).toBe('upstream');
-    expect([...select.options].map(o => o.textContent)).toEqual(['origin · a/b', 'upstream · c/d']);
+    expect([...select.options].map((o) => o.textContent)).toEqual(['origin · a/b', 'upstream · c/d']);
     fireEvent.change(select, { target: { value: 'origin' } });
     expect(onPick).toHaveBeenCalledWith('origin');
     const first = queryOf(render(<PrRemoteSelect data={{ remotes }} />).container, 'select', HTMLSelectElement);
@@ -85,7 +85,12 @@ describe('the Remote choice', () => {
   });
 
   test('the button of several repositories shows only when one has two remotes, and gives its element on a click', () => {
-    const two = { remotes: [{ name: 'o', slug: 'a/b' }, { name: 'u', slug: 'c/d' }] };
+    const two = {
+      remotes: [
+        { name: 'o', slug: 'a/b' },
+        { name: 'u', slug: 'c/d' },
+      ],
+    };
     expect(render(<PrRemotesButton entries={[{ data: {} }, { data: { remotes: [{ name: 'o', slug: 'a/b' }] } }]} icons={ICONS} />).container.innerHTML).toBe('');
     const onClick = vi.fn();
     const { container } = render(<PrRemotesButton entries={[{ data: {} }, { data: two }]} icons={ICONS} onClick={onClick} />);
@@ -100,7 +105,12 @@ describe('the Remote choice', () => {
 
 describe('the heads and bodies of the dialogs', () => {
   test('the head shows the state of the pull request, its title, number and branches', () => {
-    for (const [pr, status] of [[PR, 'open'], [{ ...PR, isDraft: true }, 'draft'], [{ ...PR, state: 'MERGED' as const }, 'merged'], [{ ...PR, state: 'CLOSED' as const }, 'closed']] as const) {
+    for (const [pr, status] of [
+      [PR, 'open'],
+      [{ ...PR, isDraft: true }, 'draft'],
+      [{ ...PR, state: 'MERGED' as const }, 'merged'],
+      [{ ...PR, state: 'CLOSED' as const }, 'closed'],
+    ] as const) {
       const { container } = render(<PrDialogHead pr={pr} />);
       expect(container.querySelector(`.pr-state--${status}`)).not.toBeNull();
       expect(container.querySelector('.pr-dialog-branches')?.textContent).toBe('feature → main');
@@ -123,15 +133,15 @@ describe('the merge dialog', () => {
 
   test('the methods by name, the default one chosen, and the branch deleted when the repository says so', () => {
     const c = body({});
-    expect([...c.querySelectorAll('option')].map(o => o.textContent)).toEqual(['Create a merge commit', 'Squash and merge', 'Rebase and merge']);
-    expect((queryOf(c, 'select', HTMLSelectElement)).value).toBe('squash');
-    expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).checked).toBe(true);
+    expect([...c.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Create a merge commit', 'Squash and merge', 'Rebase and merge']);
+    expect(queryOf(c, 'select', HTMLSelectElement).value).toBe('squash');
+    expect(queryOf(c, '#pr-merge-delete', HTMLInputElement).checked).toBe(true);
     expect(c.querySelector('.gg-field-hint')?.textContent).toContain('On GitHub only');
     expect(c.querySelector('.gg-dialog-warning')).toBeNull();
   });
 
   test('a default the repository does not allow gives the first method; an unknown method shows as it is', () => {
-    expect((queryOf(body({}, { mergeMethods: ['rebase'], defaultMethod: 'squash' }), 'select', HTMLSelectElement)).value).toBe('rebase');
+    expect(queryOf(body({}, { mergeMethods: ['rebase'], defaultMethod: 'squash' }), 'select', HTMLSelectElement).value).toBe('rebase');
     expect(body({}, { mergeMethods: ['custom'] }).querySelector('option')?.textContent).toBe('custom');
   });
 
@@ -139,19 +149,19 @@ describe('the merge dialog', () => {
     for (const unknown of [null, undefined, {}]) {
       const c = body({}, unknown);
       expect(c.querySelectorAll('option')).toHaveLength(0);
-      expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).checked).toBe(false);
+      expect(queryOf(c, '#pr-merge-delete', HTMLInputElement).checked).toBe(false);
     }
   });
 
   test('a pull request from a fork cannot have its branch deleted', () => {
     const c = body({ crossRepository: true });
-    expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).disabled).toBe(true);
-    expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).checked).toBe(false);
+    expect(queryOf(c, '#pr-merge-delete', HTMLInputElement).disabled).toBe(true);
+    expect(queryOf(c, '#pr-merge-delete', HTMLInputElement).checked).toBe(false);
     expect(c.querySelector('.gg-field-hint')?.textContent).toContain('fork');
   });
 
   test('each thing that could go wrong is said', () => {
-    const texts = (pr: object): string[] => [...body(pr).querySelectorAll('.gg-dialog-warning')].map(p => p.textContent);
+    const texts = (pr: object): string[] => [...body(pr).querySelectorAll('.gg-dialog-warning')].map((p) => p.textContent);
     expect(texts({ checks: 'FAILURE' })).toEqual(['Its checks failed.']);
     expect(texts({ checks: 'ERROR' })).toEqual(['Its checks failed.']);
     expect(texts({ checks: 'PENDING' })).toEqual(['Its checks are still running.']);
@@ -178,8 +188,8 @@ describe('the states filter', () => {
     const onSet = vi.fn();
     const { container, rerender } = render(<PrFilterMenu state={{ filter: ['open'] }} onSet={onSet} />);
     const boxes = [...container.querySelectorAll<HTMLInputElement>('input[data-key]')];
-    expect(boxes.map(b => b.dataset.key)).toEqual(['open', 'draft', 'closed', 'merged']);
-    expect(boxes.map(b => b.disabled)).toEqual([true, false, false, false]);
+    expect(boxes.map((b) => b.dataset.key)).toEqual(['open', 'draft', 'closed', 'merged']);
+    expect(boxes.map((b) => b.disabled)).toEqual([true, false, false, false]);
     expect(container.querySelector('.is-last')?.getAttribute('title')).toBe('At least one stays chosen');
     expect(container.querySelector('.pr-filter-reset')?.textContent).toBe('Open and draft only');
     fireEvent.click(boxes.at(3) ?? document.body);
@@ -203,15 +213,22 @@ describe('the People filter', () => {
     expect(container.querySelector('.pr-filter-reset')).toBeNull();
   });
 
-  test('each author with how many, the account\'s own marked, and Everyone when someone is chosen', () => {
+  test("each author with how many, the account's own marked, and Everyone when someone is chosen", () => {
     const onToggle = vi.fn();
     const onEveryone = vi.fn();
-    const { container } = render(<PrPeopleMenuContent
-      choices={[{ login: 'me', count: 2, avatar: null, you: true }, { login: 'dev-two', count: 1, avatar: 'https://example.com/a.png', you: false }]}
-      people={['dev-two']} onToggle={onToggle} onEveryone={onEveryone}
-    />);
+    const { container } = render(
+      <PrPeopleMenuContent
+        choices={[
+          { login: 'me', count: 2, avatar: null, you: true },
+          { login: 'dev-two', count: 1, avatar: 'https://example.com/a.png', you: false },
+        ]}
+        people={['dev-two']}
+        onToggle={onToggle}
+        onEveryone={onEveryone}
+      />,
+    );
     expect(container.querySelector('.pr-person-you')?.textContent).toBe('you');
-    expect([...container.querySelectorAll('.pr-person-count')].map(c => c.textContent)).toEqual(['2', '1']);
+    expect([...container.querySelectorAll('.pr-person-count')].map((c) => c.textContent)).toEqual(['2', '1']);
     expect(container.querySelector<HTMLInputElement>('input[data-login="dev-two"]')?.checked).toBe(true);
     fireEvent.click(first(container, 'input[data-login="me"]'));
     expect(onToggle).toHaveBeenCalledWith('me');
@@ -221,13 +238,9 @@ describe('the People filter', () => {
 
   test('the open menu lists the authors of what the filter shows, from the open and the paged lists, and a choice is made at once', () => {
     const onSet = vi.fn();
-    const datas = [
-      { open: { items: [authored('me', { viewerDidAuthor: true }), authored('dev-two'), authored('dev-two', { state: 'MERGED' as const })] }, page: { items: [authored('dev-three', { state: 'MERGED' as const })] } },
-      { open: null, page: null },
-      {},
-    ];
+    const datas = [{ open: { items: [authored('me', { viewerDidAuthor: true }), authored('dev-two'), authored('dev-two', { state: 'MERGED' as const })] }, page: { items: [authored('dev-three', { state: 'MERGED' as const })] } }, { open: null, page: null }, {}];
     const { container, rerender } = render(<PrPeopleMenu state={{ filter: ['open', 'draft'], people: [] }} datas={datas} onSet={onSet} />);
-    expect([...container.querySelectorAll('.pr-person-name')].map(n => n.textContent.replace(/\s+/g, ' ').trim())).toEqual(['me you', 'dev-two']);
+    expect([...container.querySelectorAll('.pr-person-name')].map((n) => n.textContent.replace(/\s+/g, ' ').trim())).toEqual(['me you', 'dev-two']);
     fireEvent.click(first(container, 'input[data-login="dev-two"]'));
     expect(onSet).toHaveBeenLastCalledWith(['dev-two']);
     rerender(<PrPeopleMenu state={{ filter: ['open', 'draft', 'merged'], people: ['dev-two'] }} datas={datas} onSet={onSet} />);
@@ -255,7 +268,11 @@ describe('the confirmation dialog', () => {
   const open = (extra: Partial<{ primaryDanger: boolean; focusSelector: string }> = {}) => {
     const onSubmit = vi.fn(() => Promise.resolve());
     const onCancel = vi.fn();
-    render(<PrActionDialog title="Close pull request" primaryLabel="Close" onCancel={onCancel} onSubmit={onSubmit} {...extra}><p>sure?</p></PrActionDialog>);
+    render(
+      <PrActionDialog title="Close pull request" primaryLabel="Close" onCancel={onCancel} onSubmit={onSubmit} {...extra}>
+        <p>sure?</p>
+      </PrActionDialog>,
+    );
     return { onSubmit, onCancel };
   };
 
@@ -274,7 +291,9 @@ describe('the confirmation dialog', () => {
     cancel.focus();
     const seen = vi.fn();
     document.addEventListener('keydown', seen);
-    act(() => { cancel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
+    act(() => {
+      cancel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
     expect(seen).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
     document.removeEventListener('keydown', seen);
@@ -285,13 +304,19 @@ describe('the confirmation dialog', () => {
     const seen = vi.fn();
     document.addEventListener('keydown', seen);
     document.body.focus();
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true })); });
-    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
     expect(seen).toHaveBeenCalledTimes(2);
     const outside = document.createElement('button');
     document.body.append(outside);
     outside.focus();
-    act(() => { outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+    act(() => {
+      outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
     expect(seen).toHaveBeenCalledTimes(3);
     document.removeEventListener('keydown', seen);
   });

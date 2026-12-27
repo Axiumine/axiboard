@@ -58,17 +58,27 @@ function filedAs(sessionOptions: Options): Pick<LaunchedSession, 'forkFrom' | 'p
 export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }: Made): LaunchedSession {
   const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, runtimeId, sessionOptions, launchAccount } = launch;
   return {
-    pty, rendererAttached: true, exited: false,
-    outputBuffer: [], outputBufferSize: 0, altScreen: false,
-    projectPath, firstResize: true,
-    projectFolder, knownJsonlFiles, sessionSlug,
-    isPlainTerminal, runtime: runtimeId, ...filedAs(sessionOptions),
+    pty,
+    rendererAttached: true,
+    exited: false,
+    outputBuffer: [],
+    outputBufferSize: 0,
+    altScreen: false,
+    projectPath,
+    firstResize: true,
+    projectFolder,
+    knownJsonlFiles,
+    sessionSlug,
+    isPlainTerminal,
+    runtime: runtimeId,
+    ...filedAs(sessionOptions),
     // The folders the CLI was given with --add-dir: their skills and commands
     // are the session's too (the command catalog, command-catalog.js).
     launchAddDirs: isPlainTerminal ? [] : addedDirs(sessionOptions?.addDirs),
     activity: activityOf(launch),
     pendingLaunch: pendingLaunchOf(launch),
-    mcpServer, _openedAt: Date.now(),
+    mcpServer,
+    _openedAt: Date.now(),
     tools: given?.tools || null,
     launchedAs: sessionId, // its first id, for findOpenSession
     launchAccount,
@@ -117,7 +127,9 @@ function recordAssignment({ deps }: Launch, sessionId: string, session: Launched
  * from the assignment.
  */
 function recordSchedule({ deps }: Launch, sessionId: string, scheduleId: string): void {
-  try { deps.projects.recordScheduleRun(scheduleId, sessionId); } catch (err) {
+  try {
+    deps.projects.recordScheduleRun(scheduleId, sessionId);
+  } catch (err) {
     deps.log.error('[schedule] could not record the run', err);
   }
 }
@@ -126,13 +138,18 @@ function recordSchedule({ deps }: Launch, sessionId: string, scheduleId: string)
 function fileResumed({ deps, isPlainTerminal }: Launch, sessionId: string, session: LaunchedSession): void {
   if (isPlainTerminal || session.projectId) return;
   const meta = deps.getMeta(session.realSessionId || sessionId);
-  if (meta?.projectId) { session.projectId = meta.projectId; session.trackId = meta.trackId || null; }
+  if (meta?.projectId) {
+    session.projectId = meta.projectId;
+    session.trackId = meta.trackId || null;
+  }
 }
 
 /** Started by another session: which one, and its squad. And what the window asked for it, and the engine of its process (only herdr-core's outlives the app). */
 function linkLaunch({ deps, startFresh, isPlainTerminal, sessionOptions }: Launch, sessionId: string, session: LaunchedSession, asked: Options): void {
   deps.recordLaunchLink(sessionId, {
-    startFresh, isPlainTerminal, engine: launchEngineOf(session.pty),
+    startFresh,
+    isPlainTerminal,
+    engine: launchEngineOf(session.pty),
     ...(sessionOptions !== undefined && { sessionOptions }),
     ...(asked !== undefined && { asked }),
   });

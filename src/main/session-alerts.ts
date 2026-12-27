@@ -15,6 +15,9 @@
 import { present } from '../common/present';
 import { fieldsOf } from '../common/unknown-values';
 import { ATTENTION_BODY, cleanAlertText, FINISHED_BODY, wordedAs } from './alert-words';
+import type { AlertEvents, AlertState, NoticeMarks, SaidAlert, SessionAlert, SessionAlertsDeps } from './session-alerts-types';
+
+export type { SaidAlert, SessionAlert };
 
 // A turn's end waits a moment: a blocked CLI goes idle just before it says what
 // it asks, and a CLI between two steps goes idle and busy again.
@@ -26,64 +29,10 @@ export const ATTENTION_DELAY_MS = 500;
 // Code's notice, which has them, comes about six seconds later.
 export const WORDS_DELAY_MS = 8000;
 
-const baseName = (filePath: unknown): string | undefined => String(filePath || '').split(/[\\/]/).pop();
-
-export interface SessionAlert {
-  sessionId: string;
-  kind: 'attention' | 'finished';
-  body: string;
-  diffId?: string;
-  title?: string;
-  at?: number;
-  /** A session that works and went quiet (session-quiet.ts) or is back from Later, not one that asks: how it is said without any words of its own. */
-  quiet?: string;
-}
-
-/** An alert as it is said: with the session's name, and when. */
-export type SaidAlert = SessionAlert & { title: string; at: number };
-
-type Timer = ReturnType<typeof setTimeout>;
-
-export interface SessionAlertsDeps {
-  emit: (channel: string, ...args: unknown[]) => void;
-  titleOf: (sessionId: string) => string | null | undefined;
-  isLooking: (sessionId: string) => boolean;
-  onPhone: (sessionId: string) => boolean;
-  show: (alert: SaidAlert) => void;
-  close: (sessionId: string) => void;
-  wanted?: (kind: SessionAlert['kind']) => boolean;
-  record?: (alert: SaidAlert) => void;
-  seen?: (sessionId: string) => void;
-  unreadSessions?: () => string[];
-  /** Whether the agent's words go there (Settings); elsewhere the fixed sentence. */
-  quotes?: (where: 'computer' | 'phone') => boolean;
-  /** What the agent said at the end of the turn that began at `since`; '' when it cannot be read. */
-  lastSaid?: (sessionId: string, since: number) => Promise<string>;
-  /** The words of an alert already said came late: the centre takes them, without a second alert. */
-  reword?: (alert: SaidAlert) => void;
-  /** The CLI's own title for the session, which its notices start with. */
-  cliTitleOf?: (sessionId: string) => string | null | undefined;
-  now?: () => number;
-  setTimer?: (callback: () => void, ms: number) => Timer;
-  clearTimer?: (timer: Timer) => void;
-}
-
-/** What the window marks (session-notices.js). */
-interface NoticeMarks {
-  ready?: Iterable<string>;
-  attention?: Iterable<string>;
-}
-
-interface AlertState {
-  busy: boolean;
-  /** Its CLI has ended. */
-  over: boolean;
-  said: boolean;
-  /** When the CLI last began to work: what it says from then on is this turn's. */
-  since?: number;
-  pending: { alert: SessionAlert; timer: Timer } | null;
-  alert: SaidAlert | null;
-}
+const baseName = (filePath: unknown): string | undefined =>
+  String(filePath || '')
+    .split(/[\\/]/)
+    .pop();
 
 /** Whether an alert says that the session waits for the user, and not only that it is quiet. */
 const asks = (alert: SessionAlert | null | undefined): boolean => alert?.kind === 'attention' && alert.quiet === undefined;
@@ -113,20 +62,83 @@ function addsNothing(state: AlertState, asked: string, diffId?: string): boolean
   return asked === ATTENTION_BODY && asks(latest(state));
 }
 
-/** What the router below tells: each with the session's id first. */
-interface AlertEvents {
-  busyChanged: (id: string, busy: boolean) => void;
-  attention: (id: string, body: string, diffId?: string) => void;
-  finished: (id: string) => void;
-  words: (id: string, text: string) => void;
-  answered: (id: string) => void;
-  diffGone: (id: string, diffId?: string) => void;
-  exited: (id: string) => void;
-  rekey: (id: string, newId: unknown) => void;
-}
-
 /** The words or the id an event carries, none when it carries none. */
 const textOf = (value: unknown, text = String(value)): string | undefined => (value ? text : undefined);
+
+type Route = (id: string, args: unknown[]) => void;
+
+/** What the events of the diffs a CLI proposes mean for the alerts. */
+function diffRoutes(on: AlertEvents): [string, Route][] {
+  return [
+    [
+      'mcp-open-diff',
+      (id, args) => {
+        on.attention(id, `Wants to change ${baseName(fieldsOf(args[2]).oldFilePath) || 'a file'}`, textOf(args[1]));
+      },
+    ],
+    [
+      'mcp-close-tab',
+      (id, args) => {
+        on.diffGone(id, textOf(args[1]));
+      },
+    ],
+    [
+      'mcp-diff-resolved',
+      (id, args) => {
+        on.diffGone(id, textOf(args[1]));
+      },
+    ],
+    [
+      'mcp-close-all-diffs',
+      (id) => {
+        on.diffGone(id);
+      },
+    ],
+  ];
+}
+
+/** What the events of a session itself, and of who asks for it, mean for the alerts. */
+function sessionRoutes(on: AlertEvents): [string, Route][] {
+  return [
+    [
+      'cli-busy-state',
+      (id, args) => {
+        on.busyChanged(id, !!args[1]);
+      },
+    ],
+    [
+      'process-exited',
+      (id) => {
+        on.exited(id);
+      },
+    ],
+    // Of an app outside Axiboard (app/confirmation-wiring.ts).
+    [
+      'client-question',
+      (id, args) => {
+        on.attention(id, String(args[1]));
+      },
+    ],
+    [
+      'client-question-over',
+      (id) => {
+        on.answered(id);
+      },
+    ],
+    [
+      'session-detected',
+      (id, args) => {
+        on.rekey(id, args[1]);
+      },
+    ],
+    [
+      'session-forked',
+      (id, args) => {
+        on.rekey(id, args[1]);
+      },
+    ],
+  ];
+}
 
 /** The app's events as what they mean for the alerts. */
 function createRouter(on: AlertEvents) {
@@ -137,22 +149,7 @@ function createRouter(on: AlertEvents) {
     // The notice of a question that is raised already: only its words are news.
     else on.words(id, textOf(args[1]) ?? '');
   };
-  const routes = new Map<string, (id: string, args: unknown[]) => void>([
-    ['cli-busy-state', (id, args) => { on.busyChanged(id, !!args[1]); }],
-    ['terminal-notification', toNotification],
-    ['mcp-open-diff', (id, args) => {
-      on.attention(id, `Wants to change ${baseName(fieldsOf(args[2]).oldFilePath) || 'a file'}`, textOf(args[1]));
-    }],
-    ['mcp-close-tab', (id, args) => { on.diffGone(id, textOf(args[1])); }],
-    ['mcp-diff-resolved', (id, args) => { on.diffGone(id, textOf(args[1])); }],
-    ['mcp-close-all-diffs', (id) => { on.diffGone(id); }],
-    ['process-exited', (id) => { on.exited(id); }],
-    // Of an app outside Axiboard (app/confirmation-wiring.ts).
-    ['client-question', (id, args) => { on.attention(id, String(args[1])); }],
-    ['client-question-over', (id) => { on.answered(id); }],
-    ['session-detected', (id, args) => { on.rekey(id, args[1]); }],
-    ['session-forked', (id, args) => { on.rekey(id, args[1]); }],
-  ]);
+  const routes = new Map<string, Route>([['terminal-notification', toNotification], ...sessionRoutes(on), ...diffRoutes(on)]);
   return function eventSink(channel: string, args: unknown[]): void {
     const [id] = args;
     if (typeof id === 'string' && id) routes.get(channel)?.(id, args);
@@ -171,9 +168,7 @@ function createMarksFollower(gone: (id: string) => void) {
 }
 
 /** How an alert is said and taken back, on the computer and on the phones. */
-function createVoice({
-  emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, quotes = () => true, now = Date.now,
-}: SessionAlertsDeps) {
+function createVoice({ emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, quotes = () => true, now = Date.now }: SessionAlertsDeps) {
   const forPhone = (alert: SaidAlert): SaidAlert => wordedAs(alert, quotes('phone'));
   // Whether a quiet session is told of is a setting of its own, read before this.
   const audible = (alert: SessionAlert): boolean => (alert.quiet !== undefined || wanted(alert.kind)) && !onPhone(alert.sessionId) && !isLooking(alert.sessionId);
@@ -206,7 +201,6 @@ type Voice = ReturnType<typeof createVoice>;
 function createQuoting({ quotes = () => true, lastSaid, reword = () => {}, cliTitleOf = () => null }: SessionAlertsDeps, voice: Voice, wait: (state: AlertState, alert: SessionAlert, delay: number) => void) {
   const quoted = (): boolean => quotes('computer') || quotes('phone');
   const clean = (sessionId: string, text: string): string => cleanAlertText(text, cliTitleOf(sessionId));
-
   /** The end of a turn waits, still pending, for what the agent said; the transcript is read only for an alert that is to be said. */
   function say(state: AlertState, alert: SessionAlert): void {
     const { since } = state;
@@ -216,17 +210,21 @@ function createQuoting({ quotes = () => true, lastSaid, reword = () => {}, cliTi
       voice.announce(state, alert);
       return;
     }
-    void lastSaid(alert.sessionId, since).catch(() => '').then((text) => {
-      // Meanwhile it was read, the CLI went on, or a question took its place.
-      if (state.pending?.alert !== alert) return;
-      state.pending = null;
-      const body = cleanAlertText(text);
-      voice.announce(state, body ? { ...alert, body } : alert);
-    });
+    void lastSaid(alert.sessionId, since)
+      .catch(() => '')
+      .then((text) => {
+        // Meanwhile it was read, the CLI went on, or a question took its place.
+        if (state.pending?.alert !== alert) return;
+        state.pending = null;
+        const body = cleanAlertText(text);
+        voice.announce(state, body ? { ...alert, body } : alert);
+      });
   }
 
   /** A question is said after a moment, later when its words are still to come. */
-  const ask = (state: AlertState, alert: SessionAlert): void => { wait(state, alert, lacksWords(alert) && quoted() ? WORDS_DELAY_MS : ATTENTION_DELAY_MS); };
+  const ask = (state: AlertState, alert: SessionAlert): void => {
+    wait(state, alert, lacksWords(alert) && quoted() ? WORDS_DELAY_MS : ATTENTION_DELAY_MS);
+  };
 
   /**
    * The words of a question that was raised without them: the same alert, not a
@@ -284,7 +282,7 @@ function createStates(deps: SessionAlertsDeps, voice: Voice) {
 
   function stateOf(id: string): AlertState {
     let state = sessions.get(id);
-    if (!state) sessions.set(id, state = { busy: false, over: false, said: false, pending: null, alert: null });
+    if (!state) sessions.set(id, (state = { busy: false, over: false, said: false, pending: null, alert: null }));
     return state;
   }
 
@@ -313,7 +311,9 @@ function createStates(deps: SessionAlertsDeps, voice: Voice) {
   function schedule(state: AlertState, alert: SessionAlert, delay: number): void {
     dropPending(state);
     // `alert` is the one `rekey` renames while it waits.
-    const timer = setTimer(() => { quoting.say(state, alert); }, delay);
+    const timer = setTimer(() => {
+      quoting.say(state, alert);
+    }, delay);
     timer.unref?.();
     state.pending = { alert, timer };
   }
@@ -423,7 +423,11 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
   const { sessions, stateOf, opened, read } = states;
 
   /** A broadcast.js destination. */
-  const answered = (id: string): void => { takeAnswer(sessions.get(id), () => { read(id); }); };
+  const answered = (id: string): void => {
+    takeAnswer(sessions.get(id), () => {
+      read(id);
+    });
+  };
   const eventSink = createRouter({ ...createTurns(states, now), ...createEndings(states, voice), answered });
 
   /**
@@ -444,7 +448,10 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
 
   /** The alerts that stand, for a phone that connects. */
   function snapshot(): SaidAlert[] {
-    return [...sessions.values()].map(state => state.alert).filter((alert): alert is SaidAlert => Boolean(alert)).map(voice.forPhone);
+    return [...sessions.values()]
+      .map((state) => state.alert)
+      .filter((alert): alert is SaidAlert => Boolean(alert))
+      .map(voice.forPhone);
   }
 
   return { eventSink, read, opened, noticesChanged, refresh, snapshot, ...createOwnAlerts(sessions, stateOf, voice) };

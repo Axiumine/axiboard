@@ -19,19 +19,60 @@ import { gitGraphCheckoutAlwaysAccept } from './dialogs';
 
 // What git-graph-dialogs.js exported: its top-level functions and the two consts other files read.
 const LEGACY_GLOBALS = [
-  'GIT_GRAPH_DIALOG_DEFAULTS', 'gitGraphCheckoutAlwaysAccept', 'gitGraphCheckoutAlwaysAcceptKey', 'gitGraphConfirmDestructive', 'gitGraphDefaultsFor',
-  'gitGraphDiffUserDetailsField', 'gitGraphFieldCheckbox', 'gitGraphFieldRemoteList', 'gitGraphFieldSelect', 'gitGraphFieldText', 'gitGraphFieldTextarea',
-  'gitGraphGuessIssueRegex', 'gitGraphOpenDialog', 'gitGraphRunDialogAction', 'gitGraphRunDialogActionMulti', 'gitGraphShowAddRemoteDialog',
-  'gitGraphShowAddTagDialog', 'gitGraphShowApplyStashDialog', 'gitGraphShowCheckoutCommitDialog', 'gitGraphShowCheckoutRemoteBranchDialog',
-  'gitGraphShowCherryPickDialog', 'gitGraphShowCleanUntrackedDialog', 'gitGraphShowCreateBranchDialog', 'gitGraphShowDeleteBranchDialog',
-  'gitGraphShowDeleteRemoteBranchDialog', 'gitGraphShowDeleteRemoteDialog', 'gitGraphShowDeleteTagDialog', 'gitGraphShowDropCommitDialog',
-  'gitGraphShowDropStashDialog', 'gitGraphShowEditRemoteDialog', 'gitGraphShowFetchIntoLocalBranchDialog', 'gitGraphShowFetchRemoteDialog',
-  'gitGraphShowIssueLinkingDialog', 'gitGraphShowMergeDialog', 'gitGraphShowPopStashDialog', 'gitGraphShowPullBranchDialog',
-  'gitGraphShowPullRequestConfigDialog', 'gitGraphShowPushBranchDialog', 'gitGraphShowPushTagDialog', 'gitGraphShowRebaseDialog',
-  'gitGraphShowRenameBranchDialog', 'gitGraphShowResetFileToRevisionDialog', 'gitGraphShowResetToCommitDialog', 'gitGraphShowResetUncommittedDialog',
-  'gitGraphShowRevertDialog', 'gitGraphShowStashCreateBranchDialog', 'gitGraphShowStashPushDialog', 'gitGraphShowTagDetailsDialog',
-  'gitGraphShowTrustRepoConfigDialog', 'gitGraphShowUserDetailsDialog', 'gitGraphSubstituteSpaces', 'gitGraphSummarizeTrustFields',
-  'gitGraphValidateRefName', 'gitGraphValidateRemoteName',
+  'GIT_GRAPH_DIALOG_DEFAULTS',
+  'gitGraphCheckoutAlwaysAccept',
+  'gitGraphCheckoutAlwaysAcceptKey',
+  'gitGraphConfirmDestructive',
+  'gitGraphDefaultsFor',
+  'gitGraphDiffUserDetailsField',
+  'gitGraphFieldCheckbox',
+  'gitGraphFieldRemoteList',
+  'gitGraphFieldSelect',
+  'gitGraphFieldText',
+  'gitGraphFieldTextarea',
+  'gitGraphGuessIssueRegex',
+  'gitGraphOpenDialog',
+  'gitGraphRunDialogAction',
+  'gitGraphRunDialogActionMulti',
+  'gitGraphShowAddRemoteDialog',
+  'gitGraphShowAddTagDialog',
+  'gitGraphShowApplyStashDialog',
+  'gitGraphShowCheckoutCommitDialog',
+  'gitGraphShowCheckoutRemoteBranchDialog',
+  'gitGraphShowCherryPickDialog',
+  'gitGraphShowCleanUntrackedDialog',
+  'gitGraphShowCreateBranchDialog',
+  'gitGraphShowDeleteBranchDialog',
+  'gitGraphShowDeleteRemoteBranchDialog',
+  'gitGraphShowDeleteRemoteDialog',
+  'gitGraphShowDeleteTagDialog',
+  'gitGraphShowDropCommitDialog',
+  'gitGraphShowDropStashDialog',
+  'gitGraphShowEditRemoteDialog',
+  'gitGraphShowFetchIntoLocalBranchDialog',
+  'gitGraphShowFetchRemoteDialog',
+  'gitGraphShowIssueLinkingDialog',
+  'gitGraphShowMergeDialog',
+  'gitGraphShowPopStashDialog',
+  'gitGraphShowPullBranchDialog',
+  'gitGraphShowPullRequestConfigDialog',
+  'gitGraphShowPushBranchDialog',
+  'gitGraphShowPushTagDialog',
+  'gitGraphShowRebaseDialog',
+  'gitGraphShowRenameBranchDialog',
+  'gitGraphShowResetFileToRevisionDialog',
+  'gitGraphShowResetToCommitDialog',
+  'gitGraphShowResetUncommittedDialog',
+  'gitGraphShowRevertDialog',
+  'gitGraphShowStashCreateBranchDialog',
+  'gitGraphShowStashPushDialog',
+  'gitGraphShowTagDetailsDialog',
+  'gitGraphShowTrustRepoConfigDialog',
+  'gitGraphShowUserDetailsDialog',
+  'gitGraphSubstituteSpaces',
+  'gitGraphSummarizeTrustFields',
+  'gitGraphValidateRefName',
+  'gitGraphValidateRemoteName',
 ];
 
 /** The dialogs as the pages reach them: installGitGraphDialogs() publishes them on window under their old names. */
@@ -51,7 +92,7 @@ document.addEventListener = (type: string, listener: EventListenerOrEventListene
   realAdd(type, listener, options);
 };
 document.removeEventListener = (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
-  const at = added.findIndex(a => a.type === type && a.listener === listener);
+  const at = added.findIndex((a) => a.type === type && a.listener === listener);
   if (at >= 0) added.splice(at, 1);
   realRemove(type, listener, options);
 };
@@ -68,7 +109,7 @@ afterEach(() => {
 
 const settle = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
 const isMap = (value: unknown): value is Map<unknown, unknown> => value instanceof Map;
@@ -95,8 +136,10 @@ const query = (selector: string) => {
 };
 
 async function perform(step: Step, release: (() => void)[]) {
-  if ('type' in step) { const [selector, text] = step.type; Reflect.set(query(selector), 'value', text); }
-  else if ('check' in step) {
+  if ('type' in step) {
+    const [selector, text] = step.type;
+    Reflect.set(query(selector), 'value', text);
+  } else if ('check' in step) {
     const [selector, checked] = step.check;
     const el = query(selector);
     Reflect.set(el, 'checked', checked);
@@ -108,10 +151,12 @@ async function perform(step: Step, release: (() => void)[]) {
     el.dispatchEvent(new window.Event('change', { bubbles: true }));
   } else if ('click' in step) query(step.click).click();
   else if ('key' in step) {
-    const target = step.target ? query(step.target) : (document.activeElement || document.body);
+    const target = step.target ? query(step.target) : document.activeElement || document.body;
     target.dispatchEvent(new window.KeyboardEvent('keydown', { key: step.key, bubbles: true, cancelable: true, ...step.init }));
   } else if ('confirm' in step) query(`.gg-confirm-dialog ${step.confirm ? '.add-project-add-btn' : '.add-project-cancel-btn'}`).click();
-  else if ('release' in step) { for (const fn of release.splice(0)) fn(); }
+  else if ('release' in step) {
+    for (const fn of release.splice(0)) fn();
+  }
   await settle();
 }
 
@@ -121,25 +166,48 @@ async function run(scenario: Scenario) {
   const log: unknown[] = [];
   const release: (() => void)[] = [];
   let refreshes = 0;
-  Object.assign(window, { api: {
-    runGitGraphAction: async (projectId: string, folderPath: string, actionId: string, params: unknown) => {
-      calls.push(plain({ projectId, folderPath, actionId, params }));
-      counts[actionId] = (counts[actionId] || 0) + 1;
-      const response = scenario.responses?.[actionId];
-      if (response === undefined) return { ok: true };
-      const value = answerWith(response, [params, counts[actionId]]);
-      if (isPromise(value)) return value.then(v => new Promise(resolve => { release.push(() => resolve(v)); }));
-      return value;
+  Object.assign(window, {
+    api: {
+      runGitGraphAction: async (projectId: string, folderPath: string, actionId: string, params: unknown) => {
+        calls.push(plain({ projectId, folderPath, actionId, params }));
+        counts[actionId] = (counts[actionId] || 0) + 1;
+        const response = scenario.responses?.[actionId];
+        if (response === undefined) return { ok: true };
+        const value = answerWith(response, [params, counts[actionId]]);
+        if (isPromise(value))
+          return value.then(
+            (v) =>
+              new Promise((resolve) => {
+                release.push(() => resolve(v));
+              }),
+          );
+        return value;
+      },
     },
-  } });
+  });
   const ctx: Ctx = {
     log,
-    params: (more = {}) => ({ projectId: 'proj-1', folderPath: '/work/repo', refresh: () => { refreshes += 1; }, ...more }),
+    params: (more = {}) => ({
+      projectId: 'proj-1',
+      folderPath: '/work/repo',
+      refresh: () => {
+        refreshes += 1;
+      },
+      ...more,
+    }),
   };
   gitGraphCheckoutAlwaysAccept.clear();
   let outcome: unknown = { status: 'pending' };
   const opened = scenario.open(dialogs, ctx);
-  if (isPromise(opened)) void opened.then(value => { outcome = { status: 'resolved', value: plain(value) }; }, (error: unknown) => { outcome = { status: 'rejected', error: String(error) }; });
+  if (isPromise(opened))
+    void opened.then(
+      (value) => {
+        outcome = { status: 'resolved', value: plain(value) };
+      },
+      (error: unknown) => {
+        outcome = { status: 'rejected', error: String(error) };
+      },
+    );
   else outcome = { status: 'returned', keys: opened && typeof opened === 'object' ? Object.keys(opened).sort() : plain(opened) };
   await settle();
   let last = html();

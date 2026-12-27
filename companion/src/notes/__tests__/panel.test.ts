@@ -18,7 +18,7 @@ describe('the note panel', () => {
     expect(useNotePanel.getState().projectId).toBe('p1');
   });
 
-  it('saves the open note before another project\'s replaces it', async () => {
+  it("saves the open note before another project's replaces it", async () => {
     const flush = jest.fn(async () => 'saved' as const);
     registerNoteFlush(flush);
     await openNote('p1');
@@ -39,7 +39,10 @@ describe('the note panel', () => {
 
   it('stays open when the save failed and the user keeps editing, closes when they discard', async () => {
     const unregister = registerNoteFlush(async () => 'failed');
-    const choose = (label: string) => jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => { buttons?.find((b) => b.text === label)?.onPress?.(); });
+    const choose = (label: string) =>
+      jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+        buttons?.find((b) => b.text === label)?.onPress?.();
+      });
     await openNote('p1');
     choose('Keep editing');
     expect(await closeNote()).toBe(false);

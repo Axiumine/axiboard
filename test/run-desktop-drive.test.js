@@ -19,18 +19,12 @@ function rig(t) {
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin);
   fs.mkdirSync(path.join(dir, 'deps', 'node_modules', 'playwright-core'), { recursive: true });
-  fs.writeFileSync(path.join(bin, 'tmux'), [
-    '#!/bin/sh',
-    'case "$1" in',
-    '  has-session) exit 1 ;;',
-    `  new-session) for last; do :; done; printf '%s\\n' "$last" > "${dir}/new-session"; printf '%s\\n' '---' >> "$AX_DRIVER_OUT/driver.out" ;;`,
-    'esac',
-    '',
-  ].join('\n'), { mode: 0o755 });
-  const run = (args, env = {}) => spawnSync('/bin/bash', [DRIVE, ...args], {
-    encoding: 'utf8',
-    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, TMPDIR: dir, AX_DRIVER_DEPS: path.join(dir, 'deps'), AX_DRIVER_OUT: path.join(dir, 'out'), ...env },
-  });
+  fs.writeFileSync(path.join(bin, 'tmux'), ['#!/bin/sh', 'case "$1" in', '  has-session) exit 1 ;;', `  new-session) for last; do :; done; printf '%s\\n' "$last" > "${dir}/new-session"; printf '%s\\n' '---' >> "$AX_DRIVER_OUT/driver.out" ;;`, 'esac', ''].join('\n'), { mode: 0o755 });
+  const run = (args, env = {}) =>
+    spawnSync('/bin/bash', [DRIVE, ...args], {
+      encoding: 'utf8',
+      env: { PATH: `${bin}:/usr/bin:/bin`, HOME: dir, TMPDIR: dir, AX_DRIVER_DEPS: path.join(dir, 'deps'), AX_DRIVER_OUT: path.join(dir, 'out'), ...env },
+    });
   return { dir, run, started: () => fs.readFileSync(path.join(dir, 'new-session'), 'utf8').trim() };
 }
 

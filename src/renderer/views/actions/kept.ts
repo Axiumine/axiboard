@@ -22,7 +22,7 @@ function kept(extra: Map<string, unknown>, key: string): unknown {
 /** The run with this id among the runs read for the page. */
 function listedRun(data: RepoData, id: string | undefined): Run | undefined {
   for (const entry of data.runs.values()) {
-    const run = (entry.data?.runs || []).find(r => String(r.id) === String(id));
+    const run = (entry.data?.runs || []).find((r) => String(r.id) === String(id));
     if (run) return run;
   }
   return undefined;

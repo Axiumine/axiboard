@@ -32,12 +32,15 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
     const scenario = make();
     const legacy = await golden.loadLegacy({
       html: pageHtml(['session-config.js', 'utils.js', 'plans-list.js', 'plans-memory-view.js']),
-      results: scenario.results, localStorage: scenario.localStorage, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
-      beforeScripts: env => {
+      results: scenario.results,
+      localStorage: scenario.localStorage,
+      time: NOW,
+      dialogs: { confirm: scenario.confirm ?? true },
+      beforeScripts: (env) => {
         new vm.Script(PAGE_STUBS).runInContext(env.dom.getInternalVMContext());
       },
     });
-    const steps = await playScenario(legacy, scenario, value => golden.cloneArg(value));
+    const steps = await playScenario(legacy, scenario, (value) => golden.cloneArg(value));
     golden.expectGolden(`plans-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

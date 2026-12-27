@@ -23,10 +23,7 @@ import { wtToolName } from './worktrees-vcs';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
 import { wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import type { WtApiResult } from './worktrees-actions';
-import {
-  wtChangeLetter, wtChangeRowInnerHtml, wtChangeRowParts, wtChangeState, wtChangesSectionParts, wtChangesVerdict, wtChangesWhere, wtCommitRowParts,
-  wtCommitsSectionParts,
-} from './worktrees-changes';
+import { wtChangeLetter, wtChangeRowInnerHtml, wtChangeRowParts, wtChangeState, wtChangesSectionParts, wtChangesVerdict, wtChangesWhere, wtCommitRowParts, wtCommitsSectionParts } from './worktrees-changes';
 import type { WtChange, WtChangesInfo, WtCommit } from './worktrees-changes';
 import { HtmlElement, isPlainElement, SvgIcon } from './SvgIcon';
 import { wtFolderFor } from './worktrees-menus';
@@ -36,7 +33,8 @@ import { wtActions } from './worktrees-tab';
 import type { WtFolder, WtMenuProject } from './worktrees-menus';
 
 /** The refresh icon of legacy PICONS, which worktrees-icons.ts does not carry. */
-const refreshIcon = (s = 14): string => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17"/></svg>`;
+const refreshIcon = (s = 14): string =>
+  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17"/></svg>`;
 
 /** The project the panel belongs to. */
 export interface WtChangesProject extends WtMenuProject {
@@ -60,7 +58,9 @@ export interface WtChangesDialogEnv {
 export const defaultChangesEnv: WtChangesDialogEnv = {
   tabState: (projectId) => wtTabState(projectId),
   removeDialog: (project, repo, wt) => wtRemoveDialog(project, repo, wt),
-  openInGitTab: (project, folder) => { wtActions().openInGitTab(project, folder); },
+  openInGitTab: (project, folder) => {
+    wtActions().openInGitTab(project, folder);
+  },
   reload: (project) => wtActions().reload(project),
   homeDir: wtHomeDir,
 };
@@ -72,7 +72,10 @@ interface DiffEntry {
 }
 
 interface ChangesResult extends WtApiResult, WtChangesInfo {}
-interface FileDiffAnswer extends WtApiResult { diff?: string; truncated?: boolean }
+interface FileDiffAnswer extends WtApiResult {
+  diff?: string;
+  truncated?: boolean;
+}
 
 type Exit = 'remove' | 'git-tab' | null;
 
@@ -140,7 +143,9 @@ function FolderRow({ row, onToggle }: { row: Extract<TreeRow, { kind: 'folder' }
   const icon = pageHas.fileIcons ? String(pageDeps.fileIconHtml(row.name.split('/').pop() || row.name, { dir: true, open: !row.collapsed })) : '';
   return (
     <button type="button" className="git-folder-row wt-ch-folder" data-folder={row.key} style={depthStyle(row.depth)} aria-expanded={row.collapsed ? 'false' : 'true'} title={row.key} onClick={onToggle}>
-      <span className="git-folder-chevron"><SvgIcon html={row.collapsed ? PICONS.chevronRight(11) : PICONS.chevronDown(11)} /></span>
+      <span className="git-folder-chevron">
+        <SvgIcon html={row.collapsed ? PICONS.chevronRight(11) : PICONS.chevronDown(11)} />
+      </span>
       {isPlainElement(icon) ? <HtmlElement html={icon} /> : null}
       <span className="git-folder-name mono">{row.name}</span>
       <span className="git-folder-count">{row.count}</span>
@@ -152,12 +157,14 @@ function FileRow({ change, index, depth, open, slot, onToggle }: { change: WtCha
   // The rows above say the folder.
   const parts = { ...wtChangeRowParts(change), dir: '' };
   const { name, dir, title, icon } = parts;
-  const head = { type: 'button' as const, className: `wt-ch-file${open ? ' open' : ''}`, 'data-file': index, 'aria-expanded': open ? 'true' as const : 'false' as const, title, style: depthStyle(depth), onClick: onToggle };
+  const head = { type: 'button' as const, className: `wt-ch-file${open ? ' open' : ''}`, 'data-file': index, 'aria-expanded': open ? ('true' as const) : ('false' as const), title, style: depthStyle(depth), onClick: onToggle };
   return (
     <>
       {isPlainElement(icon) ? (
         <button {...head}>
-          <span className="wt-ch-chevron"><SvgIcon html={PICONS.chevronRight(10)} /></span>
+          <span className="wt-ch-chevron">
+            <SvgIcon html={PICONS.chevronRight(10)} />
+          </span>
           <span className={`git-file-code ${change.status}`}>{wtChangeLetter(change)}</span>
           <HtmlElement html={icon} />
           <span className="wt-ch-name mono">{name}</span>
@@ -168,7 +175,9 @@ function FileRow({ change, index, depth, open, slot, onToggle }: { change: WtCha
         // An icon that is not one clean element (the Git tab's helper gave odd markup): the row's inside as the browser parses it.
         <button {...head} dangerouslySetInnerHTML={{ __html: wtChangeRowInnerHtml(change, parts) }} />
       )}
-      <div className="wt-ch-diff" data-diff={index} hidden={!open}>{slot ? <DiffBody slot={slot} /> : null}</div>
+      <div className="wt-ch-diff" data-diff={index} hidden={!open}>
+        {slot ? <DiffBody slot={slot} /> : null}
+      </div>
     </>
   );
 }
@@ -184,11 +193,32 @@ function CommitRow({ commit }: { commit: WtCommit }): ReactElement {
   );
 }
 
+/** The unpushed commits: their list, or why there is none. */
+function commitsSection(commits: ReturnType<typeof wtCommitsSectionParts>): ReactElement {
+  return (
+    <section className="wt-ch-section">
+      <div className="wt-ch-head">
+        <span className="wt-ch-title">Unpushed commits</span>
+        <span className="wt-ch-meta">{commits.meta}</span>
+      </div>
+      {commits.commits.length ? (
+        <>
+          <div className="wt-ch-list">
+            {commits.commits.map((commit, i) => (
+              <CommitRow key={i} commit={commit} />
+            ))}
+          </div>
+          {commits.unpushed.truncated ? <div className="add-project-hint wt-hint">{`The latest ${commits.commits.length} of ${commits.unpushed.total} are listed.`}</div> : null}
+        </>
+      ) : (
+        <div className="wt-ch-empty">{commits.empty}</div>
+      )}
+    </section>
+  );
+}
+
 /** What a read of the worktree found: the verdict, the uncommitted files and the unpushed commits. */
-function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolder }: {
-  info: ChangesResult; open: Record<number, boolean>; slots: Record<number, Slot | undefined>; closedFolders: Set<string>;
-  onToggle: (index: number, change: WtChange) => void; onToggleFolder: (key: string) => void;
-}): ReactElement {
+function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolder }: { info: ChangesResult; open: Record<number, boolean>; slots: Record<number, Slot | undefined>; closedFolders: Set<string>; onToggle: (index: number, change: WtChange) => void; onToggleFolder: (key: string) => void }): ReactElement {
   const verdict = wtChangesVerdict(info);
   const where = wtChangesWhere(info);
   const files = wtChangesSectionParts(info);
@@ -203,9 +233,16 @@ function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolde
         {info.lastCommit?.subject ? `${where} ` : where}
         {info.lastCommit?.subject ? <span className="wt-ch-last">{info.lastCommit.subject}</span> : null}
       </div>
-      <div className={`wt-ch-verdict ${verdict.safe ? 'is-safe' : 'is-warn'}`}>{verdict.lines.map((line, i) => <div key={i}>{line}</div>)}</div>
+      <div className={`wt-ch-verdict ${verdict.safe ? 'is-safe' : 'is-warn'}`}>
+        {verdict.lines.map((line, i) => (
+          <div key={i}>{line}</div>
+        ))}
+      </div>
       <section className="wt-ch-section">
-        <div className="wt-ch-head"><span className="wt-ch-title">Uncommitted changes</span><span className="wt-ch-meta">{files.meta}</span></div>
+        <div className="wt-ch-head">
+          <span className="wt-ch-title">Uncommitted changes</span>
+          <span className="wt-ch-meta">{files.meta}</span>
+        </div>
         {files.changes.length ? (
           <>
             <div className="wt-ch-list">
@@ -217,17 +254,11 @@ function ChangesBody({ info, open, slots, closedFolders, onToggle, onToggleFolde
             </div>
             {files.total > files.changes.length ? <div className="add-project-hint wt-hint">{`The first ${files.changes.length} of ${files.total} are listed.`}</div> : null}
           </>
-        ) : <div className="wt-ch-empty">Nothing to commit: the working tree is clean.</div>}
+        ) : (
+          <div className="wt-ch-empty">Nothing to commit: the working tree is clean.</div>
+        )}
       </section>
-      <section className="wt-ch-section">
-        <div className="wt-ch-head"><span className="wt-ch-title">Unpushed commits</span><span className="wt-ch-meta">{commits.meta}</span></div>
-        {commits.commits.length ? (
-          <>
-            <div className="wt-ch-list">{commits.commits.map((commit, i) => <CommitRow key={i} commit={commit} />)}</div>
-            {commits.unpushed.truncated ? <div className="add-project-hint wt-hint">{`The latest ${commits.commits.length} of ${commits.unpushed.total} are listed.`}</div> : null}
-          </>
-        ) : <div className="wt-ch-empty">{commits.empty}</div>}
-      </section>
+      {commitsSection(commits)}
     </>
   );
 }
@@ -295,16 +326,16 @@ async function toggleDiff({ run: r, projectId, path, set }: Read, index: number,
   if (!opening) return;
   const cached = r.diffs.get(change.path);
   if (cached) {
-    set.setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry: cached } }));
+    set.setSlots((prev) => ({ ...prev, [index]: { kind: 'entry', entry: cached } }));
     return;
   }
-  set.setSlots(prev => ({ ...prev, [index]: { kind: 'loading' } }));
+  set.setSlots((prev) => ({ ...prev, [index]: { kind: 'loading' } }));
   const mine = r.request;
   const result = await wtApi<FileDiffAnswer>('getWorktreeFileDiff', projectId, path, change.path);
   if (mine !== r.request) return;
   const entry: DiffEntry = result.ok ? { diff: `${result.diff || ''}`, truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
   r.diffs.set(change.path, entry);
-  if (r.open[index]) flushSync(() => set.setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry } })));
+  if (r.open[index]) flushSync(() => set.setSlots((prev) => ({ ...prev, [index]: { kind: 'entry', entry } })));
 }
 
 /** What the panel shows of the worktree, and what reads it, opens a file and folds a folder. */
@@ -318,11 +349,12 @@ function useWtChanges(projectId: string, path: string) {
   const read = (): Read => ({ run: run.current, projectId, path, set: { setView, setBusy, setOpen, setSlots } });
   const load = (): Promise<void> => readChanges(read());
   const toggle = (index: number, change: WtChange): Promise<void> => toggleDiff(read(), index, change);
-  const toggleFolder = (key: string): void => setClosedFolders((prev) => {
-    const next = new Set(prev);
-    if (!next.delete(key)) next.add(key);
-    return next;
-  });
+  const toggleFolder = (key: string): void =>
+    setClosedFolders((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
   return { view, busy, open, slots, closedFolders, run, load, toggle, toggleFolder };
 }
 
@@ -355,9 +387,38 @@ function usePanelOpened(run: RefObject<Run>, load: () => Promise<void>, closeRef
 function PanelActions({ project, wt, folder, closeRef, onExit }: Readonly<Omit<PanelProps, 'env'> & { closeRef: RefObject<HTMLButtonElement | null> }>): ReactElement {
   return (
     <div className="add-project-actions wt-ch-actions">
-      {wt.isMain ? null : <button type="button" className="add-project-cancel-btn wt-ch-remove" data-act="remove" onClick={() => onExit('remove')}>Remove worktree…</button>}
+      {wt.isMain ? null : (
+        <button type="button" className="add-project-cancel-btn wt-ch-remove" data-act="remove" onClick={() => onExit('remove')}>
+          Remove worktree…
+        </button>
+      )}
       {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>{`Open in the ${wtToolName(project.id)} tab`}</button> : null}
-      <button ref={closeRef} type="button" className="add-project-add-btn" data-act="close" onClick={() => onExit(null)}>Close</button>
+      <button ref={closeRef} type="button" className="add-project-add-btn" data-act="close" onClick={() => onExit(null)}>
+        Close
+      </button>
+    </div>
+  );
+}
+
+/** The worktree's name, and the button that reads it again. */
+function panelTop(wt: Worktree, load: () => Promise<void>): ReactElement {
+  return (
+    <div className="wt-ch-top">
+      <h3>
+        <SvgIcon html={WT_ICONS.gitGraph(15)} />
+        <span>{wtLabel(wt)}</span>
+      </h3>
+      <button
+        type="button"
+        className="ws-btn ws-btn--sm ws-btn--icon"
+        data-act="reload"
+        title="Read again"
+        onClick={() => {
+          void load();
+        }}
+      >
+        <SvgIcon html={refreshIcon(13)} />
+      </button>
     </div>
   );
 }
@@ -369,21 +430,31 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
   usePanelOpened(run, load, closeRef, onExit);
 
   return (
-    <div
-      className="add-project-dialog ws-prompt wt-dialog wt-dialog--changes" role="dialog" aria-modal="true"
-      aria-label={`Uncommitted files and unpushed commits of ${wtLabel(wt)}`}
-    >
-      <div className="wt-ch-top">
-        <h3><SvgIcon html={WT_ICONS.gitGraph(15)} /><span>{wtLabel(wt)}</span></h3>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" data-act="reload" title="Read again" onClick={() => { void load(); }}>
-          <SvgIcon html={refreshIcon(13)} />
-        </button>
+    <div className="add-project-dialog ws-prompt wt-dialog wt-dialog--changes" role="dialog" aria-modal="true" aria-label={`Uncommitted files and unpushed commits of ${wtLabel(wt)}`}>
+      {panelTop(wt, load)}
+      <div className="add-project-hint mono wt-dialog-path" title={wt.path}>
+        {wtShortPath(wt.path, env.homeDir())}
       </div>
-      <div className="add-project-hint mono wt-dialog-path" title={wt.path}>{wtShortPath(wt.path, env.homeDir())}</div>
       <div className={`wt-ch-body${busy ? ' is-busy' : ''}`}>
-        {view.kind === 'loading' ? <div className="git-loading"><span className="git-loading-dot" />Reading the worktree…</div> : null}
+        {view.kind === 'loading' ? (
+          <div className="git-loading">
+            <span className="git-loading-dot" />
+            Reading the worktree…
+          </div>
+        ) : null}
         {view.kind === 'error' ? <div className="wt-dialog-error">{view.text}</div> : null}
-        {view.kind === 'info' ? <ChangesBody info={view.info} open={open} slots={slots} closedFolders={closedFolders} onToggle={(index, change) => { void toggle(index, change); }} onToggleFolder={toggleFolder} /> : null}
+        {view.kind === 'info' ? (
+          <ChangesBody
+            info={view.info}
+            open={open}
+            slots={slots}
+            closedFolders={closedFolders}
+            onToggle={(index, change) => {
+              void toggle(index, change);
+            }}
+            onToggleFolder={toggleFolder}
+          />
+        ) : null}
       </div>
       <PanelActions project={project} wt={wt} folder={folder} closeRef={closeRef} onExit={onExit} />
     </div>

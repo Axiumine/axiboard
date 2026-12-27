@@ -8,14 +8,29 @@ import type { GitlabAnswer } from './gitlab-answers';
 import type { GitActionAnswer, GitCommitMessageAnswer, GitDiffAnswer, GitEditFileAnswer, GitInfoAnswer } from './git-changes-answers';
 
 /** What a Git Graph action answers: `error` is git's own message; `cancelled` when the save dialog was closed. */
-export interface GitGraphActionAnswer { ok?: boolean; error?: string; cancelled?: boolean; [key: string]: unknown }
+export interface GitGraphActionAnswer {
+  ok?: boolean;
+  error?: string;
+  cancelled?: boolean;
+  [key: string]: unknown;
+}
 
 /** A tag's own record, what its View Details shows beside what the graph already has. */
-export interface GitGraphTagAnswer { ok?: boolean; tag?: { name?: string; hash?: string; annotated?: boolean; [key: string]: unknown } }
+export interface GitGraphTagAnswer {
+  ok?: boolean;
+  tag?: { name?: string; hash?: string; annotated?: boolean; [key: string]: unknown };
+}
 
 /** A repository found inside a folder (find-folder-repositories). */
-export interface FoundRepoAnswer { path: string; rel: string; kind?: string }
-export interface FoundReposAnswer { repos?: FoundRepoAnswer[]; limited?: boolean }
+export interface FoundRepoAnswer {
+  path: string;
+  rel: string;
+  kind?: string;
+}
+export interface FoundReposAnswer {
+  repos?: FoundRepoAnswer[];
+  limited?: boolean;
+}
 
 export interface ForgeApi {
   getGitlabMergeRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<GitlabAnswer | null | undefined>;

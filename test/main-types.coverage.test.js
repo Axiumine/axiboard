@@ -22,5 +22,8 @@ test('main.ts takes its types and nothing else from main-types', () => {
   const main = fs.readFileSync(path.join(MAIN, 'main.ts'), 'utf8');
   const lines = main.split('\n').filter((line) => line.includes("'./main-types'"));
   assert.ok(lines.length > 0);
-  assert.equal(lines.every((line) => line.startsWith('import type ')), true);
+  assert.equal(
+    lines.every((line) => line.startsWith('import type ')),
+    true,
+  );
 });

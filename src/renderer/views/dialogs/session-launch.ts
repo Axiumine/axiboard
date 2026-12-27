@@ -54,7 +54,9 @@ type OpenTerminalResult = OpenTerminalAnswer & { gone?: boolean };
 export const launchCalls = {
   injectPendingIntoTree: (session: LaunchSession): void => projectHelpers().injectPendingIntoTree(session),
   refreshSidebar: (): void => refreshSidebar(),
-  pollActiveSessions: (): void => { void pollActiveSessions(); },
+  pollActiveSessions: (): void => {
+    void pollActiveSessions();
+  },
   openRawTerminalSession: (session: LaunchSession, options: { show?: boolean }): Promise<OpenTerminalResult> => openRawTerminalSession(session, options),
 };
 
@@ -66,10 +68,8 @@ export const launchCalls = {
  */
 export async function resolveDefaultSessionOptions(project: { projectPath: string }): Promise<LaunchOptions> {
   const effective = await window.api.getEffectiveSettings(project.projectPath);
-  const keys = new Set(Object.keys(SessionConfig.FIELDS).flatMap(runtime =>
-    SessionConfig.fieldsFor(runtime).map(field => field.key)));
-  return Object.fromEntries([...keys].filter(key => SessionConfig.own(effective, key))
-    .map(key => [key, effective[key]]));
+  const keys = new Set(Object.keys(SessionConfig.FIELDS).flatMap((runtime) => SessionConfig.fieldsFor(runtime).map((field) => field.key)));
+  return Object.fromEntries([...keys].filter((key) => SessionConfig.own(effective, key)).map((key) => [key, effective[key]]));
 }
 
 export async function forkSession(session: LaunchSession, project: LaunchProject): Promise<void> {
@@ -108,11 +108,13 @@ async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): P
   const held = openSessions.get(sessionId) === entry;
   // A failed terminal started again is live from now: a click shows it instead of making another one.
   if (entry.closed) entry.closed = false;
-  const result = await answerOfStart(() => window.api.openTerminal(sessionId, projectPath, true, {
-    type: 'terminal',
-    projectId: session.projectId || null,
-    trackId: session.trackId || null,
-  }));
+  const result = await answerOfStart(() =>
+    window.api.openTerminal(sessionId, projectPath, true, {
+      type: 'terminal',
+      projectId: session.projectId || null,
+      trackId: session.trackId || null,
+    }),
+  );
   endTerminalReplay(entry, result);
   if (held && openSessions.get(sessionId) !== entry) return startOfGoneTerminal(sessionId, result);
   if (!result.ok) {
@@ -219,8 +221,7 @@ export function startFailedElsewhere(startId: string | null, error: string): voi
 
 /** The window that asked this one for a start hears at once that it failed: main hands it the id of the start (a terminal's session id, a launch's token, or null) and the reason. */
 export function tellStartFailed(windowId: unknown, startId: string | null, error: string): void {
-  Promise.resolve(window.api.relayedStartFailed(windowId, startId, error))
-    .catch((reason: unknown) => reportError('step', reason, 'tell a window that its start failed'));
+  Promise.resolve(window.api.relayedStartFailed(windowId, startId, error)).catch((reason: unknown) => reportError('step', reason, 'tell a window that its start failed'));
 }
 
 /**

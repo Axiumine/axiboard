@@ -18,7 +18,16 @@ vi.mock('../../theme/react', () => ({ usePainter: () => ({ style: (style: object
 vi.mock('../projects/helpers', () => ({ pathBasename: (path: string) => path.split('/').pop() ?? '' }));
 vi.mock('./CwdField', () => ({
   CwdField: (props: { className: string; current?: string; firstOptionLabel: string; extraOptions: unknown[]; onChange: (cwd: string) => void }) => (
-    <button type="button" className="cwd-stub" data-current={props.current} data-first={props.firstOptionLabel} data-extra={JSON.stringify(props.extraOptions)} onClick={() => { props.onChange('/new/cwd'); }} />
+    <button
+      type="button"
+      className="cwd-stub"
+      data-current={props.current}
+      data-first={props.firstOptionLabel}
+      data-extra={JSON.stringify(props.extraOptions)}
+      onClick={() => {
+        props.onChange('/new/cwd');
+      }}
+    />
   ),
 }));
 
@@ -28,11 +37,19 @@ import { partly } from '../../../../testing/stand-in';
 
 const { call, more } = bags;
 const api = { getHarnesses: vi.fn(), updateTrack: vi.fn() };
-const harnesses = [{ id: 'claude', label: 'Claude', enabled: true }, { id: 'codex', label: 'Codex', enabled: false }, { id: 'opencode', label: 'OpenCode', enabled: true }];
+const harnesses = [
+  { id: 'claude', label: 'Claude', enabled: true },
+  { id: 'codex', label: 'Codex', enabled: false },
+  { id: 'opencode', label: 'OpenCode', enabled: true },
+];
 let project: ShellProject;
 let track: ShellTrack;
 
-const settle = (): Promise<void> => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 const draw = async (): Promise<HTMLElement> => {
   const { container } = render(<TrackSettingsRow project={project} track={track} />);
   await settle();
@@ -54,10 +71,10 @@ describe('the row', () => {
   test('has its name, its folder field, the enabled CLIs and the buttons', async () => {
     const container = await draw();
     expect(first(container, '.ws-trow').className).toBe('ws-item ws-trow');
-    expect((instance(first(container, '.ws-trow-name'), HTMLInputElement)).value).toBe('Alpha');
+    expect(instance(first(container, '.ws-trow-name'), HTMLInputElement).value).toBe('Alpha');
     expect(first(container, '.ws-trow-dot').style.background).toBe('rgb(1, 2, 3)');
     expect(call.trackColors).toHaveBeenCalledWith(project, track);
-    expect([...select(container).options].map(option => option.textContent)).toEqual(['Ask each time', 'Claude', 'OpenCode']);
+    expect([...select(container).options].map((option) => option.textContent)).toEqual(['Ask each time', 'Claude', 'OpenCode']);
     expect(select(container).value).toBe('');
     expect(first(container, '.ws-trow-status').textContent).toBe('Done');
     expect(first(container, '.cwd-stub').dataset.first).toBe('Project default (p)');
@@ -85,7 +102,7 @@ describe('the row', () => {
     track = { ...track, cli: 'codex' };
     const container = await draw();
     expect(select(container).value).toBe('codex');
-    expect([...select(container).options].map(option => option.value)).toEqual(['', 'claude', 'opencode', 'codex']);
+    expect([...select(container).options].map((option) => option.value)).toEqual(['', 'claude', 'opencode', 'codex']);
     track = { ...track, cli: 'claude' };
     expect(select(await draw()).value).toBe('claude');
   });
@@ -93,7 +110,7 @@ describe('the row', () => {
   test('has the CLIs of main only once the page is still there, and an empty list when main has none', async () => {
     api.getHarnesses.mockResolvedValue(null);
     const container = await draw();
-    expect([...select(container).options].map(option => option.value)).toEqual(['']);
+    expect([...select(container).options].map((option) => option.value)).toEqual(['']);
     api.getHarnesses.mockRejectedValue(new Error('offline'));
     await draw();
     const { unmount } = render(<TrackSettingsRow project={project} track={track} />);
@@ -141,7 +158,9 @@ describe('the changes of a row', () => {
 
   test('a new folder is saved', async () => {
     const container = await draw();
-    act(() => { first(container, '.cwd-stub').click(); });
+    act(() => {
+      first(container, '.cwd-stub').click();
+    });
     await settle();
     expect(api.updateTrack).toHaveBeenCalledWith('t1', { cwd: '/new/cwd' });
   });
@@ -161,8 +180,12 @@ describe('the changes of a row', () => {
     api.updateTrack.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: 'no' });
     const container = await draw();
     const toggled: Array<[ShellProject, ShellTrack, (fields: object) => Promise<boolean>]> = [];
-    more.toggleTrackDone.mockImplementation((shown: ShellProject, shownOf: ShellTrack, save: (fields: object) => Promise<boolean>) => { toggled.push([shown, shownOf, save]); });
-    act(() => { first(container, '.ws-trow-status').click(); });
+    more.toggleTrackDone.mockImplementation((shown: ShellProject, shownOf: ShellTrack, save: (fields: object) => Promise<boolean>) => {
+      toggled.push([shown, shownOf, save]);
+    });
+    act(() => {
+      first(container, '.ws-trow-status').click();
+    });
     const [shownProject, shownTrack, patch] = must(toggled[0]);
     expect([shownProject, shownTrack]).toEqual([project, track]);
     expect(await patch({ status: 'done' })).toBe(true);
@@ -172,7 +195,9 @@ describe('the changes of a row', () => {
 
   test('the delete button deletes the track through the page', async () => {
     const container = await draw();
-    act(() => { first(container, '.ws-trow-delete').click(); });
+    act(() => {
+      first(container, '.ws-trow-delete').click();
+    });
     expect(more.deleteTrackFlow).toHaveBeenCalledWith(project, track);
   });
 });

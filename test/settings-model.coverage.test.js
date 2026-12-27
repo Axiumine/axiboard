@@ -15,17 +15,32 @@ const globalError = (patch, c = ctx) => {
 };
 
 test('the catalogs list tabs, themes, fonts, accents and Knowledge fields', () => {
-  assert.deepEqual(M.DESKTOP_TABS.map((t) => t.key), ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.PHONE_TABS.map((t) => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(
+    M.DESKTOP_TABS.map((t) => t.key),
+    ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver'],
+  );
+  assert.deepEqual(
+    M.PHONE_TABS.map((t) => t.key),
+    ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver'],
+  );
   assert.equal(M.APP_THEME_CHOICES[0].value, AppThemes.DEFAULT_THEME_ID);
-  assert.deepEqual(M.UI_FONT_CHOICES.map((c) => c.value), ['default', 'inter', 'vscode']);
+  assert.deepEqual(
+    M.UI_FONT_CHOICES.map((c) => c.value),
+    ['default', 'inter', 'vscode'],
+  );
   assert.equal(M.CODE_FONT_CHOICES.length, 6);
   assert.equal(M.ACCENT_DEFAULT, '#8088ff');
   assert.equal(M.ACCENT_PRESETS[0].color, M.ACCENT_DEFAULT);
   assert.equal(M.KNOWLEDGE_CONFIG_FIELDS.length, 10);
   assert.equal(M.KNOWLEDGE_SOURCE_LABELS.settings, 'chosen here');
-  assert.deepEqual(M.EDITOR_PREFS.map((p) => p.name), ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers']);
-  assert.equal(M.FIELDS.some((f) => f.key === 'editorPrefs'), true);
+  assert.deepEqual(
+    M.EDITOR_PREFS.map((p) => p.name),
+    ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers'],
+  );
+  assert.equal(
+    M.FIELDS.some((f) => f.key === 'editorPrefs'),
+    true,
+  );
 });
 
 test('validateGlobalPatch: bool, int, choice and the empty patch', () => {
@@ -84,7 +99,11 @@ test('validateGlobalPatch reports a field kind it does not know', () => {
   const field = M.FIELDS.find((f) => f.key === 'chrome');
   const real = field.kind;
   field.kind = 'mystery';
-  try { assert.equal(globalError({ chrome: true }), 'Unsupported setting: chrome'); } finally { field.kind = real; }
+  try {
+    assert.equal(globalError({ chrome: true }), 'Unsupported setting: chrome');
+  } finally {
+    field.kind = real;
+  }
 });
 
 test('validateFolderPatch only takes the fields a folder overrides, and null clears one', () => {
@@ -169,7 +188,10 @@ test('the settings search finds titles first, then descriptions', () => {
     { title: 'Font', description: 'dark text' },
     { title: 'Other', description: 'nothing' },
   ];
-  assert.deepEqual(M.SEARCH_GROUPS.map((g) => g.key), ['titles', 'descriptions']);
+  assert.deepEqual(
+    M.SEARCH_GROUPS.map((g) => g.key),
+    ['titles', 'descriptions'],
+  );
   assert.deepEqual(M.searchSettings(entries, 'dark'), { titles: [entries[0]], descriptions: [entries[1]] });
   assert.deepEqual(M.searchSettings(entries, 'dark colors'), { titles: [], descriptions: [entries[0]] });
   assert.deepEqual(M.searchSettings(entries, 'font text'), { titles: [], descriptions: [entries[1]] });
@@ -179,9 +201,15 @@ test('the settings search finds titles first, then descriptions', () => {
 
 test('searchParts splits a text into matching and plain pieces', () => {
   assert.deepEqual(M.searchParts('Dark theme dark', 'dark'), [
-    { text: 'Dark', match: true }, { text: ' theme ', match: false }, { text: 'dark', match: true },
+    { text: 'Dark', match: true },
+    { text: ' theme ', match: false },
+    { text: 'dark', match: true },
   ]);
-  assert.deepEqual(M.searchParts('abcdef', 'abc cde'), [{ text: 'abc', match: true }, { text: 'de', match: true }, { text: 'f', match: false }]);
+  assert.deepEqual(M.searchParts('abcdef', 'abc cde'), [
+    { text: 'abc', match: true },
+    { text: 'de', match: true },
+    { text: 'f', match: false },
+  ]);
   assert.deepEqual(M.searchParts('abcdef', 'bc abcdef'), [{ text: 'abcdef', match: true }], 'a word inside another');
   assert.deepEqual(M.searchParts('plain', ''), [{ text: 'plain', match: false }]);
   assert.deepEqual(M.searchParts('', 'x'), []);

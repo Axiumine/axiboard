@@ -74,7 +74,7 @@ export interface InstallationWiringDeps {
 function agentFinder(env: NodeJS.ProcessEnv, home: string): (cli: Agent) => string | null {
   const io = { findBinary, env, home };
   const finders = { claude: createClaudeFinder(io), codex: createCodexFinder(io), opencode: () => findOpenCode(io) };
-  return cli => finders[cli]();
+  return (cli) => finders[cli]();
 }
 
 function sessionShell({ effectiveShellProfileId }: InstallationWiringDeps): ReturnType<PartsDeps['shell']> {
@@ -97,11 +97,12 @@ const SIGNATURE_LIMIT_MS = 15_000;
 /** The voice and the screen: nothing of them is started. */
 function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runProgram = promisify(execFile), here }: InstallationWiringDeps): Pick<PartsDeps, 'hasSpeechLibrary' | 'speechAtRest' | 'freeSpeechBytes' | 'choices' | 'microphoneAccess' | 'ollama' | 'screen'> {
   const saved = () => fieldsOf(getSetting('global'));
-  const library = speechLibraryFile(process, name => require.resolve(name));
+  const library = speechLibraryFile(process, (name) => require.resolve(name));
   const screenApp = screenAppBeside(process.execPath);
   return {
     hasSpeechLibrary: () => library !== null && fs.existsSync(library),
-    speechAtRest: () => speech.atRest(), freeSpeechBytes: () => freeBytesOf(dataDir),
+    speechAtRest: () => speech.atRest(),
+    freeSpeechBytes: () => freeBytesOf(dataDir),
     choices: () => {
       const { engine, isAlwaysListening, model } = voiceChoices(saved());
       return { engine, isAlwaysListening, model, isModelChosen: saved().voiceModel !== undefined };
@@ -112,7 +113,11 @@ function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runPro
       turnedOn: () => ({ looks: saved().agentsSeeScreen === true, acts: isActingOn(saved(), here) }),
       isThere: () => fs.existsSync(screenApp),
       isForThisMac: () => foundProgram() !== null,
-      isWhole: () => runProgram('/usr/bin/codesign', ['--verify', '--strict', screenApp], { timeout: SIGNATURE_LIMIT_MS }).then(() => true, () => false),
+      isWhole: () =>
+        runProgram('/usr/bin/codesign', ['--verify', '--strict', screenApp], { timeout: SIGNATURE_LIMIT_MS }).then(
+          () => true,
+          () => false,
+        ),
     },
   };
 }
@@ -121,18 +126,39 @@ export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
   const computer: Computer = { platform: process.platform, arch: process.arch, home: os.homedir() };
   return {
     ...voiceAndScreen(deps),
-    computer, exists: file => fs.existsSync(file), dataDir: deps.dataDir, freeBytesOf, phoneAccess: deps.phoneAccess,
-    shell: () => sessionShell(deps), run: runThroughShell, env: deps.cleanPtyEnv, isCliEnabled: deps.isCliEnabled,
-    find: agentFinder(process.env, computer.home), codexAuthMode: getAuthMode,
-    locateGh: () => github.locateGh(), runGh: (args, options) => github.run(args, options),
-    locateGlab: () => locateGlab(), runGlab, glabHosts: readHosts,
-    read: readVersion, locateCbm: exec => cbmLocator().locateCbm({ configured: deps.configuredCbm(), exec }), locateHc: exec => locateHc({ userDataDir: deps.userDataDir, exec }), engine: () => engineOf(deps),
-    locateGitMq: () => locateGitMq(), bundledGitMq: () => bundledGitMq(process.env), gitMqInstall: INSTALL_COMMAND,
+    computer,
+    exists: (file) => fs.existsSync(file),
+    dataDir: deps.dataDir,
+    freeBytesOf,
+    phoneAccess: deps.phoneAccess,
+    shell: () => sessionShell(deps),
+    run: runThroughShell,
+    env: deps.cleanPtyEnv,
+    isCliEnabled: deps.isCliEnabled,
+    find: agentFinder(process.env, computer.home),
+    codexAuthMode: getAuthMode,
+    locateGh: () => github.locateGh(),
+    runGh: (args, options) => github.run(args, options),
+    locateGlab: () => locateGlab(),
+    runGlab,
+    glabHosts: readHosts,
+    read: readVersion,
+    locateCbm: (exec) => cbmLocator().locateCbm({ configured: deps.configuredCbm(), exec }),
+    locateHc: (exec) => locateHc({ userDataDir: deps.userDataDir, exec }),
+    engine: () => engineOf(deps),
+    locateGitMq: () => locateGitMq(),
+    bundledGitMq: () => bundledGitMq(process.env),
+    gitMqInstall: INSTALL_COMMAND,
   };
 }
 
 export function createInstallation(ipcMain: IpcMainLike, deps: InstallationWiringDeps): void {
   const { wrappers, shell, log } = deps;
   const installation = new Installation({ parts: installationParts(partsDeps(deps)), log });
-  registerInstallation(ipcMain, wrappers, { installation, showLog: () => { shell.showItemInFolder(log.transports.file.getFile().path); } });
+  registerInstallation(ipcMain, wrappers, {
+    installation,
+    showLog: () => {
+      shell.showItemInFolder(log.transports.file.getFile().path);
+    },
+  });
 }

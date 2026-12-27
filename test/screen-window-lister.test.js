@@ -19,9 +19,29 @@ function world(read = () => [FIREFOX]) {
   const fork = () => {
     const child = new EventEmitter();
     const server = new EventEmitter();
-    Object.assign(child, { killed: false, isDeaf: false, kill: () => { child.killed = true; child.emit('exit'); return true; } });
-    child.postMessage = (message) => { if (!child.isDeaf) queueMicrotask(() => server.emit('message', message)); };
-    serveWindows({ onMessage: (hear) => { server.on('message', hear); }, postMessage: (message) => { child.emit('message', message); } }, read);
+    Object.assign(child, {
+      killed: false,
+      isDeaf: false,
+      kill: () => {
+        child.killed = true;
+        child.emit('exit');
+        return true;
+      },
+    });
+    child.postMessage = (message) => {
+      if (!child.isDeaf) queueMicrotask(() => server.emit('message', message));
+    };
+    serveWindows(
+      {
+        onMessage: (hear) => {
+          server.on('message', hear);
+        },
+        postMessage: (message) => {
+          child.emit('message', message);
+        },
+      },
+      read,
+    );
     children.push(child);
     return child;
   };
@@ -38,7 +58,9 @@ test('the windows are those the process reads, and one process does for many tim
 });
 
 test('what the process cannot read is an error for who asked', async () => {
-  const { lister } = world(() => { throw new Error('There is no X11 display'); });
+  const { lister } = world(() => {
+    throw new Error('There is no X11 display');
+  });
   await assert.rejects(lister.list(), /There is no X11 display/);
   lister.stop();
 });
@@ -89,9 +111,22 @@ test('an answer that is not one is not taken for a screen without windows', asyn
 
 test('each system has its reader, made at the first question', () => {
   const opened = [];
-  const koffi = { load: (name) => { opened.push(name); throw new Error('no library'); } };
-  const linux = readerFor('linux', () => koffi, () => []);
-  const windows = readerFor('win32', () => koffi, () => []);
+  const koffi = {
+    load: (name) => {
+      opened.push(name);
+      throw new Error('no library');
+    },
+  };
+  const linux = readerFor(
+    'linux',
+    () => koffi,
+    () => [],
+  );
+  const windows = readerFor(
+    'win32',
+    () => koffi,
+    () => [],
+  );
   assert.deepEqual(opened, []);
   assert.throws(linux, /no library/);
   assert.throws(windows, /no library/);
@@ -99,8 +134,18 @@ test('each system has its reader, made at the first question', () => {
 });
 
 test('on Linux each window says what its program is for in the menus: a terminal that nobody listed is known by it', () => {
-  const window = app => ({ properties: { WM_CLASS: `${app}\0${app}\0`, _NET_WM_NAME: app }, area: FIREFOX.area });
+  const window = (app) => ({ properties: { WM_CLASS: `${app}\0${app}\0`, _NET_WM_NAME: app }, area: FIREFOX.area });
   const { koffi } = fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [2, 3] }, windows: { 2: window('Gimp'), 3: window('foozle') } });
-  const read = readerFor('linux', () => koffi, app => (app === 'foozle' ? ['System', 'TerminalEmulator'] : []));
-  assert.deepEqual(read().map(({ app, categories }) => [app, categories]), [['foozle', ['System', 'TerminalEmulator']], ['Gimp', []]]);
+  const read = readerFor(
+    'linux',
+    () => koffi,
+    (app) => (app === 'foozle' ? ['System', 'TerminalEmulator'] : []),
+  );
+  assert.deepEqual(
+    read().map(({ app, categories }) => [app, categories]),
+    [
+      ['foozle', ['System', 'TerminalEmulator']],
+      ['Gimp', []],
+    ],
+  );
 });

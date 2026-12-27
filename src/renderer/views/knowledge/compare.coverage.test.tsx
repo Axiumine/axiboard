@@ -18,17 +18,43 @@ const answer = (extra: Record<string, unknown> = {}) => ({
   base: { project: 'api', node_count: 10, edge_count: 20 },
   target: { project: 'web', node_count: 12, edge_count: 22 },
   nodes: { added: { items: [{ qualified_name: 'web.fn', label: 'Function', file_path: 'a.ts' }, { qualified_name: 'web.bare' }] }, removed: { items: [] } },
-  edges: { added: { items: [{ type: 'CALLS', source: { qualified_name: 'web.a' }, target: { qualified_name: 'web.b' } }, { source: { qualified_name: 'web.c' }, target: { qualified_name: 'web.d' } }] }, removed: { items: [] } },
+  edges: {
+    added: {
+      items: [
+        { type: 'CALLS', source: { qualified_name: 'web.a' }, target: { qualified_name: 'web.b' } },
+        { source: { qualified_name: 'web.c' }, target: { qualified_name: 'web.d' } },
+      ],
+    },
+    removed: { items: [] },
+  },
   ...extra,
 });
 
 describe('the lists', () => {
   test('a symbol without a kind or a file, a call without a type, and nothing at all', () => {
-    const nodes = render(<KnCompareList title="Only in web" kind="nodes" items={[{ qn: 'web.a', name: 'a', label: 'Class', file: 'x.ts', start: null, end: null }, { qn: 'web.b', name: 'b', label: '', file: null, start: null, end: null }]} />).container;
-    expect([...nodes.querySelectorAll('.kn-result-where')].map(e => e.textContent)).toEqual(['x.ts', '']);
+    const nodes = render(
+      <KnCompareList
+        title="Only in web"
+        kind="nodes"
+        items={[
+          { qn: 'web.a', name: 'a', label: 'Class', file: 'x.ts', start: null, end: null },
+          { qn: 'web.b', name: 'b', label: '', file: null, start: null, end: null },
+        ]}
+      />,
+    ).container;
+    expect([...nodes.querySelectorAll('.kn-result-where')].map((e) => e.textContent)).toEqual(['x.ts', '']);
     expect(nodes.querySelectorAll('.kn-label')).toHaveLength(1);
-    const edges = render(<KnCompareList title="Calls" kind="edges" items={[{ type: 'CALLS', from: 'a', to: 'b', fromFile: null }, { type: null, from: 'c', to: 'd', fromFile: null }]} />).container;
-    expect([...edges.querySelectorAll('.kn-label')].map(e => e.textContent)).toEqual(['CALLS', '']);
+    const edges = render(
+      <KnCompareList
+        title="Calls"
+        kind="edges"
+        items={[
+          { type: 'CALLS', from: 'a', to: 'b', fromFile: null },
+          { type: null, from: 'c', to: 'd', fromFile: null },
+        ]}
+      />,
+    ).container;
+    expect([...edges.querySelectorAll('.kn-label')].map((e) => e.textContent)).toEqual(['CALLS', '']);
     expect(render(<KnCompareList title="None" kind="nodes" items={[]} />).container.textContent).toContain('None');
   });
 });
@@ -54,7 +80,7 @@ describe('the view', () => {
     fireEvent.submit(pick(view.container, 'form'));
     expect(view.container.querySelector('.kn-loading')?.textContent).toBe('Comparing…');
     await settle();
-    expect(h.calls.find(c => c[0] === 'knowledgeCompare')?.[1]).toEqual(['p1', '/work/api', '/work/web', { limit: 1000 }]);
+    expect(h.calls.find((c) => c[0] === 'knowledgeCompare')?.[1]).toEqual(['p1', '/work/api', '/work/web', { limit: 1000 }]);
     expect(view.container.querySelector('.kn-results-meta')?.textContent).toBe('api: 10 nodes · web: 12 nodes');
     expect(view.container.querySelector('.kn-results-meta .kn-error-text')).toBeNull();
     expect(view.container.querySelectorAll('.kn-impact-grid .ws-card')).toHaveLength(4);
@@ -82,14 +108,24 @@ describe('the view', () => {
   test('a form without its selects keeps the folders it had; a view that went away while it compared draws nothing', async () => {
     knState(project()).status = TWO;
     const waiting: (() => void)[] = [];
-    h.answers.knowledgeCompare = () => new Promise((resolve) => { waiting.push(() => { resolve(answer()); }); });
+    h.answers.knowledgeCompare = () =>
+      new Promise((resolve) => {
+        waiting.push(() => {
+          resolve(answer());
+        });
+      });
     const view = renderKnowledgeView(KnowledgeCompare);
     const form = pick(view.container, 'form');
     for (const select of Array.from(form.querySelectorAll('select'))) select.remove();
-    await act(async () => { fireEvent.submit(form); await Promise.resolve(); });
-    expect(h.calls.find(c => c[0] === 'knowledgeCompare')?.[1]).toEqual(['p1', '/work/api', '/work/web', { limit: 1000 }]);
+    await act(async () => {
+      fireEvent.submit(form);
+      await Promise.resolve();
+    });
+    expect(h.calls.find((c) => c[0] === 'knowledgeCompare')?.[1]).toEqual(['p1', '/work/api', '/work/web', { limit: 1000 }]);
     view.unmount();
-    waiting.forEach(done => { done(); });
+    waiting.forEach((done) => {
+      done();
+    });
     await settle();
     expect(document.querySelector('.kn-results-meta')).toBeNull();
   });

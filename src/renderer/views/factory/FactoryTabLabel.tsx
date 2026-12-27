@@ -11,7 +11,11 @@ export function FactoryTabLabel({ projectId }: Readonly<{ projectId: string }>):
   return (
     <>
       Factory
-      {waiting > 0 ? <span className="ws-badge fx-tab-badge" title={WAITING_TITLE}>{waiting}</span> : null}
+      {waiting > 0 ? (
+        <span className="ws-badge fx-tab-badge" title={WAITING_TITLE}>
+          {waiting}
+        </span>
+      ) : null}
     </>
   );
 }

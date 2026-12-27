@@ -26,5 +26,9 @@ export function setState(ctx: LspContext, s: Session, state: LspState, message =
 
 export function write(ctx: LspContext, s: Session, message: unknown): void {
   if (!s.child || s.child.stdin.destroyed) return;
-  try { s.child.stdin.write(encodeMessage(message)); } catch (err) { logServer(ctx, s, `write failed: ${saidBy(err)}`); }
+  try {
+    s.child.stdin.write(encodeMessage(message));
+  } catch (err) {
+    logServer(ctx, s, `write failed: ${saidBy(err)}`);
+  }
 }

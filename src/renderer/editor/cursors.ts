@@ -23,17 +23,28 @@ import { effectsOf } from './effects';
 // go-to-line bars (find.mjs, goto-line.mjs). The mobile app's editor has the same (scripts/editor-page/cursors.js).
 
 /** What a StateCommand is given: a state and a way to dispatch a transaction (an EditorView is one). */
-interface CommandTarget { state: EditorState; dispatch: (tr: Transaction) => void }
+interface CommandTarget {
+  state: EditorState;
+  dispatch: (tr: Transaction) => void;
+}
 
 /** The box a column selection grows: where it started and where its head is, by line number and visual column. */
-interface ColumnBox { anchorLine: number; anchorCol: number; headLine: number; headCol: number }
+interface ColumnBox {
+  anchorLine: number;
+  anchorCol: number;
+  headLine: number;
+  headCol: number;
+}
 
 /** Shift+Alt+I: a cursor at the end of every line a selection covers. */
 function addCursorsAtLineEnds({ state, dispatch }: CommandTarget): boolean {
-  if (state.selection.ranges.every(range => range.empty)) return false;
+  if (state.selection.ranges.every((range) => range.empty)) return false;
   const ranges: SelectionRange[] = [];
   for (const range of state.selection.ranges) {
-    if (range.empty) { ranges.push(range); continue; }
+    if (range.empty) {
+      ranges.push(range);
+      continue;
+    }
     const first = state.doc.lineAt(range.from);
     let last = state.doc.lineAt(range.to);
     // A selection that ends at the start of a line does not take that line.
@@ -165,18 +176,7 @@ const lineEndsKey = EditorView.domEventHandlers({
 
 /** Several cursors and selections, drawn, with VS Code's mouse gestures and keys. */
 function multipleCursors() {
-  return [
-    EditorState.allowMultipleSelections.of(true),
-    columnBox,
-    drawSelection(),
-    EditorView.clickAddsSelectionRange.of(event => event.altKey && !event.shiftKey),
-    rectangularSelection({ eventFilter: event => event.altKey && event.shiftKey }),
-    keymap.of(multiCursorKeymap),
-    lineEndsKey,
-  ];
+  return [EditorState.allowMultipleSelections.of(true), columnBox, drawSelection(), EditorView.clickAddsSelectionRange.of((event) => event.altKey && !event.shiftKey), rectangularSelection({ eventFilter: (event) => event.altKey && event.shiftKey }), keymap.of(multiCursorKeymap), lineEndsKey];
 }
 
-export {
-  multipleCursors, addCursorsAtLineEnds, selectAllOccurrences, backToOneCursor, multiCursorKeymap,
-  columnSelectUp, columnSelectDown, columnSelectLeft, columnSelectRight, columnSelectPageUp, columnSelectPageDown,
-};
+export { multipleCursors, addCursorsAtLineEnds, selectAllOccurrences, backToOneCursor, multiCursorKeymap, columnSelectUp, columnSelectDown, columnSelectLeft, columnSelectRight, columnSelectPageUp, columnSelectPageDown };

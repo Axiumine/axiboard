@@ -43,21 +43,7 @@ import * as SquadPresetsModule from '../../../src/common/squad-presets';
 import { FILE_ICON_THEME } from '../../../src/renderer/ui/file-icon-theme.generated';
 import { ICONS } from '../../../src/renderer/ui/icons';
 import { setupWindowPin } from '../../../src/renderer/ui/tool-window';
-import {
-  CLIS,
-  LAUNCH_CLIS,
-  cleanDisplayName,
-  cliCanFork,
-  cliIconClass,
-  encodeProjectPath,
-  escapeAttr,
-  escapeHtml,
-  formatDate,
-  harnessIcon,
-  harnessLabel,
-  shellEscape,
-  shortProjectPath,
-} from '../../../src/renderer/ui/utils';
+import { CLIS, LAUNCH_CLIS, cleanDisplayName, cliCanFork, cliIconClass, encodeProjectPath, escapeAttr, escapeHtml, formatDate, harnessIcon, harnessLabel, shellEscape, shortProjectPath } from '../../../src/renderer/ui/utils';
 import { byName } from '../../must';
 import { unchecked } from '../../stand-in';
 
@@ -96,8 +82,17 @@ export function publishUtils(target: Globals = pageGlobals()): void {
   const config = unchecked<Pick<typeof SessionConfigModule, 'PERMISSION_MODES' | 'CODEX_SANDBOX_MODES' | 'CODEX_APPROVAL_POLICIES'> | undefined>(target.SessionConfig);
   if (!config) throw new ReferenceError('SessionConfig is not defined');
   const functions = {
-    shortProjectPath, harnessLabel, harnessIcon, cliIconClass, cliCanFork, encodeProjectPath, cleanDisplayName,
-    formatDate, escapeHtml, escapeAttr, shellEscape,
+    shortProjectPath,
+    harnessLabel,
+    harnessIcon,
+    cliIconClass,
+    cliCanFork,
+    encodeProjectPath,
+    cleanDisplayName,
+    formatDate,
+    escapeHtml,
+    escapeAttr,
+    shellEscape,
   };
   for (const [name, fn] of Object.entries(functions)) {
     target[name] = fn;

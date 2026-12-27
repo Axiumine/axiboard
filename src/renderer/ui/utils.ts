@@ -59,15 +59,18 @@ let offClis: ReadonlySet<string> = new Set();
 
 /** The CLIs a menu offers: the switched-on ones, Claude alone when there is none (as the New session popover). */
 export function menuClis(): readonly string[] {
-  const on = LAUNCH_CLIS.filter(cli => !offClis.has(cli));
+  const on = LAUNCH_CLIS.filter((cli) => !offClis.has(cli));
   return on.length ? on : ['claude'];
 }
 
 /** Read the switches, now and each time one moves. A read that fails keeps the ones there are. */
 export function followMenuClis(): void {
   const read = (): void => {
-    window.api.getHarnesses()
-      .then(list => { offClis = new Set(list.filter(cli => !cli.enabled).map(cli => cli.id)); })
+    window.api
+      .getHarnesses()
+      .then((list) => {
+        offClis = new Set(list.filter((cli) => !cli.enabled).map((cli) => cli.id));
+      })
       .catch(() => {});
   };
   read();

@@ -12,9 +12,7 @@ interface AppThemeInfo {
   type: AppThemeType;
 }
 
-type SyntaxKind =
-  | 'comment' | 'keyword' | 'control' | 'string' | 'number' | 'constant' | 'function'
-  | 'variable' | 'type' | 'operator' | 'tag' | 'attribute' | 'regex' | 'invalid';
+type SyntaxKind = 'comment' | 'keyword' | 'control' | 'string' | 'number' | 'constant' | 'function' | 'variable' | 'type' | 'operator' | 'tag' | 'attribute' | 'regex' | 'invalid';
 
 interface AppTheme extends AppThemeInfo {
   /** The theme's VS Code colours, by their keys ('editor.background' …). */
@@ -40,7 +38,11 @@ interface Recolor {
   text<T>(css: T): T;
 }
 
-interface Region { background: string; foreground: string; border: string }
+interface Region {
+  background: string;
+  foreground: string;
+  border: string;
+}
 
 interface RegionColors {
   light: boolean;
@@ -145,9 +147,22 @@ interface EditorPalette {
 }
 
 // Internal shapes of the colour maths and of the mapping.
-interface Rgba { r: number; g: number; b: number; a: number }
-interface Lab { L: number; A: number; B: number }
-interface Lch { L: number; C: number; h: number }
+interface Rgba {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+interface Lab {
+  L: number;
+  A: number;
+  B: number;
+}
+interface Lch {
+  L: number;
+  C: number;
+  h: number;
+}
 interface Base {
   light: boolean;
   hc: boolean;
@@ -163,9 +178,21 @@ interface Base {
   /** Never none, from the darkest up. */
   anchors: [[number, Lab], ...[number, Lab][]];
 }
-interface FillInfo { accent?: true; paper?: true; color?: string }
-interface Decl { property: string; value: string; start: number; end: number }
-interface Block { selector: string; declarations: Decl[] }
+interface FillInfo {
+  accent?: true;
+  paper?: true;
+  color?: string;
+}
+interface Decl {
+  property: string;
+  value: string;
+  start: number;
+  end: number;
+}
+interface Block {
+  selector: string;
+  declarations: Decl[];
+}
 type CodeKind = SyntaxKind | 'foreground' | null;
 
 /**
@@ -177,16 +204,13 @@ type CodeKind = SyntaxKind | 'foreground' | null;
  * - `accentDecl`: the value of `--accent`, which becomes the theme's accent;
  * - `scheme`: the `dark` of `color-scheme`, which light themes make `light`.
  */
-type Slot =
-  | { kind: 'plain'; text: string }
-  | { kind: 'border'; text: string }
-  | { kind: 'onFill'; text: string; alpha: number; fill: { accent: true } | { color: string } }
-  | { kind: 'accentDecl'; text: string }
-  | { kind: 'scheme'; text: string };
+type Slot = { kind: 'plain'; text: string } | { kind: 'border'; text: string } | { kind: 'onFill'; text: string; alpha: number; fill: { accent: true } | { color: string } } | { kind: 'accentDecl'; text: string } | { kind: 'scheme'; text: string };
 
 /** A colour of a style sheet: css.slice(start, end) is its slot's text. */
-interface Use { start: number; end: number; slot: Slot }
+interface Use {
+  start: number;
+  end: number;
+  slot: Slot;
+}
 
-export type {
-  AppThemeType, AppThemeInfo, SyntaxKind, AppTheme, Recolor, Region, RegionColors, TerminalPalette, CodeTokenStyle, CodeRule, EditorPalette, Rgba, Lab, Lch, Base, FillInfo, Decl, Block, CodeKind, Slot, Use,
-};
+export type { AppThemeType, AppThemeInfo, SyntaxKind, AppTheme, Recolor, Region, RegionColors, TerminalPalette, CodeTokenStyle, CodeRule, EditorPalette, Rgba, Lab, Lch, Base, FillInfo, Decl, Block, CodeKind, Slot, Use };

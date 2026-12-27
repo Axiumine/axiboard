@@ -11,7 +11,7 @@ import { cliLabel, type ImproverEngine, type ImproverMode, type PromptImproverSe
 import { colors, spacing } from '@/theme';
 
 const ENGINES: { key: ImproverEngine; label: string }[] = [
-  { key: 'session', label: 'The session\'s CLI' },
+  { key: 'session', label: "The session's CLI" },
   { key: 'claude', label: 'Claude Code' },
   { key: 'codex', label: 'Codex' },
   { key: 'opencode', label: 'OpenCode' },
@@ -44,13 +44,7 @@ export function PromptImproverTab() {
   };
 
   if (!s) {
-    return (
-      <View style={styles.center}>
-        {info.isError
-          ? <Text style={styles.help}>{(info.error as Error)?.message || 'The computer did not answer.'}</Text>
-          : <ActivityIndicator color={colors.accent} />}
-      </View>
-    );
+    return <View style={styles.center}>{info.isError ? <Text style={styles.help}>{(info.error as Error)?.message || 'The computer did not answer.'}</Text> : <ActivityIndicator color={colors.accent} />}</View>;
   }
   const clis = info.data?.clis || [];
   const custom = !!s.template;
@@ -68,12 +62,7 @@ export function PromptImproverTab() {
         <View style={styles.card}>
           <Text style={styles.label}>{IMPROVER.engine.label}</Text>
           <Text style={styles.help}>{IMPROVER.engine.help}</Text>
-          <Chips
-            items={ENGINES.filter((e) => e.key === 'session' || clis.includes(e.key) || e.key === s.engine)}
-            value={s.engine}
-            onChange={(engine) => save({ engine })}
-            disabled={saving}
-          />
+          <Chips items={ENGINES.filter((e) => e.key === 'session' || clis.includes(e.key) || e.key === s.engine)} value={s.engine} onChange={(engine) => save({ engine })} disabled={saving} />
         </View>
       </SettingRow>
       <SettingRow id="context">
@@ -83,8 +72,7 @@ export function PromptImproverTab() {
         </View>
       </SettingRow>
       <SettingRow id="turns">
-        <Stepper label={IMPROVER.turns.label} help={IMPROVER.turns.help} value={s.recentTurns} min={0} max={20} step={1}
-          onChange={(recentTurns) => save({ recentTurns })} disabled={saving} />
+        <Stepper label={IMPROVER.turns.label} help={IMPROVER.turns.help} value={s.recentTurns} min={0} max={20} step={1} onChange={(recentTurns) => save({ recentTurns })} disabled={saving} />
       </SettingRow>
       <SettingRow id="models">
         <View style={styles.card}>
@@ -96,16 +84,10 @@ export function PromptImproverTab() {
         </View>
       </SettingRow>
       <SettingRow id="timeout">
-        <Stepper label={IMPROVER.timeout.label} help={IMPROVER.timeout.help} value={s.timeoutSec} min={20} max={600} step={10}
-          onChange={(timeoutSec) => save({ timeoutSec })} disabled={saving} />
+        <Stepper label={IMPROVER.timeout.label} help={IMPROVER.timeout.help} value={s.timeoutSec} min={20} max={600} step={10} onChange={(timeoutSec) => save({ timeoutSec })} disabled={saving} />
       </SettingRow>
       <SettingRow id="template">
-        <Pressable
-          onPress={() => router.push('/prompt-improver-template')}
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Edit the improver prompt"
-        >
+        <Pressable onPress={() => router.push('/prompt-improver-template')} style={({ pressed }) => [styles.card, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Edit the improver prompt">
           <Text style={styles.label}>{IMPROVER.template.label}</Text>
           <Text style={styles.value}>{templateOwner(custom)}</Text>
           <Text style={styles.help}>{IMPROVER.template.help}</Text>
@@ -142,7 +124,9 @@ function Chips<T extends string>({ items, value, onChange, disabled }: { items: 
         return (
           <Pressable
             key={item.key}
-            onPress={() => { if (!on) onChange(item.key); }}
+            onPress={() => {
+              if (!on) onChange(item.key);
+            }}
             disabled={disabled}
             style={[styles.chip, on && styles.chipOn]}
             accessibilityRole="radio"
@@ -156,9 +140,7 @@ function Chips<T extends string>({ items, value, onChange, disabled }: { items: 
   );
 }
 
-function Stepper({ label, help, value, min, max, step, onChange, disabled }: {
-  label: string; help: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; disabled?: boolean;
-}) {
+function Stepper({ label, help, value, min, max, step, onChange, disabled }: { label: string; help: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; disabled?: boolean }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
   return (
     <View style={[styles.card, styles.toggle]}>
@@ -185,7 +167,9 @@ function ModelField({ label, value, onSave }: { label: string; value: string; on
       <TextInput
         value={text}
         onChangeText={setText}
-        onEndEditing={() => { if (text.trim() !== value) onSave(text.trim()); }}
+        onEndEditing={() => {
+          if (text.trim() !== value) onSave(text.trim());
+        }}
         placeholder="CLI's default"
         placeholderTextColor={colors.textFaint}
         autoCapitalize="none"

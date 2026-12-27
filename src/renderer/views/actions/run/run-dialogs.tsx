@@ -11,18 +11,41 @@ import type { ConfirmRequest, PendingDeployment, RunInfo, RunViewProps } from '.
 import { present } from '../../../../common/present';
 
 type DialogRequest = ConfirmRequest & { focusSelector?: string };
-interface OpenDialog { key: number; request: DialogRequest }
+interface OpenDialog {
+  key: number;
+  request: DialogRequest;
+}
 
 export function cancelRequest(r: RunInfo): ConfirmRequest {
   return {
     title: `Cancel workflow run #${r.number}?`,
-    body: <><p>{r.title}</p><p className="act-subtle">Steps that run <code>always()</code> still run. If the run does not stop, Force cancel is in the "…" menu.</p></>,
-    primaryLabel: 'Cancel workflow', cancelLabel: 'Keep running', danger: true, params: { kind: 'cancel', runId: r.id },
+    body: (
+      <>
+        <p>{r.title}</p>
+        <p className="act-subtle">
+          Steps that run <code>always()</code> still run. If the run does not stop, Force cancel is in the "…" menu.
+        </p>
+      </>
+    ),
+    primaryLabel: 'Cancel workflow',
+    cancelLabel: 'Keep running',
+    danger: true,
+    params: { kind: 'cancel', runId: r.id },
   };
 }
 
 export function forceCancelRequest(run: RunInfo): ConfirmRequest {
-  return { title: 'Force cancel?', body: <p>Force cancel stops the run even past steps that run <code>always()</code>. Use it when Cancel does not stop it.</p>, primaryLabel: 'Force cancel', danger: true, params: { kind: 'force-cancel', runId: run.id } };
+  return {
+    title: 'Force cancel?',
+    body: (
+      <p>
+        Force cancel stops the run even past steps that run <code>always()</code>. Use it when Cancel does not stop it.
+      </p>
+    ),
+    primaryLabel: 'Force cancel',
+    danger: true,
+    params: { kind: 'force-cancel', runId: run.id },
+  };
 }
 
 export function deleteLogsRequest(run: RunInfo): ConfirmRequest {
@@ -43,7 +66,7 @@ export function deleteArtifactRequest(name: string | undefined, id: number): Con
 
 /** What the dialog of the pending deployments sends: the environments ticked, the comment, and whether Reject was used. */
 function reviewParams(el: HTMLElement, runId: number, rejected: boolean): Record<string, unknown> {
-  const ids = [...el.querySelectorAll<HTMLInputElement>('[data-env]')].filter(x => x.checked).map(x => Number(x.dataset.env));
+  const ids = [...el.querySelectorAll<HTMLInputElement>('[data-env]')].filter((x) => x.checked).map((x) => Number(x.dataset.env));
   if (!ids.length) throw new Error('Choose at least one environment.');
   const comment = present(el.querySelector<HTMLTextAreaElement>('#act-review-comment'), 'comment field').value;
   return { kind: 'review-deployments', runId, environmentIds: ids, state: rejected ? 'rejected' : 'approved', comment };
@@ -56,9 +79,29 @@ function reviewRequest(r: RunInfo, mine: PendingDeployment[], submit: () => void
     title: 'Review pending deployments',
     body: (
       <div className="act-form">
-        {mine.map(p => <label key={p.environment.id} className="act-check"><input type="checkbox" data-env={p.environment.id} defaultChecked /> <span>{p.environment.name}</span></label>)}
-        <label className="act-field"><span>Leave a comment</span><textarea id="act-review-comment" rows={3} maxLength={65536} /></label>
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger act-review-reject" data-reject="1" onClick={() => { reject = true; submit(); setTimeout(() => { reject = false; }, 0); }}>Reject</button>
+        {mine.map((p) => (
+          <label key={p.environment.id} className="act-check">
+            <input type="checkbox" data-env={p.environment.id} defaultChecked /> <span>{p.environment.name}</span>
+          </label>
+        ))}
+        <label className="act-field">
+          <span>Leave a comment</span>
+          <textarea id="act-review-comment" rows={3} maxLength={65536} />
+        </label>
+        <button
+          type="button"
+          className="ws-btn ws-btn--sm ws-btn--danger act-review-reject"
+          data-reject="1"
+          onClick={() => {
+            reject = true;
+            submit();
+            setTimeout(() => {
+              reject = false;
+            }, 0);
+          }}
+        >
+          Reject
+        </button>
       </div>
     ),
     primaryLabel: 'Approve and deploy',
@@ -88,13 +131,20 @@ export function useRunDialog(latest: React.RefObject<{ props: RunViewProps }>): 
     latest.current.props.host.dialog?.(dialogShown);
   }, [dialogShown, latest]);
 
-  const close = React.useCallback(() => { setDialog(null); }, []);
+  const close = React.useCallback(() => {
+    setDialog(null);
+  }, []);
   const ask = React.useCallback((request: DialogRequest) => {
     setDialog({ key: Date.now(), request });
   }, []);
   const review = (run: RunInfo, pending: PendingDeployment[]): void => {
-    const mine = pending.filter(p => p.canApprove);
-    if (mine.length) ask(reviewRequest(run, mine, () => { handle.current?.submit(); }));
+    const mine = pending.filter((p) => p.canApprove);
+    if (mine.length)
+      ask(
+        reviewRequest(run, mine, () => {
+          handle.current?.submit();
+        }),
+      );
   };
   return { dialog, handle, close, ask, review };
 }
@@ -121,7 +171,7 @@ async function submitDialog(d: DialogRequest, el: HTMLElement, { projectId, repo
 export function ShownDialog({ dialog, handle, sending }: Readonly<{ dialog: OpenDialog; handle: RunDialog['handle']; sending: Sending }>): React.ReactElement {
   const { request } = dialog;
   return (
-    <ConfirmDialog {...request} ref={handle} onCancel={sending.close} onSubmit={el => submitDialog(request, el, sending)}>
+    <ConfirmDialog {...request} ref={handle} onCancel={sending.close} onSubmit={(el) => submitDialog(request, el, sending)}>
       {request.body}
     </ConfirmDialog>
   );

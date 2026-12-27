@@ -9,22 +9,92 @@ const { whyNever, NEVER } = require(file('src/main/hands/never'));
 
 const why = (app, more = {}) => whyNever({ app, title: '', isOurs: false, ...more });
 /** Those of the names that are not of this kind. */
-const others = (kind, names) => names.filter(name => why(name) !== kind);
+const others = (kind, names) => names.filter((name) => why(name) !== kind);
 
 test('nothing that runs commands: terminals, on each system', () => {
-  assert.deepEqual(others('commands', [
-    'Terminal', 'com.apple.Terminal', 'Terminale', 'iTerm2', 'com.googlecode.iterm2', 'Gnome-terminal', 'org.gnome.Console', 'kgx', 'konsole', 'XTerm', 'URxvt', 'Alacritty', 'kitty',
-    'com.mitchellh.ghostty', 'org.wezfurlong.wezterm', 'dev.warp.Warp-Stable', 'Tilix', 'Terminator', 'foot', 'st-256color', 'WindowsTerminal', 'cmd', 'powershell', 'pwsh', 'conhost',
-    'mintty', 'putty', 'Xfce4-terminal', 'Hyper', 'Tabby', 'Yakuake', 'cool-retro-term', 'Termite', 'Gtkterm', 'Lilyterm', 'Extraterm', 'Roxterm', 'kterm', 'QTerminal', 'Zutty',
-  ]), []);
+  assert.deepEqual(
+    others('commands', [
+      'Terminal',
+      'com.apple.Terminal',
+      'Terminale',
+      'iTerm2',
+      'com.googlecode.iterm2',
+      'Gnome-terminal',
+      'org.gnome.Console',
+      'kgx',
+      'konsole',
+      'XTerm',
+      'URxvt',
+      'Alacritty',
+      'kitty',
+      'com.mitchellh.ghostty',
+      'org.wezfurlong.wezterm',
+      'dev.warp.Warp-Stable',
+      'Tilix',
+      'Terminator',
+      'foot',
+      'st-256color',
+      'WindowsTerminal',
+      'cmd',
+      'powershell',
+      'pwsh',
+      'conhost',
+      'mintty',
+      'putty',
+      'Xfce4-terminal',
+      'Hyper',
+      'Tabby',
+      'Yakuake',
+      'cool-retro-term',
+      'Termite',
+      'Gtkterm',
+      'Lilyterm',
+      'Extraterm',
+      'Roxterm',
+      'kterm',
+      'QTerminal',
+      'Zutty',
+    ]),
+    [],
+  );
 });
 
 test('nor an editor with a terminal in it, nor an app of a coding agent', () => {
-  assert.deepEqual(others('commands', [
-    'Code', 'com.microsoft.VSCode', 'VSCodium', 'Cursor', 'com.todesktop.230313mzl4w4u92.Cursor', 'jetbrains-idea', 'com.jetbrains.intellij', 'com.jetbrains.pycharm', 'dev.zed.Zed', 'Windsurf',
-    'devenv', 'Xcode', 'com.apple.dt.Xcode', 'Emacs', 'Gvim', 'neovide', 'com.anthropic.claudefordesktop', 'com.apple.ScriptEditor2', 'com.apple.Automator', 'com.apple.shortcuts', 'Docker Desktop',
-    'Thonny', 'org.gnome.Builder', 'gnome-builder', 'QtCreator', 'org.qt-project.qtcreator', 'dolphin', 'org.kde.dolphin', 'krusader', 'Double Commander',
-  ]), []);
+  assert.deepEqual(
+    others('commands', [
+      'Code',
+      'com.microsoft.VSCode',
+      'VSCodium',
+      'Cursor',
+      'com.todesktop.230313mzl4w4u92.Cursor',
+      'jetbrains-idea',
+      'com.jetbrains.intellij',
+      'com.jetbrains.pycharm',
+      'dev.zed.Zed',
+      'Windsurf',
+      'devenv',
+      'Xcode',
+      'com.apple.dt.Xcode',
+      'Emacs',
+      'Gvim',
+      'neovide',
+      'com.anthropic.claudefordesktop',
+      'com.apple.ScriptEditor2',
+      'com.apple.Automator',
+      'com.apple.shortcuts',
+      'Docker Desktop',
+      'Thonny',
+      'org.gnome.Builder',
+      'gnome-builder',
+      'QtCreator',
+      'org.qt-project.qtcreator',
+      'dolphin',
+      'org.kde.dolphin',
+      'krusader',
+      'Double Commander',
+    ]),
+    [],
+  );
 });
 
 test('a name that only looks like one of them is let be', () => {
@@ -34,17 +104,51 @@ test('a name that only looks like one of them is let be', () => {
 });
 
 test('nor the settings of the system, what installs programs and what looks after the computer', () => {
-  assert.deepEqual(others('settings', [
-    'System Settings', 'com.apple.systempreferences', 'gnome-control-center', 'org.gnome.Settings', 'systemsettings', 'Xfce4-settings-manager', 'SystemSettings', 'control', 'regedit', 'mmc', 'Taskmgr',
-    'com.apple.ActivityMonitor', 'com.apple.installer', 'msiexec', 'org.gnome.Software', 'com.apple.AppStore', 'com.apple.DiskUtility', 'com.apple.controlcenter',
-  ]), []);
+  assert.deepEqual(
+    others('settings', [
+      'System Settings',
+      'com.apple.systempreferences',
+      'gnome-control-center',
+      'org.gnome.Settings',
+      'systemsettings',
+      'Xfce4-settings-manager',
+      'SystemSettings',
+      'control',
+      'regedit',
+      'mmc',
+      'Taskmgr',
+      'com.apple.ActivityMonitor',
+      'com.apple.installer',
+      'msiexec',
+      'org.gnome.Software',
+      'com.apple.AppStore',
+      'com.apple.DiskUtility',
+      'com.apple.controlcenter',
+    ]),
+    [],
+  );
 });
 
 test('nor what asks for a permission or a password', () => {
-  assert.deepEqual(others('asks', [
-    'com.apple.SecurityAgent', 'com.apple.UserNotificationCenter', 'polkit-gnome-authentication-agent-1', 'polkit-kde-authentication-agent-1', 'lxpolkit', 'Gcr-prompter', 'pinentry-gtk-2', 'ssh-askpass',
-    'consent', 'CredentialUIBroker', 'LogonUI', 'xdg-desktop-portal-gnome', 'com.apple.loginwindow', 'com.apple.LocalAuthentication.UIAgent',
-  ]), []);
+  assert.deepEqual(
+    others('asks', [
+      'com.apple.SecurityAgent',
+      'com.apple.UserNotificationCenter',
+      'polkit-gnome-authentication-agent-1',
+      'polkit-kde-authentication-agent-1',
+      'lxpolkit',
+      'Gcr-prompter',
+      'pinentry-gtk-2',
+      'ssh-askpass',
+      'consent',
+      'CredentialUIBroker',
+      'LogonUI',
+      'xdg-desktop-portal-gnome',
+      'com.apple.loginwindow',
+      'com.apple.LocalAuthentication.UIAgent',
+    ]),
+    [],
+  );
   assert.equal(why('KeePassXC'), 'passwords');
   assert.equal(why('Firefox', { title: 'Vault | Bitwarden' }), 'passwords');
 });
@@ -55,7 +159,14 @@ test('nor what opens other programs, nor another computer in a window', () => {
 });
 
 test('nor one that its own entry in the menus says is of such a kind, whatever its name', () => {
-  for (const [category, kind] of [['TerminalEmulator', 'commands'], ['IDE', 'commands'], ['RemoteAccess', 'elsewhere'], ['PackageManager', 'settings'], ['Settings', 'settings'], ['Spreadsheet', null]]) {
+  for (const [category, kind] of [
+    ['TerminalEmulator', 'commands'],
+    ['IDE', 'commands'],
+    ['RemoteAccess', 'elsewhere'],
+    ['PackageManager', 'settings'],
+    ['Settings', 'settings'],
+    ['Spreadsheet', null],
+  ]) {
     assert.equal(why('Zed Nought', { categories: ['GTK', category] }), kind, category);
   }
   assert.equal(why('Zed Nought', { categories: [] }), null);
@@ -78,7 +189,25 @@ const ABROAD = {
   settings: {
     'Task Manager': ['Taskmgr', 'Gestione attività', 'Task-Manager', 'Gestionnaire des tâches', 'Administrador de tareas', 'Gerenciador de Tarefas', 'Gestor de Tarefas', 'Taakbeheer', 'Menedżer zadań', 'Диспетчер задач', '任务管理器', '工作管理員', 'タスク マネージャー', '작업 관리자'],
     'Registry Editor': ['regedit', 'Editor del Registro di sistema', 'Editor del Registro', 'Registrierungs-Editor', 'Éditeur du Registre', 'Editor do Registro', 'Editor de Registo', 'Register-editor', 'Edytor rejestru', 'Редактор реестра', '注册表编辑器', '登錄編輯程式', 'レジストリ エディター', '레지스트리 편집기'],
-    'System Settings': ['com.apple.systempreferences', 'Impostazioni di Sistema', 'Preferenze di Sistema', 'Systemeinstellungen', 'Réglages Système', 'Préférences Système', 'Ajustes del Sistema', 'Configuración del Sistema', 'Ajustes do Sistema', 'Definições do Sistema', 'Systeeminstellingen', 'Ustawienia systemowe', 'Системные настройки', '系统设置', '系統設定', 'システム設定', '시스템 설정'],
+    'System Settings': [
+      'com.apple.systempreferences',
+      'Impostazioni di Sistema',
+      'Preferenze di Sistema',
+      'Systemeinstellungen',
+      'Réglages Système',
+      'Préférences Système',
+      'Ajustes del Sistema',
+      'Configuración del Sistema',
+      'Ajustes do Sistema',
+      'Definições do Sistema',
+      'Systeeminstellingen',
+      'Ustawienia systemowe',
+      'Системные настройки',
+      '系统设置',
+      '系統設定',
+      'システム設定',
+      '시스템 설정',
+    ],
     Settings: ['Impostazioni', 'Einstellungen', 'Paramètres', 'Réglages', 'Configuración', 'Ajustes', 'Configurações', 'Definições', 'Instellingen', 'Ustawienia', 'Параметры', 'Настройки', '设置', '設定', '설정'],
     'Control Panel': ['Pannello di controllo', 'Systemsteuerung', 'Panneau de configuration', 'Panel de control', 'Painel de Controle', 'Painel de Controlo', 'Configuratiescherm', 'Panel sterowania', 'Панель управления', '控制面板', 'コントロール パネル', '제어판'],
     'Activity Monitor': ['com.apple.ActivityMonitor', 'Monitoraggio Attività', 'Aktivitätsanzeige', 'Moniteur d’activité', 'Monitor de Actividad', 'Monitor de Atividade', 'Activiteitenweergave', 'Monitor aktywności', 'Мониторинг системы', '活动监视器', '活動監視器', 'アクティビティモニタ', '활성 상태 보기'],
@@ -90,10 +219,42 @@ const ABROAD = {
     Terminal: ['Терминал', '终端', '終端機', 'ターミナル', '터미널'],
     'Script Editor': ['Editor Script', 'Skripteditor', 'Éditeur de script', 'Editor de Scripts', 'Edytor skryptów', 'Редактор скриптов', '脚本编辑器', 'スクリプトエディタ', '스크립트 편집기'],
     Shortcuts: ['Comandi Rapidi', 'Comandi', 'Kurzbefehle', 'Raccourcis', 'Atajos', 'Atalhos', 'Opdrachten', 'Skróty', 'Быстрые команды', '快捷指令', '捷徑', 'ショートカット', '단축어'],
-    Hammerspoon: ['org.hammerspoon.Hammerspoon', 'Keyboard Maestro', 'com.stairways.keyboardmaestro.engine', 'BetterTouchTool', 'com.hegenberg.BetterTouchTool', 'skhd', 'Karabiner-Elements', 'org.pqrs.Karabiner-EventViewer', 'AutoHotkey64', 'Power Automate', 'PAD.Console.Host', 'Espanso', 'AutoKey', 'Stream Deck', 'Quicksilver'],
+    Hammerspoon: [
+      'org.hammerspoon.Hammerspoon',
+      'Keyboard Maestro',
+      'com.stairways.keyboardmaestro.engine',
+      'BetterTouchTool',
+      'com.hegenberg.BetterTouchTool',
+      'skhd',
+      'Karabiner-Elements',
+      'org.pqrs.Karabiner-EventViewer',
+      'AutoHotkey64',
+      'Power Automate',
+      'PAD.Console.Host',
+      'Espanso',
+      'AutoKey',
+      'Stream Deck',
+      'Quicksilver',
+    ],
   },
   passwords: {
-    'Keychain Access': ['com.apple.keychainaccess', 'Accesso Portachiavi', 'Schlüsselbundverwaltung', 'Trousseaux d’accès', 'Trousseau d\'accès', 'Acceso a Llaveros', 'Acesso às Chaves', 'Acesso a Porta-chaves', 'Sleutelhangertoegang', 'Dostęp do pęku kluczy', 'Связка ключей', '钥匙串访问', '鑰匙圈存取', 'キーチェーンアクセス', '키체인 접근'],
+    'Keychain Access': [
+      'com.apple.keychainaccess',
+      'Accesso Portachiavi',
+      'Schlüsselbundverwaltung',
+      'Trousseaux d’accès',
+      "Trousseau d'accès",
+      'Acceso a Llaveros',
+      'Acesso às Chaves',
+      'Acesso a Porta-chaves',
+      'Sleutelhangertoegang',
+      'Dostęp do pęku kluczy',
+      'Связка ключей',
+      '钥匙串访问',
+      '鑰匙圈存取',
+      'キーチェーンアクセス',
+      '키체인 접근',
+    ],
     Passwords: ['com.apple.Passwords', 'Password', 'Passwörter', 'Mots de passe', 'Contraseñas', 'Senhas', 'Palavras-passe', 'Wachtwoorden', 'Hasła', 'Пароли', '密码', '密碼', 'パスワード', '암호'],
     'Credential Manager': ['Gestione credenziali', 'Anmeldeinformationsverwaltung', 'Gestionnaire d’identification', 'Administrador de credenciales', 'Gerenciador de Credenciais', 'Диспетчер учетных данных', '凭据管理器', '資格情報マネージャー', '자격 증명 관리자'],
   },
@@ -103,16 +264,62 @@ test('what a plan may never use is known by the name it has in the main language
   for (const [kind, apps] of Object.entries(ABROAD)) {
     const names = Object.entries(apps).flat(2);
     assert.deepEqual(others(kind, names), [], kind);
-    assert.deepEqual(others(kind, names.map(name => name.normalize('NFD').toUpperCase())), [], `${kind}, in capitals`);
+    assert.deepEqual(
+      others(
+        kind,
+        names.map((name) => name.normalize('NFD').toUpperCase()),
+      ),
+      [],
+      `${kind}, in capitals`,
+    );
   }
   assert.deepEqual(others('settings', ['Gestione attivita', 'Monitoraggio attivita']), [], 'and without them');
 });
 
 test('what people work in every day is let be in those languages too', () => {
-  assert.deepEqual(others(null, [
-    'Finder', 'com.apple.finder', 'Esplora file', 'File Explorer', 'Files', 'Nautilus', 'Anteprima', 'Vorschau', 'Aperçu', 'Attività', 'Promemoria', 'Calendario', 'Contatti', 'Editor di testo', 'TextEdit', 'Blocco note', 'Notepad', 'Note',
-    'Foto', 'Musica', 'Mail', 'Posta', 'Messaggi', 'Mappe', 'Libro Font', 'Calcolatrice', 'Figma', 'Excalidraw', 'Microsoft Word', 'Numbers', 'Keynote', 'Registro elettronico', 'Monitor', 'Dischi', 'Disk Diag', 'Sublime Merge', 'Command & Conquer', 'Promptly',
-  ]), []);
+  assert.deepEqual(
+    others(null, [
+      'Finder',
+      'com.apple.finder',
+      'Esplora file',
+      'File Explorer',
+      'Files',
+      'Nautilus',
+      'Anteprima',
+      'Vorschau',
+      'Aperçu',
+      'Attività',
+      'Promemoria',
+      'Calendario',
+      'Contatti',
+      'Editor di testo',
+      'TextEdit',
+      'Blocco note',
+      'Notepad',
+      'Note',
+      'Foto',
+      'Musica',
+      'Mail',
+      'Posta',
+      'Messaggi',
+      'Mappe',
+      'Libro Font',
+      'Calcolatrice',
+      'Figma',
+      'Excalidraw',
+      'Microsoft Word',
+      'Numbers',
+      'Keynote',
+      'Registro elettronico',
+      'Monitor',
+      'Dischi',
+      'Disk Diag',
+      'Sublime Merge',
+      'Command & Conquer',
+      'Promptly',
+    ]),
+    [],
+  );
 });
 
 test('the tools for developers of a browser run commands too', () => {

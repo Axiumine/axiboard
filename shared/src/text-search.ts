@@ -134,7 +134,8 @@ function firstMatchAfter(matches: DocumentMatch[], pos: number): number {
   let hi = matches.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (matches[mid].to <= pos) lo = mid + 1; else hi = mid;
+    if (matches[mid].to <= pos) lo = mid + 1;
+    else hi = mid;
   }
   return lo;
 }
@@ -172,6 +173,26 @@ function documentReplacement(regex: RegExp, options: SearchOptions, at: { text: 
 
 const GROUP_TOKEN = /^\$(\$|&|`|'|\d{1,2}|<([^>]*)>)/;
 
+const ESCAPES: ReadonlyMap<string, string> = new Map([
+  ['\\', '\\'],
+  ['n', '\n'],
+  ['t', '\t'],
+]);
+
+/** `$12` is group 12 when the match has it, else group 1 followed by a 2; null when the match has neither. */
+function numberedPiece(token: string, m: RegExpExecArray): { piece: string; rest: string } | null {
+  if (token.length === 2 && Number(token) < m.length) return { piece: m[Number(token)] ?? '', rest: '' };
+  if (Number(token[0]) > 0 && Number(token[0]) < m.length) return { piece: m[Number(token[0])] ?? '', rest: token.slice(1) };
+  return null;
+}
+
+/** What a group token ($&, $1, $<name>) stands for in a match, and what is left of the token after it; null when the match has no such group. */
+function groupPiece(token: string, name: string | undefined, m: RegExpExecArray): { piece: string; rest: string } | null {
+  if (token === '&') return { piece: m[0], rest: '' };
+  if (name !== undefined) return m.groups && Object.hasOwn(m.groups, name) ? { piece: m.groups[name] ?? '', rest: '' } : null;
+  return numberedPiece(token, m);
+}
+
 /**
  * `replace` with what a regular expression's match `m` gives it, as VS Code
  * does: $$, $&, $1…$99 and $<name> as String.prototype.replace takes them;
@@ -184,26 +205,40 @@ function expandReplacement(replace: string, m: RegExpExecArray): string {
   for (let i = 0; i < replace.length; i += 1) {
     const c = replace[i];
     if (c === '\\' && i + 1 < replace.length) {
-      const next = replace[i + 1];
-      if (next === '\\') { out += '\\'; i += 1; continue; }
-      if (next === 'n') { out += '\n'; i += 1; continue; }
-      if (next === 't') { out += '\t'; i += 1; continue; }
-      if (next === 'u' || next === 'l' || next === 'U' || next === 'L') { caseOps.push(next); i += 1; continue; }
+      const next = replace.charAt(i + 1);
+      const literal = ESCAPES.get(next);
+      if (literal !== undefined) {
+        out += literal;
+        i += 1;
+        continue;
+      }
+      if (next === 'u' || next === 'l' || next === 'U' || next === 'L') {
+        caseOps.push(next);
+        i += 1;
+        continue;
+      }
     }
     const group = c === '$' ? GROUP_TOKEN.exec(replace.slice(i)) : null;
-    if (!group) { out += c; continue; }
+    if (!group) {
+      out += c;
+      continue;
+    }
     i += group[0].length - 1;
-    const [whole, token, name] = group;
-    if (token === '$') { out += '$'; continue; }
-    if (token === '`' || token === "'") { out += whole; continue; }
-    let piece: string | null = null;
-    let rest = '';
-    if (token === '&') piece = m[0];
-    else if (name !== undefined) piece = m.groups && Object.hasOwn(m.groups, name) ? (m.groups[name] ?? '') : null;
-    else if (token.length === 2 && Number(token) < m.length) piece = m[Number(token)] ?? '';
-    else if (Number(token[0]) > 0 && Number(token[0]) < m.length) { piece = m[Number(token[0])] ?? ''; rest = token.slice(1); }
-    if (piece === null) { out += whole; continue; }
-    out += applyCaseOps(piece, caseOps) + rest;
+    const [whole, token = '', name] = group;
+    if (token === '$') {
+      out += '$';
+      continue;
+    }
+    if (token === '`' || token === "'") {
+      out += whole;
+      continue;
+    }
+    const found = groupPiece(token, name, m);
+    if (!found) {
+      out += whole;
+      continue;
+    }
+    out += applyCaseOps(found.piece, caseOps) + found.rest;
     caseOps = [];
   }
   return out;
@@ -216,8 +251,14 @@ function applyCaseOps(text: string, ops: string[]): string {
   let all = '';
   let op = 0;
   for (const ch of text) {
-    if (all === 'U') { out += ch.toUpperCase(); continue; }
-    if (all === 'L') { out += ch.toLowerCase(); continue; }
+    if (all === 'U') {
+      out += ch.toUpperCase();
+      continue;
+    }
+    if (all === 'L') {
+      out += ch.toLowerCase();
+      continue;
+    }
     const next = op < ops.length ? ops[op++] : '';
     if (next === 'U' || next === 'L') all = next;
     out += next === 'u' || next === 'U' ? ch.toUpperCase() : next === 'l' || next === 'L' ? ch.toLowerCase() : ch;
@@ -240,7 +281,10 @@ function preserveCase(matched: string, replacement: string): string {
   if (hyphens !== underscores) {
     const sep = hyphens ? '-' : '_';
     const parts = match.split(sep);
-    return text.split(sep).map((part, i) => preserveCase(parts[i], part)).join(sep);
+    return text
+      .split(sep)
+      .map((part, i) => preserveCase(parts[i], part))
+      .join(sep);
   }
   if (match.toUpperCase() === match && match.toLowerCase() !== match) return text.toUpperCase();
   if (match.toLowerCase() === match && match.toUpperCase() !== match) return text.toLowerCase();
@@ -261,7 +305,9 @@ function sameParts(match: string, text: string, sep: string): boolean {
  * Returns null for an empty list.
  */
 function globListMatcher(list: string): ((relPath: string) => boolean) | null {
-  const globs = splitGlobList(String(list || '')).map(s => s.trim()).filter(Boolean);
+  const globs = splitGlobList(String(list || ''))
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (!globs.length) return null;
   const tests = globs.map((glob) => {
     let g = glob.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -271,7 +317,7 @@ function globListMatcher(list: string): ((relPath: string) => boolean) | null {
     const prefix = anchored ? '^' : '^(?:.*/)?';
     return new RegExp(`${prefix}${body}(?:/.*)?$`);
   });
-  return (relPath: string) => tests.some(re => re.test(relPath));
+  return (relPath: string) => tests.some((re) => re.test(relPath));
 }
 
 /** Split at the commas that are not inside {…}, so "*.{js,ts}, docs" is two globs. */
@@ -282,7 +328,10 @@ function splitGlobList(text: string): string[] {
   for (let i = 0; i < text.length; i += 1) {
     if (text[i] === '{') depth += 1;
     else if (text[i] === '}' && depth > 0) depth -= 1;
-    else if (text[i] === ',' && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+    else if (text[i] === ',' && depth === 0) {
+      out.push(text.slice(start, i));
+      start = i + 1;
+    }
   }
   out.push(text.slice(start));
   return out;
@@ -295,18 +344,33 @@ function globToRegExpSource(glob: string): string {
     if (c === '*') {
       if (glob[i + 1] === '*') {
         // "**/" is any number of folders, a lone "**" anything at all.
-        if (glob[i + 2] === '/') { out += '(?:.*/)?'; i += 2; } else { out += '.*'; i += 1; }
+        if (glob[i + 2] === '/') {
+          out += '(?:.*/)?';
+          i += 2;
+        } else {
+          out += '.*';
+          i += 1;
+        }
       } else out += '[^/]*';
     } else if (c === '?') out += '[^/]';
     else if (c === '{') {
       const end = glob.indexOf('}', i);
-      if (end < 0) { out += '\\{'; continue; }
-      const parts = glob.slice(i + 1, end).split(',').map(globToRegExpSource);
+      if (end < 0) {
+        out += '\\{';
+        continue;
+      }
+      const parts = glob
+        .slice(i + 1, end)
+        .split(',')
+        .map(globToRegExpSource);
       out += `(?:${parts.join('|')})`;
       i = end;
     } else if (c === '[') {
       const end = glob.indexOf(']', i + 1);
-      if (end < 0) { out += '\\['; continue; }
+      if (end < 0) {
+        out += '\\[';
+        continue;
+      }
       let set = glob.slice(i + 1, end).replace(/\\/g, '\\\\');
       if (set.startsWith('!')) set = '^' + set.slice(1);
       out += `[${set}]`;
@@ -317,18 +381,4 @@ function globToRegExpSource(glob: string): string {
 }
 
 export type { SearchOptions, DocumentMatch, LineMatch };
-export {
-  escapeRegExp,
-  buildSearchRegExp,
-  matchesInLine,
-  replacementFor,
-  expandReplacement,
-  preserveCase,
-  globListMatcher,
-  MATCH_LIMIT,
-  documentRegExp,
-  findAllMatches,
-  firstMatchAfter,
-  nextMatchIndex,
-  documentReplacement,
-};
+export { escapeRegExp, buildSearchRegExp, matchesInLine, replacementFor, expandReplacement, preserveCase, globListMatcher, MATCH_LIMIT, documentRegExp, findAllMatches, firstMatchAfter, nextMatchIndex, documentReplacement };

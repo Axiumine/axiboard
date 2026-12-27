@@ -7,7 +7,8 @@
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  renderPanel: vi.fn(), api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
+  renderPanel: vi.fn(),
+  api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
   keyOf: (state: { detailsData?: { mode?: string; hash?: string; fromHash?: string; toHash?: string } | null; openFile?: { detailsKey?: string } | null }): string | null => {
     const data = state.detailsData;
     return data ? `${data.mode}:${data.hash || ''}:${data.fromHash || ''}:${data.toHash || ''}` : null;
@@ -18,18 +19,32 @@ vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGrap
 vi.mock('./details', async () => {
   const { createElement: h } = await import('react');
   return {
-    GgDetailsDiffNone: ({ message }: { message: string }) => h('p', { className: 'none' }, message), GgDiffHost: () => h('div', null, h('button', { className: 'host-close' }), h('div', { className: 'gg-diff-host-content' })),
+    GgDetailsDiffNone: ({ message }: { message: string }) => h('p', { className: 'none' }, message),
+    GgDiffHost: () => h('div', null, h('button', { className: 'host-close' }), h('div', { className: 'gg-diff-host-content' })),
     GgFileWindow: ({ file }: { file: { path: string } }) => h('div', { className: 'file-window' }, h('div', { id: 'gg-file-window-body' }, file.path)),
-    GgLoading: () => h('i', { className: 'loading' }), gitGraphRenderDetailsPanel: mocks.renderPanel,
+    GgLoading: () => h('i', { className: 'loading' }),
+    gitGraphRenderDetailsPanel: mocks.renderPanel,
     gitGraphOpenFileFor: (state: Parameters<typeof mocks.keyOf>[0]) => (state.openFile && (state.openFile.detailsKey ?? null) === mocks.keyOf(state) ? state.openFile : null),
   };
 });
 
 import { pageDeps } from './page-deps';
 import {
-  gitGraphCloseDiffHost, gitGraphCloseOpenFile, gitGraphCreateFileViewer, gitGraphEnsureDiffHost, gitGraphExpandOpenFile, gitGraphFetchFileView,
-  gitGraphFileRevs, gitGraphFileWindowSpec, gitGraphKeepFileView, gitGraphMountFileView, gitGraphNoteFileViewed, gitGraphOpenFileIn,
-  gitGraphOpenFileWindow, gitGraphPlaceFileView, gitGraphRenderFileWindow,
+  gitGraphCloseDiffHost,
+  gitGraphCloseOpenFile,
+  gitGraphCreateFileViewer,
+  gitGraphEnsureDiffHost,
+  gitGraphExpandOpenFile,
+  gitGraphFetchFileView,
+  gitGraphFileRevs,
+  gitGraphFileWindowSpec,
+  gitGraphKeepFileView,
+  gitGraphMountFileView,
+  gitGraphNoteFileViewed,
+  gitGraphOpenFileIn,
+  gitGraphOpenFileWindow,
+  gitGraphPlaceFileView,
+  gitGraphRenderFileWindow,
 } from './file-view';
 import type { GgOpenFile, GgProject, GgState } from './types';
 import { first, must } from '../../../../testing/must';
@@ -39,22 +54,37 @@ import { stateWith } from '../../../../testing/git-graph/state-with';
 const original = { ...pageDeps };
 /** The editor's factories as the page holds them (the viewers are the editor's own). */
 const editor = (name: string, value: unknown): boolean => Reflect.set(window, name, value);
-const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+const flush = async () => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 const project: GgProject = { id: 'p1' };
 const REPO = { path: '/work/shop', git: true };
 const stateOf = (extra: object = {}): GgState => stateWith({ repositories: [REPO], selectedRepo: REPO.path, rows: [], detailsLoading: false, keptFileView: undefined, ...extra });
 const single = (extra: Record<string, unknown> = {}) => ({ mode: 'single', hash: 'h1', ...extra });
 const fileOf = (extra: Partial<GgOpenFile> = {}): GgOpenFile => ({
-  key: 'k', detailsKey: 'single:h1::', kind: 'diff', repoPath: REPO.path, path: 'a.ts', oldPath: null, status: null, fromRev: 'h1^', toRev: 'h1',
-  loading: false, result: { ok: true, oldContent: 'old', newContent: 'new', content: 'text' }, error: null, ...extra,
+  key: 'k',
+  detailsKey: 'single:h1::',
+  kind: 'diff',
+  repoPath: REPO.path,
+  path: 'a.ts',
+  oldPath: null,
+  status: null,
+  fromRev: 'h1^',
+  toRev: 'h1',
+  loading: false,
+  result: { ok: true, oldContent: 'old', newContent: 'new', content: 'text' },
+  error: null,
+  ...extra,
 });
 
 beforeEach(() => {
   mocks.renderPanel.mockClear();
   mocks.api.mockClear();
   Object.assign(pageDeps, {
-    gitGraphMarkFileReviewedIfActive: vi.fn(), gitGraphCompareCall: vi.fn(() => Promise.resolve({ ok: true, content: 'at rev' })),
-    gitGraphCompareFileDiff: vi.fn(() => Promise.resolve({ ok: true, oldContent: 'a', newContent: 'b' })), gitGraphDetailsView: (state: unknown) => state,
+    gitGraphMarkFileReviewedIfActive: vi.fn(),
+    gitGraphCompareCall: vi.fn(() => Promise.resolve({ ok: true, content: 'at rev' })),
+    gitGraphCompareFileDiff: vi.fn(() => Promise.resolve({ ok: true, oldContent: 'a', newContent: 'b' })),
+    gitGraphDetailsView: (state: unknown) => state,
   });
 });
 afterEach(() => {
@@ -74,7 +104,7 @@ test('a file of a commit is read from its parent to it; of the working tree, fro
   expect(gitGraphFileRevs(stateOf({ detailsData: null }), 'diff')).toEqual({ fromRev: 'undefined^', toRev: undefined });
 });
 
-test('a file at its revision is the record\'s commit, or the newer side of a comparison, and none for the working tree', () => {
+test("a file at its revision is the record's commit, or the newer side of a comparison, and none for the working tree", () => {
   expect(gitGraphFileRevs(stateOf({ detailsData: single() }), 'revision')).toEqual({ fromRev: null, toRev: 'h1' });
   expect(gitGraphFileRevs(stateOf({ detailsData: { mode: 'compare', fromHash: 'a', toHash: 'b' } }), 'revision')).toEqual({ fromRev: null, toRev: 'b' });
   expect(gitGraphFileRevs(stateOf({ detailsData: { mode: 'compare', toHash: '#uncommitted' } }), 'revision')).toBeNull();
@@ -114,7 +144,11 @@ test('a file the list does not know is opened with no old name or status, and a 
   const state = stateOf({ detailsData: single({ files: undefined }) });
   const bare = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'x.ts' }));
   expect(bare).toMatchObject({ oldPath: null, status: null });
-  for (const [answer, message] of [[{ ok: false, error: 'bad object' }, 'bad object'], [{ ok: false }, 'Could not load the file.'], [null, 'Could not load the file.']] as const) {
+  for (const [answer, message] of [
+    [{ ok: false, error: 'bad object' }, 'bad object'],
+    [{ ok: false }, 'Could not load the file.'],
+    [null, 'Could not load the file.'],
+  ] as const) {
     Object.assign(pageDeps, { gitGraphCompareFileDiff: vi.fn(() => Promise.resolve(answer)) });
     const file = must(gitGraphOpenFileIn(project, state, body, { repo: REPO, filePath: 'x.ts' }));
     await flush();
@@ -174,7 +208,12 @@ test('the viewer of a file is the read-only one at a revision, a diff otherwise,
 test('a slot shows the file loading, its error, or its viewer, and what a viewer left in it goes before the next draw', () => {
   const slot = document.createElement('div');
   document.body.appendChild(slot);
-  editor('createUnifiedMergeViewer', vi.fn((host: HTMLElement) => { host.appendChild(document.createElement('b')).className = 'viewer'; }));
+  editor(
+    'createUnifiedMergeViewer',
+    vi.fn((host: HTMLElement) => {
+      host.appendChild(document.createElement('b')).className = 'viewer';
+    }),
+  );
   gitGraphMountFileView(slot, fileOf({ loading: true }));
   expect(slot.querySelector('.loading')).not.toBeNull();
   gitGraphMountFileView(slot, fileOf({ error: 'denied', result: null }));
@@ -211,8 +250,11 @@ test('the viewer of the open file is taken out of the panel before it is drawn a
   gitGraphKeepFileView(root, again);
   expect(again.keptFileView).toEqual({ key: 'x' });
   for (const [root2, st] of [
-    [null, stateOf({ openFile: file })], [document.createElement('div'), stateOf({ openFile: file })], [panel(file).root, stateOf({ openFile: null })],
-    [panel(file, false).root, stateOf({ openFile: file })], [panel(fileOf({ key: 'other' })).root, stateOf({ openFile: file })],
+    [null, stateOf({ openFile: file })],
+    [document.createElement('div'), stateOf({ openFile: file })],
+    [panel(file).root, stateOf({ openFile: null })],
+    [panel(file, false).root, stateOf({ openFile: file })],
+    [panel(fileOf({ key: 'other' })).root, stateOf({ openFile: file })],
   ] as const) {
     gitGraphKeepFileView(root2, st);
     expect(st.keptFileView).toBeUndefined();
@@ -222,7 +264,12 @@ test('the viewer of the open file is taken out of the panel before it is drawn a
 
 test('the open file is put in the panel just drawn: the viewer kept from before at its scroll, a new one, or nothing when the slot already holds it', () => {
   const file = fileOf();
-  editor('createUnifiedMergeViewer', vi.fn((host: HTMLElement) => { host.appendChild(document.createElement('b')).className = 'new'; }));
+  editor(
+    'createUnifiedMergeViewer',
+    vi.fn((host: HTMLElement) => {
+      host.appendChild(document.createElement('b')).className = 'new';
+    }),
+  );
   const kept = panel(file);
   const state = stateOf({ detailsData: single(), openFile: file });
   gitGraphKeepFileView(kept.root, state);
@@ -261,7 +308,9 @@ test('Expand opens the open file over the window with its viewer, and does nothi
   expect(gitGraphExpandOpenFile(stateOf())).toBe(false);
   gitGraphCloseDiffHost();
   expect(document.getElementById('gg-diff-host')).toBeNull();
-  expect(() => { gitGraphCloseDiffHost(); }).not.toThrow();
+  expect(() => {
+    gitGraphCloseDiffHost();
+  }).not.toThrow();
 });
 
 test('the overlay is made once, and its content element is the one to fill', () => {
@@ -271,11 +320,19 @@ test('the overlay is made once, and its content element is the one to fill', () 
   gitGraphCloseDiffHost();
 });
 
-test('what a window of its own needs: the file, the revisions, and the commit\'s name and title from the row, the record or the hash', () => {
+test("what a window of its own needs: the file, the revisions, and the commit's name and title from the row, the record or the hash", () => {
   const file = fileOf({ oldPath: 'o.ts', status: 'renamed' });
   const row = { hash: 'h1', shortHash: 'abc1234', subject: 'From the row' };
   expect(gitGraphFileWindowSpec(stateOf({ detailsData: single({ commit: { subject: 'From the record' } }), rows: [row] }), file)).toEqual({
-    repo: REPO.path, path: 'a.ts', oldPath: 'o.ts', status: 'renamed', kind: 'diff', fromRev: 'h1^', toRev: 'h1', label: 'abc1234', subject: 'From the record',
+    repo: REPO.path,
+    path: 'a.ts',
+    oldPath: 'o.ts',
+    status: 'renamed',
+    kind: 'diff',
+    fromRev: 'h1^',
+    toRev: 'h1',
+    label: 'abc1234',
+    subject: 'From the record',
   });
   expect(gitGraphFileWindowSpec(stateOf({ detailsData: single({ commit: { shortHash: 'def5678' } }), rows: [{ hash: 'h1', subject: 'Row subject' }] }), file)).toMatchObject({ label: 'def5678', subject: 'Row subject' });
   expect(gitGraphFileWindowSpec(stateOf({ detailsData: single({ hash: 'abcdef1234567890' }), rows: undefined }), file)).toMatchObject({ label: 'abcdef12', subject: '' });
@@ -292,7 +349,7 @@ test('the open file goes to a window of its own with its spec, and none is opene
   expect(mocks.api).not.toHaveBeenCalled();
 });
 
-test('closing the file shows the commit\'s text alone again, and viewing a file records it for the review', () => {
+test("closing the file shows the commit's text alone again, and viewing a file records it for the review", () => {
   const body = document.createElement('div');
   const state = stateOf({ openFile: fileOf(), keptFileView: {} });
   gitGraphCloseOpenFile(project, state, body);
@@ -329,14 +386,17 @@ test('a file in a window of its own is drawn loading, then with its viewer, or i
 /** Viewers that can be destroyed, as the editor's own are, in the order they were made. */
 function destroyableViewers(): { destroy: Mock<() => void> }[] {
   const made: { destroy: Mock<() => void> }[] = [];
-  editor('createUnifiedMergeViewer', vi.fn(() => {
-    const viewer = { destroy: vi.fn<() => void>() };
-    made.push(viewer);
-    return viewer;
-  }));
+  editor(
+    'createUnifiedMergeViewer',
+    vi.fn(() => {
+      const viewer = { destroy: vi.fn<() => void>() };
+      made.push(viewer);
+      return viewer;
+    }),
+  );
   return made;
 }
-const destroyed = (made: { destroy: Mock<() => void> }[]): number[] => made.map(viewer => viewer.destroy.mock.calls.length);
+const destroyed = (made: { destroy: Mock<() => void> }[]): number[] => made.map((viewer) => viewer.destroy.mock.calls.length);
 
 test('a viewer is destroyed, not just dropped, when its slot shows another file, loads or is gone', () => {
   const made = destroyableViewers();

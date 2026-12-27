@@ -109,7 +109,7 @@ const SESSIONS = [
   { sessionId: 'e1', name: 'Extra one', projectPath: '/work/epsilon', modified: '2025-12-28T10:00:00Z' },
   { sessionId: 'e2', name: 'Extra two', projectPath: '/work/epsilon', modified: '2025-12-27T10:00:00Z' },
 ];
-const byId = Object.fromEntries(SESSIONS.map(s => [s.sessionId, s]));
+const byId = Object.fromEntries(SESSIONS.map((s) => [s.sessionId, s]));
 
 /**
  * One page. `open`: session ids with a terminal ('!' prefix: a closed one);
@@ -124,13 +124,13 @@ async function makePage(mode, { open = [], sidebar, running = [], order = [], pr
     beforeScripts: mode === 'ts' ? installTs : undefined,
     globals: { ...extraGlobals },
   });
-  const ids = open.map(id => id.replace(/^!/, ''));
+  const ids = open.map((id) => id.replace(/^!/, ''));
   env.eval(`
-    for (const [session, closed] of ${JSON.stringify(open.map(id => [byId[id.replace(/^!/, '')], id.startsWith('!')]))}) __open(session, closed);
+    for (const [session, closed] of ${JSON.stringify(open.map((id) => [byId[id.replace(/^!/, '')], id.startsWith('!')]))}) __open(session, closed);
     __sidebar(${JSON.stringify(sidebar || ids)});
     activePtyIds = new Set(${JSON.stringify(running)});
-    sortedOrder = ${JSON.stringify(order.map(projectPath => ({ projectPath, itemIds: [] })))};
-    cachedProjects = ${JSON.stringify(projects || order.map(projectPath => ({ projectPath })))};
+    sortedOrder = ${JSON.stringify(order.map((projectPath) => ({ projectPath, itemIds: [] })))};
+    cachedProjects = ${JSON.stringify(projects || order.map((projectPath) => ({ projectPath })))};
     activeSessionId = ${JSON.stringify(active)};
     activeTab = ${JSON.stringify(tab)};
     isMac = ${JSON.stringify(mac)};
@@ -141,19 +141,25 @@ async function makePage(mode, { open = [], sidebar, running = [], order = [], pr
 
 /** Everything a grid scenario can change, as plain data. */
 function state(env, extra = {}) {
-  const take = () => { const log = env.eval('JSON.stringify(__log)'); env.eval('__log.length = 0'); return JSON.parse(log); };
+  const take = () => {
+    const log = env.eval('JSON.stringify(__log)');
+    env.eval('__log.length = 0');
+    return JSON.parse(log);
+  };
   const snap = env.snapshot('body', { normalize: { skip: 'script' } });
   return {
     html: snap.html,
     calls: snap.calls,
     log: take(),
     storage: env.localStorage.dump(),
-    globals: JSON.parse(env.eval(`JSON.stringify({
+    globals: JSON.parse(
+      env.eval(`JSON.stringify({
       gridViewActive,
       activeSessionId,
       gridFocusedSessionId,
       gridCards: [...gridCards].map(([id, card]) => [id, card.isConnected, card.dataset.sessionId]),
-    })`)),
+    })`),
+    ),
     ...extra,
   };
 }
@@ -172,7 +178,14 @@ function scenario(title, name, body) {
 
 const ORDER = ['/work/delta', '/work/beta', '/work/alpha', '/work/gamma'];
 
-const show = async (env) => { await env.run(win => win.showGridView()); await env.tick(40); };
-const done = (env) => { const errors = env.errors.map(String); env.close(); return errors; };
+const show = async (env) => {
+  await env.run((win) => win.showGridView());
+  await env.tick(40);
+};
+const done = (env) => {
+  const errors = env.errors.map(String);
+  env.close();
+  return errors;
+};
 
 module.exports = { byId, makePage, state, scenario, ORDER, show, done };

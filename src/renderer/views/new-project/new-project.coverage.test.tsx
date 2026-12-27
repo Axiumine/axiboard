@@ -32,8 +32,13 @@ import * as Overlay from '../../ui/overlay-target';
 import { instance, must } from '../../../../testing/must';
 
 type Api = Record<string, (...args: unknown[]) => unknown>;
-const setApi = (api: Api) => { Object.assign(window, { api: api }); };
-const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
+const setApi = (api: Api) => {
+  Object.assign(window, { api: api });
+};
+const flush = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
 /** The element of a list at `index`, or a failing test that names the place. */
 function at<T>(list: ArrayLike<T>, index: number): T {
   const found = Array.from(list).at(index);
@@ -74,7 +79,15 @@ describe('the model the dialog uses', () => {
 describe('before the projects root has come', () => {
   test('the form is bare: Add folder, Cancel and Create do nothing, a name typed is kept', async () => {
     let answer!: (root: string) => void;
-    setApi(baseApi({ getProjectsRoot: () => new Promise((resolve) => { answer = resolve; }), browseFolders: vi.fn() }));
+    setApi(
+      baseApi({
+        getProjectsRoot: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+        browseFolders: vi.fn(),
+      }),
+    );
     const opening = showNewProjectDialog({ name: 'Shop' });
     await flush();
     expect(input('#np-name').value).toBe('Shop');
@@ -90,14 +103,16 @@ describe('before the projects root has come', () => {
     expect(q('#np-folders').textContent).toBe('');
     expect(q('#np-preview').innerHTML).toBe('');
     expect(window.api.createProject).toBeDefined();
-    act(() => { answer('/home/demo/Axiboard'); });
+    act(() => {
+      answer('/home/demo/Axiboard');
+    });
     await opening;
     await flush();
     expect(q('#np-folders').textContent).toContain('None yet');
     expect(input('#np-name').value).toBe('Shop 2');
   });
 
-  test('the fields tell the controller only once it is ready; the flow before it is the form\'s own state', () => {
+  test("the fields tell the controller only once it is ready; the flow before it is the form's own state", () => {
     const c = new NewProjectController({ name: 'A' });
     const seen = vi.fn();
     c.subscribe(seen);
@@ -116,13 +131,22 @@ describe('before the projects root has come', () => {
 
 describe('the repositories found inside the first folder', () => {
   test('are listed with their kind, or none; a search that answers nothing leaves a note; one that stopped early says so', async () => {
-    setApi(baseApi({
-      getFolderGitStatus: () => Promise.resolve({ git: true, branch: 'main' }),
-      findFolderRepositories: () => Promise.resolve({ repos: [{ path: '/w/app/a', rel: 'a', kind: 'submodule' }, { path: '/w/app/b', rel: 'b' }], limited: true }),
-    }));
+    setApi(
+      baseApi({
+        getFolderGitStatus: () => Promise.resolve({ git: true, branch: 'main' }),
+        findFolderRepositories: () =>
+          Promise.resolve({
+            repos: [
+              { path: '/w/app/a', rel: 'a', kind: 'submodule' },
+              { path: '/w/app/b', rel: 'b' },
+            ],
+            limited: true,
+          }),
+      }),
+    );
     await showNewProjectDialog({ folders: [{ path: '/w/app', mode: 'in-place' }] });
     await flush();
-    expect([...document.querySelectorAll('.np-env-file')].map(e => e.textContent)).toEqual(['asubmodule', 'b']);
+    expect([...document.querySelectorAll('.np-env-file')].map((e) => e.textContent)).toEqual(['asubmodule', 'b']);
     expect(q('.np-folder-note').textContent).toBe('The search stopped early: some repositories may be missing.');
     expect(q('.np-folder-path').textContent).toBe('in place · on main · w/app');
     document.body.innerHTML = '';
@@ -140,11 +164,19 @@ describe('the repositories found inside the first folder', () => {
 
 describe('the lists of repositories and environment files', () => {
   test('Select none and Select all change every box, a box ticked adds one; the count follows, and the environment files copy by ticks', async () => {
-    setApi(baseApi({
-      getFolderGitStatus: () => Promise.resolve({ git: true, branch: 'main' }),
-      listEnvFiles: () => Promise.resolve({ files: ['.env', '.env.local'], defaults: ['.env'] }),
-      findFolderRepositories: () => Promise.resolve({ repos: [{ path: '/w/app/a', rel: 'a', kind: 'clone' }, { path: '/w/app/b', rel: 'b', kind: 'checkout' }] }),
-    }));
+    setApi(
+      baseApi({
+        getFolderGitStatus: () => Promise.resolve({ git: true, branch: 'main' }),
+        listEnvFiles: () => Promise.resolve({ files: ['.env', '.env.local'], defaults: ['.env'] }),
+        findFolderRepositories: () =>
+          Promise.resolve({
+            repos: [
+              { path: '/w/app/a', rel: 'a', kind: 'clone' },
+              { path: '/w/app/b', rel: 'b', kind: 'checkout' },
+            ],
+          }),
+      }),
+    );
     await showNewProjectDialog({ folders: [{ path: '/w/app', mode: 'worktree' }] });
     await flush();
     const list = (i: number): HTMLElement => at(document.querySelectorAll<HTMLElement>('.np-folder-env'), i);
@@ -175,7 +207,14 @@ describe('the lists of repositories and environment files', () => {
 describe('the answers that fail or arrive late', () => {
   test('a folder removed while it was read is not painted; a read that throws leaves the row waiting', async () => {
     let answer!: (git: unknown) => void;
-    setApi(baseApi({ getFolderGitStatus: () => new Promise((resolve) => { answer = resolve; }) }));
+    setApi(
+      baseApi({
+        getFolderGitStatus: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      }),
+    );
     const c = new NewProjectController({ folders: [{ path: '/w/one' }] });
     await c.open();
     const gen = c.gen;
@@ -188,7 +227,13 @@ describe('the answers that fail or arrive late', () => {
     expect(c.gen).toBe(afterRemove);
     expect(afterRemove).toBeGreaterThan(gen);
     const throwing = new NewProjectController({ folders: [{ path: '/w/two' }] });
-    setApi(baseApi({ getFolderGitStatus: () => { throw new Error('no bridge'); } }));
+    setApi(
+      baseApi({
+        getFolderGitStatus: () => {
+          throw new Error('no bridge');
+        },
+      }),
+    );
     await throwing.open();
     await flush();
     expect(throwing.folders[0]?.git).toBeNull();
@@ -244,11 +289,7 @@ describe('Create', () => {
     const c = new NewProjectController({ name: 'Shop' });
     c.onClose = vi.fn();
     await c.open();
-    const silent: Api['createProject'][] = [
-      () => Promise.reject(new Error('')),
-      () => Promise.resolve({ error: '' }),
-      () => Promise.resolve({ error: undefined }),
-    ];
+    const silent: Api['createProject'][] = [() => Promise.reject(new Error('')), () => Promise.resolve({ error: '' }), () => Promise.resolve({ error: undefined })];
     for (const createProject of silent) {
       setApi(baseApi({ createProject }));
       c.showError('');
@@ -321,7 +362,9 @@ describe('the keys', () => {
     setApi(baseApi({ createProject: create }));
     await showNewProjectDialog({ name: 'Shop' });
     await flush();
-    const key = (init: KeyboardEventInit) => { document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init })); };
+    const key = (init: KeyboardEventInit) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
+    };
     q('#np-add-folder').focus();
     key({ key: 'Enter' });
     expect(create).not.toHaveBeenCalled();

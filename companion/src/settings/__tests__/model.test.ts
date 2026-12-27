@@ -63,28 +63,39 @@ const field = (key: string): SettingsField => {
 };
 
 describe('fieldsFor', () => {
-  it('Agents: the desktop\'s sections, in order', () => {
+  it("Agents: the desktop's sections, in order", () => {
     expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Who does the work', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
   });
 
-  it('Application: the desktop\'s fields, in order', () => {
+  it("Application: the desktop's fields, in order", () => {
     expect(fieldsFor('application').map((s) => s.section)).toEqual(['Application']);
     expect(fieldsFor('application')[0].fields.map((f) => f.label)).toEqual([
-      'Theme', 'Accent Color', 'Interface Font', 'Code Font', 'Shell Profile', 'Max Visible Sessions', 'Session Max Age (days)', 'Message Count in Sidebar', 'Mouse Back Button Steps', 'Terminal Engine', 'Projects Folder', 'IDE Emulation', 'IDE Port',
+      'Theme',
+      'Accent Color',
+      'Interface Font',
+      'Code Font',
+      'Shell Profile',
+      'Max Visible Sessions',
+      'Session Max Age (days)',
+      'Message Count in Sidebar',
+      'Mouse Back Button Steps',
+      'Terminal Engine',
+      'Projects Folder',
+      'IDE Emulation',
+      'IDE Port',
     ]);
   });
 
   it('Notifications: which there are, then how long the list keeps them', () => {
     expect(fieldsFor('notifications').map((s) => [s.section, s.fields.map((f) => f.label)])).toEqual([
-      ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When a Working Session Is Quiet For (minutes)', 'When an Agent Notifies You', 'Agent\'s Words in This Computer\'s Alerts', 'Agent\'s Words in the Phones\' Alerts']],
+      ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When a Working Session Is Quiet For (minutes)', 'When an Agent Notifies You', "Agent's Words in This Computer's Alerts", "Agent's Words in the Phones' Alerts"]],
       ['Notification Center', ['Number of Unread Notifications', 'Archive Read Notifications After (days)', 'Delete Archived Notifications After (days)']],
     ]);
   });
 
   it('what only the computer changes is there to be seen: the screen for the sessions and for Axiboard, its microphone, and what the voice does without asking', () => {
     const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter(isReadOnly).map((f) => f.key)));
-    expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening',
-      'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure']);
+    expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure']);
     const info = { values: { agentsSeeScreen: true, voiceShortcut: 'Ctrl+Shift+Digit5', voiceMicrophone: '' } } as unknown as GlobalSettingsInfo;
     expect(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening'].map((key) => readOnlyText(field(key), info))).toEqual(['On', 'Ctrl+Shift+5', 'The system’s', 'Off']);
     const keys = (text: string) => readOnlyText(field('voiceShortcut'), { values: { voiceShortcut: text } } as unknown as GlobalSettingsInfo);
@@ -118,7 +129,7 @@ describe('fieldsFor', () => {
 });
 
 describe('sessions started by sessions', () => {
-  it('Agents ends with the section: a switch, four whole numbers with the desktop\'s limits, what sessions can read, then the command guard', () => {
+  it("Agents ends with the section: a switch, four whole numbers with the desktop's limits, what sessions can read, then the command guard", () => {
     const section = fieldsFor('agents').at(-1);
     expect(section?.section).toBe('Sessions started by sessions');
     expect(section?.fields.map((f) => [f.key, f.kind, f.label, f.min, f.max])).toEqual([
@@ -141,17 +152,19 @@ describe('sessions started by sessions', () => {
     expect(fieldText(field('agentSessionsForbid'), info)).toBe('');
     expect(parseFieldInput(field('agentSessionsForbid'), ' git +stash\n!git +stash +list\n', info)).toEqual({ ok: true, patch: { agentSessionsForbid: 'git +stash\n!git +stash +list' } });
     expect(parseFieldInput(field('agentSessionsForbid'), 'x'.repeat(8001), info)).toEqual({
-      ok: false, error: 'Commands to hold (one regular expression per line; empty for the built-in list) is too long (at most 8000 characters)',
+      ok: false,
+      error: 'Commands to hold (one regular expression per line; empty for the built-in list) is too long (at most 8000 characters)',
     });
   });
 
   it('a rule that is not a regular expression is refused, as the desktop refuses it', () => {
     expect(parseFieldInput(field('agentSessionsForbid'), 'git +stash\n!git +(stash', info)).toEqual({
-      ok: false, error: 'Commands to hold (one regular expression per line; empty for the built-in list): line 2 is not a regular expression',
+      ok: false,
+      error: 'Commands to hold (one regular expression per line; empty for the built-in list): line 2 is not a regular expression',
     });
   });
 
-  it('the switch and the limits are read from the computer\'s values', () => {
+  it("the switch and the limits are read from the computer's values", () => {
     expect(savedValue(field('agentSessions'), info)).toBe(true);
     expect([field('agentSessionsMaxChildren'), field('agentSessionsMaxDepth'), field('agentSessionsMaxRunning')].map((f) => fieldText(f, info))).toEqual(['6', '2', '10']);
   });
@@ -180,7 +193,10 @@ describe('sessions started by sessions', () => {
 
 describe('who does the work', () => {
   const chosen = { ...info, values: { ...info.values, workReasoningProvider: 'local', workReasoningModel: '', workReasoningEffort: '', workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high' } } as GlobalSettingsInfo;
-  const keys = fieldsFor('agents').find((s) => s.section === 'Who does the work')?.fields.map((f) => f.key) ?? [];
+  const keys =
+    fieldsFor('agents')
+      .find((s) => s.section === 'Who does the work')
+      ?.fields.map((f) => f.key) ?? [];
 
   it('a provider, a model and an effort for each role, which a computer from before does not show', () => {
     expect(keys).toEqual(['workReasoningProvider', 'workReasoningModel', 'workReasoningEffort', 'workSessionsProvider', 'workSessionsModel', 'workSessionsEffort']);
@@ -190,7 +206,12 @@ describe('who does the work', () => {
 
   it('the provider is a choice, and the names are texts saved trimmed', () => {
     expect(choicesFor(field('workReasoningProvider'), chosen).map((c) => c.label)).toEqual(['Local model', 'Claude Code', 'Codex', 'OpenCode']);
-    expect(choicesFor(field('workSessionsProvider'), chosen).map((c) => [c.key, c.label])).toEqual([['', 'Folder settings'], ['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode']]);
+    expect(choicesFor(field('workSessionsProvider'), chosen).map((c) => [c.key, c.label])).toEqual([
+      ['', 'Folder settings'],
+      ['claude', 'Claude Code'],
+      ['codex', 'Codex'],
+      ['opencode', 'OpenCode'],
+    ]);
     expect(parseFieldInput(field('workSessionsProvider'), '', chosen)).toEqual({ ok: true, patch: { workSessionsProvider: '' } });
     expect(parseFieldInput(field('workReasoningModel'), ' qwen3.5:4b ', chosen)).toEqual({ ok: true, patch: { workReasoningModel: 'qwen3.5:4b' } });
     expect([fieldText(field('workSessionsModel'), chosen), fieldText(field('workSessionsEffort'), chosen)]).toEqual(['gpt-a', 'high']);
@@ -236,13 +257,13 @@ describe('parseFieldInput', () => {
     expect(parseFieldInput(field('languageServers'), false, info)).toEqual({ ok: true, patch: { languageServers: false } });
   });
 
-  it('a choice: Default (none) of Permission Mode is null, Sandbox\'s Default is empty', () => {
+  it("a choice: Default (none) of Permission Mode is null, Sandbox's Default is empty", () => {
     expect(parseFieldInput(field('permissionMode'), '', info)).toEqual({ ok: true, patch: { permissionMode: null } });
     expect(parseFieldInput(field('codexSandbox'), '', info)).toEqual({ ok: true, patch: { codexSandbox: '' } });
     expect(parseFieldInput(field('codexSandbox'), 'workspace-write', info)).toEqual({ ok: true, patch: null });
   });
 
-  it('a shell is one of the computer\'s profiles', () => {
+  it("a shell is one of the computer's profiles", () => {
     expect(parseFieldInput(field('shellProfile'), 'zsh', info)).toEqual({ ok: true, patch: { shellProfile: 'zsh' } });
     expect(parseFieldInput(field('shellProfile'), 'fish', info)).toEqual({ ok: false, error: 'Invalid Shell Profile' });
   });
@@ -255,7 +276,7 @@ describe('parseFieldInput', () => {
     expect(parseFieldInput(field('accentColor'), ACCENT_DEFAULT, onDefault)).toEqual({ ok: true, patch: null });
   });
 
-  it('CLI Agents: the switched-off CLIs, checked against the computer\'s', () => {
+  it("CLI Agents: the switched-off CLIs, checked against the computer's", () => {
     const clis = field('disabledHarnesses');
     expect(parseFieldInput(clis, ['codex', 'opencode'], info)).toEqual({ ok: true, patch: { disabledHarnesses: ['codex', 'opencode'] } });
     expect(parseFieldInput(clis, ['opencode'], info)).toEqual({ ok: true, patch: null });
@@ -275,7 +296,7 @@ describe('the pieces a control shows', () => {
     expect(savedValue(field('visibleSessionCount'), info)).toBe(5);
   });
 
-  it('choicesFor: Default (none) as on the desktop, and the computer\'s shells', () => {
+  it("choicesFor: Default (none) as on the desktop, and the computer's shells", () => {
     expect(choicesFor(field('permissionMode'), info)[0]).toEqual({ key: '', label: 'Default (none)', value: null });
     expect(choicesFor(field('shellProfile'), info)).toEqual([
       { key: 'auto', label: 'Auto (detect)', value: 'auto' },
@@ -285,8 +306,7 @@ describe('the pieces a control shows', () => {
 
   it('terminalEngineNow: the desktop\'s "Now:" line', () => {
     expect(terminalEngineNow(info.options.terminalEngine)).toBe('Now: herdr-core 0.6.1 (the copy inside the app), session "axiboard".');
-    expect(terminalEngineNow({ engine: 'hc', version: '0.6.1', source: 'installed', path: '/usr/local/bin/herdr-core', session: 'axiboard' }))
-      .toBe('Now: herdr-core 0.6.1 (/usr/local/bin/herdr-core), session "axiboard".');
+    expect(terminalEngineNow({ engine: 'hc', version: '0.6.1', source: 'installed', path: '/usr/local/bin/herdr-core', session: 'axiboard' })).toBe('Now: herdr-core 0.6.1 (/usr/local/bin/herdr-core), session "axiboard".');
     expect(terminalEngineNow({ engine: 'inside', reason: 'Turned off in settings' })).toBe('Now: inside Axiboard. Turned off in settings');
     expect(terminalEngineNow({ engine: 'inside' })).toBe('Now: inside Axiboard.');
   });
@@ -314,13 +334,15 @@ describe('commitField', () => {
   });
 
   it('a value the computer refuses comes back as the error', async () => {
-    const save = jest.fn(async (_patch: Record<string, unknown>) => { throw new Error('Projects Folder must be a full path, like ~/Code'); });
+    const save = jest.fn(async (_patch: Record<string, unknown>) => {
+      throw new Error('Projects Folder must be a full path, like ~/Code');
+    });
     expect(await commitField(field('projectsRoot'), '~/Code', info, save)).toEqual({ saved: false, error: 'Projects Folder must be a full path, like ~/Code' });
   });
 
   it('without the settings yet, nothing is sent', async () => {
     const save = jest.fn(async (_patch: Record<string, unknown>) => {});
-    expect(await commitField(count, '12', undefined, save)).toEqual({ saved: false, error: 'The computer\'s settings are not loaded yet.' });
+    expect(await commitField(count, '12', undefined, save)).toEqual({ saved: false, error: "The computer's settings are not loaded yet." });
     expect(save).not.toHaveBeenCalled();
   });
 });

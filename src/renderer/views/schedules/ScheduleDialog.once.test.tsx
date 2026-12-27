@@ -40,7 +40,9 @@ afterEach(() => {
 const el = (id: string): HTMLElement => must(document.getElementById(id));
 const inp = (id: string): HTMLInputElement => instance(el(id), HTMLInputElement);
 const preset = (every: string): HTMLElement => must(document.querySelector<HTMLElement>(`[data-every="${every}"]`));
-const ready = async (): Promise<void> => { await vi.waitFor(() => expect(instance(el('sd-config-mode'), HTMLSelectElement).disabled).toBe(false)); };
+const ready = async (): Promise<void> => {
+  await vi.waitFor(() => expect(instance(el('sd-config-mode'), HTMLSelectElement).disabled).toBe(false));
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 /** A local date-time field value ("2026-12-24T09:30") for an instant. */
@@ -53,7 +55,7 @@ const field = (ms: number): string => {
 test('Once is offered last, shows the date field and nothing else of the time row, and asks to catch up', async () => {
   showScheduleDialog({ cwd: '/work/demo' });
   await ready();
-  const every = [...document.querySelectorAll('#sd-presets .sd-preset')].map(b => instance(b, HTMLElement).dataset.every);
+  const every = [...document.querySelectorAll('#sd-presets .sd-preset')].map((b) => instance(b, HTMLElement).dataset.every);
   expect(every.at(-1)).toBe('once');
   expect(el('sd-runat-wrap').hidden).toBe(true);
   expect(inp('sd-catchup').checked).toBe(false);
@@ -114,7 +116,8 @@ test('a one-shot that is waiting opens on its date and says when it runs; one th
   expect(inp('sd-runat').value).toBe(field(Math.floor(at / 60000) * 60000));
   expect(el('sd-next').textContent).toMatch(/\S/);
   expect(el('sd-next').textContent).not.toMatch(/done|missed/);
-  cleanup(); document.body.innerHTML = '';
+  cleanup();
+  document.body.innerHTML = '';
 
   const ran = { ...waiting, runAt: new Date(Date.now() - DAY).toISOString(), lastRunAt: new Date(Date.now() - DAY + 1000).toISOString() };
   showScheduleDialog({ schedule: ran });
@@ -122,7 +125,8 @@ test('a one-shot that is waiting opens on its date and says when it runs; one th
   expect(el('sd-next').textContent).toBe('done');
   fireEvent.input(inp('sd-runat'), { target: { value: field(Date.now() + DAY) } });
   expect(el('sd-next').textContent).not.toBe('done');
-  cleanup(); document.body.innerHTML = '';
+  cleanup();
+  document.body.innerHTML = '';
 
   showScheduleDialog({ schedule: { ...ran, lastRunAt: null } });
   await ready();

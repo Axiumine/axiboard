@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 const paths = require('../testing/paths');
 
-const main = name => require(paths.file(`src/main/${name}`));
+const main = (name) => require(paths.file(`src/main/${name}`));
 const { createMarksRecorder } = main('overview/marks-recorder');
 const { SessionMarks } = main('overview/visits');
 const { FINISHED_DELAY_MS } = main('session-alerts');
@@ -16,27 +16,39 @@ const { CONFIRM_PREFIX } = main('alert-words');
 const { holdWrite, startHolding, takeHeld } = main('maintenance/held-writes');
 
 const START = Date.UTC(2026, 11, 24, 12);
-afterEach(() => { mock.timers.reset(); takeHeld(); });
+afterEach(() => {
+  mock.timers.reset();
+  takeHeld();
+});
 
 /** A recorder over marks in a database; `s` is a live session to change, `mark` what is kept of one. */
 function record({ listed = [] } = {}) {
   mock.timers.enable({ apis: ['setTimeout', 'Date'], now: START });
   const marks = new SessionMarks(memoryDatabase());
   const s = { _openedAt: START - 1000 };
-  const live = new Map([['s', s], ['shell', { isPlainTerminal: true }]]);
+  const live = new Map([
+    ['s', s],
+    ['shell', { isPlainTerminal: true }],
+  ]);
   const [changed, warned] = [[], []];
-  const recorder = createMarksRecorder({ marks, live, isListed: id => listed.includes(id), changed: id => changed.push(id), hold: holdWrite, now: () => Date.now(), warn: line => warned.push(line) });
+  const recorder = createMarksRecorder({ marks, live, isListed: (id) => listed.includes(id), changed: (id) => changed.push(id), hold: holdWrite, now: () => Date.now(), warn: (line) => warned.push(line) });
   const mark = (id = 's') => {
     const found = marks.of(new Set([id])).get(id);
     if (!found) return null;
-    const minutesOf = at => (at === null ? null : Date.parse(at) - START);
+    const minutesOf = (at) => (at === null ? null : Date.parse(at) - START);
     return { finished: minutesOf(found.finishedAt), asked: minutesOf(found.askedAt), kind: found.askedKind, isAsking: found.isAsking };
   };
   const hear = (channel, ...args) => recorder.hear(channel, args);
   /** The CLI says that it asks, by its title. */
-  const ask = (words = '') => { s._titleAttention = true; hear('terminal-notification', 's', words, 'attention'); };
-  const answer = () => { s._titleAttention = false; hear('terminal-notification', 's', '', 'answered'); };
-  return { recorder, marks, live, s, changed, warned, mark, hear, ask, answer, pass: ms => mock.timers.tick(ms) };
+  const ask = (words = '') => {
+    s._titleAttention = true;
+    hear('terminal-notification', 's', words, 'attention');
+  };
+  const answer = () => {
+    s._titleAttention = false;
+    hear('terminal-notification', 's', '', 'answered');
+  };
+  return { recorder, marks, live, s, changed, warned, mark, hear, ask, answer, pass: (ms) => mock.timers.tick(ms) };
 }
 
 test('a turn is over when the session stops working and nothing follows, with the time it stopped', () => {
@@ -62,7 +74,13 @@ test('a turn is over when the session stops working and nothing follows, with th
 
 test('what is not about a session of a CLI is passed over', () => {
   const { hear, pass, changed, mark, recorder } = record();
-  for (const args of [['shell', false], ['nobody', false], [null, false], ['', false]]) hear('cli-busy-state', ...args);
+  for (const args of [
+    ['shell', false],
+    ['nobody', false],
+    [null, false],
+    ['', false],
+  ])
+    hear('cli-busy-state', ...args);
   for (const id of ['shell', 'nobody']) hear('terminal-notification', id, 'approve plan', 'attention');
   hear('something-else', 's');
   hear('session-detected', 's', null);
@@ -169,7 +187,10 @@ test('one that stays in the lists as a conversation of its own keeps the end of 
 
 test('during a compaction the marks wait, and are written after with their times, under the id the session has by then', () => {
   const { hear, pass, mark, ask, answer, changed, recorder, s } = record();
-  assert.equal(holdWrite(() => assert.fail('nobody holds')), false);
+  assert.equal(
+    holdWrite(() => assert.fail('nobody holds')),
+    false,
+  );
   startHolding();
   hear('cli-busy-state', 's', false);
   pass(FINISHED_DELAY_MS);
@@ -190,7 +211,10 @@ test('what was heard of a project that is deleted leaves no mark, held or not', 
   const { hear, pass, mark, live, recorder } = record();
   live.set('other', {});
   startHolding();
-  for (const id of ['s', 'other']) { hear('cli-busy-state', id, false); pass(FINISHED_DELAY_MS); }
+  for (const id of ['s', 'other']) {
+    hear('cli-busy-state', id, false);
+    pass(FINISHED_DELAY_MS);
+  }
   hear('cli-busy-state', 's', false);
   assert.deepEqual(recorder.unwritten().sort(), ['other', 's']);
   recorder.drop(['s', 'nobody']);
@@ -201,7 +225,9 @@ test('what was heard of a project that is deleted leaves no mark, held or not', 
 
 test('a database that cannot be written: the end of a turn is told in the log, and the app goes on', () => {
   const { hear, pass, marks, warned, recorder } = record();
-  marks.finished = () => { throw new Error('the disk is full'); };
+  marks.finished = () => {
+    throw new Error('the disk is full');
+  };
   hear('cli-busy-state', 's', false);
   pass(FINISHED_DELAY_MS);
   assert.deepEqual(warned, ['the end of a turn of session s was not recorded: the disk is full']);

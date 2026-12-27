@@ -33,7 +33,10 @@ const failing = (log = 'FAIL a.test.js\n') => ({ report: { pass: false, exitCode
 function builds(h) {
   const seen = [];
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { seen.push({ round: job.round, ...input }); return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    seen.push({ round: job.round, ...input });
+    return build(job, input);
+  };
   return seen;
 }
 
@@ -42,13 +45,22 @@ test('a stage that failed runs again when the judge says so, once for the same s
   const asked = opinions(h, 'retry');
   const { review } = h.deps.stages.impl;
   let failures = 1;
-  h.deps.stages.impl.review = async (job) => { if (failures > 0) { failures -= 1; throw new Error('the CLI crashed at 12:31'); } return review(job); };
+  h.deps.stages.impl.review = async (job) => {
+    if (failures > 0) {
+      failures -= 1;
+      throw new Error('the CLI crashed at 12:31');
+    }
+    return review(job);
+  };
   h.job({ ...TREE, stage: 'review' });
   await h.settle();
   const job = h.get('001-job');
   assert.equal(job.stage, 'pr-ready');
   assert.deepEqual([asked[0].stage, asked[0].reason, asked[0].moves, asked[0].earlier], ['review', 'error', ['retry'], []]);
-  assert.deepEqual(job.recovery.opinions.map(({ move }) => move), ['retry']);
+  assert.deepEqual(
+    job.recovery.opinions.map(({ move }) => move),
+    ['retry'],
+  );
   assert.equal(job.error, undefined);
   assert.equal(job.costUsd, 1.25, 'the opinion is paid for');
   assert.ok(!h.notices().some((text) => text.startsWith('needs-human')));
@@ -57,7 +69,7 @@ test('a stage that failed runs again when the judge says so, once for the same s
   failures = 5;
   h.job({ ...TREE, seq: 2, stage: 'review', worktree: '/wt/2', branch: 'job/002-job' });
   await h.settle();
-  assert.deepEqual([h.stage('002-job'), asked.length], ['needs-human', 2], 'the same stop is a person\'s the second time, whatever its numbers');
+  assert.deepEqual([h.stage('002-job'), asked.length], ['needs-human', 2], "the same stop is a person's the second time, whatever its numbers");
   h.cleanup();
 });
 
@@ -65,7 +77,10 @@ test('checks that still fail after the last round get one more round with the gu
   const h = rig({ maxRounds: 1 });
   const asked = opinions(h, 'round', 'respec', 'round');
   let log = 0;
-  h.state.gate = () => { log += 1; return failing(`FAIL ${'abcdefghij'[log % 10]}.test.js\n`); };
+  h.state.gate = () => {
+    log += 1;
+    return failing(`FAIL ${'abcdefghij'[log % 10]}.test.js\n`);
+  };
   h.job({ ...TREE, stage: 'gate', roundLimit: 1 });
   await h.settle();
   const job = h.get('001-job');
@@ -101,16 +116,28 @@ test('a blocked builder can get a new spec; a stop the engine keeps for people i
 });
 
 test('a judge that says person, picks a move that is not on the list, or fails leaves the stop as it was, with its cost', async () => {
-  for (const [move, spent] of [['person', 0.25], ['respec', 0.25], [null, 0.1]]) {
+  for (const [move, spent] of [
+    ['person', 0.25],
+    ['respec', 0.25],
+    [null, 0.1],
+  ]) {
     const h = rig();
-    if (move === null) h.deps.stages.impl.opinion = async () => { throw Object.assign(new Error('no judge'), { costUsd: 0.1 }); };
+    if (move === null)
+      h.deps.stages.impl.opinion = async () => {
+        throw Object.assign(new Error('no judge'), { costUsd: 0.1 });
+      };
     else opinions(h, move);
-    h.deps.stages.impl.review = async () => { throw Object.assign(new Error('boom'), { costUsd: 1 }); };
+    h.deps.stages.impl.review = async () => {
+      throw Object.assign(new Error('boom'), { costUsd: 1 });
+    };
     h.job({ ...TREE, stage: 'review' });
     await h.settle();
     const job = h.get('001-job');
     assert.deepEqual([job.stage, job.humanReason, job.question, job.error, job.costUsd], ['needs-human', 'error', 'boom', 'boom', 1 + spent]);
-    assert.equal(h.logs().some((text) => text.includes('second opinion on 001-job: no judge')), move === null);
+    assert.equal(
+      h.logs().some((text) => text.includes('second opinion on 001-job: no judge')),
+      move === null,
+    );
     h.cleanup();
   }
 });
@@ -118,11 +145,19 @@ test('a judge that says person, picks a move that is not on the list, or fails l
 test('a job a person stops while it is judged stays stopped, and nobody is asked with the rule off or the quota used up', async () => {
   const h = rig();
   const wait = h.gate();
-  h.deps.stages.impl.opinion = async (_job, _stop, { onKill }) => { onKill(() => wait.release()); await wait.promise; return { output: { move: 'retry', why: '', guidance: '' }, costUsd: 0 }; };
-  h.deps.stages.impl.review = async () => { throw new Error('boom'); };
+  h.deps.stages.impl.opinion = async (_job, _stop, { onKill }) => {
+    onKill(() => wait.release());
+    await wait.promise;
+    return { output: { move: 'retry', why: '', guidance: '' }, costUsd: 0 };
+  };
+  h.deps.stages.impl.review = async () => {
+    throw new Error('boom');
+  };
   h.job({ ...TREE, stage: 'review' });
   await h.engine.tick();
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   await h.engine.act(h.P, '001-job', { op: 'stop' });
   await h.settle();
   assert.equal(h.stage('001-job'), 'stopped');
@@ -130,7 +165,9 @@ test('a job a person stops while it is judged stays stopped, and nobody is asked
 
   const off = rig({ rules: { recover: false } });
   const asked = opinions(off, 'retry');
-  off.deps.stages.impl.review = async () => { throw new Error('boom'); };
+  off.deps.stages.impl.review = async () => {
+    throw new Error('boom');
+  };
   off.job({ ...TREE, stage: 'review' });
   await off.settle();
   assert.equal(asked.length, 0);
@@ -146,7 +183,7 @@ test('a job a person stops while it is judged stays stopped, and nobody is asked
   used.cleanup();
 });
 
-test('checks that fail run once more on the same commit: a pass is said on the pull request, a failure is the round\'s', async () => {
+test("checks that fail run once more on the same commit: a pass is said on the pull request, a failure is the round's", async () => {
   const h = rig();
   const answers = [failing()];
   const good = h.state.gate;
@@ -184,7 +221,15 @@ test('the same failure in a row gets another way and a stronger model, and is no
   h.state.gate = () => failing();
   h.job({ ...TREE, stage: 'build', roundLimit: 4 });
   await h.settle();
-  assert.deepEqual(seen.map(({ round, repeated, agent }) => [round, repeated, agent.model]), [[1, undefined, 'sonnet'], [2, undefined, 'sonnet'], [3, 2, 'opus'], [4, 3, 'opus']]);
+  assert.deepEqual(
+    seen.map(({ round, repeated, agent }) => [round, repeated, agent.model]),
+    [
+      [1, undefined, 'sonnet'],
+      [2, undefined, 'sonnet'],
+      [3, 2, 'opus'],
+      [4, 3, 'opus'],
+    ],
+  );
   assert.equal(h.names('runGate').length, 5, 'the first failure ran twice, the ones that came back once');
   h.cleanup();
 });
@@ -217,10 +262,16 @@ function twoProviders(settings, used, codex = { available: true, supported: true
   const ran = [];
   for (const name of ['intake', 'spec', 'review', 'approve']) {
     const stage = h.deps.stages.impl[name];
-    h.deps.stages.impl[name] = async (job, opts) => { ran.push([name, opts.instead]); return stage(job, opts); };
+    h.deps.stages.impl[name] = async (job, opts) => {
+      ran.push([name, opts.instead]);
+      return stage(job, opts);
+    };
   }
   const { build } = h.deps.stages.impl;
-  h.deps.stages.impl.build = async (job, input) => { ran.push(['build', input.agent.provider]); return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    ran.push(['build', input.agent.provider]);
+    return build(job, input);
+  };
   return { h, ran };
 }
 
@@ -229,7 +280,13 @@ test('while Claude Code has no quota, Codex runs its stages when the project agr
   h.job({ reviewers: {} });
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');
-  assert.deepEqual(ran, [['intake', 'codex'], ['spec', 'codex'], ['build', 'codex'], ['review', 'codex'], ['approve', 'codex']]);
+  assert.deepEqual(ran, [
+    ['intake', 'codex'],
+    ['spec', 'codex'],
+    ['build', 'codex'],
+    ['review', 'codex'],
+    ['approve', 'codex'],
+  ]);
   assert.equal(h.get('001-job').builderProvider, 'codex');
   h.cleanup();
   for (const [settings, used, codex] of [
@@ -251,11 +308,14 @@ test('Claude Code takes the stages of a provider that is used up, without a cons
   const { h, ran } = twoProviders({ ...CONSENT, providers: { review: 'codex' } }, new Set(['codex']));
   h.job({ ...TREE, stage: 'review' });
   await h.settle();
-  assert.deepEqual(ran, [['review', 'claude'], ['approve', undefined]]);
+  assert.deepEqual(ran, [
+    ['review', 'claude'],
+    ['approve', undefined],
+  ]);
   h.cleanup();
 });
 
-test('a provider\'s pause holds over a restart, and is forgotten when the provider answers', async () => {
+test("a provider's pause holds over a restart, and is forgotten when the provider answers", async () => {
   const { h } = twoProviders({ ...CONSENT, providers: { review: 'codex' }, rules: { recover: false } }, new Set());
   let down = true;
   const { review } = h.deps.stages.impl;
@@ -291,14 +351,16 @@ test('a kept pause that lost a part is left out, and the others hold', async () 
 
 /** Fails `count` jobs in a row at their review, from the number `from`. */
 async function failJobs(h, from, count) {
-  h.deps.stages.impl.review = async (job) => { throw new Error(`boom ${job.item.title}`); };
+  h.deps.stages.impl.review = async (job) => {
+    throw new Error(`boom ${job.item.title}`);
+  };
   for (let seq = from; seq < from + count; seq += 1) {
     h.job({ ...TREE, seq, stage: 'review', worktree: `/wt/${seq}`, branch: `job/00${seq}-job` });
     await h.settle();
   }
 }
 
-test('the breaker\'s pause ends after an hour with one job at a time, two that end well end it, one that fails doubles it', async () => {
+test("the breaker's pause ends after an hour with one job at a time, two that end well end it, one that fails doubles it", async () => {
   const h = rig({ concurrency: 3 });
   opinions(h, 'person');
   const { review } = h.deps.stages.impl;
@@ -319,7 +381,10 @@ test('the breaker\'s pause ends after an hour with one job at a time, two that e
 
   h.clock.t += 120 * MINUTE;
   const wait = h.gate();
-  h.deps.stages.impl.review = async (job, opts) => { await wait.promise; return review(job, opts); };
+  h.deps.stages.impl.review = async (job, opts) => {
+    await wait.promise;
+    return review(job, opts);
+  };
   h.job({ ...TREE, seq: 5, stage: 'review', worktree: '/wt/5', branch: 'job/005-job' });
   h.job({ ...TREE, seq: 6, stage: 'review', worktree: '/wt/6', branch: 'job/006-job' });
   await h.engine.tick();
@@ -335,10 +400,16 @@ test('stages that were still running when the breaker paused, and end well, do n
   opinions(h, 'person');
   const { review } = h.deps.stages.impl;
   const wait = h.gate();
-  h.deps.stages.impl.review = async (job, opts) => { await wait.promise; return review(job, opts); };
+  h.deps.stages.impl.review = async (job, opts) => {
+    await wait.promise;
+    return review(job, opts);
+  };
   for (const seq of [7, 8]) h.job({ ...TREE, seq, stage: 'approve', worktree: `/wt/${seq}`, branch: `job/00${seq}-job` });
   const { approve } = h.deps.stages.impl;
-  h.deps.stages.impl.approve = async (job, opts) => { await wait.promise; return approve(job, opts); };
+  h.deps.stages.impl.approve = async (job, opts) => {
+    await wait.promise;
+    return approve(job, opts);
+  };
   await h.engine.tick();
   h.deps.stages.impl.review = review;
   const now = h.store.settings(h.P);
@@ -353,7 +424,7 @@ test('stages that were still running when the breaker paused, and end well, do n
   h.cleanup();
 });
 
-test('a pause a person makes, or ends, is not the breaker\'s any more', async () => {
+test("a pause a person makes, or ends, is not the breaker's any more", async () => {
   const h = rig();
   opinions(h, 'person');
   await failJobs(h, 1, 3);

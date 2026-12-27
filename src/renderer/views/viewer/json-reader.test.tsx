@@ -15,7 +15,10 @@ vi.mock('jsonc-parser', async (importOriginal) => {
   return {
     ...real,
     parseTree: (text: string, errors: ParseError[], options: ParseOptions) => {
-      if (forced.error) { errors.push(unchecked<ParseError>(forced.error)); return undefined; }
+      if (forced.error) {
+        errors.push(unchecked<ParseError>(forced.error));
+        return undefined;
+      }
       if (forced.tree) return forced.tree;
       return forced.noTree ? undefined : real.parseTree(text, errors, options);
     },
@@ -42,12 +45,15 @@ describe('parseJsonForReader', () => {
     const result = parseJsonForReader('{"b": 1.50, "a": [true, null, "x"], "b": {}, "c": []}');
     expect(result).toEqual({
       ok: true,
-      root: { type: 'object', entries: [
-        { key: 'b', value: { type: 'number', text: '1.50' } },
-        { key: 'a', value: { type: 'array', items: [{ type: 'boolean', value: true }, { type: 'null' }, { type: 'string', value: 'x' }] } },
-        { key: 'b', value: { type: 'object', entries: [] } },
-        { key: 'c', value: { type: 'array', items: [] } },
-      ] },
+      root: {
+        type: 'object',
+        entries: [
+          { key: 'b', value: { type: 'number', text: '1.50' } },
+          { key: 'a', value: { type: 'array', items: [{ type: 'boolean', value: true }, { type: 'null' }, { type: 'string', value: 'x' }] } },
+          { key: 'b', value: { type: 'object', entries: [] } },
+          { key: 'c', value: { type: 'array', items: [] } },
+        ],
+      },
     });
   });
 
@@ -97,7 +103,11 @@ describe('parseJsonForReader', () => {
   test('refuses a text nested too deep, at the level where it passes the limit', () => {
     const text = `${'['.repeat(513)}${']'.repeat(513)}`;
     expect(parseJsonForReader(text)).toEqual({
-      ok: false, message: 'Nested more than 512 levels, too deep to show', offset: 512, line: 1, column: 513,
+      ok: false,
+      message: 'Nested more than 512 levels, too deep to show',
+      offset: 512,
+      line: 1,
+      column: 513,
     });
     const allowed = `${'['.repeat(512)}${']'.repeat(512)}`;
     expect(parseJsonForReader(allowed)).toMatchObject({ ok: true });
@@ -203,7 +213,10 @@ describe('renderTree', () => {
     expect([...container.querySelectorAll('details')].map((node) => node.open)).toEqual([true, true, false]);
     // React then finds its own nodes gone when the old root unmounts: it says so, and the new root draws.
     const reported: string[] = [];
-    const swallow = (event: ErrorEvent): void => { event.preventDefault(); reported.push(event.message); };
+    const swallow = (event: ErrorEvent): void => {
+      event.preventDefault();
+      reported.push(event.message);
+    };
     window.addEventListener('error', swallow);
     container.replaceChildren();
     renderTree(container, tree, state);
@@ -286,4 +299,3 @@ describe('a container with many children', () => {
     expect([leaves(container), dups(), more(container)]).toEqual([522, 2, null]);
   });
 });
-

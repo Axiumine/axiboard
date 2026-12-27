@@ -16,11 +16,13 @@ import { closeEditors, context, draw, fills, findPlugin, installCanvas, open, pa
 import { THEME_EVENT } from './theme';
 import { nth } from '../../../testing/nth';
 
-beforeEach(() => { installCanvas(); });
+beforeEach(() => {
+  installCanvas();
+});
 afterEach(() => {
   closeEditors();
   document.body.innerHTML = '';
-  document.head.querySelectorAll('style.test-style').forEach(style => style.remove());
+  document.head.querySelectorAll('style.test-style').forEach((style) => style.remove());
   document.documentElement.removeAttribute('style');
   vi.restoreAllMocks();
 });
@@ -100,7 +102,7 @@ describe('the canvas', () => {
     expect(context.clearRect).toHaveBeenLastCalledWith(0, 0, MINIMAP_WIDTH, 100);
   });
 
-  test('is drawn at the screen\'s pixel ratio, and at 1 when the browser does not say', () => {
+  test("is drawn at the screen's pixel ratio, and at 1 when the browser does not say", () => {
     vi.stubGlobal('devicePixelRatio', 2);
     const { view } = open(DOC);
     const plugin = draw(view);
@@ -112,12 +114,13 @@ describe('the canvas', () => {
     vi.unstubAllGlobals();
   });
 
-  test('draws each line\'s letters as blocks, dimmed, in the text\'s colour', () => {
+  test("draws each line's letters as blocks, dimmed, in the text's colour", () => {
     const { view } = open('ab  cd\n\tx\n    \nlast');
     draw(view);
-    const plain = fills.filter(f => f.layer === 'plain');
-    expect(plain.map(f => f.rect)).toEqual([
-      [4, 0, 2, 1.5], [8, 0, 2, 1.5],
+    const plain = fills.filter((f) => f.layer === 'plain');
+    expect(plain.map((f) => f.rect)).toEqual([
+      [4, 0, 2, 1.5],
+      [8, 0, 2, 1.5],
       [8, 2, 1, 1.5],
       [4, 6, 4, 1.5],
     ]);
@@ -126,16 +129,16 @@ describe('the canvas', () => {
   test('a long line stops at the last column, and a word that starts there is left out', () => {
     const { view } = open(`${'x'.repeat(120)}\n${' '.repeat(74)}zz tail\nab${' '.repeat(100)}end`);
     draw(view);
-    const rects = fills.filter(f => f.layer === 'plain').map(f => f.rect);
+    const rects = fills.filter((f) => f.layer === 'plain').map((f) => f.rect);
     expect(rects).toContainEqual([4, 0, 74, 1.5]);
-    expect(rects.filter(r => r[1] === 2)).toEqual([]);
-    expect(rects.filter(r => r[1] === 4)).toEqual([[4, 4, 2, 1.5]]);
+    expect(rects.filter((r) => r[1] === 2)).toEqual([]);
+    expect(rects.filter((r) => r[1] === 4)).toEqual([[4, 4, 2, 1.5]]);
   });
 
   test('a line of more than twice the columns is read only as far as that', () => {
     const { view } = open(`${'x'.repeat(100)} ${'y'.repeat(200)}`);
     draw(view);
-    expect(fills.filter(f => f.layer === 'plain').map(f => f.rect)).toEqual([[4, 0, 74, 1.5]]);
+    expect(fills.filter((f) => f.layer === 'plain').map((f) => f.rect)).toEqual([[4, 0, 74, 1.5]]);
   });
 
   test('draws nothing of a file that has no line in its window', () => {
@@ -158,8 +161,8 @@ describe('the colours of the code', () => {
     const { view } = open('const a = 1;', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
     parsed(view);
     draw(view);
-    const tokens = fills.filter(f => f.layer === 'token');
-    expect(tokens.find(f => f.style === 'rgb(1, 2, 3)')?.rect).toEqual([4, 0, 5, 1.5]);
+    const tokens = fills.filter((f) => f.layer === 'token');
+    expect(tokens.find((f) => f.style === 'rgb(1, 2, 3)')?.rect).toEqual([4, 0, 5, 1.5]);
     expect(fills.at(-1)?.layer).toBe('token');
   });
 
@@ -170,7 +173,7 @@ describe('the colours of the code', () => {
     const plugin = draw(view);
     const read = vi.spyOn(window, 'getComputedStyle');
     plugin.draw(plugin.measure(view));
-    expect(read.mock.calls.filter(call => (call[0]).classList.contains('cm-minimap-probe'))).toEqual([]);
+    expect(read.mock.calls.filter((call) => call[0].classList.contains('cm-minimap-probe'))).toEqual([]);
     window.dispatchEvent(new Event(THEME_EVENT));
     expect(plugin.colors.size).toBe(0);
     expect(plugin.palette).toBeNull();
@@ -179,11 +182,11 @@ describe('the colours of the code', () => {
   test('a text with no highlighting is only the dimmed pass, and a node that is not a token is skipped', () => {
     const { view } = open('const a = 1;', { extensions: [javascript()] });
     draw(view);
-    expect(fills.every(f => f.layer === 'plain')).toBe(true);
+    expect(fills.every((f) => f.layer === 'plain')).toBe(true);
     fills.length = 0;
     const plain = open('x y');
     draw(plain.view);
-    expect(fills.every(f => f.layer === 'plain')).toBe(true);
+    expect(fills.every((f) => f.layer === 'plain')).toBe(true);
   });
 
   test('a token after a tab is drawn where the tab stop puts it', () => {
@@ -191,7 +194,7 @@ describe('the colours of the code', () => {
     const { view } = open('\tconst a;', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
     parsed(view);
     draw(view);
-    expect(fills.find(f => f.style === 'rgb(1, 2, 3)')?.rect).toEqual([8, 0, 5, 1.5]);
+    expect(fills.find((f) => f.style === 'rgb(1, 2, 3)')?.rect).toEqual([8, 0, 5, 1.5]);
   });
 
   test('an empty line inside a comment draws nothing for it', () => {
@@ -199,8 +202,8 @@ describe('the colours of the code', () => {
     const { view } = open('/* a\n\n b */', { extensions: [javascript(), syntaxHighlighting(classHighlighter)] });
     parsed(view);
     draw(view);
-    expect(fills.filter(f => f.layer === 'token' && f.rect[1] === 2)).toEqual([]);
-    expect(fills.filter(f => f.layer === 'token' && f.rect[1] === 0)).not.toEqual([]);
+    expect(fills.filter((f) => f.layer === 'token' && f.rect[1] === 2)).toEqual([]);
+    expect(fills.filter((f) => f.layer === 'token' && f.rect[1] === 0)).not.toEqual([]);
   });
 });
 
@@ -216,8 +219,8 @@ describe('the marks', () => {
     expect(state.selection.ranges).toHaveLength(1);
     expect(ranges.doc.lines).toBe(100);
     draw(view);
-    const selection = fills.filter(f => f.style === 'rgba(255, 255, 255, 0.18)');
-    expect(selection.map(f => f.rect)).toEqual([[4, 0, MINIMAP_WIDTH - 4, 6]]);
+    const selection = fills.filter((f) => f.style === 'rgba(255, 255, 255, 0.18)');
+    expect(selection.map((f) => f.rect)).toEqual([[4, 0, MINIMAP_WIDTH - 4, 6]]);
     expect(fills.indexOf(nth(selection, 0))).toBe(0);
   });
 
@@ -226,10 +229,10 @@ describe('the marks', () => {
     const { view } = open(doc, { scrollHeight: 2000 });
     view.dispatch({ selection: { anchor: 3 } });
     draw(view);
-    expect(fills.filter(f => f.style === 'rgba(255, 255, 255, 0.18)')).toEqual([]);
+    expect(fills.filter((f) => f.style === 'rgba(255, 255, 255, 0.18)')).toEqual([]);
     view.dispatch({ selection: { anchor: doc.length - 6, head: doc.length } });
     draw(view);
-    expect(fills.filter(f => f.style === 'rgba(255, 255, 255, 0.18)')).toEqual([]);
+    expect(fills.filter((f) => f.style === 'rgba(255, 255, 255, 0.18)')).toEqual([]);
   });
 
   test('find matches are marked at their column, the current one in its own colour', () => {
@@ -237,8 +240,8 @@ describe('the marks', () => {
     const regex = editorRegExp({ query: 'foo', isRegex: false, matchCase: true, wholeWord: false });
     view.dispatch({ effects: setSearchQuery.of({ regex, scope: null }), selection: { anchor: 12, head: 15 } });
     draw(view);
-    const matches = fills.filter(f => f.layer === 'solid' && f.rect[3] === 2 && f.style !== 'rgba(255, 255, 255, 0.18)');
-    expect(matches.map(f => [f.style, f.rect])).toEqual([
+    const matches = fills.filter((f) => f.layer === 'solid' && f.rect[3] === 2 && f.style !== 'rgba(255, 255, 255, 0.18)');
+    expect(matches.map((f) => [f.style, f.rect])).toEqual([
       ['rgba(234, 165, 73, 0.75)', [4, 0, 3, 2]],
       ['#EAA549', [8, 2, 3, 2]],
     ]);
@@ -249,7 +252,7 @@ describe('the marks', () => {
     const regex = editorRegExp({ query: 'foo', isRegex: false, matchCase: true, wholeWord: false });
     view.dispatch({ effects: setSearchQuery.of({ regex, scope: null }) });
     draw(view);
-    expect(fills.filter(f => f.layer === 'solid' && f.rect[3] === 2 && f.style !== 'rgba(255, 255, 255, 0.18)').map(f => f.rect)).toEqual([[4 + 72, 0, 3, 2]]);
+    expect(fills.filter((f) => f.layer === 'solid' && f.rect[3] === 2 && f.style !== 'rgba(255, 255, 255, 0.18)').map((f) => f.rect)).toEqual([[4 + 72, 0, 3, 2]]);
   });
 
   test('matches outside the lines drawn are left out', () => {
@@ -258,10 +261,10 @@ describe('the marks', () => {
     const regex = editorRegExp({ query: 'foo', isRegex: false, matchCase: true, wholeWord: false });
     view.dispatch({ effects: setSearchQuery.of({ regex, scope: null }) });
     draw(view);
-    expect(fills.filter(f => f.layer === 'solid' && f.rect[3] === 2 && f.style !== 'rgba(255, 255, 255, 0.18)')).toHaveLength(50);
+    expect(fills.filter((f) => f.layer === 'solid' && f.rect[3] === 2 && f.style !== 'rgba(255, 255, 255, 0.18)')).toHaveLength(50);
   });
 
-  test('the changes of a diff are strips on the left, in the colours of the theme\'s variables', () => {
+  test("the changes of a diff are strips on the left, in the colours of the theme's variables", () => {
     palette('--cm-minimap-added', '#111111');
     palette('--cm-minimap-changed', '#222222');
     palette('--cm-minimap-deleted', '#333333');
@@ -269,8 +272,8 @@ describe('the marks', () => {
     const doc = 'one\nTWO\nthree\nfive\nsix\nseven\neight\n';
     const { view } = open(doc, { extensions: [unifiedMergeView({ original })] });
     draw(view);
-    const strips = fills.filter(f => f.rect[0] === 0 && f.rect[2] === 3);
-    expect(strips.map(f => [f.style, f.rect])).toEqual([
+    const strips = fills.filter((f) => f.rect[0] === 0 && f.rect[2] === 3);
+    expect(strips.map((f) => [f.style, f.rect])).toEqual([
       ['#222222', [0, 2, 3, 2]],
       ['#333333', [0, 6, 3, 2]],
       ['#111111', [0, 10, 3, 4]],
@@ -282,18 +285,20 @@ describe('the marks', () => {
     const doc = lines.map((l, i) => (i === 150 ? 'changed' : l)).join('\n');
     const { view } = open(doc, { extensions: [unifiedMergeView({ original: lines.join('\n') })], scrollHeight: 4000 });
     draw(view);
-    expect(fills.filter(f => f.rect[0] === 0 && f.rect[2] === 3)).toEqual([]);
+    expect(fills.filter((f) => f.rect[0] === 0 && f.rect[2] === 3)).toEqual([]);
   });
 
   test('errors and warnings are strips on the right, at least a line tall', () => {
     const { view } = open('one\ntwo\nthree\nfour');
-    view.dispatch(setDiagnostics(view.state, [
-      { from: 0, to: 3, severity: 'error', message: 'e' },
-      { from: 4, to: 12, severity: 'warning', message: 'w' },
-    ]));
+    view.dispatch(
+      setDiagnostics(view.state, [
+        { from: 0, to: 3, severity: 'error', message: 'e' },
+        { from: 4, to: 12, severity: 'warning', message: 'w' },
+      ]),
+    );
     draw(view);
-    const strips = fills.filter(f => f.rect[0] === MINIMAP_WIDTH - 4);
-    expect(strips.map(f => [f.style, f.rect])).toEqual([
+    const strips = fills.filter((f) => f.rect[0] === MINIMAP_WIDTH - 4);
+    expect(strips.map((f) => [f.style, f.rect])).toEqual([
       ['#ff5555', [MINIMAP_WIDTH - 4, 0, 3, 2]],
       ['#f1fa8c', [MINIMAP_WIDTH - 4, 2, 3, 4]],
     ]);
@@ -304,7 +309,7 @@ describe('the marks', () => {
     const { view } = open(doc, { scrollHeight: 4000 });
     view.dispatch(setDiagnostics(view.state, [{ from: doc.length - 2, to: doc.length, severity: 'error', message: 'e' }]));
     draw(view);
-    expect(fills.filter(f => f.rect[0] === MINIMAP_WIDTH - 4)).toEqual([]);
+    expect(fills.filter((f) => f.rect[0] === MINIMAP_WIDTH - 4)).toEqual([]);
   });
 
   test('the slider is where the layout puts it', () => {

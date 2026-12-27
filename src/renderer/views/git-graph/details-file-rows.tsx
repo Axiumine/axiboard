@@ -68,7 +68,12 @@ export function GgFileRowView({ file, opts, status, glyph, onOpen, onMenu }: Fil
   const codeReview = opts.codeReview;
   const reviewed = !!(codeReview && codeReview.reviewedPaths.has(file.path));
   const rowClass = (codeReview && !reviewed ? ' gg-file-unreviewed' : '') + (opts.openFilePath === file.path ? ' gg-file-row-open' : '');
-  const eye = opts.lastViewedFilePath === file.path ? <span className="gg-file-eye" title="Most recently viewed">◉</span> : null;
+  const eye =
+    opts.lastViewedFilePath === file.path ? (
+      <span className="gg-file-eye" title="Most recently viewed">
+        ◉
+      </span>
+    ) : null;
   return (
     <div className={`gg-file-row${rowClass}`} data-gg-kind="file" data-gg-file-path={file.path} style={depthStyle(depth)} onClick={onOpen} onContextMenu={onMenu}>
       <span className={`gg-file-status gg-file-status-${status}`}>{glyph}</span>
@@ -85,5 +90,15 @@ function GgDiffStat({ file }: Readonly<{ file: GgFileChange }>): ReactElement | 
   if (file.insertions) parts.push(<span key="add" className="gg-diffstat-add">{`+${file.insertions}`}</span>);
   if (file.deletions) parts.push(<span key="del" className="gg-diffstat-del">{`-${file.deletions}`}</span>);
   if (!parts.length) return null;
-  return <span className="gg-diffstat">{parts.length === 2 ? <>{parts[0]}{' '}{parts[1]}</> : parts}</span>;
+  return (
+    <span className="gg-diffstat">
+      {parts.length === 2 ? (
+        <>
+          {parts[0]} {parts[1]}
+        </>
+      ) : (
+        parts
+      )}
+    </span>
+  );
 }

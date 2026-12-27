@@ -20,7 +20,13 @@ function makeTools(launch: Launch, { cli, graph, opencodeChoice }: Prepared, mad
   // starts through its launch script (opencode-tools.js).
   if (cli.id !== 'opencode') return null;
   made.opencodeLaunch = deps.opencodeTools.plan({
-    launchId, projectPath, isNew: startFresh, options: sessionOptions, shell, choice: opencodeChoice, graph: graph.opencodeServer ?? null,
+    launchId,
+    projectPath,
+    isNew: startFresh,
+    options: sessionOptions,
+    shell,
+    choice: opencodeChoice,
+    graph: graph.opencodeServer ?? null,
   });
   return made.opencodeLaunch.error || null;
 }
@@ -28,8 +34,13 @@ function makeTools(launch: Launch, { cli, graph, opencodeChoice }: Prepared, mad
 /** What herdr-core keeps with the process, to pick the session up again. */
 function cliLabels({ sessionId, runtimeId, projectPath, sessionOptions }: Launch, { mcpServer, given }: Made): Record<string, unknown> {
   return {
-    sid: sessionId, kind: 'cli', runtime: runtimeId, projectPath,
-    projectId: sessionOptions?.projectId, trackId: sessionOptions?.trackId, forkFrom: sessionOptions?.forkFrom,
+    sid: sessionId,
+    kind: 'cli',
+    runtime: runtimeId,
+    projectPath,
+    projectId: sessionOptions?.projectId,
+    trackId: sessionOptions?.trackId,
+    forkFrom: sessionOptions?.forkFrom,
     ide: mcpServer ? '1' : undefined,
     // The IDE server's key and port in the bridge: the next start finds the server again.
     ideKey: mcpServer?.key,
@@ -45,16 +56,22 @@ function spawnCli(launch: Launch, { cli }: Prepared, made: Made): SessionPty {
   const { deps, projectPath, shell, shellExtraArgs, isWsl } = launch;
   const line = cliCommand(launch, cli, made);
   const ptyEnv = cliEnv(launch, cli, made, line);
-  return deps.spawnSessionPty(shell, deps.shellArgs(shell, line.command, shellExtraArgs), {
-    name: 'xterm-256color',
-    cols: 120,
-    rows: 30,
-    cwd: isWsl ? deps.os.homedir() : projectPath,
-    // TERM_PROGRAM=iTerm.app: Claude Code checks this to decide whether to emit
-    // OSC 9 notifications (e.g. "needs your attention"). Without it, the packaged
-    // app's minimal Electron environment won't trigger those sequences.
-    env: ptyEnv,
-  }, cliLabels(launch, made), made.given?.token);
+  return deps.spawnSessionPty(
+    shell,
+    deps.shellArgs(shell, line.command, shellExtraArgs),
+    {
+      name: 'xterm-256color',
+      cols: 120,
+      rows: 30,
+      cwd: isWsl ? deps.os.homedir() : projectPath,
+      // TERM_PROGRAM=iTerm.app: Claude Code checks this to decide whether to emit
+      // OSC 9 notifications (e.g. "needs your attention"). Without it, the packaged
+      // app's minimal Electron environment won't trigger those sequences.
+      env: ptyEnv,
+    },
+    cliLabels(launch, made),
+    made.given?.token,
+  );
 }
 
 export function startCli(launch: Launch, prepared: Prepared | { answer: OpenResult }, made: Made): Started {

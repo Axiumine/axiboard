@@ -28,7 +28,6 @@ test('parserHash reads the generated file, and the snapshot carries the same has
   for (const cli of catalog.catalogClis()) {
     assert.match(hashes[cli], /^[0-9a-f]{64}$/, cli);
     assert.equal(catalog.parserHash(cli), hashes[cli], cli);
-    assert.equal(snapshot.clis[cli].parser, hashes[cli],
-      `${cli}: the snapshot's parser hash is stale: run \`node --import tsx scripts/build-command-catalog.mjs --rehash\``);
+    assert.equal(snapshot.clis[cli].parser, hashes[cli], `${cli}: the snapshot's parser hash is stale: run \`node --import tsx scripts/build-command-catalog.mjs --rehash\``);
   }
 });

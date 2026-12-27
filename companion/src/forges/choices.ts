@@ -44,7 +44,7 @@ export function useChoices(source: ChoiceSource, kind: ChoiceKind, query: string
       const opts = source.service === 'github' && kind === 'branches' ? { query: query || null } : { kind, query: query || null };
       const answer = await ask<Answer>(methodOf(source, kind), [ref.projectId, ref.folder, withRemote(ref, opts)], READ_TIMEOUT_MS);
       if (!answer.ok) throw new Error(answer.error || 'The list could not be read.');
-      const items: Item[] = answer.branches ? answer.branches.map((name) => ({ name })) : answer.items ?? [];
+      const items: Item[] = answer.branches ? answer.branches.map((name) => ({ name })) : (answer.items ?? []);
       return { choices: items.map((item) => choiceOf(source, kind, item)), defaultBranch: answer.defaultBranch || '' };
     },
     enabled: enabled && online,

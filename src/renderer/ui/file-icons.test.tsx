@@ -52,16 +52,20 @@ describe('file icons in the real renderer modules', () => {
     vi.stubGlobal('api', { listProjectDirectory, platform: 'darwin' });
     const project = { id: 'demo-alpha', name: 'demo-alpha', root: '/work/demo-alpha' };
     const state: FilesState = {
-      root: project.root, expanded: new Set(), selected: null, cache: new Map(), timeline: null,
-      selecting: false, picked: new Set(), visibleRels: [],
+      root: project.root,
+      expanded: new Set(),
+      selected: null,
+      cache: new Map(),
+      timeline: null,
+      selecting: false,
+      picked: new Set(),
+      visibleRels: [],
     };
     const list = document.createElement('div');
     document.body.appendChild(list);
     await renderFileTree(unchecked(project), list, state);
     expect(listProjectDirectory).toHaveBeenCalledWith('/work/demo-alpha', '');
-    const icons = Object.fromEntries([...list.querySelectorAll<HTMLElement>('.ws-file-row')].map((row): [string, string | undefined] => [
-      String(row.dataset.rel), iconOf(row.querySelector('img.file-type-icon')?.outerHTML ?? ''),
-    ]));
+    const icons = Object.fromEntries([...list.querySelectorAll<HTMLElement>('.ws-file-row')].map((row): [string, string | undefined] => [String(row.dataset.rel), iconOf(row.querySelector('img.file-type-icon')?.outerHTML ?? '')]));
     expect(icons).toEqual({ src: 'folder-src', 'NOTES.md': 'markdown', 'index.ts': 'typescript' });
   });
 
@@ -78,7 +82,10 @@ describe('file icons in the real renderer modules', () => {
     const walk = (dir: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = join(dir, entry.name);
-        if (entry.isDirectory()) { walk(full); continue; }
+        if (entry.isDirectory()) {
+          walk(full);
+          continue;
+        }
         if (!/\.tsx?$/.test(entry.name) || /\.test\.tsx?$/.test(entry.name)) continue;
         const rel = relative(root, full).split('\\').join('/');
         if (rel === 'ui/file-icons.ts') continue;

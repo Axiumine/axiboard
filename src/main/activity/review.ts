@@ -33,7 +33,7 @@ export function reviewPrompt({ id, sessionIds, until }: { id: string; sessionIds
   return `Review how the agents have worked in this project, and propose what would make the next sessions work better.
 
 What to read: these ${sessionIds.length} sessions, and nothing they did after ${until} (pass it as "until"). Leave out this session.
-${sessionIds.map(sessionId => `- ${sessionId}`).join('\n')}
+${sessionIds.map((sessionId) => `- ${sessionId}`).join('\n')}
 
 How:
 1. Call read_activity for the project: its signals say which commands come back, which tools fail, which scripts are written and thrown away, which files are read again and again, which outputs are very long. They are counts, not verdicts: check them.
@@ -66,7 +66,10 @@ export function prepareReview({ service, settingsFor, now, newId }: Omit<ReviewD
 
   const at = now().toISOString();
   const reviews = new Set(service.store.reviews(projectId).map(({ sessionId }) => sessionId));
-  const known = service.sessionsOf(projectId).map(({ sessionId }) => sessionId).filter(sessionId => !reviews.has(sessionId));
+  const known = service
+    .sessionsOf(projectId)
+    .map(({ sessionId }) => sessionId)
+    .filter((sessionId) => !reviews.has(sessionId));
   const sessionIds = service.queries.sessionRows({ sessionIds: known, until: at }, SESSIONS).map(({ sessionId }) => sessionId);
   if (!sessionIds.length) return { error: NOTHING };
   const id = newId();
@@ -96,7 +99,7 @@ const SAME_MS = 2 * 60_000;
 
 async function justStarted(deps: ReviewerDeps, projectId: string): Promise<Started | null> {
   const last = deps.service.store.reviews(projectId).at(0);
-  if (!last || Math.abs(deps.now().getTime() - Date.parse(last.at)) > SAME_MS || !await deps.isRunning(last.sessionId)) return null;
+  if (!last || Math.abs(deps.now().getTime() - Date.parse(last.at)) > SAME_MS || !(await deps.isRunning(last.sessionId))) return null;
   return { sessionId: last.sessionId };
 }
 
@@ -105,7 +108,11 @@ export function createReviewer(deps: ReviewerDeps): (projectId: string) => Promi
   const starting = new Map<string, Promise<Started>>();
   const start = async (projectId: string): Promise<Started> => (await justStarted(deps, projectId)) ?? (await startReview(deps, projectId));
   return (projectId) => {
-    const started = starting.get(projectId) ?? start(projectId).finally(() => { starting.delete(projectId); });
+    const started =
+      starting.get(projectId) ??
+      start(projectId).finally(() => {
+        starting.delete(projectId);
+      });
     starting.set(projectId, started);
     return started;
   };

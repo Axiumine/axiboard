@@ -36,11 +36,7 @@ function fileChangedSink(windows: ReadonlySet<BrowserWindow>): (channel: string,
   };
 }
 
-export function createFileWindow(
-  ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown },
-  addSink: (sink: (channel: string, args: unknown[]) => void) => unknown,
-  get: () => FileWindowDeps,
-) {
+export function createFileWindow(ipcMain: { handle(channel: string, listener: (...args: never[]) => unknown): unknown }, addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => FileWindowDeps) {
   // --- Any file in a window of its own ---
   // A file dropped on the sidebar's "Open in new window" half (files-drop.js),
   // or popped out of the Files tab's editor: file-window.html, an editor for
@@ -53,14 +49,19 @@ export function createFileWindow(
 
   // The file each window shows, for a file opened again from the system.
   const fileOf = new Map<BrowserWindow, string>();
-  const shows = (win: BrowserWindow, file: string): void => { fileOf.set(win, file); };
+  const shows = (win: BrowserWindow, file: string): void => {
+    fileOf.set(win, file);
+  };
 
   /** One more of these windows, its page told by `query` what to show. */
   function openWindow(title: string, query: Record<string, string>): BrowserWindow {
     const win = get().createPageWindow('file', { ...FILE_WINDOW_SPEC, title }, { offset: 24 * viewerFileWindows.size });
     viewerFileWindows.add(win);
     logLoad(win.loadFile(get().appPaths.page('file-window.html'), { query }), `the file window ${title}`);
-    win.on('closed', () => { viewerFileWindows.delete(win); fileOf.delete(win); });
+    win.on('closed', () => {
+      viewerFileWindows.delete(win);
+      fileOf.delete(win);
+    });
     return win;
   }
 

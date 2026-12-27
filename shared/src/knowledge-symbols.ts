@@ -34,14 +34,20 @@ function shortName(qn: unknown): string {
 /** "12-40" → { start: 12, end: 40 }. */
 function parseLines(value: unknown): { start: number; end: number } | null {
   if (typeof value === 'number') return { start: value, end: value };
-  const parts = asText(value == null ? '' : value).trim().split('-').map(part => part.trim());
-  if (parts.length > 2 || !parts.every(part => /^\d+$/.test(part))) return null;
+  const parts = asText(value == null ? '' : value)
+    .trim()
+    .split('-')
+    .map((part) => part.trim());
+  if (parts.length > 2 || !parts.every((part) => /^\d+$/.test(part))) return null;
   return { start: Number(parts[0]), end: Number(parts.at(-1)) };
 }
 
 function rowObject(cols: string[], row: unknown): Raw {
   const out: Raw = {};
-  if (isList(row)) cols.forEach((col, i) => { out[col] = row[i]; });
+  if (isList(row))
+    cols.forEach((col, i) => {
+      out[col] = row[i];
+    });
   else if (isRecord(row)) Object.assign(out, row);
   return out;
 }
@@ -59,8 +65,8 @@ function groupedRow(cols: string[], row: unknown, group: Raw): Raw {
 function tableRows(table: unknown): Raw[] {
   if (!isRecord(table)) return [];
   const cols = (isList(table.cols) ? table.cols : asList(table.columns)).map(String);
-  if (isList(table.groups)) return table.groups.map(asRecord).flatMap(group => asList(group.rows).map(row => groupedRow(cols, row, group)));
-  return asList(table.rows).map(row => rowObject(cols, row));
+  if (isList(table.groups)) return table.groups.map(asRecord).flatMap((group) => asList(group.rows).map((row) => groupedRow(cols, row, group)));
+  return asList(table.rows).map((row) => rowObject(cols, row));
 }
 
 const SYMBOL_EXTRAS = ['rank', 'in', 'out', 'fan_in', 'hop', 'risk', 'strategy', 'confidence', 'matches', 'matches_omitted'];
@@ -108,28 +114,12 @@ function ambiguity(result: unknown): Ambiguity | null {
 
 function riskOf(value: unknown): Risk | null {
   const v = asText(value == null ? '' : value).toUpperCase();
-  return RISKS.find(risk => risk === v) || null;
+  return RISKS.find((risk) => risk === v) || null;
 }
 
 function riskColor(value: unknown): string {
   return RISK_COLORS[riskOf(value) || 'NONE'];
 }
 
-export {
-  isRecord,
-  isList,
-  asRecord,
-  asList,
-  asText,
-  textOrNull,
-  RISKS,
-  RISK_COLORS,
-  shortName,
-  parseLines,
-  tableRows,
-  symbol,
-  ambiguity,
-  riskOf,
-  riskColor,
-};
+export { isRecord, isList, asRecord, asList, asText, textOrNull, RISKS, RISK_COLORS, shortName, parseLines, tableRows, symbol, ambiguity, riskOf, riskColor };
 export type { Raw };

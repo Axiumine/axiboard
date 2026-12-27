@@ -14,7 +14,9 @@ jest.mock('@/store/connection', () => ({
 const VERSION = 'a'.repeat(40);
 
 describe('editing a changed file from its diff', () => {
-  beforeEach(() => { mockRequest.mockReset(); });
+  beforeEach(() => {
+    mockRequest.mockReset();
+  });
 
   it('reads the text, the staged copy and the version', async () => {
     mockRequest.mockResolvedValue({ ok: true, content: 'a\nb\n', base: 'a\n', version: VERSION });

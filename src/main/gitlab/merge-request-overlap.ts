@@ -19,16 +19,22 @@ const OVERLAP_QUERY = `query($path: ID!, $iid: String!) {
   }
 }`;
 
-interface FilesNode { diffStats?: { path: string }[] | null }
+interface FilesNode {
+  diffStats?: { path: string }[] | null;
+}
 
-interface OtherNode extends FilesNode { iid: string; title: string; webUrl: string }
+interface OtherNode extends FilesNode {
+  iid: string;
+  title: string;
+  webUrl: string;
+}
 
 interface OverlapData {
   project?: { own?: FilesNode | null; open: { count: number; nodes: OtherNode[] } } | null;
 }
 
 /** GitLab gives every path of a merge request: none is cut. */
-const filesOf = (node: FilesNode) => ({ files: (node.diffStats ?? []).map(stat => stat.path), cut: false });
+const filesOf = (node: FilesNode) => ({ files: (node.diffStats ?? []).map((stat) => stat.path), cut: false });
 
 export async function gitlabOverlap(dir: string, remote: string | null, iid: number) {
   const { target, failure } = await targetFor(dir, remote);
@@ -38,8 +44,7 @@ export async function gitlabOverlap(dir: string, remote: string | null, iid: num
   const own = answer.data.project?.own;
   const open = answer.data.project?.open;
   if (!own || !open) return { error: 'GitLab has no such merge request', code: 'glab-failed' };
-  const others = open.nodes.filter(node => node.iid !== String(iid))
-    .map(node => ({ number: Number(node.iid), title: node.title, url: node.webUrl, ...filesOf(node) }));
+  const others = open.nodes.filter((node) => node.iid !== String(iid)).map((node) => ({ number: Number(node.iid), title: node.title, url: node.webUrl, ...filesOf(node) }));
   // The one opened is open too: it counts in count.
   return overlapOf(filesOf(own), others, open.count - 1 > others.length);
 }

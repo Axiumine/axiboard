@@ -12,10 +12,7 @@
 // and reads its innerHTML).
 const srcPaths = require('./paths');
 
-const NAMES = [
-  'gitRepoColors', 'gitRepoTabLabel', 'gitRepoSelectionOf', 'gitSetRepoSelection', 'gitShownRepos',
-  'gitIsMultiRepo', 'gitRepoTabsHtml', 'gitWireRepoTabs', 'gitRepoSelectOnly', 'gitRepoToggle',
-];
+const NAMES = ['gitRepoColors', 'gitRepoTabLabel', 'gitRepoSelectionOf', 'gitSetRepoSelection', 'gitShownRepos', 'gitIsMultiRepo', 'gitRepoTabsHtml', 'gitWireRepoTabs', 'gitRepoSelectOnly', 'gitRepoToggle'];
 
 /** A document with just what escapeHtml needs: a div whose innerHTML is its text, escaped. */
 const BODYLESS_DOCUMENT = {
@@ -23,8 +20,12 @@ const BODYLESS_DOCUMENT = {
     let text = '';
     return {
       /** @param {unknown} value */
-      set textContent(value) { text = value == null ? '' : String(value); },
-      get innerHTML() { return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
+      set textContent(value) {
+        text = value == null ? '' : String(value);
+      },
+      get innerHTML() {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      },
     };
   },
 };

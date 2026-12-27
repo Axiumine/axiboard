@@ -10,10 +10,9 @@ const { pathToFileURL } = require('node:url');
 globalThis.window = globalThis.window || new EventTarget();
 globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {} };
 
-const editorModule = name => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
+const editorModule = (name) => import(pathToFileURL(srcPaths.file(`public/editor/${name}.mjs`)).href);
 
-const problems = async (text) => (await editorModule('env')).envDiagnostics(text)
-  .map(d => `${d.severity}:${text.slice(d.from, d.to)}:${d.message}`);
+const problems = async (text) => (await editorModule('env')).envDiagnostics(text).map((d) => `${d.severity}:${text.slice(d.from, d.to)}:${d.message}`);
 
 test('which files are dotenv files', async () => {
   const { languageName } = await editorModule('languages');
@@ -29,9 +28,23 @@ test('which files are dotenv files', async () => {
 
 test('a valid file has no problems', async () => {
   const text = [
-    '# the database', '', 'DB_HOST=localhost', 'DB_PORT=5432', 'export API_KEY=abc123  # inline comment',
-    'GREETING="Hello, $NAME!"', "RAW='no $expansion here'", 'TICK=`back ticks`', 'URL=${BASE:-http://x}/v1',
-    'MULTI="line one', 'line two"', 'EMPTY=', 'SPACED = value', 'Dotted.name-ok=1', '\tINDENTED=1', 'HASH=#not-a-comment', '',
+    '# the database',
+    '',
+    'DB_HOST=localhost',
+    'DB_PORT=5432',
+    'export API_KEY=abc123  # inline comment',
+    'GREETING="Hello, $NAME!"',
+    "RAW='no $expansion here'",
+    'TICK=`back ticks`',
+    'URL=${BASE:-http://x}/v1',
+    'MULTI="line one',
+    'line two"',
+    'EMPTY=',
+    'SPACED = value',
+    'Dotted.name-ok=1',
+    '\tINDENTED=1',
+    'HASH=#not-a-comment',
+    '',
   ].join('\n');
   assert.deepEqual(await problems(text), []);
   assert.deepEqual(await problems(''), []);
@@ -73,10 +86,7 @@ test('a ${ that never closes is an error', async () => {
 test('a name set twice, or without a value, is a warning', async () => {
   assert.deepEqual(await problems('A=1\nB=2\nA=3'), ['warning:A:A is already set on line 1']);
   assert.deepEqual(await problems('A="x\ny"\nA=2'), ['warning:A:A is already set on line 1']);
-  assert.deepEqual(await problems('export FOO\nBAR'), [
-    'warning:FOO:FOO has no value: write FOO= for an empty one',
-    'warning:BAR:BAR has no value: write BAR= for an empty one',
-  ]);
+  assert.deepEqual(await problems('export FOO\nBAR'), ['warning:FOO:FOO has no value: write FOO= for an empty one', 'warning:BAR:BAR has no value: write BAR= for an empty one']);
 });
 
 test('every problem sits in the text and in order', async () => {
@@ -85,7 +95,10 @@ test('every problem sits in the text and in order', async () => {
   const found = envDiagnostics(text);
   assert.equal(found.length, 4);
   for (const d of found) assert.ok(d.from >= 0 && d.to > d.from && d.to <= text.length, JSON.stringify(d));
-  assert.deepEqual(found.map(d => d.from), [...found.map(d => d.from)].sort((a, b) => a - b));
+  assert.deepEqual(
+    found.map((d) => d.from),
+    [...found.map((d) => d.from)].sort((a, b) => a - b),
+  );
 });
 
 test('the tab check: valid, with errors, or none', async () => {

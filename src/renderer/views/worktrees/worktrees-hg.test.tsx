@@ -18,16 +18,14 @@ import { wtMoveDialog, wtRemoveDialog, type WtDialogHost, type WtDialogTabState 
 import { wtBadges, type Worktree, type WorktreeRepo } from './worktrees-list';
 import { wtRepoMenuItems, wtRowMenuItems } from './worktrees-menus';
 import { paintWorktreesTab } from './worktrees-tab';
-import {
-  wtBranchWord, wtCreateWords, wtFiltersFor, wtIsHg, wtSortsFor, wtToolName,
-} from './worktrees-vcs';
+import { wtBranchWord, wtCreateWords, wtFiltersFor, wtIsHg, wtSortsFor, wtToolName } from './worktrees-vcs';
 
 const git = { id: 'p' };
 const hg = { id: 'hg:p' };
 const wt: Worktree = { path: '/code/app.worktrees/fix', exists: true, branch: 'fix', dirty: true, hg: true };
 const repo: WorktreeRepo = { id: '/code/app/.hg', name: 'app', mainPath: '/code/app', worktrees: [wt] };
-const labels = (items: readonly object[]): string[] => items.flatMap(item => ('label' in item ? [String(item.label)] : []));
-const tick = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 20));
+const labels = (items: readonly object[]): string[] => items.flatMap((item) => ('label' in item ? [String(item.label)] : []));
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 const text = (): string => document.body.textContent;
 
 afterEach(() => {
@@ -56,7 +54,7 @@ describe('what is left out for Mercurial', () => {
     expect(labels(wtRowMenuItems(git, repo, wt))).toEqual(expect.arrayContaining(['Show in the Git tab', 'Lock…', 'Repair']));
   });
 
-  test('a repository\'s menu has nothing to prune or repair', () => {
+  test("a repository's menu has nothing to prune or repair", () => {
     expect(labels(wtRepoMenuItems(hg, repo)).join('|')).not.toMatch(/Prune|Repair/);
     expect(labels(wtRepoMenuItems(git, repo))).toEqual(expect.arrayContaining(['Prune…', 'Repair all']));
   });
@@ -79,7 +77,7 @@ describe('what is left out for Mercurial', () => {
 test('the empty list, the badges and the bookmark list speak of Mercurial', () => {
   render(<WorktreesList project={hg} state={{ repositories: [] }} />);
   expect(text()).toContain('a Mercurial repository');
-  const titles = (over: Partial<Worktree>): string[] => wtBadges({ ...wt, projectFolder: true, detached: true, ...over }).map(badge => badge.title);
+  const titles = (over: Partial<Worktree>): string[] => wtBadges({ ...wt, projectFolder: true, detached: true, ...over }).map((badge) => badge.title);
   expect(titles({})).toEqual(expect.arrayContaining(['The project folder, a Mercurial repository of its own', 'No bookmark active']));
   expect(titles({ hg: false })).toEqual(expect.arrayContaining(['The project folder, a Git repository of its own', 'No branch checked out']));
   const none = (mercurial: boolean): unknown => createBranchLists({ ok: true, hg: mercurial, local: [], remote: [], checkedOut: {} }).existing.items;
@@ -104,18 +102,17 @@ describe('what removing a share loses', () => {
     expect(wtChangesVerdict({ hg: true })).toEqual({ safe: true, lines: ['Nothing uncommitted: removing it loses no work.'] });
     const busy = wtChangesVerdict({ hg: true, operation: 'merge', changesTotal: 1, shelved: 2, unpushed: { kind: 'local', base: 'default', total: 1, commits: [], truncated: false } });
     expect(busy.safe).toBe(false);
-    expect(busy.lines).toEqual([
-      'A merge is in progress here.',
-      '1 uncommitted file: removing the worktree loses it.',
-      '2 shelved changes: removing the worktree loses them.',
-      '1 commit not in default. It stays in the repository after the worktree is removed.',
-    ]);
-    const unpushed = wtChangesVerdict({ hg: true, changes: [{ path: 'a', status: 'M' }, { path: 'b', status: 'M' }], shelved: 1, unpushed: { kind: 'upstream', base: 'default', total: 2, commits: [], truncated: false } });
-    expect(unpushed.lines).toEqual([
-      '2 uncommitted files: removing the worktree loses them.',
-      '1 shelved change: removing the worktree loses it.',
-      '2 commits not pushed. They stay in the repository after the worktree is removed.',
-    ]);
+    expect(busy.lines).toEqual(['A merge is in progress here.', '1 uncommitted file: removing the worktree loses it.', '2 shelved changes: removing the worktree loses them.', '1 commit not in default. It stays in the repository after the worktree is removed.']);
+    const unpushed = wtChangesVerdict({
+      hg: true,
+      changes: [
+        { path: 'a', status: 'M' },
+        { path: 'b', status: 'M' },
+      ],
+      shelved: 1,
+      unpushed: { kind: 'upstream', base: 'default', total: 2, commits: [], truncated: false },
+    });
+    expect(unpushed.lines).toEqual(['2 uncommitted files: removing the worktree loses them.', '1 shelved change: removing the worktree loses it.', '2 commits not pushed. They stay in the repository after the worktree is removed.']);
   });
 });
 
@@ -124,7 +121,9 @@ describe('the Remove and Move dialogs', () => {
   const notices: unknown[] = [];
   const host: WtDialogHost = {
     tabState: () => tab,
-    setNotice: (_project, notice) => { notices.push(notice); },
+    setNotice: (_project, notice) => {
+      notices.push(notice);
+    },
     reload: () => Promise.resolve(),
     sessionsByWorktree: () => new Map(),
   };
@@ -165,10 +164,7 @@ test('the Remove merged dialog speaks of bookmarks', async () => {
     listWorktreeBranches: () => Promise.resolve({ ok: true, hg: true, local: [{ name: '@' }], remote: [] }),
   });
   wtTabState('hg:merged').repositories = [];
-  const dialogs = createWorktreeActionDialogs(
-    { setNotice: vi.fn(), reload: vi.fn(() => Promise.resolve()) },
-    { formDialog: o => wtFormDialog(o), previewTemplate: () => '', patternsText: () => '' },
-  );
+  const dialogs = createWorktreeActionDialogs({ setNotice: vi.fn(), reload: vi.fn(() => Promise.resolve()) }, { formDialog: (o) => wtFormDialog(o), previewTemplate: () => '', patternsText: () => '' });
   void dialogs.merged({ id: 'hg:merged' }, repo);
   await tick();
   expect(text()).toContain('Also delete their bookmarks');

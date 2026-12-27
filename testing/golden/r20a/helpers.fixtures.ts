@@ -28,10 +28,14 @@ export type { Consts, Driver, Scenario, Started, World } from './helpers-types';
 /** The state a scenario starts from: the same on both sides. */
 export function createWorld(document: Document): World {
   const effects: unknown[] = [];
-  const record = (entry: Json): void => { effects.push(entry); };
+  const record = (entry: Json): void => {
+    effects.push(entry);
+  };
   const all = demoTree();
   const sessionMap = new Map<string, Json>();
-  const collect = (list: Json[]): void => { for (const s of list) sessionMap.set(String(s.sessionId), s); };
+  const collect = (list: Json[]): void => {
+    for (const s of list) sessionMap.set(String(s.sessionId), s);
+  };
   for (const p of all.projects) {
     collect(jsonList(p.sessions));
     for (const t of jsonList(p.tracks || [])) collect(jsonList(t.sessions));
@@ -65,7 +69,10 @@ export function createWorld(document: Document): World {
     showSession: (id: string) => record({ showSession: id }),
     schedulesForProject: (p: Json) => world.schedules[String(p.id)] || [],
     scheduleChipHtml: (s: Json) => `<span class="sched-chip">${String(s.scheduleId)}</span>`,
-    resolveDefaultSessionOptions: async (target: Json) => { record({ resolveDefaultSessionOptions: target }); return { runtime: 'claude', permissionMode: 'default' }; },
+    resolveDefaultSessionOptions: async (target: Json) => {
+      record({ resolveDefaultSessionOptions: target });
+      return { runtime: 'claude', permissionMode: 'default' };
+    },
     launchNewSession: (target: Json, options: Json) => record({ launchNewSession: { target, options } }),
     showNewSessionMenu: (p: Json, t: Json | null, anchor: unknown) => record({ showNewSessionMenu: { project: p.id, track: t ? t.id : null, anchor: isPageElement(anchor) ? nodeName(anchor) : anchor } }),
     isSessionRunning: (id: string) => world.running.has(id),
@@ -84,8 +91,16 @@ export function createWorld(document: Document): World {
     toggleSessionStar: (s: Json) => record({ toggleSessionStar: s.sessionId }),
     sessionStarColor: (s: Json) => `#c0${String(s.sessionId).length}0ff`,
     starIconSvg: (filled: boolean, size: number) => `<svg class="star" data-filled="${filled}" width="${size}"></svg>`,
-    sessionMemoryElement: (id: string) => { const el = document.createElement('span'); el.className = 'pane-ram'; el.dataset.id = id; return el; },
-    paintSessionMemory: (el: HTMLElement) => { el.textContent = '120 MB'; record({ paintSessionMemory: el.dataset.id }); },
+    sessionMemoryElement: (id: string) => {
+      const el = document.createElement('span');
+      el.className = 'pane-ram';
+      el.dataset.id = id;
+      return el;
+    },
+    paintSessionMemory: (el: HTMLElement) => {
+      el.textContent = '120 MB';
+      record({ paintSessionMemory: el.dataset.id });
+    },
     selectSession: (s: Json) => record({ selectSession: s.sessionId }),
     showContextMenu: (items: unknown, position: unknown) => record({ showContextMenu: { items: plainValue(items), position } }),
     sessionMenuItems: (s: Json) => [{ label: 'Open', sessionId: s.sessionId }],
@@ -107,21 +122,31 @@ export const SCENARIOS: Record<string, Scenario> = {
   'state-defaults': {
     async run(d) {
       d.snap('fresh', { ui: plainValue(d.consts.projectsUi) });
-      d.snap('constants', plainValue({
-        tabs: d.consts.PROJECT_WORKSPACE_TABS, plan: d.consts.PLAN_TABS, order: d.consts.GROUP_STATE_ORDER,
-        labels: d.consts.GROUP_STATE_LABEL, dots: d.consts.PROJECT_DOT_STATES,
-      }));
+      d.snap(
+        'constants',
+        plainValue({
+          tabs: d.consts.PROJECT_WORKSPACE_TABS,
+          plan: d.consts.PLAN_TABS,
+          order: d.consts.GROUP_STATE_ORDER,
+          labels: d.consts.GROUP_STATE_LABEL,
+          dots: d.consts.PROJECT_DOT_STATES,
+        }),
+      );
     },
   },
   'state-from-storage': {
     sessionStorage: { 'projects.selected': 'p1', 'projects.track': '{"p1":"t1"}', 'projects.archivedOpen': '{"pane:p1":true}' },
     localStorage: { 'projects.groupMode': 'state', 'projects.expanded': '{"p1":true,"p2":false}', 'projects.otherOpen': '1' },
-    async run(d) { d.snap('seeded', { ui: plainValue(d.consts.projectsUi) }); },
+    async run(d) {
+      d.snap('seeded', { ui: plainValue(d.consts.projectsUi) });
+    },
   },
   'state-bad-storage': {
     sessionStorage: { 'projects.track': '{broken', 'projects.archivedOpen': '[' },
     localStorage: { 'projects.expanded': 'null-ish', 'projects.otherOpen': '0' },
-    async run(d) { d.snap('fallbacks', { ui: plainValue(d.consts.projectsUi) }); },
+    async run(d) {
+      d.snap('fallbacks', { ui: plainValue(d.consts.projectsUi) });
+    },
   },
   'state-save': {
     sessionStorage: { 'projects.tab': 'plan' },

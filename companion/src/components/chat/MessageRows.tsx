@@ -22,12 +22,7 @@ type Copyable = { onLongPress: (text: string) => void };
 export function UserBubble({ item, maxWidth, onLongPress }: { item: Extract<ChatItem, { kind: 'user' }>; maxWidth: number } & Copyable) {
   const inner = maxWidth - BUBBLE_PADDING * 2;
   return (
-    <Pressable
-      onLongPress={() => onLongPress(item.text)}
-      delayLongPress={LONG_PRESS_MS}
-      style={[styles.bubble, { maxWidth }]}
-      accessibilityHint="Long press to copy"
-    >
+    <Pressable onLongPress={() => onLongPress(item.text)} delayLongPress={LONG_PRESS_MS} style={[styles.bubble, { maxWidth }]} accessibilityHint="Long press to copy">
       {item.images ? <ImageTiles images={item.images} width={Math.min(inner, 300)} /> : null}
       {item.text ? <MarkedText markKey={`${item.id}:text`} text={item.text} style={styles.userText} /> : null}
     </Pressable>
@@ -52,13 +47,10 @@ export function AssistantMessage({ item, width, onLongPress }: { item: Extract<C
 /** A slash command as a centered chip, its output under it. */
 export function CommandChip({ item, onLongPress }: { item: Extract<ChatItem, { kind: 'command' }> } & Copyable) {
   return (
-    <Pressable
-      onLongPress={() => onLongPress(item.output ? `${item.text}\n${item.output}` : item.text)}
-      delayLongPress={LONG_PRESS_MS}
-      style={styles.command}
-      accessibilityHint="Long press to copy"
-    >
-      <View style={styles.chip}><MarkedText markKey={`${item.id}:text`} text={item.text} style={styles.chipText} /></View>
+    <Pressable onLongPress={() => onLongPress(item.output ? `${item.text}\n${item.output}` : item.text)} delayLongPress={LONG_PRESS_MS} style={styles.command} accessibilityHint="Long press to copy">
+      <View style={styles.chip}>
+        <MarkedText markKey={`${item.id}:text`} text={item.text} style={styles.chipText} />
+      </View>
       {item.output ? <MarkedText markKey={`${item.id}:output`} text={item.output} style={styles.output} /> : null}
     </Pressable>
   );
@@ -84,23 +76,20 @@ export function CompactSummary({ item, width, onLongPress }: { item: Extract<Cha
     <Pressable onLongPress={() => onLongPress(item.text)} delayLongPress={LONG_PRESS_MS} style={styles.summary} accessibilityHint="Long press to copy">
       <View style={styles.summaryHeader}>
         <Ionicons name="layers-outline" size={14} color={colors.textFaint} />
-        <Text style={styles.summaryTitle} accessibilityRole="header">Conversation compacted</Text>
+        <Text style={styles.summaryTitle} accessibilityRole="header">
+          Conversation compacted
+        </Text>
       </View>
-      {open
-        ? (
-          <LongPressContext.Provider value={copy}>
-            <ChatMarkdown text={body} width={width - SUMMARY_PADDING * 2} small />
-          </LongPressContext.Provider>
-        )
-        : <Text style={styles.summaryText} numberOfLines={SUMMARY_LINES}>{body}</Text>}
-      <Pressable
-        onPress={() => setChoice(!open)}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        style={styles.more}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={open ? 'Show less of the summary' : 'Show all of the summary'}
-      >
+      {open ? (
+        <LongPressContext.Provider value={copy}>
+          <ChatMarkdown text={body} width={width - SUMMARY_PADDING * 2} small />
+        </LongPressContext.Provider>
+      ) : (
+        <Text style={styles.summaryText} numberOfLines={SUMMARY_LINES}>
+          {body}
+        </Text>
+      )}
+      <Pressable onPress={() => setChoice(!open)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={styles.more} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? 'Show less of the summary' : 'Show all of the summary'}>
         <Text style={styles.moreText}>{open ? 'Less' : 'More'}</Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={13} color={colors.accent} />
       </Pressable>
@@ -121,15 +110,7 @@ export function NoticeLine({ item, width, onLongPress }: { item: Extract<ChatIte
   const copy = useCallback(() => onLongPress(detail ?? item.text), [onLongPress, detail, item.text]);
   return (
     <Pressable onLongPress={copy} delayLongPress={LONG_PRESS_MS} style={styles.notice}>
-      <Pressable
-        onPress={detail ? () => setChoice(!open) : undefined}
-        onLongPress={copy}
-        delayLongPress={LONG_PRESS_MS}
-        hitSlop={{ top: 8, bottom: 8 }}
-        style={styles.noticeLine}
-        accessibilityRole={detail ? 'button' : 'text'}
-        accessibilityState={detail ? { expanded: open } : undefined}
-      >
+      <Pressable onPress={detail ? () => setChoice(!open) : undefined} onLongPress={copy} delayLongPress={LONG_PRESS_MS} hitSlop={{ top: 8, bottom: 8 }} style={styles.noticeLine} accessibilityRole={detail ? 'button' : 'text'} accessibilityState={detail ? { expanded: open } : undefined}>
         <MarkedText markKey={`${item.id}:text`} text={item.text} style={styles.noticeText} numberOfLines={1} />
         {detail ? <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={12} color={colors.textFaint} /> : null}
       </Pressable>
@@ -146,15 +127,24 @@ export function NoticeLine({ item, width, onLongPress }: { item: Extract<ChatIte
 
 /** "Today, 09:12" between messages. */
 export function TimeSeparator({ label }: { label: string }) {
-  return <Text style={styles.time} accessibilityRole="header">{label}</Text>;
+  return (
+    <Text style={styles.time} accessibilityRole="header">
+      {label}
+    </Text>
+  );
 }
 
 const SUMMARY_PADDING = 12;
 
 const styles = StyleSheet.create({
   summary: {
-    alignSelf: 'stretch', gap: 6, padding: SUMMARY_PADDING, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)',
+    alignSelf: 'stretch',
+    gap: 6,
+    padding: SUMMARY_PADDING,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.12)',
   },
   summaryHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   summaryTitle: { color: colors.textFaint, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
@@ -164,8 +154,13 @@ const styles = StyleSheet.create({
   bubble: {
     alignSelf: 'flex-end',
     backgroundColor: 'rgba(128,136,255,0.20)',
-    borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 5, borderBottomLeftRadius: 18,
-    paddingHorizontal: BUBBLE_PADDING, paddingVertical: 10, gap: spacing.sm,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 5,
+    borderBottomLeftRadius: 18,
+    paddingHorizontal: BUBBLE_PADDING,
+    paddingVertical: 10,
+    gap: spacing.sm,
   },
   userText: { color: colors.text, fontSize: 15, lineHeight: 21 },
   assistant: { alignSelf: 'stretch', gap: spacing.sm },

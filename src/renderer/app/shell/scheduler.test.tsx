@@ -4,7 +4,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { every, pollChain, rearm } from './scheduler';
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('the polling chain', () => {
   it('runs every period, re-arms a one-shot timer, and lists the chain in its starting order', () => {
@@ -24,7 +26,7 @@ describe('the polling chain', () => {
     stop();
     vi.advanceTimersByTime(500);
     expect(ran).toEqual(['second', 'every', 'every']);
-    expect(pollChain().filter(entry => entry.name.startsWith('a-'))).toEqual([
+    expect(pollChain().filter((entry) => entry.name.startsWith('a-'))).toEqual([
       { name: 'a-repeating', periodMs: 100 },
       { name: 'a-one-shot', periodMs: 80 },
     ]);

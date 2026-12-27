@@ -28,12 +28,15 @@ function rowsMaker({ sections, openedPaths, openPaths, isAgent, isPinned, pinTyp
   const isListed = (filePath: string): boolean => openView && (openPaths.has(filePath) || openedPaths.has(filePath));
   let sortables = 0;
   return (files, listed = isListed) => {
-    const pins: Pins = { type: `${pinType}-${sortables++}`, paths: files.map(f => f.filePath).filter(isPinned) };
-    return files.map(file => ({
+    const pins: Pins = { type: `${pinType}-${sortables++}`, paths: files.map((f) => f.filePath).filter(isPinned) };
+    return files.map((file) => ({
       file,
       kind: {
-        agent: isAgent(file.filePath), opened: openedPaths.has(file.filePath),
-        pinned: isPinned(file.filePath), listed: listed(file.filePath), pins,
+        agent: isAgent(file.filePath),
+        opened: openedPaths.has(file.filePath),
+        pinned: isPinned(file.filePath),
+        listed: listed(file.filePath),
+        pins,
       },
     }));
   };
@@ -47,13 +50,24 @@ export function buildGroups(input: GroupsInput): GroupModel[] {
   const groups: GroupModel[] = [];
   if (unsaved.length) groups.push(plainGroup('__unsaved__', 'Unsaved changes', 'files-unsaved-group', unsaved));
   if (sections.pinned.length) groups.push(plainGroup('__pinned__', 'Pinned', 'files-pinned-group', rowsOf(sections.pinned)));
-  const shownPinned = sections.pinnedGroups.map(g => String(g.pinKey));
+  const shownPinned = sections.pinnedGroups.map((g) => String(g.pinKey));
   const projectGroup = (group: FilesGroup, pinned: boolean): GroupModel => ({
-    key: group.key, label: group.label, className: '', rows: rowsOf(group.files),
+    key: group.key,
+    label: group.label,
+    className: '',
+    rows: rowsOf(group.files),
     project: group.pinKey ? { key: group.pinKey, pinned, shownPinned } : null,
   });
   for (const group of sections.pinnedGroups) groups.push(projectGroup(group, true));
-  if (sections.opened.length) groups.push(plainGroup('__opened__', 'Opened', '', rowsOf(sections.opened, () => true)));
+  if (sections.opened.length)
+    groups.push(
+      plainGroup(
+        '__opened__',
+        'Opened',
+        '',
+        rowsOf(sections.opened, () => true),
+      ),
+    );
   for (const group of sections.groups) groups.push(projectGroup(group, false));
   return groups;
 }

@@ -5,8 +5,10 @@
 // (ui/Figure.tsx), so what tells them apart is in the upper one.
 import type { NotificationKind } from '../../../../shared/src/notifications-model';
 
-const draw = (paths: string) => (size: number): string => (
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`);
+const draw =
+  (paths: string) =>
+  (size: number): string =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 
 export const bellIcon = draw('<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M12 4V2"/><path d="M10 21h4"/>');
 

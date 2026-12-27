@@ -56,15 +56,27 @@ function Processes({ owner, ownerId, snap }: { owner: Owner; ownerId: string; sn
   const formatBytes = legacy().UsageChart.formatBytes;
   const shown = owner.processes.slice(0, MAX_PROCESS_ROWS);
   const hidden = owner.processes.slice(MAX_PROCESS_ROWS);
-  const rows = shown.map(proc => {
+  const rows = shown.map((proc) => {
     const forcing = snap.killAsked.has(`${ownerId}#${proc.pid}`);
-    const action = proc.depth === 0
-      ? <span className="pm-proc-root" title="The session's own process: use Stop">root</span>
-      : <button className={`pm-btn pm-btn-small ${forcing ? 'pm-btn-danger' : 'pm-btn-ghost'}`} data-action="kill" data-key={ownerId} data-pid={proc.pid} title={forcing ? 'Still running: send SIGKILL' : 'End this process (SIGTERM)'}>{forcing ? 'Force kill' : 'Kill'}</button>;
+    const action =
+      proc.depth === 0 ? (
+        <span className="pm-proc-root" title="The session's own process: use Stop">
+          root
+        </span>
+      ) : (
+        <button className={`pm-btn pm-btn-small ${forcing ? 'pm-btn-danger' : 'pm-btn-ghost'}`} data-action="kill" data-key={ownerId} data-pid={proc.pid} title={forcing ? 'Still running: send SIGKILL' : 'End this process (SIGTERM)'}>
+          {forcing ? 'Force kill' : 'Kill'}
+        </button>
+      );
     return (
       <div key={proc.pid} className="pm-proc">
-        <span className="pm-proc-name" style={{ paddingLeft: `${Math.min(proc.depth, 8) * 14}px` }}>{proc.depth ? <span className="pm-proc-branch">└</span> : null}{proc.label || proc.name || '?'}</span>
-        <span className="pm-proc-cmd" title={proc.command || ''}>{proc.command || ''}</span>
+        <span className="pm-proc-name" style={{ paddingLeft: `${Math.min(proc.depth, 8) * 14}px` }}>
+          {proc.depth ? <span className="pm-proc-branch">└</span> : null}
+          {proc.label || proc.name || '?'}
+        </span>
+        <span className="pm-proc-cmd" title={proc.command || ''}>
+          {proc.command || ''}
+        </span>
         <span className="pm-mono">{proc.pid}</span>
         <span className="pm-num">{formatCpu(proc.cpu)}</span>
         <span className="pm-num">{formatBytes(proc.rssBytes)}</span>
@@ -74,20 +86,40 @@ function Processes({ owner, ownerId, snap }: { owner: Owner; ownerId: string; sn
   });
   return (
     <div className="pm-procs">
-      <div className="pm-proc pm-proc-head"><span>Process</span><span>Command</span><span>PID</span><span className="pm-num">CPU</span><span className="pm-num">RAM</span><span></span></div>
+      <div className="pm-proc pm-proc-head">
+        <span>Process</span>
+        <span>Command</span>
+        <span>PID</span>
+        <span className="pm-num">CPU</span>
+        <span className="pm-num">RAM</span>
+        <span></span>
+      </div>
       {rows.length ? rows : <div className="pm-proc-empty">No process found for this PID.</div>}
-      {hidden.length
-        ? <div className="pm-proc-empty">{`…and ${hidden.length} more process${hidden.length === 1 ? '' : 'es'}, ${formatBytes(hidden.reduce((sum, proc) => sum + proc.rssBytes, 0))} in all.`}</div>
-        : null}
+      {hidden.length ? <div className="pm-proc-empty">{`…and ${hidden.length} more process${hidden.length === 1 ? '' : 'es'}, ${formatBytes(hidden.reduce((sum, proc) => sum + proc.rssBytes, 0))} in all.`}</div> : null}
     </div>
   );
 }
 
 function ownerBadges(owner: Owner, stopping: boolean | undefined): React.ReactElement[] {
   const badges: React.ReactElement[] = [];
-  if (stopping) badges.push(<span key="stop" className="pm-badge pm-badge-stop">stopping…</span>);
-  else if (owner.busy) badges.push(<span key="busy" className="pm-badge pm-badge-busy">working</span>);
-  if (!owner.found) badges.push(<span key="nm" className="pm-badge">not measured</span>);
+  if (stopping)
+    badges.push(
+      <span key="stop" className="pm-badge pm-badge-stop">
+        stopping…
+      </span>,
+    );
+  else if (owner.busy)
+    badges.push(
+      <span key="busy" className="pm-badge pm-badge-busy">
+        working
+      </span>,
+    );
+  if (!owner.found)
+    badges.push(
+      <span key="nm" className="pm-badge">
+        not measured
+      </span>,
+    );
   return badges;
 }
 
@@ -101,23 +133,42 @@ function ownerSub(owner: Owner): string {
 
 function stopButton({ owner, ownerId, pending, stopping }: Readonly<{ owner: Owner; ownerId: string; pending: boolean; stopping: boolean | undefined }>): React.ReactElement {
   const what = owner.kind === 'task' ? 'task' : 'session';
-  return pending
-    ? <button className="pm-btn pm-btn-stop" disabled title="Ending every process in it">Stopping…</button>
-    : stopping
-    ? <button className="pm-btn pm-btn-danger" data-action="force" data-key={ownerId} title="Still running: SIGKILL every process in it">Force kill</button>
-    : <button className="pm-btn pm-btn-stop" data-action="stop" data-key={ownerId} title={`Stop this ${what}`}>Stop</button>;
+  return pending ? (
+    <button className="pm-btn pm-btn-stop" disabled title="Ending every process in it">
+      Stopping…
+    </button>
+  ) : stopping ? (
+    <button className="pm-btn pm-btn-danger" data-action="force" data-key={ownerId} title="Still running: SIGKILL every process in it">
+      Force kill
+    </button>
+  ) : (
+    <button className="pm-btn pm-btn-stop" data-action="stop" data-key={ownerId} title={`Stop this ${what}`}>
+      Stop
+    </button>
+  );
 }
 
-export function OwnerRow({ owner, maxBytes, snap, data, host }: {
-  owner: Owner; maxBytes: number; snap: Snapshot; data: ProcessUsage; host: TaskManagerHost;
-}): React.ReactElement {
-  const g = legacy();
-  const formatBytes = g.UsageChart.formatBytes;
+/** The memory of an owner, with its bar against the largest one. */
+function ramCell(rssBytes: number, maxBytes: number, share: string): React.ReactElement {
+  const width = maxBytes ? Math.max(1.5, (rssBytes / maxBytes) * 100) : 0;
+  return (
+    <div className="pm-ram" title={share}>
+      <div className="pm-ram-top">
+        <span className="pm-ram-value">{legacy().UsageChart.formatBytes(rssBytes)}</span>
+        <span className="pm-ram-share">{share}</span>
+      </div>
+      <div className="pm-bar">
+        <span className={`pm-level-${level(rssBytes)}`} style={{ width: `${width.toFixed(2)}%` }}></span>
+      </div>
+    </div>
+  );
+}
+
+export function OwnerRow({ owner, maxBytes, snap, data, host }: { owner: Owner; maxBytes: number; snap: Snapshot; data: ProcessUsage; host: TaskManagerHost }): React.ReactElement {
   const key = ownerKey(owner);
   const open = snap.expanded.has(key);
   const pending = snap.stopInFlight.has(key);
   const stopping = pending || owner.stopRequested || snap.stopAsked.has(key);
-  const width = maxBytes ? Math.max(1.5, (owner.rssBytes / maxBytes) * 100) : 0;
   const title = ownerTitle(host, owner);
   const share = formatShare(data, owner.rssBytes);
   return (
@@ -127,19 +178,25 @@ export function OwnerRow({ owner, maxBytes, snap, data, host }: {
         <div className="pm-name" data-action="toggle" data-key={key}>
           <span className="pm-icon" dangerouslySetInnerHTML={{ __html: ownerIcon(owner) }}></span>
           <div className="pm-name-text">
-            <div className="pm-title"><span className="pm-title-text" title={title}>{title}</span>{ownerBadges(owner, stopping)}</div>
+            <div className="pm-title">
+              <span className="pm-title-text" title={title}>
+                {title}
+              </span>
+              {ownerBadges(owner, stopping)}
+            </div>
             <div className="pm-sub">{ownerSub(owner)}</div>
           </div>
         </div>
-        <span className="pm-num" title="Processes in this tree">{owner.processCount}</span>
+        <span className="pm-num" title="Processes in this tree">
+          {owner.processCount}
+        </span>
         <span className="pm-num">{formatCpu(owner.cpu)}</span>
-        <div className="pm-ram" title={share}>
-          <div className="pm-ram-top"><span className="pm-ram-value">{formatBytes(owner.rssBytes)}</span><span className="pm-ram-share">{share}</span></div>
-          <div className="pm-bar"><span className={`pm-level-${level(owner.rssBytes)}`} style={{ width: `${width.toFixed(2)}%` }}></span></div>
-        </div>
+        {ramCell(owner.rssBytes, maxBytes, share)}
         <span className="pm-uptime">{formatUptime(owner.startedAt)}</span>
         <div className="pm-actions">
-          <button className="pm-btn pm-btn-ghost" data-action="open" data-key={key} title={`Show this ${owner.kind === 'task' ? 'task\'s output' : 'session'}`}>Open</button>
+          <button className="pm-btn pm-btn-ghost" data-action="open" data-key={key} title={`Show this ${owner.kind === 'task' ? "task's output" : 'session'}`}>
+            Open
+          </button>
           {stopButton({ owner, ownerId: key, pending, stopping })}
         </div>
       </div>

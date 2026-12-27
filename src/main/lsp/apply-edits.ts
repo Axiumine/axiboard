@@ -12,9 +12,18 @@ import { fieldsIn, present } from '../../common/unknown-values';
 import { ownWrite } from '../agent-setup/own-writes';
 
 /** An LSP position: line and UTF-16 character. */
-export interface Position { line: number; character: number }
-export interface Range { start: Position; end: Position }
-export interface TextEdit { range: Range; newText: string }
+export interface Position {
+  line: number;
+  character: number;
+}
+export interface Range {
+  start: Position;
+  end: Position;
+}
+export interface TextEdit {
+  range: Range;
+  newText: string;
+}
 /** The parts of a WorkspaceEdit read here. */
 export interface WorkspaceEdit {
   changes?: Record<string, TextEdit[]>;
@@ -44,8 +53,7 @@ export function offsetAt(text: string, lineStarts: number[], { line, character }
 export function applyTextEdits(text: string, edits: TextEdit[]): string {
   const lineStarts: number[] = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1);
-  const spans = edits.map(e => ({ from: offsetAt(text, lineStarts, e.range.start), to: offsetAt(text, lineStarts, e.range.end), insert: e.newText }))
-    .sort((a, b) => b.from - a.from || b.to - a.to);
+  const spans = edits.map((e) => ({ from: offsetAt(text, lineStarts, e.range.start), to: offsetAt(text, lineStarts, e.range.end), insert: e.newText })).sort((a, b) => b.from - a.from || b.to - a.to);
   let out = text;
   for (const span of spans) out = out.slice(0, span.from) + span.insert + out.slice(span.to);
   return out;
@@ -57,7 +65,11 @@ export function editsByFile(workspaceEdit: WorkspaceEdit | null | undefined): Fi
   const add = (uri: string | undefined, edits: TextEdit[] | undefined): void => {
     if (!uri || !Array.isArray(edits) || !edits.length) return;
     let file: string;
-    try { file = fileURLToPath(uri); } catch { return; }
+    try {
+      file = fileURLToPath(uri);
+    } catch {
+      return;
+    }
     (out[file] = out[file] || []).push(...edits);
   };
   for (const [uri, edits] of Object.entries((workspaceEdit && workspaceEdit.changes) || {})) add(uri, edits);
@@ -71,18 +83,26 @@ export function editsByFile(workspaceEdit: WorkspaceEdit | null | undefined): Fi
  * Write `fileEdits` ({ [path]: TextEdit[] }) to disk. Every file must be inside
  * a project folder (`folderOf`), or nothing is written. Returns { ok, files } or { error }.
  */
-export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, readFile = f => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
+export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, readFile = (f) => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
   const files = Object.keys(fileEdits || {});
-  const outside = files.filter(f => !folderOf(f));
+  const outside = files.filter((f) => !folderOf(f));
   if (outside.length) return { error: `Not in a project: ${outside.join(', ')}` };
   const next: Array<[string, string]> = [];
   for (const file of files) {
     let text: string;
-    try { text = readFile(file); } catch (err) { return { error: `Could not read ${file}: ${errorMessage(err)}` }; }
+    try {
+      text = readFile(file);
+    } catch (err) {
+      return { error: `Could not read ${file}: ${errorMessage(err)}` };
+    }
     next.push([file, applyTextEdits(text, present(fileEdits, 'edits')[file])]);
   }
   for (const [file, text] of next) {
-    try { ownWrite([file], () => writeFile(file, text)); } catch (err) { return { error: `Could not write ${file}: ${errorMessage(err)}` }; }
+    try {
+      ownWrite([file], () => writeFile(file, text));
+    } catch (err) {
+      return { error: `Could not write ${file}: ${errorMessage(err)}` };
+    }
   }
   return { ok: true, files: files.length };
 }

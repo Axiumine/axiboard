@@ -9,19 +9,12 @@ import { LogView, visibleLines } from './LogView';
 import type { LogViewProps } from './LogView';
 
 const ESC = '\u001b';
-const LOG = [
-  `section_start:1:prepare[collapsed=true]\r${ESC}[0K${ESC}[36;1mPreparing${ESC}[0;m`,
-  'inside the prepare section',
-  `section_end:2:prepare\r${ESC}[0Ksection_start:2:script\r${ESC}[0K$ make`,
-  `${ESC}[1;31mError${ESC}[0m: boom`,
-  `section_end:3:script\r${ESC}[0K`,
-  'done',
-].join('\n');
+const LOG = [`section_start:1:prepare[collapsed=true]\r${ESC}[0K${ESC}[36;1mPreparing${ESC}[0;m`, 'inside the prepare section', `section_end:2:prepare\r${ESC}[0Ksection_start:2:script\r${ESC}[0K$ make`, `${ESC}[1;31mError${ESC}[0m: boom`, `section_end:3:script\r${ESC}[0K`, 'done'].join('\n');
 
 const draw = (extra: Partial<LogViewProps> = {}) => {
   const props: LogViewProps = { text: LOG, follow: false, search: '', toggled: new Set(), onToggle: vi.fn(), onScrolledUp: vi.fn(), truncated: false, ...extra };
   const view = render(<LogView {...props} />);
-  return { ...view, props, lines: () => [...view.container.querySelectorAll('.act-log-line')].map(l => l.textContent) };
+  return { ...view, props, lines: () => [...view.container.querySelectorAll('.act-log-line')].map((l) => l.textContent) };
 };
 
 describe('lines and sections', () => {
@@ -29,7 +22,7 @@ describe('lines and sections', () => {
     const { lines, container } = draw();
     expect(lines()).toEqual(['1▸ Preparing', '3▾ $ make', '4Error: boom', '5done']);
     expect(container.querySelector<HTMLElement>('.act-log--group .act-log-text > span')?.style.color).toBe('rgb(92, 196, 196)');
-    expect([...container.querySelectorAll<HTMLElement>('.act-log-text > span')].find(s => s.textContent === 'Error')?.style.fontWeight).toBe('700');
+    expect([...container.querySelectorAll<HTMLElement>('.act-log-text > span')].find((s) => s.textContent === 'Error')?.style.fontWeight).toBe('700');
     expect(container.querySelector('.act-log--in-group')?.textContent).toBe('4Error: boom');
   });
 
@@ -66,7 +59,7 @@ describe('lines and sections', () => {
   test('the notes: a truncated log, and the lines left out of a very long one', () => {
     const long = Array.from({ length: 4010 }, (_, i) => `line ${i + 1}`).join('\n');
     const { container } = draw({ text: long, truncated: true });
-    const notes = [...container.querySelectorAll('.act-log-note')].map(n => n.textContent);
+    const notes = [...container.querySelectorAll('.act-log-note')].map((n) => n.textContent);
     expect(notes).toEqual(['Only the end of the log is shown. Download the log for all of it.', 'The first 10 lines are left out. Download the log for all of it.']);
     expect(container.querySelectorAll('.act-log-line')).toHaveLength(4000);
   });
@@ -100,9 +93,9 @@ describe('the end of a log', () => {
 describe('visibleLines', () => {
   test('it keeps the lines no closed section hides, and tells the sections that hold a hit', () => {
     const lines = parseLog(LOG);
-    expect(visibleLines(lines, new Set(), '').shown.map(l => l.n)).toEqual([1, 3, 4, 5]);
+    expect(visibleLines(lines, new Set(), '').shown.map((l) => l.n)).toEqual([1, 3, 4, 5]);
     const found = visibleLines(lines, new Set(), 'inside');
     expect([...found.holding]).toEqual([0]);
-    expect(found.shown.map(l => l.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(found.shown.map((l) => l.n)).toEqual([1, 2, 3, 4, 5]);
   });
 });

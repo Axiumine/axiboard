@@ -20,7 +20,10 @@ const SHARED = { layout: DEFAULT_LAYOUT, revision: 0, own: false, common };
 const OWN = { layout: BEFORE_LAYOUT, revision: 5, own: true, common };
 const info = (text) => ({ text, id: null });
 const row = (id, ...[x, y, w, h = 3]) => ({ id, x, y, w, h });
-const whereIs = (items, id) => { const { x, y } = items.find((item) => item.id === id); return [x, y]; };
+const whereIs = (items, id) => {
+  const { x, y } = items.find((item) => item.id === id);
+  return [x, y];
+};
 const orderOf = (items) => items.map(({ id }) => id).join(' ');
 
 test('an edit starts for all the projects, or only for this one when it has its own', () => {
@@ -186,7 +189,10 @@ test('the list says when there is nowhere to go on that side', () => {
 
 test('after a widget is removed the focus goes to the next one, or to the one before at the end', () => {
   const items = [row('kpi', 0, 0, 12), row('prs', 0, 3, 12), row('todos', 0, 6, 12)];
-  assert.deepEqual(['kpi', 'prs', 'todos', 'graph'].map((id) => Edit.besides(items, id)), ['prs', 'todos', 'prs', null]);
+  assert.deepEqual(
+    ['kpi', 'prs', 'todos', 'graph'].map((id) => Edit.besides(items, id)),
+    ['prs', 'todos', 'prs', null],
+  );
   assert.equal(Edit.besides([row('kpi', 0, 0, 12)], 'kpi'), null);
 });
 
@@ -227,7 +233,11 @@ test('the choice of the projects says what it does, with and without an Overview
   assert.match(Words.CHANGED_HINT, /Undo brings yours back/);
   assert.match(Words.UNREADABLE.all, /all projects could not be read.*Done replaces it\.$/);
   assert.match(Words.UNREADABLE.project, /this project could not be read.*Done replaces it\.$/);
-  assert.deepEqual(Words.START_NAMES, [['default', 'Suggested'], ['before', 'Classic'], ['empty', 'Empty']]);
+  assert.deepEqual(Words.START_NAMES, [
+    ['default', 'Suggested'],
+    ['before', 'Classic'],
+    ['empty', 'Empty'],
+  ]);
 });
 
 test('no widget can be made smaller than it may be, in any way to size it', () => {

@@ -8,13 +8,18 @@ import { first } from '../../../../testing/must';
 const mocks = vi.hoisted(() => ({
   isReactOwned: vi.fn(),
   bumpSessionRowStatus: vi.fn(),
-  batchListUpdates: vi.fn((run: () => void) => { run(); }),
+  batchListUpdates: vi.fn((run: () => void) => {
+    run();
+  }),
   views: Object.fromEntries<unknown>([]),
   stars: new WeakMap<object, string>(),
 }));
 
 vi.mock('./session-row', () => ({
-  bumpSessionRowStatus: mocks.bumpSessionRowStatus, createSessionRowViews: () => mocks.views, isReactOwned: mocks.isReactOwned, paneStarColors: mocks.stars,
+  bumpSessionRowStatus: mocks.bumpSessionRowStatus,
+  createSessionRowViews: () => mocks.views,
+  isReactOwned: mocks.isReactOwned,
+  paneStarColors: mocks.stars,
 }));
 vi.mock('./list-render', () => ({ batchListUpdates: mocks.batchListUpdates }));
 vi.mock('./archive-session', () => ({ toggleSessionArchive: vi.fn() }));
@@ -32,12 +37,29 @@ const project = (id: string, extra: Record<string, unknown> = {}): PProject => (
 
 function makeEnv(extra: Record<string, unknown> = {}): HelpersEnv {
   return partly<HelpersEnv>({
-    cachedProjectTree: { projects: [] }, cachedProjectTreeAll: { projects: [] }, showArchived: false, searchMatchIds: null,
+    cachedProjectTree: { projects: [] },
+    cachedProjectTreeAll: { projects: [] },
+    showArchived: false,
+    searchMatchIds: null,
     projectsUi: partly<ProjectsUi>({ navigationByProject: new Map(), selectedProjectId: null, snoozedKey: 'none', archivedOpen: {} }),
-    sessionMap: new Map(), tasksByPath: new Map(), attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: new Map(),
-    sessionSubagentState: undefined, isSessionRunning: () => false, sessionEventTime: (s: PSession) => Number(s.t ?? 0),
-    selectSession: vi.fn(), showContextMenu: vi.fn(), sessionMenuItems: vi.fn(() => []), refreshProjectDrawers: vi.fn(),
-    projectSnoozedKey: () => 'none', renderProjectList: vi.fn(), syncProjectSide: vi.fn(), applyProjectSubline: vi.fn(), refreshSessionsBar: undefined, projectWokeAt: () => null,
+    sessionMap: new Map(),
+    tasksByPath: new Map(),
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: new Map(),
+    sessionSubagentState: undefined,
+    isSessionRunning: () => false,
+    sessionEventTime: (s: PSession) => Number(s.t ?? 0),
+    selectSession: vi.fn(),
+    showContextMenu: vi.fn(),
+    sessionMenuItems: vi.fn(() => []),
+    refreshProjectDrawers: vi.fn(),
+    projectSnoozedKey: () => 'none',
+    renderProjectList: vi.fn(),
+    syncProjectSide: vi.fn(),
+    applyProjectSubline: vi.fn(),
+    refreshSessionsBar: undefined,
+    projectWokeAt: () => null,
     ...extra,
   });
 }
@@ -52,11 +74,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete (unchecked<{ api?: unknown }>(window)).api;
+  delete unchecked<{ api?: unknown }>(window).api;
 });
 
 describe('the state of the shell is not there', () => {
-  test('a session\'s state names the global it lacks, as a bare read of it did', () => {
+  test("a session's state names the global it lacks, as a bare read of it did", () => {
     const lacking = make(makeEnv({ attentionSessions: undefined, responseReadySessions: undefined, sessionBusyState: undefined }));
     expect(() => lacking.sessionState(session('s'))).toThrow('attentionSessions is not defined');
     expect(() => lacking.sessionActivity(session('s'))).toThrow(ReferenceError);
@@ -68,7 +90,7 @@ describe('the state of the shell is not there', () => {
 });
 
 describe('what the helpers do with a project, a tree or a session that has little in it', () => {
-  test('forgetting a destroyed session keeps a tab that was not the session\'s', () => {
+  test("forgetting a destroyed session keeps a tab that was not the session's", () => {
     const env = makeEnv();
     const h = make(env);
     const state = { tab: 'overview', sessionId: 's1' };
@@ -80,8 +102,12 @@ describe('what the helpers do with a project, a tree or a session that has littl
   test('the file manager is named for the platform, and is File Manager where the page does not say', () => {
     const h = make(makeEnv());
     expect(h.fileManagerName()).toBe('File Manager');
-    for (const [platform, name] of [['darwin', 'Finder'], ['win32', 'Explorer'], ['linux', 'File Manager']] as const) {
-      (unchecked<{ api: { platform: string } }>(window)).api = { platform };
+    for (const [platform, name] of [
+      ['darwin', 'Finder'],
+      ['win32', 'Explorer'],
+      ['linux', 'File Manager'],
+    ] as const) {
+      unchecked<{ api: { platform: string } }>(window).api = { platform };
       expect(h.fileManagerName()).toBe(name);
     }
   });
@@ -90,9 +116,9 @@ describe('what the helpers do with a project, a tree or a session that has littl
     const archived = (id: string, t: number): PSession => session(id, { archived: true, t });
     const full = project('p1', { sessions: [archived('g', 1), session('live')], tracks: [{ id: 't1', sessions: [archived('x', 5)] }, { id: 't2' }] });
     const h = make(makeEnv({ cachedProjectTreeAll: { projects: [full] } }));
-    expect(h.archivedSessionsOf(project('p1')).map(s => s.sessionId)).toEqual(['x', 'g']);
-    expect(h.archivedSessionsOf(project('p1'), 'general').map(s => s.sessionId)).toEqual(['g']);
-    expect(h.archivedSessionsOf(project('p1'), 't1').map(s => s.sessionId)).toEqual(['x']);
+    expect(h.archivedSessionsOf(project('p1')).map((s) => s.sessionId)).toEqual(['x', 'g']);
+    expect(h.archivedSessionsOf(project('p1'), 'general').map((s) => s.sessionId)).toEqual(['g']);
+    expect(h.archivedSessionsOf(project('p1'), 't1').map((s) => s.sessionId)).toEqual(['x']);
     expect(h.archivedSessionsOf(project('p1'), 't2')).toEqual([]);
     expect(h.archivedSessionsOf(project('p1'), 'gone')).toEqual([]);
     const bare = make(makeEnv({ cachedProjectTreeAll: undefined }));
@@ -104,9 +130,16 @@ describe('what the helpers do with a project, a tree or a session that has littl
 
   test('projectSessionsAll lists the sessions of a project and of its tracks, even for a project that has none of one', () => {
     const h = make(makeEnv());
-    const loose = unchecked<PProject>({ id: 'p', sessions: undefined, tracks: [{ id: 't', sessions: undefined }, { id: 'u', sessions: [session('a')] }] });
-    expect(h.projectSessionsAll(loose).map(s => s.sessionId)).toEqual(['a']);
-    expect(h.projectSessionsAll(unchecked<PProject>({ id: 'q', sessions: [session('b')], tracks: undefined })).map(s => s.sessionId)).toEqual(['b']);
+    const loose = unchecked<PProject>({
+      id: 'p',
+      sessions: undefined,
+      tracks: [
+        { id: 't', sessions: undefined },
+        { id: 'u', sessions: [session('a')] },
+      ],
+    });
+    expect(h.projectSessionsAll(loose).map((s) => s.sessionId)).toEqual(['a']);
+    expect(h.projectSessionsAll(unchecked<PProject>({ id: 'q', sessions: [session('b')], tracks: undefined })).map((s) => s.sessionId)).toEqual(['b']);
   });
 
   test('a page without the full tree has no label or folder for a path, and no project for a session', () => {
@@ -133,7 +166,10 @@ describe('what the helpers do with a project, a tree or a session that has littl
   });
 
   test('the paths and tasks of a project with no folders list, and of a folder with no tasks list', () => {
-    const entries = new Map([['/demo/p1', { tasks: undefined, hasTaskFile: true, error: 'broken' }], ['/demo/p2', { tasks: [{ name: 'build', run: { running: true } }] }]]);
+    const entries = new Map([
+      ['/demo/p1', { tasks: undefined, hasTaskFile: true, error: 'broken' }],
+      ['/demo/p2', { tasks: [{ name: 'build', run: { running: true } }] }],
+    ]);
     const h = make(makeEnv({ tasksByPath: entries }));
     const bare = unchecked<PProject>({ ...project('p1'), folders: undefined });
     expect(h.taskPseudoProject(bare)).toMatchObject({ projectPaths: ['/demo/p1'], tasks: [], taskError: 'p1: broken', hasTaskFile: true });

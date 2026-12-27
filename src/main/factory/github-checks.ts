@@ -68,7 +68,10 @@ async function prChecks(run: RunGh, repo: string, n: number): Promise<Checks> {
   const args = ['pr', 'view', number(n), '-R', target(repo).repo, '--json', 'headRefOid,statusCheckRollup'];
   const answer = fields(parse(await ok(run, args), 'the checks of the pull request'));
   const rows = list(answer.statusCheckRollup ?? []).map(fields);
-  return verdict(str(answer.headRefOid), rows.map((row) => (row.__typename === 'StatusContext' ? commitStatus(row) : checkRun(row))));
+  return verdict(
+    str(answer.headRefOid),
+    rows.map((row) => (row.__typename === 'StatusContext' ? commitStatus(row) : checkRun(row))),
+  );
 }
 
 /** The check runs of a commit of the repository (its id). */

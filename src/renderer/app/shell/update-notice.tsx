@@ -19,19 +19,37 @@ let statusTimer: ReturnType<typeof setTimeout> | null = null;
 function say(text: string, duration?: number): void {
   if (statusTimer) clearTimeout(statusTimer);
   updateStatusBar({ updater: text });
-  statusTimer = duration ? setTimeout(() => { updateStatusBar({ updater: '' }); }, duration) : null;
+  statusTimer = duration
+    ? setTimeout(() => {
+        updateStatusBar({ updater: '' });
+      }, duration)
+    : null;
 }
 
 function sayWhere({ phase, version, percent }: UpdaterState): void {
   switch (phase) {
-    case 'idle': return;
-    case 'checking': say('Checking for updates…'); return;
-    case 'current': say('Up to date', 3000); return;
-    case 'available': say(`v${version} available`); return;
-    case 'downloading': say(`Downloading v${version}… ${Math.round(percent ?? 0)}%`); return;
-    case 'ready': say(`v${version} ready — restart to update`); return;
-    case 'installing': say(`Installing v${version}…`); return;
-    case 'failed': say('Update failed', 5000);
+    case 'idle':
+      return;
+    case 'checking':
+      say('Checking for updates…');
+      return;
+    case 'current':
+      say('Up to date', 3000);
+      return;
+    case 'available':
+      say(`v${version} available`);
+      return;
+    case 'downloading':
+      say(`Downloading v${version}… ${Math.round(percent ?? 0)}%`);
+      return;
+    case 'ready':
+      say(`v${version} ready — restart to update`);
+      return;
+    case 'installing':
+      say(`Installing v${version}…`);
+      return;
+    case 'failed':
+      say('Update failed', 5000);
   }
 }
 
@@ -77,17 +95,40 @@ const acceptLabel = ({ step, manual }: UpdateQuestion): string => {
 /** The toast's content; `host` is #update-toast itself, whose `hidden` class follows the question. */
 export function UpdateToast({ host }: { readonly host: HTMLElement }): React.ReactElement | null {
   const question = useValue(updateQuestion);
-  useLayoutEffect(() => { host.classList.toggle('hidden', !question); }, [host, question]);
+  useLayoutEffect(() => {
+    host.classList.toggle('hidden', !question);
+  }, [host, question]);
   if (!question) return null;
   return (
     <>
       <span id="update-toast-msg">
-        {question.step === 'ready' ? 'New Version Ready' : 'New Version Available'}<br />
-        <span className="update-version">{`v${question.version}`}</span>{' ('}
-        <a href={releasePage(question.version)} target="_blank" rel="noreferrer" className="update-notes-link">release notes</a>{')'}
+        {question.step === 'ready' ? 'New Version Ready' : 'New Version Available'}
+        <br />
+        <span className="update-version">{`v${question.version}`}</span>
+        {' ('}
+        <a href={releasePage(question.version)} target="_blank" rel="noreferrer" className="update-notes-link">
+          release notes
+        </a>
+        {')'}
       </span>
-      <button type="button" id="update-restart-btn" onClick={() => { accept(question); }}>{acceptLabel(question)}</button>
-      <button type="button" id="update-dismiss-btn" onClick={() => { putOff(question); }}>Later</button>
+      <button
+        type="button"
+        id="update-restart-btn"
+        onClick={() => {
+          accept(question);
+        }}
+      >
+        {acceptLabel(question)}
+      </button>
+      <button
+        type="button"
+        id="update-dismiss-btn"
+        onClick={() => {
+          putOff(question);
+        }}
+      >
+        Later
+      </button>
     </>
   );
 }

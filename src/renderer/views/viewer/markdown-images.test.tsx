@@ -38,15 +38,14 @@ describe('resolveImageHref', () => {
 
 describe('resolveHtmlMedia', () => {
   test('reads the src of a raw img from the file folder, in any quoting and case', () => {
-    expect(resolveHtmlMedia('<p align="center"><img src="docs/logo/a.png" width="80"></p>', README))
-      .toBe('<p align="center"><img src="file:///repo/docs/logo/a.png" width="80"></p>');
+    expect(resolveHtmlMedia('<p align="center"><img src="docs/logo/a.png" width="80"></p>', README)).toBe('<p align="center"><img src="file:///repo/docs/logo/a.png" width="80"></p>');
     expect(resolveHtmlMedia("<img alt='x' src='./a b.png'/>", README)).toBe('<img alt=\'x\' src="file:///repo/a%20b.png"/>');
     expect(resolveHtmlMedia('<IMG SRC=img/a.png>', README)).toBe('<IMG src="file:///repo/img/a.png">');
   });
 
   test('keeps the ampersands and quotes of an address legal', () => {
     expect(resolveHtmlMedia('<img src="a.png?x=1&amp;y=2">', README)).toBe('<img src="file:///repo/a.png?x=1&amp;y=2">');
-    expect(resolveHtmlMedia('<img src=\'a"b.png\'>', README)).toBe('<img src="file:///repo/a%22b.png">');
+    expect(resolveHtmlMedia("<img src='a\"b.png'>", README)).toBe('<img src="file:///repo/a%22b.png">');
   });
 
   test('leaves a web, data, absolute or empty src, the other tags and the other attributes alone', () => {
@@ -55,8 +54,7 @@ describe('resolveHtmlMedia', () => {
       expect(resolveHtmlMedia(html, README)).toBe(html);
     }
     const html = '<a href="docs/a.md"><img data-src="x/y.png" src="z.png"></a> <img src="a.png"> text';
-    expect(resolveHtmlMedia(html, README))
-      .toBe('<a href="docs/a.md"><img data-src="x/y.png" src="file:///repo/z.png"></a> <img src="file:///repo/a.png"> text');
+    expect(resolveHtmlMedia(html, README)).toBe('<a href="docs/a.md"><img data-src="x/y.png" src="file:///repo/z.png"></a> <img src="file:///repo/a.png"> text');
     expect(resolveHtmlMedia('<img alt="no source">', README)).toBe('<img alt="no source">');
   });
 
@@ -75,15 +73,12 @@ describe('previewMedia', () => {
   });
 
   test('reads the src and poster of a raw video, and its sources', () => {
-    expect(preview('<video src="demo.mp4" poster="img/p.png" controls></video>'))
-      .toBe('<p><video src="file:///repo/demo.mp4" poster="file:///repo/img/p.png" controls></video></p>\n');
+    expect(preview('<video src="demo.mp4" poster="img/p.png" controls></video>')).toBe('<p><video src="file:///repo/demo.mp4" poster="file:///repo/img/p.png" controls></video></p>\n');
     expect(preview('<video controls>\n<source src="demo.webm">\n</video>')).toMatch(/<source src="file:\/\/\/repo\/demo\.webm">/);
   });
 
   test('turns a GitHub upload alone in its paragraph into a player under which the link stays', () => {
-    expect(preview(`# Demo\n\n${UPLOAD}\n\ntext`)).toBe(
-      `<h1>Demo</h1>\n<p><video controls preload="metadata" src="${UPLOAD}"></video><br><a href="${UPLOAD}">${UPLOAD}</a></p>\n<p>text</p>\n`,
-    );
+    expect(preview(`# Demo\n\n${UPLOAD}\n\ntext`)).toBe(`<h1>Demo</h1>\n<p><video controls preload="metadata" src="${UPLOAD}"></video><br><a href="${UPLOAD}">${UPLOAD}</a></p>\n<p>text</p>\n`);
   });
 
   test.each([
@@ -108,8 +103,6 @@ describe('previewMedia on tokens marked does not make itself', () => {
     const noHref = { type: 'image' };
     const noText = { type: 'html' };
     for (const token of [bare, emptyLink, noHref, noText]) walk(token);
-    expect([bare, emptyLink, noHref, noText]).toEqual([
-      { type: 'paragraph' }, { type: 'paragraph', tokens: [{ type: 'link' }] }, { type: 'image' }, { type: 'html' },
-    ]);
+    expect([bare, emptyLink, noHref, noText]).toEqual([{ type: 'paragraph' }, { type: 'paragraph', tokens: [{ type: 'link' }] }, { type: 'image' }, { type: 'html' }]);
   });
 });

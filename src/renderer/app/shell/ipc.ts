@@ -30,7 +30,6 @@ import { isRestarting } from './restarting';
 import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 
-
 /** A pending session as the listeners touch it. */
 type PendingEntry = PendingSession & { sessionId?: string };
 
@@ -49,12 +48,15 @@ export const globals = {};
  */
 function onNotice(sessionId: string, message: string, kind: unknown): void {
   // The question was answered, or dropped: nothing to say, only its mark to take away.
-  if (kind === 'answered') { clearAttention(sessionId); return; }
+  if (kind === 'answered') {
+    clearAttention(sessionId);
+    return;
+  }
   if (kind === 'attention' && !isSessionSeen(sessionId)) {
     attentionSessions.add(sessionId);
     bumpSessionEvent(sessionId);
     // The same session can be on screen in both tabs.
-    queryAllInPage(`.session-item[data-session-id="${sessionId}"]`).forEach(item => item.classList.add('needs-attention'));
+    queryAllInPage(`.session-item[data-session-id="${sessionId}"]`).forEach((item) => item.classList.add('needs-attention'));
     projectHelpers().updateProjectStatusDots();
   } else if (kind === 'idle') {
     // A completion notification is authoritative even if a quick turn never
@@ -99,13 +101,16 @@ function rekeyLiveFigures(oldId: string, newId: string): void {
 function followLiveFigures(): void {
   window.api.onSessionContext(setSessionContext);
   window.api.onSessionQuiet(setSessionQuiet);
-  window.api.getSessionStates?.().then(states => {
-    for (const state of states || []) {
-      if (state.subagents) setSubagentActivity(state.sessionId, true);
-      if (state.context) seedSessionContext(state.sessionId, state.context);
-      if (state.quiet) seedSessionQuiet(state.sessionId, state.quiet);
-    }
-  }).catch(() => {});
+  window.api
+    .getSessionStates?.()
+    .then((states) => {
+      for (const state of states || []) {
+        if (state.subagents) setSubagentActivity(state.sessionId, true);
+        if (state.context) seedSessionContext(state.sessionId, state.context);
+        if (state.quiet) seedSessionQuiet(state.sessionId, state.quiet);
+      }
+    })
+    .catch(() => {});
 }
 
 type OpenEntry = NonNullable<ReturnType<typeof openSessions.get>>;
@@ -149,7 +154,7 @@ function rekeyOpenSession(oldId: string, newId: string, entry: OpenEntry): void 
 function selectRow(sessionId: string): Element | null {
   const item = queryInPage(`[data-session-id="${sessionId}"]`);
   if (item) {
-    queryAllInPage('.session-item.active').forEach(node => node.classList.remove('active'));
+    queryAllInPage('.session-item.active').forEach((node) => node.classList.remove('active'));
     item.classList.add('active');
   }
   return item;
@@ -162,7 +167,9 @@ function onSessionDetected(tempId: string, realId: string): void {
   rekeyOpenSession(tempId, realId, entry);
 
   // Refresh sidebar to show the new session, then select it
-  loadProjects().then(() => { selectRow(realId); });
+  loadProjects().then(() => {
+    selectRow(realId);
+  });
   void pollActiveSessions();
 }
 
@@ -225,7 +232,7 @@ function dropSessionRow(sessionId: string, isTerminal: boolean): void {
   pendingSessions.delete(sessionId);
   for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
     for (const proj of projList) {
-      proj.sessions = proj.sessions.filter(s => s.sessionId !== sessionId);
+      proj.sessions = proj.sessions.filter((s) => s.sessionId !== sessionId);
     }
   }
   projectHelpers().removeSessionFromTrees(sessionId);

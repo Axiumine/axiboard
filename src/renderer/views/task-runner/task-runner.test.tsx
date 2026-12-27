@@ -17,11 +17,7 @@ vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => h.helpers }
 vi.mock('../../terminal/terminal-manager', () => ({ platformIsMac: () => false }));
 
 import { app } from '../../app/shell/state';
-import {
-  activeTaskView, applyTaskRun, closeTaskPopover, createProjectTaskButton, dismissTaskPopover, findProject, hydrateProjectTasks,
-  renderTaskPopover, showTaskPopover, taskLogViews, taskRunnerPageVariables, tasksByPath, taskViewOnScreen,
-  updateProjectTaskButtons, updateTaskButton,
-} from './task-runner';
+import { activeTaskView, applyTaskRun, closeTaskPopover, createProjectTaskButton, dismissTaskPopover, findProject, hydrateProjectTasks, renderTaskPopover, showTaskPopover, taskLogViews, taskRunnerPageVariables, tasksByPath, taskViewOnScreen, updateProjectTaskButtons, updateTaskButton } from './task-runner';
 import type { ProjectTask, TaskProject } from './task-runner';
 import { rectWith } from '../../../../testing/git-graph/kit';
 
@@ -115,7 +111,15 @@ describe('the task buttons', () => {
     const badge = got(button.querySelector<HTMLElement>('.project-task-count'));
     updateTaskButton(button, project('/a', { tasks: [{ label: 'a', run: running }] }));
     expect([badge.textContent, badge.style.display, button.title, button.classList.contains('running')]).toEqual(['1', '', '1 task running', true]);
-    updateTaskButton(button, project('/a', { tasks: [{ label: 'a', run: running }, { label: 'b', run: running }] }));
+    updateTaskButton(
+      button,
+      project('/a', {
+        tasks: [
+          { label: 'a', run: running },
+          { label: 'b', run: running },
+        ],
+      }),
+    );
     expect([badge.textContent, button.title]).toEqual(['2', '2 tasks running']);
     updateTaskButton(button, project('/a', { hasTaskFile: true }));
     expect([badge.textContent, badge.style.display, button.title, button.classList.contains('running')]).toEqual(['', 'none', 'Run project task', false]);
@@ -137,7 +141,12 @@ describe('the task buttons', () => {
     unionIn.dataset.projectId = 'u1';
     const unionOut = createProjectTaskButton(project('/v', { projectPaths: ['/c'] }));
     document.body.append(own, other, unionIn, unionOut);
-    const pseudo = project('/u', { tasks: [{ label: 'x', run: running }, { label: 'y', run: running }] });
+    const pseudo = project('/u', {
+      tasks: [
+        { label: 'x', run: running },
+        { label: 'y', run: running },
+      ],
+    });
     const findTreeProject = vi.fn((id: string) => (id === 'u1' ? { id } : null));
     h.helpers = { findTreeProject, taskPseudoProject: () => pseudo };
     updateProjectTaskButtons('/a');
@@ -173,10 +182,14 @@ function anchorAt(rect: Record<string, number>): HTMLElement {
   return anchor;
 }
 const popoverEl = (): HTMLElement | null => document.querySelector('.task-popover');
-const press = (target: Element): void => { target.dispatchEvent(new Event('pointerdown', { bubbles: true })); };
+const press = (target: Element): void => {
+  target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+};
 
 describe('the task popover', () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout'] }); });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+  });
 
   it('opens under its anchor, within the window, one at a time', () => {
     const anchor = anchorAt({ right: 400, bottom: 100, top: 80 });
@@ -232,7 +245,14 @@ describe('the task popover', () => {
     const el = got(popoverEl());
     let top = 40;
     const writes: number[] = [];
-    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (value: number) => { writes.push(value); top = value; } });
+    Object.defineProperty(el, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        writes.push(value);
+        top = value;
+      },
+    });
     renderTaskPopover(project('/a', { tasks: [{ label: 'a' }, { label: 'b' }] }), el);
     expect(el.querySelectorAll('.task-popover-row')).toHaveLength(2);
     expect(writes).toEqual([40]);

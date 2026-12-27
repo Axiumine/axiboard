@@ -45,19 +45,19 @@ export function sessionReaders({ db, addSink }: SessionReadersDeps, { sessions, 
   const inLists = { ...sessions, isArchived: (sessionId: string): boolean => !!db.getMeta(sessionId)?.archived };
   const isOn = (key: 'agentTextComputer' | 'agentTextPhone' | 'sessionPullRequests'): boolean => fieldsOf(db.getSetting('global'))[key] !== false;
   const names: Names = {
-    session: id => titleOf(id) || 'New session',
-    project: id => db.getProject(id)?.name,
-    track: (projectId, id) => db.listTracks(projectId).find(track => track.id === id)?.name,
+    session: (id) => titleOf(id) || 'New session',
+    project: (id) => db.getProject(id)?.name,
+    track: (projectId, id) => db.listTracks(projectId).find((track) => track.id === id)?.name,
   };
   return {
     sessions: sessionsReader({ pendingDiffs: listPendingDiffs, sessions }),
     waiting: waitingReader({ pendingDiffs: listPendingDiffs, sessions, marks }),
-    tree: treeReader({ listed, tracksOf: projectId => db.listTracks(projectId), titleOf }),
+    tree: treeReader({ listed, tracksOf: (projectId) => db.listTracks(projectId), titleOf }),
     sessionPulls: sessionPullsReader(inLists, () => isOn('sessionPullRequests')),
     later: laterReader(inLists),
     changes: changesReader({ changesAbout: (projectId, limit) => changesAbout(db.database, projectId, limit), names, titleOf }),
     visits: visitsReader({ visits, marks, listed, pendingDiffs: listPendingDiffs, sessions }),
     marks: marksReader({ unread: followUnread(addSink), marks, sessions: inLists, mayQuote: () => isOn('agentTextComputer') || isOn('agentTextPhone') }),
-    signs: signsReader({ sessions, row: db.getCachedSessionInfo, signsOf: createWorkSigns(db.database, id => harnesses.getHarness(id)), lastActionOf: createLastAction(db.database) }),
+    signs: signsReader({ sessions, row: db.getCachedSessionInfo, signsOf: createWorkSigns(db.database, (id) => harnesses.getHarness(id)), lastActionOf: createLastAction(db.database) }),
   };
 }

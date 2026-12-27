@@ -125,8 +125,24 @@ describe('uploadHint', () => {
 
   it('only offers Retry when trying again can help', () => {
     expect(uploadHint([{ state: 'failed', retryable: false }], 'Test Mac')).toBe('1 attachment did not upload. Remove it to send.');
-    expect(uploadHint([{ state: 'failed', retryable: false }, { state: 'failed', retryable: false }], 'Test Mac')).toBe('2 attachments did not upload. Remove them to send.');
-    expect(uploadHint([{ state: 'failed', retryable: false }, { state: 'failed', retryable: true }], 'Test Mac')).toBe('2 attachments did not upload. Retry or remove them to send.');
+    expect(
+      uploadHint(
+        [
+          { state: 'failed', retryable: false },
+          { state: 'failed', retryable: false },
+        ],
+        'Test Mac',
+      ),
+    ).toBe('2 attachments did not upload. Remove them to send.');
+    expect(
+      uploadHint(
+        [
+          { state: 'failed', retryable: false },
+          { state: 'failed', retryable: true },
+        ],
+        'Test Mac',
+      ),
+    ).toBe('2 attachments did not upload. Retry or remove them to send.');
   });
 
   it('says nothing once everything is uploaded', () => {

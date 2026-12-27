@@ -11,7 +11,7 @@ const { settled } = require('../testing/reasoning');
 
 /** What does not end as it should fails, and does not wait for ever. */
 const SOON = { timeout: 5000 };
-const permits = world => world.did.filter(([what]) => what === 'begin').map(([, { seconds }]) => seconds);
+const permits = (world) => world.did.filter(([what]) => what === 'begin').map(([, { seconds }]) => seconds);
 /** It thinks, and never comes to an answer, with the hands at the mouse. */
 async function atWork(t) {
   t.mock.timers.enable({ apis: ['setInterval'] });
@@ -24,9 +24,28 @@ async function atWork(t) {
 }
 
 for (const [what, end, how] of [
-  ['the user\'s stop', world => { world.stop(); }, /cancelled/],
-  ['the switch in the settings', world => { world.isOn = false; world.control.pause('screen'); }, /turned off/],
-  ['the end of its time', world => { world.pass(15 * 60_000); }, /15 minutes for this step are over\. Try again gives it 15 more/],
+  [
+    "the user's stop",
+    (world) => {
+      world.stop();
+    },
+    /cancelled/,
+  ],
+  [
+    'the switch in the settings',
+    (world) => {
+      world.isOn = false;
+      world.control.pause('screen');
+    },
+    /turned off/,
+  ],
+  [
+    'the end of its time',
+    (world) => {
+      world.pass(15 * 60_000);
+    },
+    /15 minutes for this step are over\. Try again gives it 15 more/,
+  ],
 ]) {
   test(`${what} ends it, and takes the permit back`, SOON, async (t) => {
     const { world, ended } = await atWork(t);
@@ -38,10 +57,30 @@ for (const [what, end, how] of [
 }
 
 for (const [what, pause] of [
-  ['a pause of the plan', world => { world.plans.pause(); }],
-  ['a hand on the mouse', world => { world.control.touched(); }],
-  ['the lock, the sleep or the stop keys', world => { world.control.pause('screen'); }],
-  ['a frame that cannot be seen', world => { world.isSeen = false; }],
+  [
+    'a pause of the plan',
+    (world) => {
+      world.plans.pause();
+    },
+  ],
+  [
+    'a hand on the mouse',
+    (world) => {
+      world.control.touched();
+    },
+  ],
+  [
+    'the lock, the sleep or the stop keys',
+    (world) => {
+      world.control.pause('screen');
+    },
+  ],
+  [
+    'a frame that cannot be seen',
+    (world) => {
+      world.isSeen = false;
+    },
+  ],
 ]) {
   test(`${what} takes the permit back, and going on is a new one for the time that is left`, SOON, async (t) => {
     const { world, ended } = await atWork(t);
@@ -105,7 +144,10 @@ test('another window that came before the act began is in the way, and nothing i
 test('tried again at once, it waits to know how far the act came that the stop cut short', SOON, async () => {
   const world = controlled({ answers: [typed] });
   let tell = () => {};
-  world.onAct = () => new Promise((go) => { tell = go; });
+  world.onAct = () =>
+    new Promise((go) => {
+      tell = go;
+    });
   const { control, approved } = world;
   const first = new AbortController();
   const ended = control.carryOut(approved, first.signal).catch(({ message }) => message);
@@ -124,7 +166,7 @@ test('tried again at once, it waits to know how far the act came that the stop c
   tell();
 });
 
-test('an app that does not say what the keys would go to is no pause of the user\'s: it is tried again, and whoever thinks is told', SOON, async () => {
+test("an app that does not say what the keys would go to is no pause of the user's: it is tried again, and whoever thinks is told", SOON, async () => {
   const world = controlled({ answers: [typed, typed] });
   world.act = () => (world.acts().length === 1 ? { done: false, why: 'silent', did: 0 } : { done: true });
   assert.equal(await world.run(), '');

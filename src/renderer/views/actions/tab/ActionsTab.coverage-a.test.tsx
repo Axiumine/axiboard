@@ -14,7 +14,9 @@ import { actRepoData, resetActionsTabState } from './controller';
 import type { DispatchForm, Entry, Run, RunsAnswer, Workflow } from './types';
 
 let kit: Kit;
-beforeEach(() => { kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }); });
+beforeEach(() => {
+  kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] });
+});
 afterEach(() => {
   cleanup();
   resetActionsTabState();
@@ -24,7 +26,22 @@ afterEach(() => {
   delete win.createReadOnlyViewer;
 });
 
-const RUN: Run = { id: 1, number: 7, title: 'Fix the cart', workflow: 'CI', event: 'push', status: 'completed', conclusion: 'success', branch: 'main', sha: 'abcdef1234567890abcdef1234567890abcdef12', actor: 'ada', createdAt: '2026-01-10T11:00:00Z', startedAt: '2026-01-10T11:00:05Z', updatedAt: '2026-01-10T11:05:00Z', url: 'https://github.com/acme/widgets/actions/runs/1' };
+const RUN: Run = {
+  id: 1,
+  number: 7,
+  title: 'Fix the cart',
+  workflow: 'CI',
+  event: 'push',
+  status: 'completed',
+  conclusion: 'success',
+  branch: 'main',
+  sha: 'abcdef1234567890abcdef1234567890abcdef12',
+  actor: 'ada',
+  createdAt: '2026-01-10T11:00:00Z',
+  startedAt: '2026-01-10T11:00:05Z',
+  updatedAt: '2026-01-10T11:05:00Z',
+  url: 'https://github.com/acme/widgets/actions/runs/1',
+};
 const run = (extra: Partial<Run> = {}): Run => ({ ...RUN, ...extra });
 const entry = <T,>(extra: Partial<Entry<T>> = {}): Entry<T> => ({ data: null, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0, ...extra });
 const answer = (runs: Run[], total = runs.length, extra: Partial<RunsAnswer> = {}): Entry<RunsAnswer> => entry({ data: { ok: true, total, runs, ...extra } });
@@ -173,7 +190,7 @@ describe('RunRow', () => {
     expect(undated.querySelector('.act-run-when span')?.textContent).toBe('');
   });
 
-  test('the branch of a run from a fork names the fork\'s owner', () => {
+  test("the branch of a run from a fork names the fork's owner", () => {
     const c = row(run({ headRepository: 'someone/widgets', fromFork: true, branch: 'fix' }));
     expect(c.querySelector('.act-branch')?.textContent).toBe('someone:fix');
     expect(c.querySelector('.act-branch')?.getAttribute('title')).toBe('someone/widgets:fix');
@@ -314,7 +331,7 @@ describe('YamlViewer', () => {
     expect(container.querySelector('pre')?.textContent).toBe('name: CI');
   });
 
-  test('hands the text to the editor\'s read-only viewer, named after the file', () => {
+  test("hands the text to the editor's read-only viewer, named after the file", () => {
     const viewer = vi.fn();
     const win = fieldsOf(window);
     win.createCodeEditor = vi.fn();

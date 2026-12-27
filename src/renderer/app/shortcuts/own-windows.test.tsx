@@ -15,13 +15,16 @@ vi.mock('../../views/prompt-improver/PromptImproverMain', () => ({}));
 test.each([
   ['Commands', installCommandsWindow, 'commands'],
   ['Improve prompt', installPromptImproverWindow, 'improver'],
-])('%s: the window draws, with the user\'s keys', async (_name, install, text) => {
+])("%s: the window draws, with the user's keys", async (_name, install, text) => {
   Object.assign(window, { api: { platform: 'darwin', getShortcuts: () => Promise.resolve({ commands: 'Cmd+Digit1' }), pauseShortcuts: () => Promise.resolve(), onShortcutsChanged: () => () => {} } });
   shortcutChanges.set({});
   const root = document.createElement('div');
   root.id = 'pi-window-root';
   document.body.replaceChildren(root);
-  await act(async () => { install(); await Promise.resolve(); });
+  await act(async () => {
+    install();
+    await Promise.resolve();
+  });
   expect(document.body).toHaveTextContent(text);
   expect(keysNow('commands')).toBe('Cmd+Digit1');
 });

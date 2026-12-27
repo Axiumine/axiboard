@@ -37,15 +37,32 @@ async function commit(dir, message) {
 
 test('parseWorktreeList reads every porcelain field, main worktree first', () => {
   const output = [
-    'worktree /repo', 'HEAD 1111111111111111111111111111111111111111', 'branch refs/heads/main', '',
-    'worktree /repo.worktrees/feat', 'HEAD 2222222222222222222222222222222222222222', 'branch refs/heads/feat/x', '',
-    'worktree /repo.worktrees/det', 'HEAD 3333333333333333333333333333333333333333', 'detached', 'locked on usb stick', '',
-    'worktree /gone', 'HEAD 4444444444444444444444444444444444444444', 'branch refs/heads/old', 'locked',
-    'prunable gitdir file points to non-existent location', '',
+    'worktree /repo',
+    'HEAD 1111111111111111111111111111111111111111',
+    'branch refs/heads/main',
+    '',
+    'worktree /repo.worktrees/feat',
+    'HEAD 2222222222222222222222222222222222222222',
+    'branch refs/heads/feat/x',
+    '',
+    'worktree /repo.worktrees/det',
+    'HEAD 3333333333333333333333333333333333333333',
+    'detached',
+    'locked on usb stick',
+    '',
+    'worktree /gone',
+    'HEAD 4444444444444444444444444444444444444444',
+    'branch refs/heads/old',
+    'locked',
+    'prunable gitdir file points to non-existent location',
+    '',
   ].join('\0');
   const list = git.parseWorktreeList(output);
   assert.equal(list.length, 4);
-  assert.deepEqual(list.map(item => item.isMain), [true, false, false, false]);
+  assert.deepEqual(
+    list.map((item) => item.isMain),
+    [true, false, false, false],
+  );
   assert.equal(list[0].branch, 'main');
   assert.equal(list[1].branch, 'feat/x', 'refs/heads/ is dropped, slashes kept');
   assert.equal(list[2].detached, true);
@@ -81,7 +98,7 @@ test('worktreeList lists, locks, unlocks, moves and flags a missing worktree as 
     fs.rmSync(gone, { recursive: true, force: true });
 
     let list = await git.worktreeList(repo);
-    const byPath = new Map(list.map(item => [item.path, item]));
+    const byPath = new Map(list.map((item) => [item.path, item]));
     assert.equal(list[0].path, repo);
     assert.equal(list[0].isMain, true);
     assert.equal(byPath.get(feat).branch, 'feat');
@@ -90,7 +107,10 @@ test('worktreeList lists, locks, unlocks, moves and flags a missing worktree as 
     assert.equal(byPath.get(gone).prunable, true);
 
     // The same list comes back from inside any worktree.
-    assert.deepEqual((await git.worktreeList(feat)).map(item => item.path), list.map(item => item.path));
+    assert.deepEqual(
+      (await git.worktreeList(feat)).map((item) => item.path),
+      list.map((item) => item.path),
+    );
 
     // A locked worktree cannot move; once unlocked it can.
     const moved = path.join(base, 'app.worktrees', 'det-moved');
@@ -98,8 +118,8 @@ test('worktreeList lists, locks, unlocks, moves and flags a missing worktree as 
     await git.worktreeUnlock(repo, det);
     await git.worktreeMove(repo, det, moved);
     list = await git.worktreeList(repo);
-    assert.ok(list.some(item => item.path === moved));
-    assert.ok(!list.some(item => item.path === det));
+    assert.ok(list.some((item) => item.path === moved));
+    assert.ok(!list.some((item) => item.path === det));
   } finally {
     cleanup();
   }
@@ -112,7 +132,10 @@ test('worktreePrune previews with dryRun and then drops the missing worktree', {
     await git.worktreeAdd(repo, gone, 'gone');
     fs.rmSync(gone, { recursive: true, force: true });
     const preview = await git.worktreePrune(repo, { dryRun: true });
-    assert.deepEqual(preview.map(item => item.name), ['gone']);
+    assert.deepEqual(
+      preview.map((item) => item.name),
+      ['gone'],
+    );
     assert.equal((await git.worktreeList(repo)).length, 2, 'dry run changed nothing');
     await git.worktreePrune(repo);
     assert.equal((await git.worktreeList(repo)).length, 1);
@@ -129,9 +152,9 @@ test('worktreeRepair reconnects a worktree whose folder was moved by hand', { sk
   try {
     await git.worktreeAdd(repo, feat, 'feat');
     fs.renameSync(feat, elsewhere);
-    assert.equal((await git.worktreeList(repo)).find(item => item.branch === 'feat').prunable, true);
+    assert.equal((await git.worktreeList(repo)).find((item) => item.branch === 'feat').prunable, true);
     await git.worktreeRepair(repo, [elsewhere]);
-    const repaired = (await git.worktreeList(repo)).find(item => item.branch === 'feat');
+    const repaired = (await git.worktreeList(repo)).find((item) => item.branch === 'feat');
     assert.equal(repaired.path, elsewhere);
     assert.equal(repaired.prunable, false);
   } finally {
@@ -182,7 +205,11 @@ test('deleteBranch refuses an unmerged branch without force; mergedBranches and 
     assert.equal(await git.defaultBranch(repo), 'main');
 
     let caught = null;
-    try { await git.deleteBranch(repo, 'wip'); } catch (err) { caught = err; }
+    try {
+      await git.deleteBranch(repo, 'wip');
+    } catch (err) {
+      caught = err;
+    }
     assert.ok(caught);
     assert.equal(git.isUnmergedBranchError(caught), true);
     await git.deleteBranch(repo, 'wip', { force: true });
@@ -201,9 +228,12 @@ test('listBranches separates local and remote branches and skips origin/HEAD', {
     await git.run(['branch', 'topic'], repo);
     await git.run(['clone', '-q', repo, clone], base);
     const branches = await git.listBranches(clone);
-    assert.deepEqual(branches.local.map(item => item.name), ['main']);
+    assert.deepEqual(
+      branches.local.map((item) => item.name),
+      ['main'],
+    );
     assert.equal(branches.local[0].upstream, 'origin/main');
-    assert.deepEqual(branches.remote.map(item => item.name).sort(), ['origin/main', 'origin/topic']);
+    assert.deepEqual(branches.remote.map((item) => item.name).sort(), ['origin/main', 'origin/topic']);
     assert.equal(branches.remote[0].remote, 'origin');
     assert.equal(await git.defaultBranch(clone), 'origin/main');
   } finally {
@@ -233,7 +263,7 @@ test('listBranches splits a remote whose name holds a slash', { skip }, async ()
   try {
     await git.run(['clone', '-q', '--origin', 'team/fork', repo, clone], base);
     const branches = await git.listBranches(clone);
-    const main = branches.remote.find(item => item.name === 'team/fork/main');
+    const main = branches.remote.find((item) => item.name === 'team/fork/main');
     assert.ok(main, 'listed');
     assert.equal(main.remote, 'team/fork');
   } finally {
@@ -250,7 +280,10 @@ test('worktreeRemove with prune: false leaves other missing worktrees alone', { 
     await git.worktreeAdd(repo, drop, 'drop');
     fs.rmSync(keep, { recursive: true, force: true });
     await git.worktreeRemove(repo, drop, { prune: false });
-    assert.deepEqual((await git.worktreeList(repo)).map(item => item.path), [repo, keep]);
+    assert.deepEqual(
+      (await git.worktreeList(repo)).map((item) => item.path),
+      [repo, keep],
+    );
   } finally {
     cleanup();
   }

@@ -35,7 +35,9 @@ async function show(jobs: ReturnType<typeof makeJob>[], pr: { number: number; ur
   });
   const view = render(<FactoryPrBanner projectId={projectId} repoPath={repoPath} pr={pr} />);
   await waitFor(() => expect(window.api.getFactoryState).toHaveBeenCalled());
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
   return { projectId, view };
 }
 

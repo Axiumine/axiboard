@@ -25,7 +25,8 @@ test('the usual forms of a remote give the same page', () => {
     'git://github.com/acme/widgets.git',
     'git+ssh://git@github.com/acme/widgets.git',
     '  https://github.com/acme/widgets.git\n',
-  ]) assert.equal(remoteWebUrl(url), PAGE, url);
+  ])
+    assert.equal(remoteWebUrl(url), PAGE, url);
 });
 
 test('the names ssh uses for a host lead to the host of its pages', () => {
@@ -60,7 +61,10 @@ test('a user name, password or token never reaches the page', () => {
 
 test('what has no page gives none', () => {
   for (const url of [
-    '', null, undefined, 42,
+    '',
+    null,
+    undefined,
+    42,
     '/srv/git/widgets.git',
     '../widgets',
     './dir:with-colon',
@@ -74,7 +78,8 @@ test('what has no page gives none', () => {
     'ftp://example.com/acme/widgets.git',
     'javascript://example.com/%0Aalert(1)',
     'hg::https://example.com/acme/widgets',
-  ]) assert.equal(remoteWebUrl(url), null, String(url));
+  ])
+    assert.equal(remoteWebUrl(url), null, String(url));
 });
 
 test("origin's page comes first, then upstream's, then the first remote that has one", () => {
@@ -86,7 +91,7 @@ test("origin's page comes first, then upstream's, then the first remote that has
   assert.equal(repositoryWebUrl([]), null);
 });
 
-test('a folder gives the page of its repository, and none outside one', async t => {
+test('a folder gives the page of its repository, and none outside one', async (t) => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-weburl-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const repo = path.join(base, 'repo');

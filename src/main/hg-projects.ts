@@ -40,8 +40,10 @@ const pathList = (value: unknown): string[] | null => {
 };
 
 /** A call on one of the project's repositories: (projectId, folderPath, ...the rest). */
-const onFolder = (db: HgDb, call: FolderCall): Method => (id: unknown, folderPath: unknown, ...rest: unknown[]) =>
-  call(requireHgFolder(db, id, folderPath), ...rest);
+const onFolder =
+  (db: HgDb, call: FolderCall): Method =>
+  (id: unknown, folderPath: unknown, ...rest: unknown[]) =>
+    call(requireHgFolder(db, id, folderPath), ...rest);
 
 function folderInfoReader(): (folderPath: string, opts?: { force?: boolean }) => Promise<object> {
   const cache = new Map<string, { at: number; status: object }>();
@@ -50,7 +52,11 @@ function folderInfoReader(): (folderPath: string, opts?: { force?: boolean }) =>
     if (!force && cached && Date.now() - cached.at < STATUS_TTL_MS) return cached.status;
     let status: object = { git: false };
     if (hgRootOf(folderPath) !== null) {
-      try { status = { git: true, ...(await hg.status(folderPath)) }; } catch { /* hg missing or unreadable: no badge */ }
+      try {
+        status = { git: true, ...(await hg.status(folderPath)) };
+      } catch {
+        /* hg missing or unreadable: no badge */
+      }
     }
     cache.set(folderPath, { at: Date.now(), status });
     return status;
@@ -65,7 +71,11 @@ function projectCalls(db: HgDb) {
     folderGitStatus: async (id: unknown, opts?: unknown) => {
       const byPath: Record<string, object> = {};
       const force = isRecord(opts) && opts['force'] === true;
-      await Promise.all(hgFolders(db, String(id)).map(async (folder) => { byPath[folder.path] = await folderGitInfo(folder.path, { force }); }));
+      await Promise.all(
+        hgFolders(db, String(id)).map(async (folder) => {
+          byPath[folder.path] = await folderGitInfo(folder.path, { force });
+        }),
+      );
       return { ok: true, byPath };
     },
     projectGitInfo: async (id: unknown, how?: unknown) => {
@@ -75,7 +85,7 @@ function projectCalls(db: HgDb) {
       // `git: true` keeps the History from offering git init in a Mercurial tab.
       return { ok: true, repositories, projectFolder: { path: db.getProject(String(id))?.root, git: true } };
     },
-    initProjectGit: () => ({ ok: false, error: 'This is the Mercurial tab: git init is in the project\'s menu' }),
+    initProjectGit: () => ({ ok: false, error: "This is the Mercurial tab: git init is in the project's menu" }),
   };
 }
 

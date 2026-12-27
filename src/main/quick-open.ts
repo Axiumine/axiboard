@@ -16,5 +16,5 @@ export interface FolderFiles {
 export function listFileNames(folders: unknown): Promise<FolderFiles[]> {
   const asked: unknown[] = Array.isArray(folders) ? folders : [];
   const usable = asked.filter((folder): folder is string => typeof folder === 'string' && path.isAbsolute(folder));
-  return Promise.all(usable.map(async folder => ({ folder, files: await readFolderFiles(folder, { ignored: true }) })));
+  return Promise.all(usable.map(async (folder) => ({ folder, files: await readFolderFiles(folder, { ignored: true }) })));
 }

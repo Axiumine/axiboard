@@ -42,9 +42,7 @@ export function openActionsRun(project: Project | null, { repoPath = null, runId
   if (repoPath) state.selectedRepo = repoPath;
   const repo = repoPath || state.selectedRepo;
   if (repo) {
-    turnToPage(project, repo, jobId
-      ? { kind: 'job', runId: Number(runId), jobId: Number(jobId), attempt }
-      : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' });
+    turnToPage(project, repo, jobId ? { kind: 'job', runId: Number(runId), jobId: Number(jobId), attempt } : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' });
   }
   pageDeps.setProjectGitView(project, 'actions');
   const workspace = document.querySelector<HTMLElement>('.git-workspace-body');

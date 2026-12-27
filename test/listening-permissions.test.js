@@ -17,11 +17,25 @@ const WINDOW = { getType: () => 'window' };
 function guarded() {
   let onRequest = null;
   let onCheck = null;
-  guardMicrophone({ setPermissionRequestHandler: (handler) => { onRequest = handler; }, setPermissionCheckHandler: (handler) => { onCheck = handler; } });
+  guardMicrophone({
+    setPermissionRequestHandler: (handler) => {
+      onRequest = handler;
+    },
+    setPermissionCheckHandler: (handler) => {
+      onCheck = handler;
+    },
+  });
   return {
     request: (permission, details = {}, contents = WINDOW) => {
       let answer = null;
-      onRequest(contents, permission, (granted) => { answer = granted; }, { isMainFrame: true, requestingUrl: PAGE, ...details });
+      onRequest(
+        contents,
+        permission,
+        (granted) => {
+          answer = granted;
+        },
+        { isMainFrame: true, requestingUrl: PAGE, ...details },
+      );
       return answer;
     },
     check: (permission, details = {}, contents = WINDOW) => onCheck(contents, permission, 'file:///', { isMainFrame: true, requestingUrl: PAGE, ...details }),

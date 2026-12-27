@@ -22,13 +22,24 @@ type EditBarProps = {
 /** Over an Overview that is composed: which projects it is for, undo and redo, the catalogue, and how the edit ends. */
 export function EditBar({ open, state, isWide, onScope, onAdd }: EditBarProps) {
   const { store } = open;
-  const { edit: { scope, past, future }, isSaving, error } = state;
+  const {
+    edit: { scope, past, future },
+    isSaving,
+    error,
+  } = state;
   const scopeTool = <Tool label={SCOPES[scope]} after="chevron-down" hint="Which projects this Overview is for" onPress={onScope} />;
   const end = (
     <>
       <Tool label="Cancel" onPress={() => cancelEdit(open)} />
       {/* Pressed twice it saves once. */}
-      <Tool label={isSaving ? 'Saving…' : 'Done'} isMain isBusy={isSaving} onPress={() => { void saveAndClose(open); }} />
+      <Tool
+        label={isSaving ? 'Saving…' : 'Done'}
+        isMain
+        isBusy={isSaving}
+        onPress={() => {
+          void saveAndClose(open);
+        }}
+      />
     </>
   );
   const tools = (
@@ -42,7 +53,9 @@ export function EditBar({ open, state, isWide, onScope, onAdd }: EditBarProps) {
     <View style={styles.bar}>
       {isWide ? (
         <View style={styles.line}>
-          <Text style={styles.title} accessibilityRole="header">Edit overview</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Edit overview
+          </Text>
           {scopeTool}
           {tools}
           <View style={styles.space} />
@@ -50,11 +63,19 @@ export function EditBar({ open, state, isWide, onScope, onAdd }: EditBarProps) {
         </View>
       ) : (
         <>
-          <View style={styles.line}>{scopeTool}<View style={styles.space} />{end}</View>
+          <View style={styles.line}>
+            {scopeTool}
+            <View style={styles.space} />
+            {end}
+          </View>
           <View style={styles.line}>{tools}</View>
         </>
       )}
-      {error === null ? null : <Text style={styles.error} role="alert" aria-live="assertive">It could not be saved: {error}</Text>}
+      {error === null ? null : (
+        <Text style={styles.error} role="alert" aria-live="assertive">
+          It could not be saved: {error}
+        </Text>
+      )}
     </View>
   );
 }

@@ -76,7 +76,10 @@ const global: GlobalSettingsInfo = {
     ...{ ideBasePort: 49746 },
   },
   options: {
-    harnesses: [{ id: 'claude', label: 'Claude Code', enabled: true }, { id: 'codex', label: 'Codex', enabled: true }],
+    harnesses: [
+      { id: 'claude', label: 'Claude Code', enabled: true },
+      { id: 'codex', label: 'Codex', enabled: true },
+    ],
     shellProfiles: [],
     terminalEngine: { engine: 'hc', version: '0.6.1', source: 'bundled', path: '/Users/demo/app/herdr-core', session: 'axiboard' },
     templatesDir: '/Users/demo/.axiboard/templates',
@@ -103,10 +106,13 @@ const improver: PromptImproverInfo = {
 
 const tabs = settingsTabs({ global: true, knowledge: true, improver: true }, global);
 const all: SettingsSources = { computer, global, binary, config, improver };
-const ids = (sources: SettingsSources, tab: string) => settingsEntries(tabs, sources).filter((e) => e.tab === tab).map((e) => e.id);
+const ids = (sources: SettingsSources, tab: string) =>
+  settingsEntries(tabs, sources)
+    .filter((e) => e.tab === tab)
+    .map((e) => e.id);
 
 describe('settingsEntries', () => {
-  it('lists the rows tab by tab, in the tabs\' order', () => {
+  it("lists the rows tab by tab, in the tabs' order", () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
     expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
   });
@@ -148,9 +154,14 @@ describe('settingsEntries', () => {
     expect(row?.description).toContain('Now: herdr-core 0.6.1');
   });
 
-  it('finds the settings of sessions started by sessions, last in Agents, with the desktop\'s words', () => {
+  it("finds the settings of sessions started by sessions, last in Agents, with the desktop's words", () => {
     const rows = settingsEntries(tabs, all);
-    expect(rows.filter((e) => e.tab === 'agents').slice(-8).map((e) => [e.id, e.title, e.where])).toEqual([
+    expect(
+      rows
+        .filter((e) => e.tab === 'agents')
+        .slice(-8)
+        .map((e) => [e.id, e.title, e.where]),
+    ).toEqual([
       ['agentSessions', 'Let sessions start other sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxChildren', 'Most sessions one session can start', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxDepth', 'Most levels of sessions started by sessions', 'Agents › Sessions started by sessions'],
@@ -161,7 +172,7 @@ describe('settingsEntries', () => {
       ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'Agents › Sessions started by sessions'],
     ]);
     expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
-    expect(rows.find((e) => e.id === 'agentSessions')?.description).toBe('Sessions get Axiboard\'s tools to start sessions in your projects, read them and message them.');
+    expect(rows.find((e) => e.id === 'agentSessions')?.description).toBe("Sessions get Axiboard's tools to start sessions in your projects, read them and message them.");
     expect(rows.find((e) => e.id === 'agentSessionsMaxChildren')?.description).toBe('Counts every session it has started, including those that have ended.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxDepth')?.description).toBe('With 1, a session started by another session cannot start more.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxRunning')?.description).toBe('Across all projects. Sessions you start yourself do not count.');
@@ -180,7 +191,7 @@ describe('settingsEntries', () => {
     expect(ids(away, 'computer')).toEqual(['computers', 'route', 'desktop-version', 'mobile-version', 'source', 'licenses', 'addresses', 'paired', 'notifications', 'reconnect', 'add-computer', 'forget']);
   });
 
-  it('has CBM\'s settings only while the program can be used, and never the Lens', () => {
+  it("has CBM's settings only while the program can be used, and never the Lens", () => {
     expect(ids(all, 'knowledge')).toEqual(['program', 'auto_index']);
     expect(ids({ binary: { ...binary, found: null }, config }, 'knowledge')).toEqual(['program']);
     expect(ids({ binary }, 'knowledge')).toEqual(['program']);
@@ -199,7 +210,7 @@ describe('settingsEntries', () => {
   });
 });
 
-describe('searching the phone\'s settings', () => {
+describe("searching the phone's settings", () => {
   const rows = settingsEntries(tabs, all);
 
   it('gives the title matches first, then the description matches, each once', () => {
@@ -214,13 +225,16 @@ describe('searching the phone\'s settings', () => {
     expect(searchSettings(settingsEntries(tabs, themed), 'accent').titles).toEqual([]);
   });
 
-  it('finds the phone\'s own rows too', () => {
+  it("finds the phone's own rows too", () => {
     expect(searchSettings(rows, 'forget').titles.map((e) => e.id)).toEqual(['forget']);
     expect(searchSettings(rows, 'time limit').titles.map((e) => e.id)).toEqual(['timeout']);
   });
 
   it('cuts a text at the words searched for', () => {
-    expect(searchParts('Terminal Theme', 'theme')).toEqual([{ text: 'Terminal ', match: false }, { text: 'Theme', match: true }]);
+    expect(searchParts('Terminal Theme', 'theme')).toEqual([
+      { text: 'Terminal ', match: false },
+      { text: 'Theme', match: true },
+    ]);
     expect(searchStatus('zzz', searchSettings(rows, 'zzz').titles.length)).toBe('No setting matches “zzz”.');
   });
 });

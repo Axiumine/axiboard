@@ -24,15 +24,46 @@ import { isList } from '../common/unknown-values';
 type Target = pr.RepoTarget;
 type Failure = { ok?: false; error: string; code?: string };
 
-interface GhUser { login?: string }
-interface GhRun {
-  id: number; created_at: string; html_url: string; run_attempt?: number; name?: string; display_title?: string; path?: string; event?: string;
-  status?: string | null; conclusion?: string | null; head_branch?: string; actor?: GhUser | null; triggering_actor?: GhUser | null;
+interface GhUser {
+  login?: string;
 }
-interface GhJob { id: number; status: string; name?: string; created_at?: string; labels?: unknown; html_url?: string }
-interface GhRunner { name?: string; status?: string; busy?: boolean; labels?: ({ name?: string } | null)[] }
-interface GhGroup { id: number; allows_public_repositories?: boolean }
-interface GhRepo { private?: boolean; owner?: { type?: string } | null }
+interface GhRun {
+  id: number;
+  created_at: string;
+  html_url: string;
+  run_attempt?: number;
+  name?: string;
+  display_title?: string;
+  path?: string;
+  event?: string;
+  status?: string | null;
+  conclusion?: string | null;
+  head_branch?: string;
+  actor?: GhUser | null;
+  triggering_actor?: GhUser | null;
+}
+interface GhJob {
+  id: number;
+  status: string;
+  name?: string;
+  created_at?: string;
+  labels?: unknown;
+  html_url?: string;
+}
+interface GhRunner {
+  name?: string;
+  status?: string;
+  busy?: boolean;
+  labels?: ({ name?: string } | null)[];
+}
+interface GhGroup {
+  id: number;
+  allows_public_repositories?: boolean;
+}
+interface GhRepo {
+  private?: boolean;
+  owner?: { type?: string } | null;
+}
 
 /** The job and run states that have not started yet. */
 const WAITING_STATUSES = ['queued', 'waiting', 'pending', 'requested'];
@@ -44,11 +75,14 @@ const RUNS_PER_STATUS = 50;
 const MAX_RUNS = 40;
 const JOB_READERS = 6;
 
-export type PendingReason =
-  | 'waiting_approval' | 'concurrency' | 'github_hosted' | 'no_runner' | 'runners_offline'
-  | 'runners_busy' | 'idle_runner_available' | 'no_jobs' | 'unknown';
+export type PendingReason = 'waiting_approval' | 'concurrency' | 'github_hosted' | 'no_runner' | 'runners_offline' | 'runners_busy' | 'idle_runner_available' | 'no_jobs' | 'unknown';
 
-export interface RunnerInfo { name: string; online: boolean; busy: boolean; labels: string[] }
+export interface RunnerInfo {
+  name: string;
+  online: boolean;
+  busy: boolean;
+  labels: string[];
+}
 
 export interface PendingJob {
   /** Unique in the list: the run and the job (or the run alone). */
@@ -76,7 +110,7 @@ export function toRunner(r: GhRunner): RunnerInfo {
     name: r.name || '',
     online: r.status === 'online',
     busy: !!r.busy,
-    labels: (r.labels || []).flatMap(l => (l && l.name ? [l.name.toLowerCase()] : [])),
+    labels: (r.labels || []).flatMap((l) => (l && l.name ? [l.name.toLowerCase()] : [])),
   };
 }
 
@@ -87,20 +121,23 @@ export function toRunner(r: GhRunner): RunnerInfo {
 export function pendingReason(status: string, labels: string[], runners: RunnerInfo[], complete: boolean): PendingReason {
   if (status === 'waiting' || status === 'action_required') return 'waiting_approval';
   if (status === 'pending') return 'concurrency';
-  const wanted = labels.map(l => l.toLowerCase());
-  const matching = runners.filter(r => wanted.every(l => r.labels.includes(l)));
+  const wanted = labels.map((l) => l.toLowerCase());
+  const matching = runners.filter((r) => wanted.every((l) => r.labels.includes(l)));
   if (!matching.length) {
-    if (wanted.length && wanted.every(l => HOSTED_PREFIXES.some(p => l.startsWith(p)))) return 'github_hosted';
+    if (wanted.length && wanted.every((l) => HOSTED_PREFIXES.some((p) => l.startsWith(p)))) return 'github_hosted';
     return complete ? 'no_runner' : 'unknown';
   }
-  const online = matching.filter(r => r.online);
+  const online = matching.filter((r) => r.online);
   if (!online.length) return 'runners_offline';
-  return online.every(r => r.busy) ? 'runners_busy' : 'idle_runner_available';
+  return online.every((r) => r.busy) ? 'runners_busy' : 'idle_runner_available';
 }
 
 const stringList = (value: unknown): string[] => (isList(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
-interface RunContext { runners: RunnerInfo[]; complete: boolean }
+interface RunContext {
+  runners: RunnerInfo[];
+  complete: boolean;
+}
 
 function runFields(run: GhRun) {
   const who = run.triggering_actor || run.actor;
@@ -121,34 +158,44 @@ function wholeRun(run: GhRun): PendingJob {
   const reasons: Record<string, PendingReason | undefined> = { waiting: 'waiting_approval', action_required: 'waiting_approval', pending: 'concurrency' };
   const states: Record<string, string | undefined> = { action_required: 'approval', requested: 'queued' };
   return {
-    ...runFields(run), key: `${run.id}`, jobId: null, job: '', labels: [], state: states[status] || status,
-    reason: reasons[status] || 'no_jobs', url: run.html_url, since: run.created_at,
+    ...runFields(run),
+    key: `${run.id}`,
+    jobId: null,
+    job: '',
+    labels: [],
+    state: states[status] || status,
+    reason: reasons[status] || 'no_jobs',
+    url: run.html_url,
+    since: run.created_at,
   };
 }
 
 /** The waiting jobs of one unfinished run; the run itself when it waits and has no job running or waiting. */
 export function runEntries(run: GhRun, jobs: GhJob[], context: RunContext): PendingJob[] {
-  const waiting = jobs.filter(j => WAITING_STATUSES.includes(j.status));
+  const waiting = jobs.filter((j) => WAITING_STATUSES.includes(j.status));
   const entries = waiting.map((j): PendingJob => {
     const labels = stringList(j.labels);
     const { status } = j;
     return {
-      ...runFields(run), key: `${run.id}:${j.id}`, jobId: j.id, job: j.name || '', labels,
+      ...runFields(run),
+      key: `${run.id}:${j.id}`,
+      jobId: j.id,
+      job: j.name || '',
+      labels,
       state: status === 'requested' ? 'queued' : status,
       reason: pendingReason(status, labels, context.runners, context.complete),
-      url: j.html_url || run.html_url, since: j.created_at || run.created_at,
+      url: j.html_url || run.html_url,
+      since: j.created_at || run.created_at,
     };
   });
-  const running = jobs.some(j => j.status === 'in_progress');
+  const running = jobs.some((j) => j.status === 'in_progress');
   if (!entries.length && !running && run.status !== 'in_progress') entries.push(wholeRun(run));
   return entries;
 }
 
 /** The unfinished runs, newest first. */
 async function unfinishedRuns(target: Target): Promise<{ ok: true; runs: GhRun[]; truncated: boolean } | Failure> {
-  const answers = await Promise.all(RUN_STATUSES.map(status => restJson<{ workflow_runs?: GhRun[] }>(
-    target, `${repoPath(target)}/actions/runs?status=${status}&per_page=${RUNS_PER_STATUS}`,
-  )));
+  const answers = await Promise.all(RUN_STATUSES.map((status) => restJson<{ workflow_runs?: GhRun[] }>(target, `${repoPath(target)}/actions/runs?status=${status}&per_page=${RUNS_PER_STATUS}`)));
   const byId = new Map<number, GhRun>();
   for (const answer of answers) {
     if (!answer.ok) return answer;
@@ -180,10 +227,10 @@ async function organizationRunners(target: Target, isPrivate: boolean): Promise<
   const groups = await restPages<GhGroup>(target, `${base}?visible_to_repository=${encodeURIComponent(target.repo)}`, 'runner_groups', { max: 1 });
   if (!groups.ok) return { runners: [], complete: false };
   // A group that does not serve public repositories is closed to a public one.
-  const open = groups.items.filter(g => isPrivate || g.allows_public_repositories !== false);
-  const lists = await Promise.all(open.map(g => restPages<GhRunner>(target, `${base}/${g.id}/runners`, 'runners', { max: 3 })));
-  const runners = lists.flatMap(l => (l.ok ? l.items.map(toRunner) : []));
-  return { runners, complete: lists.every(l => l.ok) };
+  const open = groups.items.filter((g) => isPrivate || g.allows_public_repositories !== false);
+  const lists = await Promise.all(open.map((g) => restPages<GhRunner>(target, `${base}/${g.id}/runners`, 'runners', { max: 3 })));
+  const runners = lists.flatMap((l) => (l.ok ? l.items.map(toRunner) : []));
+  return { runners, complete: lists.every((l) => l.ok) };
 }
 
 async function readRunners(target: Target, repo: GhRepo): Promise<RunContext> {
@@ -206,14 +253,18 @@ export async function pendingJobs(dir: string, { remote = null }: { remote?: str
   if (!repo.ok) return { ...reword(repo), ...pr.targetSummary(target) };
   const open = await unfinishedRuns(target);
   if (!open.ok) return { ...reword(open), ...pr.targetSummary(target) };
-  const [context, read] = await Promise.all([
-    readRunners(target, repo.json),
-    mapPool(open.runs, JOB_READERS, async run => ({ run, jobs: await jobsOf(target, run) })),
-  ]);
+  const [context, read] = await Promise.all([readRunners(target, repo.json), mapPool(open.runs, JOB_READERS, async (run) => ({ run, jobs: await jobsOf(target, run) }))]);
   const jobs = read.flatMap(({ run, jobs: list }) => runEntries(run, list, context));
   jobs.sort((a, b) => a.since.localeCompare(b.since));
   return {
-    ok: true as const, ...pr.targetSummary(target), owner: target.owner, repo: target.repo, jobs,
-    runs: open.runs.length, truncated: open.truncated, runnersComplete: context.complete, rate: rateNow(),
+    ok: true as const,
+    ...pr.targetSummary(target),
+    owner: target.owner,
+    repo: target.repo,
+    jobs,
+    runs: open.runs.length,
+    truncated: open.truncated,
+    runnersComplete: context.complete,
+    rate: rateNow(),
   };
 }

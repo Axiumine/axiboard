@@ -14,49 +14,64 @@ const toReview = (number, rest = {}) => ({ ...pull(number, rest), role: 'review'
 const left = (id, rest = {}) => queueItem(id, 'rejected', { fix: { sessionId: null, offered: true }, ...rest });
 const none = { waiting: { items: [] }, factory: factoryOf([]), queue: queueOf([]), mine: { parts: [partOf([])] }, setup: { folders: [] } };
 const needsIn = (values, answers) => viewIn('needs', { ...none, ...values }, answers);
-const keysOf = view => rowsOf(view).map(({ key }) => key);
+const keysOf = (view) => rowsOf(view).map(({ key }) => key);
 const retry = (...sources) => ({ label: 'Retry', action: { op: 'read-again', sources } });
 const SIGN_IN = { state: 'missing', text: 'Sign in to GitHub', act: { label: 'Sign in', action: { op: 'sign-in', service: 'github' } } };
 
 test('the eight kinds of need stand in their order, whatever their time', () => {
   const view = needsIn({
     setup: { folders: [{ path: SHOP, name: 'shop', files: 2 }] },
-    mine: { parts: [partOf([
-      own(7, { review: 'APPROVED', checks: 'SUCCESS', createdAt: ago(90 * DAY) }), toReview(6, { createdAt: ago(80 * DAY) }), own(5, { checks: 'FAILURE', createdAt: ago(70 * DAY) }),
-    ])] },
+    mine: { parts: [partOf([own(7, { review: 'APPROVED', checks: 'SUCCESS', createdAt: ago(90 * DAY) }), toReview(6, { createdAt: ago(80 * DAY) }), own(5, { checks: 'FAILURE', createdAt: ago(70 * DAY) })])] },
     queue: queueOf([left('q', { since: NOW - 60 * DAY })]),
     factory: factoryOf([jobOf('j', { stage: 'needs-info', since: NOW - 50 * DAY })]),
     waiting: { items: [waits('b', 'question', NOW - 40 * DAY, { callId: 'q', text: 'Which?', more: 0 }), waits('a', 'permission', NOW - HOUR)] },
   });
-  assert.deepEqual(keysOf(view), [
-    'Sessions:permission:a:', 'Sessions:question:b:q', 'Factory:j', 'Queue:q', 'Git:github:github.com/acme/shop:5', 'Git:github:github.com/acme/shop:6', 'Git:github:github.com/acme/shop:7', `Settings:${SHOP}`,
-  ]);
-  assert.deepEqual(rowsOf(view).map(({ meta }) => meta), ['Sessions · 1h', 'Sessions · 40d', 'Factory · 50d', 'Queue · 60d', 'Git · 70d', 'Git · 80d', 'Git · 90d', 'Settings']);
+  assert.deepEqual(keysOf(view), ['Sessions:permission:a:', 'Sessions:question:b:q', 'Factory:j', 'Queue:q', 'Git:github:github.com/acme/shop:5', 'Git:github:github.com/acme/shop:6', 'Git:github:github.com/acme/shop:7', `Settings:${SHOP}`]);
+  assert.deepEqual(
+    rowsOf(view).map(({ meta }) => meta),
+    ['Sessions · 1h', 'Sessions · 40d', 'Factory · 50d', 'Queue · 60d', 'Git · 70d', 'Git · 80d', 'Git · 90d', 'Settings'],
+  );
   assert.deepEqual([view.count, view.total, view.isLeast, view.note], ['8 waiting', 8, undefined, undefined]);
   // Each row does what it does in its own widget.
-  assert.deepEqual(rowsOf(view).map(({ buttons }) => buttons?.map(({ label }) => label)), [['Answer'], ['Answer'], ['Answer'], ['Fixer'], undefined, ['Review'], undefined, ['Look']]);
+  assert.deepEqual(
+    rowsOf(view).map(({ buttons }) => buttons?.map(({ label }) => label)),
+    [['Answer'], ['Answer'], ['Answer'], ['Fixer'], undefined, ['Review'], undefined, ['Look']],
+  );
 });
 
 test('of one kind the oldest comes first, and what has no time last', () => {
   const view = needsIn({ waiting: { items: [waits('new', 'plan', NOW - HOUR), waits('never', 'diff', undefined, { diffId: 'd', file: null }), waits('never2', 'plan'), waits('old', 'question', NOW - DAY, { callId: 'q', text: '', more: 0 })] } });
-  assert.deepEqual(keysOf(view).map(key => key.split(':')[2]), ['old', 'new', 'never', 'never2']);
+  assert.deepEqual(
+    keysOf(view).map((key) => key.split(':')[2]),
+    ['old', 'new', 'never', 'never2'],
+  );
 });
 
 test('a session stands once, for the first of its reasons; an app outside Axiboard under its name', () => {
-  const view = needsIn({ waiting: { items: [
-    waits('a', 'question', NOW - DAY, { callId: 'q', text: 'Which?', more: 0 }), waits('a', 'confirmation', NOW - HOUR, { confirmation: confirmation() }),
-    waits('client:notes', 'confirmation', NOW, { confirmation: confirmation({ id: 'c2', client: 'client:notes' }) }),
-  ] } });
-  assert.deepEqual(rowsOf(view).map(({ key, meta }) => [key, meta]), [['Sessions:confirmation:c1', 'Sessions · 1h'], ['Apps:confirmation:c2', 'Apps · just now']]);
+  const view = needsIn({ waiting: { items: [waits('a', 'question', NOW - DAY, { callId: 'q', text: 'Which?', more: 0 }), waits('a', 'confirmation', NOW - HOUR, { confirmation: confirmation() }), waits('client:notes', 'confirmation', NOW, { confirmation: confirmation({ id: 'c2', client: 'client:notes' }) })] } });
+  assert.deepEqual(
+    rowsOf(view).map(({ key, meta }) => [key, meta]),
+    [
+      ['Sessions:confirmation:c1', 'Sessions · 1h'],
+      ['Apps:confirmation:c2', 'Apps · just now'],
+    ],
+  );
 });
 
 test('a pull request waits for the user only when there is something to do about it', () => {
   const placesOf = (...items) => rowsOf(needsIn({ mine: { parts: [partOf([...items, own(99, { checks: 'FAILURE' })])] } })).map(({ text }) => text.split(' ')[0]);
   for (const [item, isThere] of [
-    [own(1), false], [own(1, { checks: 'SUCCESS' }), false], [own(1, { review: 'REVIEW_REQUIRED' }), false], [own(1, { review: 'APPROVED' }), true], [own(1, { review: 'APPROVED', draft: true }), false],
-    [own(1, { review: 'APPROVED', checks: 'PENDING' }), false], [own(1, { review: 'CHANGES_REQUESTED' }), true], [toReview(1), true],
+    [own(1), false],
+    [own(1, { checks: 'SUCCESS' }), false],
+    [own(1, { review: 'REVIEW_REQUIRED' }), false],
+    [own(1, { review: 'APPROVED' }), true],
+    [own(1, { review: 'APPROVED', draft: true }), false],
+    [own(1, { review: 'APPROVED', checks: 'PENDING' }), false],
+    [own(1, { review: 'CHANGES_REQUESTED' }), true],
+    [toReview(1), true],
     [{ service: 'github', repoPath: SHOP, number: 1, title: '', author: '', role: 'merged', mergedAt: ago(HOUR) }, false],
-  ]) assert.equal(placesOf(item).includes('#1'), isThere, JSON.stringify(item));
+  ])
+    assert.equal(placesOf(item).includes('#1'), isThere, JSON.stringify(item));
 });
 
 test('a commit that was rejected waits only when nobody deals with it', () => {
@@ -68,7 +83,14 @@ test('the pull request of a job of the factory is told once, with its job', () =
   const jobs = [jobOf('j', { stage: 'pr-ready', prNumber: 5, folder: SHOP }), jobOf('k', { prNumber: 6, prUrl: 'https://github.com/acme/shop/pull/6' })];
   const parts = [partOf([own(5, { checks: 'FAILURE' }), own(6, { checks: 'FAILURE' }), own(7, { checks: 'FAILURE' })]), partOf([own(5, { ...LAB, checks: 'FAILURE' })], LAB)];
   const view = needsIn({ factory: factoryOf(jobs), mine: { parts } });
-  assert.deepEqual(rowsOf(view).map(({ text, icon }) => [text, icon]), [['Job j', 'pull'], ['#7 Change 7', 'github'], ['!5 Change 5', 'gitlab']]);
+  assert.deepEqual(
+    rowsOf(view).map(({ text, icon }) => [text, icon]),
+    [
+      ['Job j', 'pull'],
+      ['#7 Change 7', 'github'],
+      ['!5 Change 5', 'gitlab'],
+    ],
+  );
   assert.equal(rowsOf(view)[1].lines, 1);
 });
 

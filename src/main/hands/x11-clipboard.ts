@@ -18,7 +18,11 @@ interface Fixes {
   event: number;
 }
 
-interface Desktop { display: Pointer; root: Id; clipboard: Id }
+interface Desktop {
+  display: Pointer;
+  root: Id;
+  clipboard: Id;
+}
 
 function listen(koffi: NativeCalls, { display, root, clipboard }: Desktop): Fixes | null {
   try {
@@ -29,7 +33,9 @@ function listen(koffi: NativeCalls, { display, root, clipboard }: Desktop): Fixe
     if (!query(display, event, error)) return null;
     library.func('XFixesSelectSelectionInput', 'void', [POINTER, 'ulong', 'ulong', 'ulong'])(display, root, clipboard, NEW_OWNER);
     return { library, event: written(event) };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export class X11Clipboard {

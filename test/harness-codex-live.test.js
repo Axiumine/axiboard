@@ -25,8 +25,12 @@ test('the originator tag is safe to put in an HTTP header', () => {
 
 function signals(over = {}) {
   return {
-    sessionId: ID, originator: TAG, cwd: '/Users/me/proj',
-    startedAt: '2026-08-26T10:00:00.000Z', isSubagent: false, ...over,
+    sessionId: ID,
+    originator: TAG,
+    cwd: '/Users/me/proj',
+    startedAt: '2026-08-26T10:00:00.000Z',
+    isSubagent: false,
+    ...over,
   };
 }
 const AT = Date.parse('2026-08-26T10:00:00.000Z');
@@ -39,32 +43,22 @@ test('an exact originator match needs no other evidence', () => {
 test('a transcript tagged for a different launch is never stolen', () => {
   // Two new codex sessions starting in one directory at the same moment is the
   // only case the cwd fallback could get wrong, so it refuses outright.
-  assert.equal(codex.matchesLaunch(
-    signals({ originator: 'axiboard_someoneelse' }),
-    { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT }
-  ), false);
+  assert.equal(codex.matchesLaunch(signals({ originator: 'axiboard_someoneelse' }), { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT }), false);
 });
 
 test('without the tag, a same-directory transcript started after the spawn matches', () => {
   // The fallback for if CODEX_INTERNAL_ORIGINATOR_OVERRIDE ever stops working.
-  assert.equal(codex.matchesLaunch(
-    signals({ originator: 'codex_cli_rs' }),
-    { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT }
-  ), true);
+  assert.equal(codex.matchesLaunch(signals({ originator: 'codex_cli_rs' }), { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT }), true);
 });
 
 test('the fallback rejects another directory, or a transcript predating the launch', () => {
   const base = { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT };
   assert.equal(codex.matchesLaunch(signals({ originator: 'x', cwd: '/other' }), base), false);
-  assert.equal(codex.matchesLaunch(
-    signals({ originator: 'x', startedAt: '2026-08-26T09:00:00.000Z' }), base), false);
+  assert.equal(codex.matchesLaunch(signals({ originator: 'x', startedAt: '2026-08-26T09:00:00.000Z' }), base), false);
 });
 
 test('a small clock skew does not lose the match', () => {
-  assert.equal(codex.matchesLaunch(
-    signals({ originator: 'x', startedAt: '2026-08-26T09:59:58.000Z' }),
-    { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT }
-  ), true);
+  assert.equal(codex.matchesLaunch(signals({ originator: 'x', startedAt: '2026-08-26T09:59:58.000Z' }), { tag: TAG, projectPath: '/Users/me/proj', spawnedAt: AT }), true);
 });
 
 test('a sub-agent transcript is never adopted as a launch', () => {
@@ -79,16 +73,22 @@ test('unusable signals never match', () => {
 });
 
 test('readLaunchSignals reads a real rollout head', () => {
-  withFixture({ [NAME]: rollout({
-    cwd: '/Users/me/proj', turns: [['user', 'hi']],
-    meta: { originator: TAG, timestamp: '2026-08-26T10:00:00.000Z' },
-  }) }, (dir) => {
-    const s = codex.readLaunchSignals(path.join(dir, NAME));
-    assert.equal(s.sessionId, ID);
-    assert.equal(s.originator, TAG);
-    assert.equal(s.cwd, '/Users/me/proj');
-    assert.equal(s.isSubagent, false);
-  });
+  withFixture(
+    {
+      [NAME]: rollout({
+        cwd: '/Users/me/proj',
+        turns: [['user', 'hi']],
+        meta: { originator: TAG, timestamp: '2026-08-26T10:00:00.000Z' },
+      }),
+    },
+    (dir) => {
+      const s = codex.readLaunchSignals(path.join(dir, NAME));
+      assert.equal(s.sessionId, ID);
+      assert.equal(s.originator, TAG);
+      assert.equal(s.cwd, '/Users/me/proj');
+      assert.equal(s.isSubagent, false);
+    },
+  );
 });
 
 test('a half-written first line yields nothing rather than a wrong match', () => {
@@ -203,10 +203,7 @@ function responseItem(payload, timestamp = '2026-08-26T10:00:00Z') {
 }
 
 test('user and assistant text become viewer messages', () => {
-  const out = codex.toViewerEntries([
-    responseItem({ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hello' }] }),
-    responseItem({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'hi back' }] }),
-  ]);
+  const out = codex.toViewerEntries([responseItem({ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'hello' }] }), responseItem({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'hi back' }] })]);
   assert.equal(out.length, 2);
   assert.equal(out[0].type, 'user');
   assert.equal(out[0].message.content[0].type, 'text');
@@ -230,8 +227,15 @@ test('a tool call and its output are paired by call id', () => {
   // tool_result.tool_use_id, so both have to carry codex's call_id.
   const out = codex.toViewerEntries([
     responseItem({ type: 'custom_tool_call', id: 'ctc_1', call_id: 'call_abc', name: 'exec', input: 'ls -la' }),
-    responseItem({ type: 'custom_tool_call_output', id: 'ctco_1', call_id: 'call_abc',
-      output: [{ type: 'input_text', text: 'total 0\n' }, { type: 'input_text', text: 'a.txt\n' }] }),
+    responseItem({
+      type: 'custom_tool_call_output',
+      id: 'ctco_1',
+      call_id: 'call_abc',
+      output: [
+        { type: 'input_text', text: 'total 0\n' },
+        { type: 'input_text', text: 'a.txt\n' },
+      ],
+    }),
   ]);
   const call = out[0].message.content[0];
   const result = out[1].message.content[0];
@@ -245,10 +249,7 @@ test('a tool call and its output are paired by call id', () => {
 });
 
 test('the older function_call shape maps the same way', () => {
-  const out = codex.toViewerEntries([
-    responseItem({ type: 'function_call', call_id: 'c1', name: 'shell', arguments: '{"cmd":"ls"}' }),
-    responseItem({ type: 'function_call_output', call_id: 'c1', output: 'ok' }),
-  ]);
+  const out = codex.toViewerEntries([responseItem({ type: 'function_call', call_id: 'c1', name: 'shell', arguments: '{"cmd":"ls"}' }), responseItem({ type: 'function_call_output', call_id: 'c1', output: 'ok' })]);
   assert.equal(out[0].message.content[0].name, 'shell');
   assert.equal(out[0].message.content[0].input, '{"cmd":"ls"}');
   assert.equal(out[1].message.content[0].content, 'ok');
@@ -257,26 +258,16 @@ test('the older function_call shape maps the same way', () => {
 test('reasoning renders only when a readable summary exists', () => {
   // The real chain of thought sits in encrypted_content, which only the API can
   // read, and summary is empty in most rollouts.
-  const empty = codex.toViewerEntries([
-    responseItem({ type: 'reasoning', summary: [], encrypted_content: 'gAAAA…' }),
-  ]);
+  const empty = codex.toViewerEntries([responseItem({ type: 'reasoning', summary: [], encrypted_content: 'gAAAA…' })]);
   assert.equal(empty.length, 0);
 
-  const withSummary = codex.toViewerEntries([
-    responseItem({ type: 'reasoning', summary: [{ type: 'summary_text', text: 'Checking the parser' }] }),
-  ]);
+  const withSummary = codex.toViewerEntries([responseItem({ type: 'reasoning', summary: [{ type: 'summary_text', text: 'Checking the parser' }] })]);
   assert.equal(withSummary[0].message.content[0].type, 'thinking');
   assert.equal(withSummary[0].message.content[0].thinking, 'Checking the parser');
 });
 
 test('non-conversation records are skipped, and junk does not throw', () => {
-  const out = codex.toViewerEntries([
-    { timestamp: 't', type: 'session_meta', payload: { cwd: '/p' } },
-    { timestamp: 't', type: 'event_msg', payload: { type: 'token_count' } },
-    { type: 'response_item' },
-    null,
-    responseItem({ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'kept' }] }),
-  ]);
+  const out = codex.toViewerEntries([{ timestamp: 't', type: 'session_meta', payload: { cwd: '/p' } }, { timestamp: 't', type: 'event_msg', payload: { type: 'token_count' } }, { type: 'response_item' }, null, responseItem({ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'kept' }] })]);
   assert.equal(out.length, 1);
   assert.equal(out[0].message.content[0].text, 'kept');
   assert.deepEqual(codex.toViewerEntries(null), []);
@@ -284,26 +275,31 @@ test('non-conversation records are skipped, and junk does not throw', () => {
 });
 
 test('the error that ended a turn is an answer in the viewer, and not a message in the index', () => {
-  const end = payload => ({ timestamp: '2026-01-01T10:00:04.000Z', ordinal: 9, type: 'event_msg', payload: { type: 'task_complete', turn_id: 't1', last_agent_message: null, ...payload } });
+  const end = (payload) => ({ timestamp: '2026-01-01T10:00:04.000Z', ordinal: 9, type: 'event_msg', payload: { type: 'task_complete', turn_id: 't1', last_agent_message: null, ...payload } });
   const error = { message: '{"error": {"message": "Too long"}}', codex_error_info: 'other' };
-  assert.deepEqual(codex.toViewerEntries([end({ error })]), [{
-    type: 'assistant', timestamp: '2026-01-01T10:00:04.000Z', isApiErrorMessage: true,
-    message: { role: 'assistant', content: [{ type: 'text', text: error.message }] },
-  }]);
+  assert.deepEqual(codex.toViewerEntries([end({ error })]), [
+    {
+      type: 'assistant',
+      timestamp: '2026-01-01T10:00:04.000Z',
+      isApiErrorMessage: true,
+      message: { role: 'assistant', content: [{ type: 'text', text: error.message }] },
+    },
+  ]);
   const typed = userMessage(['Fix it'], ['user.text']);
   assert.deepEqual(readBoth(typed, end({ error })), { title: 'Fix it', count: 2, searched: 'Fix it\nDone.', viewer: ['Fix it', error.message, 'Done.'] });
   for (const none of [undefined, null, 'text', {}, { message: '' }, { message: ' ' }, { message: 7 }]) assert.deepEqual(codex.toViewerEntries([end({ error: none })]), []);
   assert.deepEqual(codex.toViewerEntries([end({ type: 'task_started', error }), { ...end({ error }), type: 'other' }, { type: 'event_msg', payload: null }, { type: 'event_msg', payload: 'task_complete' }]), []);
 });
 
-test('each message has its record\'s id, and what else is new is not shown', () => {
+test("each message has its record's id, and what else is new is not shown", () => {
   const message = (id, role, text) => responseItem({ type: 'message', id, role, content: [{ type: 'text', text }] });
   const out = codex.toViewerEntries([message('msg_u', 'user', 'Hi'), message('msg_a', 'assistant', 'Hello')]);
-  assert.deepEqual(out.map(entry => entry.message.id), ['msg_u', 'msg_a']);
+  assert.deepEqual(
+    out.map((entry) => entry.message.id),
+    ['msg_u', 'msg_a'],
+  );
   for (const none of [undefined, null, '', 7, {}, ['msg']]) {
-    assert.deepEqual(codex.toViewerEntries([message(none, 'assistant', 'Hello')]), [
-      { type: 'assistant', timestamp: '2026-08-26T10:00:00Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Hello' }] } },
-    ], 'as it was');
+    assert.deepEqual(codex.toViewerEntries([message(none, 'assistant', 'Hello')]), [{ type: 'assistant', timestamp: '2026-08-26T10:00:00Z', message: { role: 'assistant', content: [{ type: 'text', text: 'Hello' }] } }], 'as it was');
   }
   // A summary is still in the viewer, the same as any other answer except for its mark.
   const summary = message('msg_s', 'assistant', 'All done.');
@@ -314,8 +310,6 @@ test('each message has its record\'s id, and what else is new is not shown', () 
 });
 
 test('timestamps are carried through for the viewer to show', () => {
-  const out = codex.toViewerEntries([
-    responseItem({ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'x' }] }, '2026-08-26T12:34:56Z'),
-  ]);
+  const out = codex.toViewerEntries([responseItem({ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'x' }] }, '2026-08-26T12:34:56Z')]);
   assert.equal(out[0].timestamp, '2026-08-26T12:34:56Z');
 });

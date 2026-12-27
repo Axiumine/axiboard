@@ -27,9 +27,7 @@ import path from 'path';
 import { isPosixShell, isWindows } from './shell-profiles';
 import { isList } from '../common/unknown-values';
 
-
-const HEADER = '# Written by Axiboard, which rewrites it: a terminal reads your own\n'
-  + '# startup files through this one, then the local.sh files of its project.\n';
+const HEADER = '# Written by Axiboard, which rewrites it: a terminal reads your own\n' + '# startup files through this one, then the local.sh files of its project.\n';
 
 // zsh: the user's file of the same name, read with the user's ZDOTDIR, which
 // the file may change (it is taken back for the next one).
@@ -88,7 +86,9 @@ export function ensureWrappers(dir: string): string {
   for (const [rel, content] of Object.entries(WRAPPERS)) {
     const file = path.join(dir, ...rel.split('/'));
     let current: string | null = null;
-    try { current = fs.readFileSync(file, 'utf8'); } catch {}
+    try {
+      current = fs.readFileSync(file, 'utf8');
+    } catch {}
     if (current === content) continue;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content, 'utf8');
@@ -105,7 +105,9 @@ export function ensureAccountFile(dir: string, text: string): string {
   const file = path.join(dir, `claude-account-${crypto.createHash('sha1').update(text).digest('hex').slice(0, 12)}.sh`);
   const content = `# Written by Axiboard: the Claude account of the project this terminal is in.\n${text}\n`;
   let current: string | null = null;
-  try { current = fs.readFileSync(file, 'utf8'); } catch {}
+  try {
+    current = fs.readFileSync(file, 'utf8');
+  } catch {}
   if (current !== content) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(file, content, 'utf8');
@@ -133,11 +135,7 @@ interface TerminalEnvLaunch {
  * no files or the shell is not bash, zsh or sh. A path with a line break in it
  * cannot travel in the list and is left out.
  */
-export function terminalEnvLaunch(
-  shellPath: string,
-  files: unknown,
-  { wrapperDir, env = {}, args = [], windows = isWindows }: TerminalEnvLaunchOptions = {},
-): TerminalEnvLaunch {
+export function terminalEnvLaunch(shellPath: string, files: unknown, { wrapperDir, env = {}, args = [], windows = isWindows }: TerminalEnvLaunchOptions = {}): TerminalEnvLaunch {
   const usable = (isList(files) ? files : []).filter((file): file is string => typeof file === 'string' && !!file && !/[\r\n]/.test(file));
   if (!usable.length || !wrapperDir || !isPosixShell(shellPath)) return { args, env, files: [] };
   const slash = (p: string): string => (windows ? p.replace(/\\/g, '/') : p);

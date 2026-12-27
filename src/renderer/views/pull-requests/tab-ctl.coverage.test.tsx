@@ -16,7 +16,7 @@ describe('item keys', () => {
   });
 });
 
-describe('the regions\' counters', () => {
+describe("the regions' counters", () => {
   test('a region starts at 0; painting and touching count on their own channels', () => {
     const ctl = make();
     expect(ctl.version('paint:list')).toBe(0);

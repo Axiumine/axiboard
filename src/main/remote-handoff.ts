@@ -24,7 +24,7 @@ interface Continuation {
 }
 
 const isId = isString(200);
-const isCli: Check = value => value !== 'terminal' && isLaunchRuntime(value);
+const isCli: Check = (value) => value !== 'terminal' && isLaunchRuntime(value);
 const isContinuation = fields({ runtime: isCli, options: isPlainObject, instructions: isString(4000) }, ['runtime', 'options', 'instructions']);
 
 async function start(deps: ContinuationDeps, sessionId: string, { runtime, options, instructions }: Continuation): Promise<LaunchResult> {
@@ -34,11 +34,18 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
   if ('error' in written) return written;
   // In the old session's folder: a new worktree would not have its uncommitted changes.
   const own = Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'worktree' && key !== 'worktreeName'));
-  return deps.launch({
-    mode: 'new', runtime, options: own, projectPath: plan.projectPath,
-    ...(plan.projectId ? { projectId: plan.projectId } : {}), ...(plan.trackId ? { trackId: plan.trackId } : {}),
-    initialPrompt: composeContinuationPrompt(plan.head, instructions),
-  }, { continueFrom: sessionId, origin: 'phone' });
+  return deps.launch(
+    {
+      mode: 'new',
+      runtime,
+      options: own,
+      projectPath: plan.projectPath,
+      ...(plan.projectId ? { projectId: plan.projectId } : {}),
+      ...(plan.trackId ? { trackId: plan.trackId } : {}),
+      initialPrompt: composeContinuationPrompt(plan.head, instructions),
+    },
+    { continueFrom: sessionId, origin: 'phone' },
+  );
 }
 
 export function offerContinuation(deps: ContinuationDeps): void {

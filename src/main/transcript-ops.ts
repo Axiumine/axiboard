@@ -87,7 +87,7 @@ async function since(harness: TranscriptHarness, request: TranscriptRequest): Pr
   const { row, cursor, maxBytes } = request;
   const read = await readViewerEntriesSince(harness, row, cursor);
   if (startWithin(read.entries, 0, read.entries.length, maxBytes) === 0) return read;
-  return { ...await tail(harness, { ...request, count: CATCH_UP_ENTRIES }), reset: true };
+  return { ...(await tail(harness, { ...request, count: CATCH_UP_ENTRIES })), reset: true };
 }
 
 /** The `count` messages before the place `before`, with the tool calls between them. */

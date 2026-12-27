@@ -9,9 +9,24 @@ const projectFiles = require(srcPaths.file('ipc/project-files'));
 const lsp = require(srcPaths.file('ipc/lsp'));
 
 const PROJECT_METHODS = [
-  'listEnvFiles', 'defaultEnvSelection', 'saveBrief', 'createProjectFile', 'envFilesState', 'createEnvFile', 'excludeEnvFile',
-  'addProjectFiles', 'listRecentProjectFiles', 'readProjectPlan', 'adoptPlan', 'listTemplates', 'applyPlanOps', 'exportPlanFiles',
-  'retryPlanMigration', 'setPlanItem', 'appendPlanItem', 'editPlanItem',
+  'listEnvFiles',
+  'defaultEnvSelection',
+  'saveBrief',
+  'createProjectFile',
+  'envFilesState',
+  'createEnvFile',
+  'excludeEnvFile',
+  'addProjectFiles',
+  'listRecentProjectFiles',
+  'readProjectPlan',
+  'adoptPlan',
+  'listTemplates',
+  'applyPlanOps',
+  'exportPlanFiles',
+  'retryPlanMigration',
+  'setPlanItem',
+  'appendPlanItem',
+  'editPlanItem',
 ];
 
 function projectFilesWorld({ backup = { ok: true, dir: '/backup' }, openError = '' } = {}) {
@@ -19,9 +34,18 @@ function projectFilesWorld({ backup = { ok: true, dir: '/backup' }, openError = 
   const ipc = fakeIpc();
   const opened = [];
   projectFiles.register(ipc.ipcMain, wrappers, () => ({
-    projects: { ...recorder(PROJECT_METHODS, calls), planBackupFolder: id => { calls.push(['planBackupFolder', [id]]); return backup; } },
+    projects: {
+      ...recorder(PROJECT_METHODS, calls),
+      planBackupFolder: (id) => {
+        calls.push(['planBackupFolder', [id]]);
+        return backup;
+      },
+    },
     emit() {},
-    openPath: async dir => { opened.push(dir); return openError; },
+    openPath: async (dir) => {
+      opened.push(dir);
+      return openError;
+    },
   }));
   return { ipc, calls, opened };
 }
@@ -60,7 +84,12 @@ test('list-env-files answers the .env files and the default selection of the fol
   const { ipc, calls } = projectFilesWorld();
   assert.deepEqual(await ipc.invoke('list-env-files', '/repo'), { ok: true, files: { from: 'listEnvFiles' }, defaults: { from: 'defaultEnvSelection' } });
   await ipc.invoke('list-env-files');
-  assert.deepEqual(calls, [['listEnvFiles', ['/repo']], ['defaultEnvSelection', ['/repo']], ['listEnvFiles', ['']], ['defaultEnvSelection', ['']]]);
+  assert.deepEqual(calls, [
+    ['listEnvFiles', ['/repo']],
+    ['defaultEnvSelection', ['/repo']],
+    ['listEnvFiles', ['']],
+    ['defaultEnvSelection', ['']],
+  ]);
 });
 
 test('the plan backup opens in the file manager, and every way that fails answers the reason', async () => {
@@ -86,34 +115,75 @@ function lspWorld({ patchResult = { ok: true }, senderWindow = null, dialogRespo
   const win = senderWindow ? { isDestroyed: () => senderWindow.destroyed, id: 'sender-window' } : null;
   lsp.register(ipc.ipcMain, wrappers, () => ({
     lspManager: {
-      open: async request => {
+      open: async (request) => {
         calls.push(['open', request]);
         if (openFails) throw new Error('no server');
         return { sessionId: 's1' };
       },
-      fromClient: (...args) => { calls.push(['fromClient', args]); return 'sent'; },
-      close: async (...args) => { calls.push(['close', args]); },
-      restart: (...args) => { calls.push(['restart', args]); return 'restarted'; },
+      fromClient: (...args) => {
+        calls.push(['fromClient', args]);
+        return 'sent';
+      },
+      close: async (...args) => {
+        calls.push(['close', args]);
+      },
+      restart: (...args) => {
+        calls.push(['restart', args]);
+        return 'restarted';
+      },
     },
     lspProjects: {
-      summary: (...args) => { calls.push(['summary', args]); return { summary: true }; },
-      setEnabled: (...args) => { calls.push(['setEnabled', args]); return 'set'; },
-      redetect: async id => { calls.push(['redetect', [id]]); },
-      folderOf: file => `folder of ${file}`,
+      summary: (...args) => {
+        calls.push(['summary', args]);
+        return { summary: true };
+      },
+      setEnabled: (...args) => {
+        calls.push(['setEnabled', args]);
+        return 'set';
+      },
+      redetect: async (id) => {
+        calls.push(['redetect', [id]]);
+      },
+      folderOf: (file) => `folder of ${file}`,
     },
-    watchLspOwner: sender => calls.push(['watch', sender.id]),
+    watchLspOwner: (sender) => calls.push(['watch', sender.id]),
     languageServersOn: () => serversOn,
-    settingsPatcher: { patch: async (scope, patch) => { calls.push(['patch', scope, patch]); return patchResult; } },
-    lspEdits: { writeFileEdits: (edits, options) => { calls.push(['write', edits, options.folderOf('/x.ts')]); return { ok: true, written: 2 }; } },
-    formatter: { format: request => { calls.push(['format', request]); return 'formatted'; } },
+    settingsPatcher: {
+      patch: async (scope, patch) => {
+        calls.push(['patch', scope, patch]);
+        return patchResult;
+      },
+    },
+    lspEdits: {
+      writeFileEdits: (edits, options) => {
+        calls.push(['write', edits, options.folderOf('/x.ts')]);
+        return { ok: true, written: 2 };
+      },
+    },
+    formatter: {
+      format: (request) => {
+        calls.push(['format', request]);
+        return 'formatted';
+      },
+    },
     findDefinitionInGraph: (context, filePath, word) => {
       calls.push(['definition', context.folderOf(filePath), context.query('p', 'f', 'tool', { a: 1 }), word]);
       return 'found';
     },
-    knowledge: { query: (...args) => { calls.push(['kquery', args]); return 'queried'; } },
+    knowledge: {
+      query: (...args) => {
+        calls.push(['kquery', args]);
+        return 'queried';
+      },
+    },
     BrowserWindow: { fromWebContents: () => win },
     mainWindow: { isDestroyed: () => mainDestroyed, id: 'main-window' },
-    dialog: { showMessageBox: async (...args) => { messages.push(args); return { response: dialogResponse }; } },
+    dialog: {
+      showMessageBox: async (...args) => {
+        messages.push(args);
+        return { response: dialogResponse };
+      },
+    },
     log: { error: (...args) => errors.push(args) },
   }));
   return { ipc, calls, errors, messages };
@@ -122,7 +192,10 @@ function lspWorld({ patchResult = { ok: true }, senderWindow = null, dialogRespo
 test('a file is opened for the window that asked, and a failure is answered as unavailable and logged', async () => {
   const ok = lspWorld();
   assert.deepEqual(await ok.ipc.invoke('lsp-open', '/a.ts'), { sessionId: 's1' });
-  assert.deepEqual(ok.calls, [['watch', 1], ['open', { ownerId: 1, filePath: '/a.ts' }]]);
+  assert.deepEqual(ok.calls, [
+    ['watch', 1],
+    ['open', { ownerId: 1, filePath: '/a.ts' }],
+  ]);
   const bad = lspWorld({ openFails: true });
   assert.deepEqual(await bad.ipc.invoke('lsp-open', '/a.ts'), { unavailable: 'error', error: 'no server' });
   assert.equal(bad.errors[0][0], '[lsp] open');
@@ -133,7 +206,11 @@ test('messages, close and restart go to the window own sessions', async () => {
   assert.equal(ipc.listeners.get('lsp-send')({ sender: { id: 7 } }, 's1', { jsonrpc: '2.0' }), 'sent');
   assert.deepEqual(await ipc.invoke('lsp-close', 's1'), { ok: true });
   assert.equal(ipc.invoke('lsp-restart', 's1'), 'restarted');
-  assert.deepEqual(calls, [['fromClient', [7, 's1', { jsonrpc: '2.0' }]], ['close', [1, 's1']], ['restart', [1, 's1']]]);
+  assert.deepEqual(calls, [
+    ['fromClient', [7, 's1', { jsonrpc: '2.0' }]],
+    ['close', [1, 's1']],
+    ['restart', [1, 's1']],
+  ]);
 });
 
 test('the project servers are summarised with detection only when language servers are on', async () => {
@@ -150,7 +227,10 @@ test('switching language servers writes the global setting and answers the state
   const ok = lspWorld();
   assert.deepEqual(await ok.ipc.invoke('set-language-servers', 1), { ok: true, on: true });
   assert.deepEqual(await ok.ipc.invoke('set-language-servers', 0), { ok: true, on: false });
-  assert.deepEqual(ok.calls, [['patch', 'global', { languageServers: true }], ['patch', 'global', { languageServers: false }]]);
+  assert.deepEqual(ok.calls, [
+    ['patch', 'global', { languageServers: true }],
+    ['patch', 'global', { languageServers: false }],
+  ]);
   const failed = lspWorld({ patchResult: { ok: false, error: 'read-only' } });
   assert.deepEqual(await failed.ipc.invoke('set-language-servers', true), { ok: false, error: 'read-only' });
 });
@@ -159,7 +239,11 @@ test('a project server is switched, and a re-detect answers the summary without 
   const { ipc, calls } = lspWorld();
   assert.equal(await ipc.invoke('set-project-lsp-server', 'p1', 'ts', true), 'set');
   assert.deepEqual(await ipc.invoke('lsp-detect', 'p1'), { summary: true });
-  assert.deepEqual(calls, [['setEnabled', ['p1', 'ts', true]], ['redetect', ['p1']], ['summary', ['p1']]]);
+  assert.deepEqual(calls, [
+    ['setEnabled', ['p1', 'ts', true]],
+    ['redetect', ['p1']],
+    ['summary', ['p1']],
+  ]);
 });
 
 test('Format Document and Go to Definition delegate; the request defaults to an empty one', async () => {
@@ -168,7 +252,8 @@ test('Format Document and Go to Definition delegate; the request defaults to an 
   assert.equal(await ipc.invoke('editor-format'), 'formatted');
   assert.equal(await ipc.invoke('editor-find-definition', '/a.ts', 'word'), 'found');
   assert.deepEqual(calls, [
-    ['format', { text: 'x' }], ['format', {}],
+    ['format', { text: 'x' }],
+    ['format', {}],
     ['kquery', ['p', 'f', 'tool', { a: 1 }]],
     ['definition', 'folder of /a.ts', 'queried', 'word'],
   ]);

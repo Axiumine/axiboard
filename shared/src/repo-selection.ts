@@ -102,11 +102,17 @@ function mergeRepoLists<T>(lists: readonly RepoList<T>[], rankOf: (item: T, key:
     let frontier = false;
     for (const entry of entries) {
       if (entry.at >= entry.items.length) {
-        if (entry.hasMore) { frontier = true; break; }
+        if (entry.hasMore) {
+          frontier = true;
+          break;
+        }
         continue;
       }
       const value = rank(entry);
-      if (!best || value > bestRank) { best = entry; bestRank = value; }
+      if (!best || value > bestRank) {
+        best = entry;
+        bestRank = value;
+      }
     }
     if (frontier || !best) break;
     merged.push({ key: best.key, item: best.items[best.at] });
@@ -128,12 +134,4 @@ function repoPagePlan(lists: readonly { key: string; hasMore?: boolean }[], held
   return (lists || []).filter((list) => list.hasMore && ((held && held[list.key]) || 0) < need).map((list) => list.key);
 }
 
-export {
-  normalizeRepoSelection,
-  selectOnlyRepo,
-  toggleRepoInSelection,
-  isMultiRepo,
-  carryRepoSelection,
-  mergeRepoLists,
-  repoPagePlan,
-};
+export { normalizeRepoSelection, selectOnlyRepo, toggleRepoInSelection, isMultiRepo, carryRepoSelection, mergeRepoLists, repoPagePlan };

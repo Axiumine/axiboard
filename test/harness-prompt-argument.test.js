@@ -13,7 +13,13 @@ for (const id of ['claude', 'codex']) {
   const last = (input) => harness.buildLaunchArgs({ sessionId: 'abc', ...input }).at(-1);
 
   test(`${id}: a prompt that is a list, or looks like an option, starts with a space; any other is as written`, () => {
-    for (const [initialPrompt, given] of [[LIST, ` ${LIST}`], ['--help', ' --help'], ['-', ' -'], ['Fix - it', 'Fix - it'], [' - one', ' - one']]) {
+    for (const [initialPrompt, given] of [
+      [LIST, ` ${LIST}`],
+      ['--help', ' --help'],
+      ['-', ' -'],
+      ['Fix - it', 'Fix - it'],
+      [' - one', ' - one'],
+    ]) {
       assert.equal(last({ isNew: true, options: { initialPrompt } }), given);
       assert.equal(last({ isNew: false, options: { initialPrompt } }), given);
       assert.equal(last({ isNew: true, options: { forkFrom: 'src', initialPrompt } }), given);

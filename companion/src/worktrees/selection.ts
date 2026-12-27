@@ -42,9 +42,7 @@ export function pickable(wt: Worktree): boolean {
 /** The ticked worktrees that are still there, of every repository, shown or not. */
 export function pickedRows(repositories: WorktreeRepository[] | undefined, picked: readonly string[] | null): PickedRow[] {
   if (!picked) return [];
-  return (repositories || []).flatMap((repo) => (repo.worktrees || [])
-    .filter((wt) => picked.includes(wt.path) && pickable(wt))
-    .map((wt) => ({ repo, wt })));
+  return (repositories || []).flatMap((repo) => (repo.worktrees || []).filter((wt) => picked.includes(wt.path) && pickable(wt)).map((wt) => ({ repo, wt })));
 }
 
 /** Why a worktree stays with these ticks, or '' when it can be tried. */
@@ -58,13 +56,7 @@ const lockNote = (reason: string | undefined) => (reason ? `locked: ${reason}` :
 
 /** What the confirmation says of a worktree beside its name. */
 export function pickedNotes(wt: Worktree, running: number): string {
-  return [
-    wt.dirty ? 'uncommitted changes' : '',
-    wt.locked ? lockNote(wt.lockReason) : '',
-    wt.exists ? '' : 'folder missing',
-    running ? `${running} running` : '',
-    wt.attached ? 'attached to the project' : '',
-  ].filter(Boolean).join(' · ');
+  return [wt.dirty ? 'uncommitted changes' : '', wt.locked ? lockNote(wt.lockReason) : '', wt.exists ? '' : 'folder missing', running ? `${running} running` : '', wt.attached ? 'attached to the project' : ''].filter(Boolean).join(' · ');
 }
 
 type Removal = { removed: boolean; clean: boolean; line: string };

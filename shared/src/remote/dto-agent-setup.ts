@@ -12,6 +12,4 @@ export type DeviceAgentSetupFile = {
   readOnComputer?: boolean;
 };
 
-export type DeviceAgentSetupChanges =
-  | { ok: true; project: string; hash: string; files: DeviceAgentSetupFile[] }
-  | { ok: false; error: string };
+export type DeviceAgentSetupChanges = { ok: true; project: string; hash: string; files: DeviceAgentSetupFile[] } | { ok: false; error: string };

@@ -46,7 +46,7 @@ afterEach(() => {
 
 /** The user presses in the sidebar's window (or in the main one). */
 function pressIn(win: Window): void {
-  win.dispatchEvent(new (unchecked<typeof globalThis>(win)).MouseEvent('pointerdown'));
+  win.dispatchEvent(new (unchecked<typeof globalThis>(win).MouseEvent)('pointerdown'));
 }
 
 function detachedAndPressedThere(): void {
@@ -68,35 +68,63 @@ function anchorIn(doc: Document): HTMLButtonElement {
 }
 
 const kinds: [string, string, (anchor: HTMLElement) => () => void][] = [
-  ['the New session popover', '.new-session-popover', (anchor) => {
-    act(() => { showNewSessionPopover({ projectPath: '/demo/alpha' }, anchor); });
-    // A click outside, in the window it is in, closes it (its listener is on document, heard in both windows).
-    return () => act(() => {
-      vi.runAllTimers();
-      const doc = (child.document.body.querySelector('.new-session-popover') ? child.document : document);
-      doc.body.dispatchEvent(new (unchecked<typeof globalThis>(doc.defaultView)).MouseEvent('mousedown', { bubbles: true }));
-    });
-  }],
-  ['a Pull Requests check menu', '.pr-filter-menu', (anchor) => {
-    act(() => { openCheckMenu(anchor, 'pr-test-menu', createElement('span', null, 'Labels')); });
-    return () => act(() => closeCheckMenu());
-  }],
-  ['the Pull Requests side picker', '.pr-side-menu', (anchor) => {
-    act(() => {
-      openPrSidePicker({ side: 'labels', anchor, current: new Map(), read: () => Promise.resolve({ ok: true, items: [] }), onClose: () => {} });
-    });
-    return () => act(() => { closeOpenSidePicker(); });
-  }],
-  ['the context menu (ui/ContextMenu)', '.ctx-menu', () => {
-    const root = createRoot(document.createElement('div'));
-    act(() => root.render(createElement(ContextMenu, { items: [{ label: 'Open' }], position: { x: 10, y: 10 }, onClose: () => {} })));
-    return () => act(() => root.unmount());
-  }],
-  ['a popover (ui/Popover)', '.task-popover', (anchor) => {
-    const root = createRoot(document.createElement('div'));
-    act(() => root.render(createElement(Popover, { anchor, className: 'task-popover', onClose: () => {} }, 'Tasks')));
-    return () => act(() => root.unmount());
-  }],
+  [
+    'the New session popover',
+    '.new-session-popover',
+    (anchor) => {
+      act(() => {
+        showNewSessionPopover({ projectPath: '/demo/alpha' }, anchor);
+      });
+      // A click outside, in the window it is in, closes it (its listener is on document, heard in both windows).
+      return () =>
+        act(() => {
+          vi.runAllTimers();
+          const doc = child.document.body.querySelector('.new-session-popover') ? child.document : document;
+          doc.body.dispatchEvent(new (unchecked<typeof globalThis>(doc.defaultView).MouseEvent)('mousedown', { bubbles: true }));
+        });
+    },
+  ],
+  [
+    'a Pull Requests check menu',
+    '.pr-filter-menu',
+    (anchor) => {
+      act(() => {
+        openCheckMenu(anchor, 'pr-test-menu', createElement('span', null, 'Labels'));
+      });
+      return () => act(() => closeCheckMenu());
+    },
+  ],
+  [
+    'the Pull Requests side picker',
+    '.pr-side-menu',
+    (anchor) => {
+      act(() => {
+        openPrSidePicker({ side: 'labels', anchor, current: new Map(), read: () => Promise.resolve({ ok: true, items: [] }), onClose: () => {} });
+      });
+      return () =>
+        act(() => {
+          closeOpenSidePicker();
+        });
+    },
+  ],
+  [
+    'the context menu (ui/ContextMenu)',
+    '.ctx-menu',
+    () => {
+      const root = createRoot(document.createElement('div'));
+      act(() => root.render(createElement(ContextMenu, { items: [{ label: 'Open' }], position: { x: 10, y: 10 }, onClose: () => {} })));
+      return () => act(() => root.unmount());
+    },
+  ],
+  [
+    'a popover (ui/Popover)',
+    '.task-popover',
+    (anchor) => {
+      const root = createRoot(document.createElement('div'));
+      act(() => root.render(createElement(Popover, { anchor, className: 'task-popover', onClose: () => {} }, 'Tasks')));
+      return () => act(() => root.unmount());
+    },
+  ],
 ];
 
 describe.each(kinds)('%s', (_name, selector, open) => {

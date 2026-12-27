@@ -17,19 +17,33 @@ import type { Run } from './types';
 let kit: Kit;
 const RUN: Run = { id: 900, number: 42, title: 'Fix', workflow: 'CI', event: 'push', status: 'completed', conclusion: 'failure', actor: 'ada', triggeringActor: 'bob', url: 'https://github.com/acme/widgets/actions/runs/900' };
 const anchor = () => document.createElement('button');
-const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 const menu = () => nth(kit.menus, -1);
 const pick = (label: string) => {
-  const item = must(menu().find((i) => i.label === label), label);
-  act(() => { must(item.onClick, `the action of ${label}`)(); });
+  const item = must(
+    menu().find((i) => i.label === label),
+    label,
+  );
+  act(() => {
+    must(item.onClick, `the action of ${label}`)();
+  });
 };
 const showDialog = (ctl: ActionsTabController) => render(<>{ctl.dialog?.node}</>);
 
 beforeEach(() => {
-  kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }, {
-    editActions: { ok: true, message: 'Done it.' },
-    getActionsRefs: { ok: true, branches: ['main', 'dev'], tags: [] },
-  });
+  kit = installKit(
+    { id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] },
+    {
+      editActions: { ok: true, message: 'Done it.' },
+      getActionsRefs: { ok: true, branches: ['main', 'dev'], tags: [] },
+    },
+  );
 });
 afterEach(() => {
   cleanup();
@@ -132,7 +146,11 @@ describe('the menu of a run', () => {
     const ctl = readyController();
     ctl.repoData(REPO_PATH).repo = null;
     actRunMenu(ctl, anchor(), RUN);
-    expect(menu().map((i) => i.label).filter(Boolean)).toEqual(['View workflow file', 'Open on GitHub here', 'Open in the browser']);
+    expect(
+      menu()
+        .map((i) => i.label)
+        .filter(Boolean),
+    ).toEqual(['View workflow file', 'Open on GitHub here', 'Open in the browser']);
   });
 });
 
@@ -213,7 +231,9 @@ describe('the menu of a workflow', () => {
 
 describe('the filter menus', () => {
   const open = async (ctl: ActionsTabController, key: string) => {
-    await act(async () => { await actOpenFilterMenu(ctl, anchor(), key); });
+    await act(async () => {
+      await actOpenFilterMenu(ctl, anchor(), key);
+    });
     return nth(kit.filterMenus, -1);
   };
   const options = (m: HTMLElement) => Array.from(m.querySelectorAll('.act-menu-option')).map((o) => o.getAttribute('data-value'));
@@ -317,12 +337,16 @@ describe('the filter menus', () => {
     kit.api.getActionsRefs.mockResolvedValue({ ok: true, branches: ['feature/x'], tags: [] });
     fireEvent.input(box, { target: { value: 'fea' } });
     fireEvent.input(box, { target: { value: 'feat' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(options(m)).toEqual(['feat', 'feature/x']);
     expect(callsOf(kit.api.getActionsRefs).at(-1)?.[2]).toEqual({ remote: 'upstream', query: 'feat' });
     fireEvent.input(box, { target: { value: '' } });
     kit.api.getActionsRefs.mockResolvedValue({ ok: true });
-    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(options(m)).toEqual([]);
     fireEvent.input(box, { target: { value: 'dev' } });
     fireEvent.keyDown(box, { key: 'Enter' });
@@ -339,12 +363,16 @@ describe('the filter menus', () => {
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: true, branches: ['late'] });
     fireEvent.input(box, { target: { value: 'l' } });
     m.remove();
-    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: false });
     const second = await open(ctl, 'branch');
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: false });
     fireEvent.input(queryOf(second, '.act-menu-filter', HTMLInputElement), { target: { value: 'z' } });
-    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
     expect(options(second)).toEqual([]);
   });
 
@@ -363,16 +391,25 @@ describe('the filter menus', () => {
       return bare;
     };
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: true, branches: ['main'] });
-    await act(async () => { await actOpenFilterMenu(ctl, anchor(), 'branch'); });
+    await act(async () => {
+      await actOpenFilterMenu(ctl, anchor(), 'branch');
+    });
     pageDeps.prOpenCheckMenu = draw;
     expect(kit.api.getActionsRefs).toHaveBeenCalledTimes(2);
   });
 
   test('branches that arrive after the menu was closed are not drawn', async () => {
     let release: (value: unknown) => void = () => {};
-    kit.api.getActionsRefs.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    kit.api.getActionsRefs.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
     const ctl = readyController();
-    const pending = act(async () => { await actOpenFilterMenu(ctl, anchor(), 'branch'); });
+    const pending = act(async () => {
+      await actOpenFilterMenu(ctl, anchor(), 'branch');
+    });
     await settle();
     nth(kit.filterMenus, -1).remove();
     release({ ok: true, branches: ['gone'] });

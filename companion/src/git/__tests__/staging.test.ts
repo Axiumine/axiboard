@@ -5,10 +5,7 @@ import { describe, expect, it } from '@jest/globals';
 import { changedLineIndices, parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 
 import type { Change } from '../model';
-import {
-  diffRows, hunkPick, isStaged, isUnstaged, lineMenu, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome,
-  stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason,
-} from '../staging';
+import { diffRows, hunkPick, isStaged, isUnstaged, lineMenu, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason } from '../staging';
 
 const status = (code: string): Change['status'] => {
   if (['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'].includes(code)) return 'conflicted';
@@ -19,14 +16,17 @@ const status = (code: string): Change['status'] => {
   return 'modified';
 };
 const change = (path: string, code: string, oldPath: string | null = null): Change => ({
-  path, oldPath, code, status: status(code), indexStatus: code[0], worktreeStatus: code[1], staged: code[0] !== ' ' && code[0] !== '?',
+  path,
+  oldPath,
+  code,
+  status: status(code),
+  indexStatus: code[0],
+  worktreeStatus: code[1],
+  staged: code[0] !== ' ' && code[0] !== '?',
 });
 
 describe('the lists', () => {
-  const changes = [
-    change('a.ts', ' M'), change('b.ts', 'M '), change('c.ts', 'MM'), change('d.txt', '??'), change('e.ts', 'A '),
-    change('f.ts', 'UU'), change('g.ts', ' D'), change('new.ts', 'R ', 'old.ts'),
-  ];
+  const changes = [change('a.ts', ' M'), change('b.ts', 'M '), change('c.ts', 'MM'), change('d.txt', '??'), change('e.ts', 'A '), change('f.ts', 'UU'), change('g.ts', ' D'), change('new.ts', 'R ', 'old.ts')];
 
   it('splits into Merge, Staged and Changes, in that order', () => {
     const sections = stagingSections(changes);
@@ -38,7 +38,10 @@ describe('the lists', () => {
 
   it('lists a file staged and changed again on both sides', () => {
     const both = stagingSections([change('c.ts', 'MM')]);
-    expect(both.map((s) => [s.key, s.side])).toEqual([['staged', 'staged'], ['changes', 'unstaged']]);
+    expect(both.map((s) => [s.key, s.side])).toEqual([
+      ['staged', 'staged'],
+      ['changes', 'unstaged'],
+    ]);
   });
 
   it('keeps a conflict out of Staged and Changes, whatever its letters', () => {
@@ -59,8 +62,14 @@ describe('the lists', () => {
   });
 
   it('reads an older computer that sends only `staged`', () => {
-    const sections = stagingSections([{ path: 'a.ts', status: 'modified', staged: true }, { path: 'b.ts', status: 'modified', staged: false }]);
-    expect(sections.map((s) => [s.key, s.changes[0].path])).toEqual([['staged', 'a.ts'], ['changes', 'b.ts']]);
+    const sections = stagingSections([
+      { path: 'a.ts', status: 'modified', staged: true },
+      { path: 'b.ts', status: 'modified', staged: false },
+    ]);
+    expect(sections.map((s) => [s.key, s.changes[0].path])).toEqual([
+      ['staged', 'a.ts'],
+      ['changes', 'b.ts'],
+    ]);
   });
 
   it('names the letter of each side', () => {
@@ -97,23 +106,7 @@ describe('what staging sends', () => {
   });
 });
 
-const DIFF = [
-  'diff --git a/app.ts b/app.ts',
-  'index 1111111..2222222 100644',
-  '--- a/app.ts',
-  '+++ b/app.ts',
-  '@@ -1,4 +1,5 @@',
-  ' one',
-  '-two',
-  '+TWO',
-  '+extra',
-  ' three',
-  '@@ -20,3 +21,3 @@ function tail() {',
-  ' a',
-  '-b',
-  '+B',
-  ' c',
-].join('\n') + '\n';
+const DIFF = ['diff --git a/app.ts b/app.ts', 'index 1111111..2222222 100644', '--- a/app.ts', '+++ b/app.ts', '@@ -1,4 +1,5 @@', ' one', '-two', '+TWO', '+extra', ' three', '@@ -20,3 +21,3 @@ function tail() {', ' a', '-b', '+B', ' c'].join('\n') + '\n';
 
 describe('picking lines in a diff', () => {
   const parsed = parseUnifiedDiff(DIFF);
@@ -188,9 +181,7 @@ describe('the sheet of a long press on a line', () => {
 describe('the rows of a diff', () => {
   it('tells header lines, hunk lines and changed lines apart, in order', () => {
     const rows = diffRows(parseUnifiedDiff(DIFF));
-    expect(rows.map((r) => (r.kind === 'line' ? r.lineKind : r.kind))).toEqual([
-      'meta', 'meta', 'meta', 'meta', 'hunk', 'context', 'remove', 'add', 'add', 'context', 'hunk', 'context', 'remove', 'add', 'context',
-    ]);
+    expect(rows.map((r) => (r.kind === 'line' ? r.lineKind : r.kind))).toEqual(['meta', 'meta', 'meta', 'meta', 'hunk', 'context', 'remove', 'add', 'add', 'context', 'hunk', 'context', 'remove', 'add', 'context']);
     expect(rows[4]).toMatchObject({ kind: 'hunk', hunk: 0, text: '@@ -1,4 +1,5 @@' });
     expect(rows[10]).toMatchObject({ kind: 'hunk', hunk: 1 });
     expect(rows[6]).toMatchObject({ kind: 'line', hunk: 0, index: 6, text: '-two' });

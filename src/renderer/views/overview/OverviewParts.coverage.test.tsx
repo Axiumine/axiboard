@@ -21,8 +21,20 @@ const SVG = (name: string): string => `<svg data-name="${name}"></svg>`;
 
 function headerProps(more: Partial<OverviewHeaderProps> = {}): OverviewHeaderProps {
   return {
-    count: '3 sessions · 1 running', chips: [], pagerHidden: false, pageLabel: '2 / 3', prevDisabled: false, nextDisabled: false,
-    newHidden: false, popOutHidden: false, titleHidden: false, onPrev: vi.fn(), onNext: vi.fn(), onNew: vi.fn(), onPopOut: vi.fn(), ...more,
+    count: '3 sessions · 1 running',
+    chips: [],
+    pagerHidden: false,
+    pageLabel: '2 / 3',
+    prevDisabled: false,
+    nextDisabled: false,
+    newHidden: false,
+    popOutHidden: false,
+    titleHidden: false,
+    onPrev: vi.fn(),
+    onNext: vi.fn(),
+    onNew: vi.fn(),
+    onPopOut: vi.fn(),
+    ...more,
   };
 }
 
@@ -40,7 +52,12 @@ describe('the page header', () => {
 
   test('the pager, the New session button and each chip hand their click on', () => {
     const clear = vi.fn();
-    const props = headerProps({ chips: [{ label: 'Running', onClear: clear }, { label: 'Claude', onClear: vi.fn() }] });
+    const props = headerProps({
+      chips: [
+        { label: 'Running', onClear: clear },
+        { label: 'Claude', onClear: vi.fn() },
+      ],
+    });
     const { container } = render(<OverviewHeaderBar {...props} />);
     fireEvent.click(first(container, '.ov-pager-prev'));
     fireEvent.click(first(container, '.ov-pager-next'));
@@ -81,14 +98,17 @@ describe('a group header and a card footer', () => {
 
   test('the footer is two empty spans', () => {
     const { container } = render(<OverviewCardFooter sessionId={() => 's1'} />);
-    expect([...container.children].map(child => child.localName)).toEqual(['span', 'span']);
+    expect([...container.children].map((child) => child.localName)).toEqual(['span', 'span']);
   });
 
   test('the context of its session comes after them, and stays when the session takes a new id', () => {
     let id = 'S9';
     const { container } = render(<OverviewCardFooter sessionId={() => id} />);
     act(() => setSessionContext('S9', { tokens: 2000, window: null }));
-    act(() => { rekeySessionContext('S9', 'S10'); id = 'S10'; });
+    act(() => {
+      rekeySessionContext('S9', 'S10');
+      id = 'S10';
+    });
     expect(container.lastElementChild?.textContent).toBe('2k ctx');
     act(() => setSessionContext('S10', null));
     expect(container.children).toHaveLength(2);
@@ -97,9 +117,22 @@ describe('a group header and a card footer', () => {
 
 function cardProps(more: Partial<OverviewCardHeaderProps> = {}): OverviewCardHeaderProps {
   return {
-    sessionId: 'S1', icons: { split: SVG('split'), maximize: SVG('max'), stop: SVG('stop'), more: SVG('more') }, commandsIcon: SVG('cmd'),
-    improve: { icon: SVG('improve'), visible: true }, running: true, popOutHidden: false, splitHidden: false, popOutIcon: SVG('pop'),
-    onCommands: vi.fn(), onImprove: vi.fn(), onPopOut: vi.fn(), onSplit: vi.fn(), onMaximize: vi.fn(), onStop: vi.fn(), onMore: vi.fn(), ...more,
+    sessionId: 'S1',
+    icons: { split: SVG('split'), maximize: SVG('max'), stop: SVG('stop'), more: SVG('more') },
+    commandsIcon: SVG('cmd'),
+    improve: { icon: SVG('improve'), visible: true },
+    running: true,
+    popOutHidden: false,
+    splitHidden: false,
+    popOutIcon: SVG('pop'),
+    onCommands: vi.fn(),
+    onImprove: vi.fn(),
+    onPopOut: vi.fn(),
+    onSplit: vi.fn(),
+    onMaximize: vi.fn(),
+    onStop: vi.fn(),
+    onMore: vi.fn(),
+    ...more,
   };
 }
 
@@ -107,10 +140,19 @@ describe('a live card header', () => {
   test('every button hands the click to its handler, with the button, and the click goes no further', () => {
     const props = cardProps();
     const outer = vi.fn();
-    const { container } = render(<div onClick={outer}><OverviewCardHeader {...props} /></div>);
+    const { container } = render(
+      <div onClick={outer}>
+        <OverviewCardHeader {...props} />
+      </div>,
+    );
     const buttons: [string, keyof OverviewCardHeaderProps][] = [
-      ['.grid-card-commands-btn', 'onCommands'], ['.grid-card-improve-btn', 'onImprove'], ['.ov-btn-window', 'onPopOut'],
-      ['.ov-btn-split', 'onSplit'], ['.ov-btn-max', 'onMaximize'], ['.grid-card-stop-btn', 'onStop'], ['.ov-btn-more', 'onMore'],
+      ['.grid-card-commands-btn', 'onCommands'],
+      ['.grid-card-improve-btn', 'onImprove'],
+      ['.ov-btn-window', 'onPopOut'],
+      ['.ov-btn-split', 'onSplit'],
+      ['.ov-btn-max', 'onMaximize'],
+      ['.grid-card-stop-btn', 'onStop'],
+      ['.ov-btn-more', 'onMore'],
     ];
     for (const [selector, handler] of buttons) {
       const button = queryOf(container, selector, HTMLButtonElement);
@@ -139,8 +181,21 @@ describe('a live card header', () => {
 
 function closedProps(more: Partial<ClosedCardProps> = {}): ClosedCardProps {
   return {
-    sessionId: 's1', cli: 'Claude', cliHidden: false, preview: 'Done: the tests pass.', count: '12 messages', time: 'Dec 31', earlier: '+2 earlier', earlierHidden: false,
-    resumeDisabled: false, playIcon: SVG('play'), moreIcon: SVG('more'), onResume: vi.fn(), onMore: vi.fn(), onEarlier: vi.fn(), ...more,
+    sessionId: 's1',
+    cli: 'Claude',
+    cliHidden: false,
+    preview: 'Done: the tests pass.',
+    count: '12 messages',
+    time: 'Dec 31',
+    earlier: '+2 earlier',
+    earlierHidden: false,
+    resumeDisabled: false,
+    playIcon: SVG('play'),
+    moreIcon: SVG('more'),
+    onResume: vi.fn(),
+    onMore: vi.fn(),
+    onEarlier: vi.fn(),
+    ...more,
   };
 }
 
@@ -178,7 +233,11 @@ describe('a closed card', () => {
   });
 
   test('the "+ N older" card is its label', () => {
-    const { container } = render(<div><OlderCard label="+ 3 older" /></div>);
+    const { container } = render(
+      <div>
+        <OlderCard label="+ 3 older" />
+      </div>,
+    );
     expect(container.textContent).toBe('+ 3 older');
   });
 });
@@ -188,7 +247,11 @@ describe('the group buttons and the hand tool', () => {
     const onNew = vi.fn();
     const onMore = vi.fn();
     const header = vi.fn();
-    const { container } = render(<div onClick={header}><GroupActions newIcon={SVG('plus')} moreIcon={SVG('dots')} onNew={onNew} onMore={onMore} /></div>);
+    const { container } = render(
+      <div onClick={header}>
+        <GroupActions newIcon={SVG('plus')} moreIcon={SVG('dots')} onNew={onNew} onMore={onMore} />
+      </div>,
+    );
     const plus = queryOf(container, '.ov-group-new', HTMLButtonElement);
     const dots = queryOf(container, '.ov-group-more', HTMLButtonElement);
     fireEvent.click(plus);
@@ -209,10 +272,16 @@ describe('the group buttons and the hand tool', () => {
 function panelProps(more: Partial<OverviewPanelProps> = {}): OverviewPanelProps {
   const list = (...pairs: [string, string][]): [string, string][] => pairs;
   return {
-    statusFilters: list(['all', 'All'], ['running', 'Running']), pinFilters: list(['all', 'All']), periods: list(['any', 'Any time']),
-    layouts: list(['grid-fit', 'Grid']), sorts: list(['recent', 'Recent']), groups: list(['none', 'None']), clis: list(['claude', 'Claude'], ['terminal', 'Terminal']),
+    statusFilters: list(['all', 'All'], ['running', 'Running']),
+    pinFilters: list(['all', 'All']),
+    periods: list(['any', 'Any time']),
+    layouts: list(['grid-fit', 'Grid']),
+    sorts: list(['recent', 'Recent']),
+    groups: list(['none', 'None']),
+    clis: list(['claude', 'Claude'], ['terminal', 'Terminal']),
     place: { all: 'All places', projects: [['p1', 'Alpha']], folders: [['/demo/a', 'a']] },
-    limits: { n: ['1', '20'], cols: ['1', '8'], rows: ['1', '6'], cardWidth: ['200', '800'], cardHeight: ['150', '600'] }, ...more,
+    limits: { n: ['1', '20'], cols: ['1', '8'], rows: ['1', '6'], cardWidth: ['200', '800'], cardHeight: ['150', '600'] },
+    ...more,
   };
 }
 

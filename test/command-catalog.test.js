@@ -31,7 +31,10 @@ test('a Claude session gets the packed entries and the version in its transcript
   const asked = [];
   const catalog = createCommandCatalog({
     loadSnapshot: () => SNAPSHOT,
-    versionsFor: (ctx) => { asked.push(ctx); return { session: '2.1.331', source: 'transcript' }; },
+    versionsFor: (ctx) => {
+      asked.push(ctx);
+      return { session: '2.1.331', source: 'transcript' };
+    },
   });
   const got = catalog.forSession({ runtime: 'claude', transcript: '/t/s.jsonl' });
   assert.equal(got.cli, 'claude');
@@ -59,7 +62,11 @@ test('a refreshed copy of the docs wins over the packed one; a missing snapshot 
   const got = catalog.forSession({ runtime: 'claude' });
   assert.equal(got.docs.origin, 'refreshed');
   assert.equal(got.docs.refreshedAt, '2026-11-26T01:00:00.000Z');
-  const broken = createCommandCatalog({ loadSnapshot: () => { throw new Error('gone'); } });
+  const broken = createCommandCatalog({
+    loadSnapshot: () => {
+      throw new Error('gone');
+    },
+  });
   const none = broken.forSession({ runtime: 'claude' });
   assert.deepEqual(none.entries, []);
   assert.equal(none.notes.length, 1);
@@ -74,11 +81,7 @@ test('the packed snapshot loads by default', () => {
 test('the last version in a transcript, not versions quoted inside messages', (t) => {
   const dir = tempDir(t);
   const file = path.join(dir, 's.jsonl');
-  fs.writeFileSync(file, [
-    JSON.stringify({ type: 'user', version: '2.1.319', message: { content: 'x' } }),
-    JSON.stringify({ type: 'assistant', version: '2.1.323', message: { content: '{"version":"9.9.9"}' } }),
-    '',
-  ].join('\n'));
+  fs.writeFileSync(file, [JSON.stringify({ type: 'user', version: '2.1.319', message: { content: 'x' } }), JSON.stringify({ type: 'assistant', version: '2.1.323', message: { content: '{"version":"9.9.9"}' } }), ''].join('\n'));
   assert.equal(lastVersionInFile(file), '2.1.323');
   // Only the tail is read: a version earlier than it is not seen.
   const big = path.join(dir, 'big.jsonl');

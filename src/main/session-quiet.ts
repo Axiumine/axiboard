@@ -188,7 +188,11 @@ class QuietWatch {
 /** Follows what is broadcast, and looks at what works once a minute. */
 export function watchSessionQuiet(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, deps: SessionQuietDeps): QuietWatch {
   const watch = new QuietWatch(deps);
-  addSink((channel, args) => { watch.hear(channel, args); });
-  setInterval(() => { watch.look(); }, LOOK_EVERY_MS).unref();
+  addSink((channel, args) => {
+    watch.hear(channel, args);
+  });
+  setInterval(() => {
+    watch.look();
+  }, LOOK_EVERY_MS).unref();
   return watch;
 }

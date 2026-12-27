@@ -19,7 +19,9 @@ function fakeWatch(t) {
   const made = [];
   t.mock.method(fs, 'watch', (target, listener) => {
     const watcher = Object.assign(new EventEmitter(), { target, listener, closed: false });
-    watcher.close = () => { watcher.closed = true; };
+    watcher.close = () => {
+      watcher.closed = true;
+    };
     made.push(watcher);
     return watcher;
   });
@@ -52,12 +54,22 @@ test('a watch of the project that stops by itself is logged, closes the others, 
   const made = fakeWatch(t);
   const { manager, logged } = managerOf(t);
   manager.listTasks(root);
-  assert.deepEqual(made.map((watcher) => watcher.target), [root, path.join(root, '.vscode')]);
+  assert.deepEqual(
+    made.map((watcher) => watcher.target),
+    [root, path.join(root, '.vscode')],
+  );
   assert.doesNotThrow(() => made[0].emit('error', new Error('EPERM: the folder is gone')));
   assert.ok(logged.some((line) => line.includes(`stopped watching ${root}: EPERM`)));
-  assert.deepEqual(made.map((watcher) => watcher.closed), [true, true]);
+  assert.deepEqual(
+    made.map((watcher) => watcher.closed),
+    [true, true],
+  );
   manager.listTasks(root);
-  assert.deepEqual(made.slice(2).map((watcher) => watcher.target), [root, path.join(root, '.vscode')], 'watched again');
+  assert.deepEqual(
+    made.slice(2).map((watcher) => watcher.target),
+    [root, path.join(root, '.vscode')],
+    'watched again',
+  );
   made[1].emit('error', new Error('late'));
   assert.equal(made.length, 4, 'a watch that was closed says nothing more that matters');
 });
@@ -109,9 +121,15 @@ test('the watch of the folder a worktree inherits its tasks from that stops by i
   const made = fakeWatch(t);
   const { manager } = managerOf(t, { resolveWorktreeParent: () => parent });
   manager.listTasks(child);
-  assert.deepEqual(made.map((watcher) => watcher.target), [child, path.join(parent, '.vscode')]);
+  assert.deepEqual(
+    made.map((watcher) => watcher.target),
+    [child, path.join(parent, '.vscode')],
+  );
   made[1].emit('error', new Error('ENOSPC'));
-  assert.deepEqual(made.map((watcher) => watcher.closed), [true, true]);
+  assert.deepEqual(
+    made.map((watcher) => watcher.closed),
+    [true, true],
+  );
   manager.listTasks(child);
   assert.equal(made.length, 4);
 });
@@ -126,7 +144,9 @@ test('a folder that is not there yet is watched when it comes, and a watch that 
   fs.mkdirSync(later);
   manager.listTasks(later);
   assert.equal(made.length, 1);
-  made[0].close = () => { throw new Error('already closed'); };
+  made[0].close = () => {
+    throw new Error('already closed');
+  };
   assert.doesNotThrow(() => made[0].emit('error', 'EPERM, said as a text'));
   assert.ok(logged.some((line) => line.endsWith(': EPERM, said as a text')));
 });

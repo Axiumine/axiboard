@@ -18,7 +18,10 @@ import { FactoryWordsSheet } from './FactoryWordsSheet';
  * back the box is as the user left it. `owner` names the part of the screen that draws the box (the banner, the list, an open job): the
  * others, which show the same project, draw nothing.
  */
-export function useJobWords(projectId: string, owner: string): {
+export function useJobWords(
+  projectId: string,
+  owner: string,
+): {
   ask: (job: Writing['job'], mode: ComposerMode) => void;
   element: ReactElement | null;
   busy: boolean;
@@ -28,15 +31,38 @@ export function useJobWords(projectId: string, owner: string): {
   const words = useFactoryRequest(projectId);
   const { writing, start, say, stop } = useWriting(projectId, owner);
   const composer = composerOf(writing?.mode ?? 'answer');
-  const close = () => { words.clear(); stop(); };
-  const sendWords = async (text: string) => {
-    if (writing && await words.run(wordsRequest(writing.job, writing.mode, text))) close();
+  const close = () => {
+    words.clear();
+    stop();
   };
-  const element = writing === null ? null : (
-    <FactoryWordsSheet
-      key={`${writing.job.id}:${writing.mode}`} title={composer.title} message={composer.message} confirm={composer.confirm} destructive={composer.destructive}
-      text={writing.text} onText={say} error={words.error} busy={words.busy} onSend={(text) => { void sendWords(text); }} onClose={close}
-    />
-  );
-  return { ask: (job, mode) => { words.clear(); start(job, mode); }, element, busy: busy || words.busy, send };
+  const sendWords = async (text: string) => {
+    if (writing && (await words.run(wordsRequest(writing.job, writing.mode, text)))) close();
+  };
+  const element =
+    writing === null ? null : (
+      <FactoryWordsSheet
+        key={`${writing.job.id}:${writing.mode}`}
+        title={composer.title}
+        message={composer.message}
+        confirm={composer.confirm}
+        destructive={composer.destructive}
+        text={writing.text}
+        onText={say}
+        error={words.error}
+        busy={words.busy}
+        onSend={(text) => {
+          void sendWords(text);
+        }}
+        onClose={close}
+      />
+    );
+  return {
+    ask: (job, mode) => {
+      words.clear();
+      start(job, mode);
+    },
+    element,
+    busy: busy || words.busy,
+    send,
+  };
 }

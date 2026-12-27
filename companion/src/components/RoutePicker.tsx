@@ -16,13 +16,7 @@ export const ROUTES: Record<RouteName, { label: string; icon: keyof typeof Ionic
  * The way to reach a computer: the local network, or one of its ways in from
  * the Internet. Shown only when there is a choice; the user makes it.
  */
-export function RoutePicker({ internet, value, onChange, label = 'Connect through', style }: {
-  internet: InternetRoutes | undefined;
-  value: RouteName;
-  onChange: (route: RouteName) => void;
-  label?: string;
-  style?: StyleProp<ViewStyle>;
-}) {
+export function RoutePicker({ internet, value, onChange, label = 'Connect through', style }: { internet: InternetRoutes | undefined; value: RouteName; onChange: (route: RouteName) => void; label?: string; style?: StyleProp<ViewStyle> }) {
   const routes = routesOffered(internet, value);
   if (routes.length < 2) return null;
   return (
@@ -32,13 +26,7 @@ export function RoutePicker({ internet, value, onChange, label = 'Connect throug
         {routes.map((route) => {
           const selected = route === value;
           return (
-            <Pressable
-              key={route}
-              onPress={() => onChange(route)}
-              style={[styles.chip, selected && styles.chipActive]}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-            >
+            <Pressable key={route} onPress={() => onChange(route)} style={[styles.chip, selected && styles.chipActive]} accessibilityRole="radio" accessibilityState={{ checked: selected }}>
               <Ionicons name={ROUTES[route].icon} size={13} color={selected ? colors.accent : colors.textDim} />
               <Text style={[styles.chipText, selected && styles.chipTextActive]}>{ROUTES[route].label}</Text>
             </Pressable>

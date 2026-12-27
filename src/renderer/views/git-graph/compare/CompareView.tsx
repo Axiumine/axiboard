@@ -42,19 +42,26 @@ const summaries = new WeakMap<object, string>();
 
 /** The text of the summary line of `view`'s comparison (empty after the comparison is drawn anew), shown at once. */
 export function gitGraphSetCompareSummary(view: CompareViewState, text: string | null): void {
-  if (text === null) summaries.delete(view); else summaries.set(view, text);
+  if (text === null) summaries.delete(view);
+  else summaries.set(view, text);
   gitGraphNotify(view, 'summary');
 }
 
 function CompareSummary({ view }: { view?: CompareViewState }) {
   useGitGraphTopic(view || NO_VIEW, 'summary');
-  return <div className="gg-cmp-summary" id="gg-cmp-summary">{(view && summaries.get(view)) || ''}</div>;
+  return (
+    <div className="gg-cmp-summary" id="gg-cmp-summary">
+      {(view && summaries.get(view)) || ''}
+    </div>
+  );
 }
 
 function ViewToggle({ view, onView }: { view?: CompareViewState; onView?: (fileView: string) => void }) {
   useGitGraphTopic(view || NO_VIEW, 'fileView');
   const button = (name: string, label: string) => (
-    <button type="button" className={`gg-toggle-btn${view && view.fileView === name ? ' active' : ''}`} data-cmp-view={name} onClick={onView ? () => onView(name) : undefined}>{label}</button>
+    <button type="button" className={`gg-toggle-btn${view && view.fileView === name ? ' active' : ''}`} data-cmp-view={name} onClick={onView ? () => onView(name) : undefined}>
+      {label}
+    </button>
   );
   return (
     <div className="gg-file-view-toggle gg-cmp-view-toggle">
@@ -65,7 +72,10 @@ function ViewToggle({ view, onView }: { view?: CompareViewState; onView?: (fileV
 }
 
 export const GgLoading = ({ children }: { children: string }) => (
-  <div className="gg-loading"><span className="gg-loading-dot"></span>{children}</div>
+  <div className="gg-loading">
+    <span className="gg-loading-dot"></span>
+    {children}
+  </div>
 );
 
 export function CompareView({ inPopup, commits, stepCount, hasWindowButton, hasCloseButton, onClose, onOpenWindow, view, onView }: CompareViewProps) {
@@ -73,16 +83,26 @@ export function CompareView({ inPopup, commits, stepCount, hasWindowButton, hasC
     <div className={`gg-cmp ${inPopup ? 'gg-cmp-in-popup' : 'gg-cmp-in-window'}`}>
       <div className="gg-cmp-head">
         <div className="gg-cmp-heading">
-          <div className="gg-cmp-title"><span className="gg-cmp-title-label">Compare</span>{' '}<CompareTitle commits={commits} /></div>
+          <div className="gg-cmp-title">
+            <span className="gg-cmp-title-label">Compare</span> <CompareTitle commits={commits} />
+          </div>
           <CompareSummary view={view} />
         </div>
         <ViewToggle view={view} onView={onView} />
-        {hasWindowButton
-          ? <button type="button" className="gg-icon-btn" id="gg-cmp-window" title="Open in a window of its own" onClick={onOpenWindow}>{gitGraphCompareIcon('popOut', 13) ? <Icon svg={gitGraphCompareIcon('popOut', 13)} /> : '⧉'}</button>
-          : null}
-        {hasCloseButton ? <button type="button" className="gg-icon-btn gg-cmp-close" id="gg-cmp-close" title="Close (Esc)" onClick={onClose}>×</button> : null}
+        {hasWindowButton ? (
+          <button type="button" className="gg-icon-btn" id="gg-cmp-window" title="Open in a window of its own" onClick={onOpenWindow}>
+            {gitGraphCompareIcon('popOut', 13) ? <Icon svg={gitGraphCompareIcon('popOut', 13)} /> : '⧉'}
+          </button>
+        ) : null}
+        {hasCloseButton ? (
+          <button type="button" className="gg-icon-btn gg-cmp-close" id="gg-cmp-close" title="Close (Esc)" onClick={onClose}>
+            ×
+          </button>
+        ) : null}
       </div>
-      <div className="gg-cmp-table-wrap" id="gg-cmp-table"><GgLoading>{`Comparing ${stepCount} step${stepCount === 1 ? '' : 's'}…`}</GgLoading></div>
+      <div className="gg-cmp-table-wrap" id="gg-cmp-table">
+        <GgLoading>{`Comparing ${stepCount} step${stepCount === 1 ? '' : 's'}…`}</GgLoading>
+      </div>
       <div className="gg-cmp-diffs" id="gg-cmp-diffs" style={stepsStyle(Math.max(stepCount, 1))}></div>
     </div>
   );
@@ -105,9 +125,7 @@ export function CompareDiffColumns({ columns }: { columns: readonly DiffColumn[]
             <span className="mono">{column.label}</span>
             {column.file ? <CompareStatus file={column.file} /> : null}
           </div>
-          <div className="gg-cmp-diff-body">
-            {column.file ? <GgLoading>Loading…</GgLoading> : <div className="gg-cmp-diff-none">No change in this step</div>}
-          </div>
+          <div className="gg-cmp-diff-body">{column.file ? <GgLoading>Loading…</GgLoading> : <div className="gg-cmp-diff-none">No change in this step</div>}</div>
         </div>
       ))}
     </>

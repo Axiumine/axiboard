@@ -32,8 +32,14 @@ export interface DiffView {
 type ReadText = { read(view: DiffView | null | undefined): string }['read'];
 
 /** A session as the shell keeps it, as far as the panel reads it. */
-interface SessionLike { sessionId: string; projectPath?: unknown }
-interface OpenSessionLike { session?: SessionLike; fitAddon?: { fit(): void } }
+interface SessionLike {
+  sessionId: string;
+  projectPath?: unknown;
+}
+interface OpenSessionLike {
+  session?: SessionLike;
+  fitAddon?: { fit(): void };
+}
 /** The shell's maps, read as far as the panel needs. */
 const openEntries = (): Map<string, OpenSessionLike> => openSessions;
 const pendingEntries = (): Map<string, OpenSessionLike> => pendingSessions;

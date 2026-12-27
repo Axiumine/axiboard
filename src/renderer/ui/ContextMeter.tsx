@@ -22,7 +22,11 @@ export function ContextMeter({ sessionId, className, sentence = false }: Readonl
   const classes = ['context-meter', share === null ? '' : `is-${contextLevel(share)}`, className ?? ''].filter(Boolean).join(' ');
   return (
     <span className={classes} role="img" aria-label={text} title={text}>
-      {share === null ? null : <span className="context-meter-track"><span className="context-meter-fill" style={{ width: `${share}%` }} /></span>}
+      {share === null ? null : (
+        <span className="context-meter-track">
+          <span className="context-meter-fill" style={{ width: `${share}%` }} />
+        </span>
+      )}
       <span>{sentence ? text : contextShort(usage)}</span>
     </span>
   );

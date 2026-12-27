@@ -23,25 +23,32 @@ export function useActivitySettings(projectId: string): ActivitySettingsLoad {
     if (typeof api?.getActivitySettings !== 'function') return undefined;
     // A failed read keeps what was shown: the settings do not blink for a moment's trouble.
     api.getActivitySettings(projectId).then(
-      answer => { if (live && isAnswer(answer)) setSettings(answer); },
+      (answer) => {
+        if (live && isAnswer(answer)) setSettings(answer);
+      },
       () => undefined,
     );
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [api, projectId, round]);
 
-  useIpcEvent(api?.onActivityChanged, changed => {
-    if (changed === null || changed === projectId) setRound(before => before + 1);
+  useIpcEvent(api?.onActivityChanged, (changed) => {
+    if (changed === null || changed === projectId) setRound((before) => before + 1);
   });
 
-  const save = useCallback(async (use: ActivityUse, on: boolean): Promise<string | null> => {
-    if (typeof api?.saveActivitySetting !== 'function') return NOT_HERE;
-    try {
-      const answer = await api.saveActivitySetting(projectId, use, on);
-      if (isAnswer(answer)) setSettings(answer);
-      return answerError(answer);
-    } catch (cause) {
-      return errorText(cause);
-    }
-  }, [api, projectId]);
+  const save = useCallback(
+    async (use: ActivityUse, on: boolean): Promise<string | null> => {
+      if (typeof api?.saveActivitySetting !== 'function') return NOT_HERE;
+      try {
+        const answer = await api.saveActivitySetting(projectId, use, on);
+        if (isAnswer(answer)) setSettings(answer);
+        return answerError(answer);
+      } catch (cause) {
+        return errorText(cause);
+      }
+    },
+    [api, projectId],
+  );
   return { settings, save };
 }

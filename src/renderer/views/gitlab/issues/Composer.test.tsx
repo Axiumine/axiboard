@@ -11,20 +11,27 @@ import { callsOf, must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(headExtra: HeadExtra = {}) {
   const ctx = ctxOf(makeCtl(), { head: headExtra });
   const view = render(<Composer ctx={ctx} />);
   const box = (): HTMLTextAreaElement => must(view.container.querySelector<HTMLTextAreaElement>('textarea'));
-  const buttons = (): (string | null)[] => [...view.container.querySelectorAll('[data-editor-act]')].map(button => button.textContent);
+  const buttons = (): (string | null)[] => [...view.container.querySelectorAll('[data-editor-act]')].map((button) => button.textContent);
   return { ...view, ctx, box, buttons };
 }
 
-const type = (box: HTMLTextAreaElement, value: string): void => { fireEvent.change(box, { target: { value } }); };
-const press = async (name: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name })); await flush(); };
-const kinds = (): string[] => callsOf(world.api.editGitlabIssue).map(call => (unchecked<{ kind: string }>(call[2])).kind);
+const type = (box: HTMLTextAreaElement, value: string): void => {
+  fireEvent.change(box, { target: { value } });
+};
+const press = async (name: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name }));
+  await flush();
+};
+const kinds = (): string[] => callsOf(world.api.editGitlabIssue).map((call) => unchecked<{ kind: string }>(call[2]).kind);
 
 describe('its buttons', () => {
   test.each([
@@ -36,7 +43,7 @@ describe('its buttons', () => {
     expect(draw(extra).buttons()).toEqual(expected);
   });
 
-  test('it keeps the text typed under the issue\'s number', () => {
+  test("it keeps the text typed under the issue's number", () => {
     const { box, ctx } = draw();
     type(box(), 'half a thought');
     expect(ctx.detail.drafts.get('composer:7')).toBe('half a thought');
@@ -100,7 +107,7 @@ describe('what the buttons do', () => {
     expect(container.textContent).toContain('GitLab did not take the change.');
   });
 
-  test('the Preview draws the text with the page\'s parser', async () => {
+  test("the Preview draws the text with the page's parser", async () => {
     const page = unchecked<Record<string, unknown>>(window);
     page.marked = { parse: (text: string) => `<p>seen: ${text}</p>` };
     page.DOMPurify = DOMPurify(window);

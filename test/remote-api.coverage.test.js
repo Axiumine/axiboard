@@ -15,7 +15,13 @@ test('a phone may upload 8 MiB at most', () => {
 test('a handler that fails with no message, with a text, or with nothing is still an error reply', async () => {
   const failures = [new Error(''), 'plain text', null];
   for (const [index, failure] of failures.entries()) {
-    const api = createRemoteApi({ getHandler: () => ({ fn: () => { throw failure; } }) });
+    const api = createRemoteApi({
+      getHandler: () => ({
+        fn: () => {
+          throw failure;
+        },
+      }),
+    });
     assert.deepEqual(await api.call('get-stats'), { error: ['Error', 'plain text', 'null'][index] });
   }
 });

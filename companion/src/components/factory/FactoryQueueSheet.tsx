@@ -12,9 +12,7 @@ import { useWorkItems } from '@/factory/work-queries';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
-import {
-  FILTER_PLACEHOLDER, FOLDER_LABEL, LEVEL_FIELD, SOURCES, TAB_LABELS, issueFolderHint, moveKey, queueTitle, runLabel, titleOf, toggled, trustQuestion,
-} from '@axiboard/shared/factory-queue-lists';
+import { FILTER_PLACEHOLDER, FOLDER_LABEL, LEVEL_FIELD, SOURCES, TAB_LABELS, issueFolderHint, moveKey, queueTitle, runLabel, titleOf, toggled, trustQuestion } from '@axiboard/shared/factory-queue-lists';
 import type { FactoryLevel, FactorySource } from '@axiboard/shared/factory-types';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { FactoryButton } from './FactoryButton';
@@ -31,7 +29,9 @@ function Order({ keys, lists, onMove }: { keys: readonly string[]; lists: WorkLi
         const title = titleOf(lists, key);
         return (
           <View key={key} style={styles.orderRow}>
-            <Text style={styles.orderTitle} numberOfLines={1}>{title}</Text>
+            <Text style={styles.orderTitle} numberOfLines={1}>
+              {title}
+            </Text>
             <FactoryButton label="↑" disabled={index === 0} onPress={() => onMove(key, -1)} />
             <FactoryButton label="↓" disabled={index === keys.length - 1} onPress={() => onMove(key, 1)} />
           </View>
@@ -61,16 +61,24 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
   const hint = issueFolderHint(folder, keys);
   const body = bodyOf(tab, lists[tab], filter, new Set(keys), state.jobs);
 
-  const trust = (login: string) => Alert.alert('Trust this bot', trustQuestion(login), [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Trust', onPress: () => { void send(trustRequest(login)); } },
-  ]);
+  const trust = (login: string) =>
+    Alert.alert('Trust this bot', trustQuestion(login), [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Trust',
+        onPress: () => {
+          void send(trustRequest(login));
+        },
+      },
+    ]);
   const run = async () => {
     if (keys.length === 0 || busy) return;
     if (await send(enqueueRequest(keys, level, folder))) onClose();
   };
 
-  const retry = () => { void queryClient.invalidateQueries({ queryKey: ['factory', project.id, 'work', tab] }); };
+  const retry = () => {
+    void queryClient.invalidateQueries({ queryKey: ['factory', project.id, 'work', tab] });
+  };
   // The rows are a list that draws what is on the screen (a plan or the todos can hold hundreds), with the choices after them, and
   // the button that runs is fixed under it, so it is never at the end of a long list.
   const top = (
@@ -99,7 +107,9 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
     <>
       <View style={styles.header}>
         <Text style={styles.title}>{queueTitle(one)}</Text>
-        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button"><Text style={styles.cancel}>Cancel</Text></Pressable>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button">
+          <Text style={styles.cancel}>Cancel</Text>
+        </Pressable>
       </View>
       <FlatList
         data={body.kind === 'rows' ? body.rows : []}
@@ -113,7 +123,14 @@ function QueueBody({ project, state, mode, onClose }: { project: Project; state:
         extraData={picked}
       />
       <View style={styles.footer}>
-        <PrimaryButton label={runLabel(one, keys.length)} busy={busy} disabled={keys.length === 0} onPress={() => { void run(); }} />
+        <PrimaryButton
+          label={runLabel(one, keys.length)}
+          busy={busy}
+          disabled={keys.length === 0}
+          onPress={() => {
+            void run();
+          }}
+        />
       </View>
     </>
   );
@@ -124,9 +141,7 @@ export function FactoryQueueSheet({ project, state, mode, visible, onClose }: { 
   const insets = useWindowInsets();
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <ModalKeyboard style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        {visible ? <QueueBody project={project} state={state} mode={mode} onClose={onClose} /> : null}
-      </ModalKeyboard>
+      <ModalKeyboard style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>{visible ? <QueueBody project={project} state={state} mode={mode} onClose={onClose} /> : null}</ModalKeyboard>
     </Modal>
   );
 }
@@ -139,7 +154,13 @@ export function useQueueSheet(project: Project, state: FactoryStateDto): { open:
   const [mode, setMode] = useState<QueueMode | null>(null);
   const [last, setLast] = useState<QueueMode>('queue');
   const element = <FactoryQueueSheet project={project} state={state} mode={mode ?? last} visible={mode !== null} onClose={() => setMode(null)} />;
-  return { open: (next) => { setLast(next); setMode(next); }, element };
+  return {
+    open: (next) => {
+      setLast(next);
+      setMode(next);
+    },
+    element,
+  };
 }
 
 const styles = StyleSheet.create({

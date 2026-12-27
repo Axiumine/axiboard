@@ -10,12 +10,29 @@ export const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings
 export const usage = (over: Partial<ActivityUsage> = {}): ActivityUsage => ({ model: 'model-a', input: 1200, output: 800, cacheRead: 50_000, cacheWrite: 2000, responses: 12, costUsd: 1.5, ...over });
 
 export const session = (over: Partial<ActivitySession> = {}): ActivitySession => ({
-  sessionId: 's1', title: 'Fix the importer', cli: 'claude', startedAt: '2026-03-02T09:05:00.000Z', endedAt: '2026-03-02T10:00:00.000Z',
-  actions: 3, errors: 1, agents: 0, usage: [usage()], ...over,
+  sessionId: 's1',
+  title: 'Fix the importer',
+  cli: 'claude',
+  startedAt: '2026-03-02T09:05:00.000Z',
+  endedAt: '2026-03-02T10:00:00.000Z',
+  actions: 3,
+  errors: 1,
+  agents: 0,
+  usage: [usage()],
+  ...over,
 });
 
 export const action = (over: Partial<ActivityAction> = {}): ActivityAction => ({
-  id: 1, sessionId: 's1', agent: null, callId: 'c1', at: '2026-03-02T09:06:00.000Z', tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 1500, ...over,
+  id: 1,
+  sessionId: 's1',
+  agent: null,
+  callId: 'c1',
+  at: '2026-03-02T09:06:00.000Z',
+  tool: 'Bash',
+  target: 'npm test',
+  state: 'ok',
+  durationMs: 1500,
+  ...over,
 });
 
 export function overview(over: Partial<ActivityOverview> = {}): ActivityOverview {
@@ -23,7 +40,10 @@ export function overview(over: Partial<ActivityOverview> = {}): ActivityOverview
     settings: settings(),
     progress: null,
     totals: { sessions: 2, actions: 40, errors: 3, agents: 1 },
-    tools: [{ tool: 'Bash', count: 25, errors: 3 }, { tool: 'Read', count: 15, errors: 0 }],
+    tools: [
+      { tool: 'Bash', count: 25, errors: 3 },
+      { tool: 'Read', count: 15, errors: 0 },
+    ],
     commands: [{ target: 'npm test', count: 6, errors: 1, sessions: 2 }],
     usage: [usage()],
     weeks: [{ week: '2026-03-02', input: 1200, output: 800, cacheRead: 50_000, cacheWrite: 2000, costUsd: 1.5, unpriced: 0 }],
@@ -34,6 +54,13 @@ export function overview(over: Partial<ActivityOverview> = {}): ActivityOverview
   };
 }
 
-export const project = (over: Partial<Project> = {}): Project => ({
-  id: 'p1', name: 'Demo', root: '/work/demo', folders: [], tracks: [], sessions: [{ sessionId: 's1' }, { sessionId: 's9' }], ...over,
-}) as unknown as Project;
+export const project = (over: Partial<Project> = {}): Project =>
+  ({
+    id: 'p1',
+    name: 'Demo',
+    root: '/work/demo',
+    folders: [],
+    tracks: [],
+    sessions: [{ sessionId: 's1' }, { sessionId: 's9' }],
+    ...over,
+  }) as unknown as Project;

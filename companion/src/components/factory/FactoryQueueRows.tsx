@@ -13,20 +13,21 @@ export function FactoryQueueRow({ row, radio, onPick, onTrust }: { row: QueueRow
   const icon = radio ? (row.checked ? 'radio-button-on' : 'radio-button-off') : row.checked ? 'checkbox' : 'square-outline';
   return (
     <View style={[styles.row, taken && styles.taken]}>
-      <Pressable
-        onPress={() => onPick(row.key)}
-        disabled={taken}
-        style={styles.pick}
-        accessibilityRole={radio ? 'radio' : 'checkbox'}
-        accessibilityState={{ checked: row.checked, disabled: taken }}
-        accessibilityLabel={row.title}
-      >
+      <Pressable onPress={() => onPick(row.key)} disabled={taken} style={styles.pick} accessibilityRole={radio ? 'radio' : 'checkbox'} accessibilityState={{ checked: row.checked, disabled: taken }} accessibilityLabel={row.title}>
         <Ionicons name={icon} size={20} color={row.checked ? colors.accent : colors.textDim} />
         <View style={styles.text}>
           <Text style={styles.title}>{row.title}</Text>
-          {row.jobStage === null ? null : <Text style={styles.meta} accessibilityLabel={row.jobTitle}>{row.jobStage}</Text>}
+          {row.jobStage === null ? null : (
+            <Text style={styles.meta} accessibilityLabel={row.jobTitle}>
+              {row.jobStage}
+            </Text>
+          )}
           {row.meta === null ? null : <Text style={styles.meta}>{row.meta}</Text>}
-          {row.warnings.map((warning) => <Text key={warning} style={styles.warn}>{warning}</Text>)}
+          {row.warnings.map((warning) => (
+            <Text key={warning} style={styles.warn}>
+              {warning}
+            </Text>
+          ))}
         </View>
       </Pressable>
       {row.trust === null ? null : (
@@ -43,7 +44,11 @@ export function FactoryQueueNote({ text, error, retry, onRetry }: { text: string
   return (
     <View style={styles.note}>
       <Text style={[styles.meta, error && styles.error]}>{text}</Text>
-      {retry ? <Pressable onPress={onRetry} accessibilityRole="button"><Text style={styles.retry}>{TRY_AGAIN}</Text></Pressable> : null}
+      {retry ? (
+        <Pressable onPress={onRetry} accessibilityRole="button">
+          <Text style={styles.retry}>{TRY_AGAIN}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

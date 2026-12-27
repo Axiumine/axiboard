@@ -25,11 +25,22 @@ const body = () => {
   bodies.push(el);
   return el;
 };
-const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 
-beforeEach(() => { kit = installKit(project('p-a'), results); });
+beforeEach(() => {
+  kit = installKit(project('p-a'), results);
+});
 afterEach(() => {
-  for (const el of bodies.splice(0)) { unmountIsland(el); el.remove(); }
+  for (const el of bodies.splice(0)) {
+    unmountIsland(el);
+    el.remove();
+  }
   resetActionsTabState();
   kit.restore();
 });
@@ -37,25 +48,35 @@ afterEach(() => {
 describe('renderProjectActionsTab', () => {
   test('drawing into the same body again keeps it, and a body that left the page is retired when its project draws again', async () => {
     const first = body();
-    act(() => { renderProjectActionsTab(project('p-a'), first); });
-    act(() => { renderProjectActionsTab(project('p-a'), first); });
+    act(() => {
+      renderProjectActionsTab(project('p-a'), first);
+    });
+    act(() => {
+      renderProjectActionsTab(project('p-a'), first);
+    });
     await settle();
     expect(first.querySelector('#act-summary')).not.toBeNull();
     // Another project in another body: the first body is still on the page, so it stays.
     const second = body();
-    act(() => { renderProjectActionsTab(project('p-b'), second); });
+    act(() => {
+      renderProjectActionsTab(project('p-b'), second);
+    });
     await settle();
     expect(first.querySelector('#act-summary')).not.toBeNull();
     expect(second.querySelector('#act-summary')).not.toBeNull();
     // The first project draws into a new body: its old body is retired, the other project's stays.
     const third = body();
-    act(() => { renderProjectActionsTab(project('p-a'), third); });
+    act(() => {
+      renderProjectActionsTab(project('p-a'), third);
+    });
     await settle();
     expect(first.querySelector('#act-summary')).toBeNull();
     expect(third.querySelector('#act-summary')).not.toBeNull();
     // A body that is off the page is retired when another project draws.
     third.remove();
-    act(() => { renderProjectActionsTab(project('p-b'), second); });
+    act(() => {
+      renderProjectActionsTab(project('p-b'), second);
+    });
     expect(third.querySelector('#act-summary')).toBeNull();
   });
 });

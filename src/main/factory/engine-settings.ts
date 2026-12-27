@@ -256,11 +256,7 @@ function patched(before: FactorySettings, given: [string, unknown][]): FactorySe
   return normalizeFactorySettings(merged);
 }
 
-function saveSettings(
-  ctx: EngineCtx,
-  projectId: string,
-  patch: unknown,
-): { ok: true; settings: FactorySettings } | { error: string } {
+function saveSettings(ctx: EngineCtx, projectId: string, patch: unknown): { ok: true; settings: FactorySettings } | { error: string } {
   const { store, emit } = ctx.deps;
   const before = store.settings(projectId);
   const given = isRecord(patch) ? Object.entries(patch).filter(([key]) => !OWN_KEYS.includes(key)) : [];

@@ -27,12 +27,11 @@ export const PER_REQUEST = 20;
 // The dialog waits for the answer.
 const TIMEOUT_MS = 15_000;
 
-const fieldFor = (name: string): string =>
-  `${name}: pullRequests(headRefName: $${name}, baseRefName: $base, states: MERGED, first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { number headRefOid } }`;
+const fieldFor = (name: string): string => `${name}: pullRequests(headRefName: $${name}, baseRefName: $base, states: MERGED, first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { number headRefOid } }`;
 
 /** One field for each name: a branch goes in as a variable, never in the text. */
 function queryFor(names: string[]): string {
-  const variables = ['$owner: String!', '$repo: String!', '$base: String!', ...names.map(name => `$${name}: String!`)].join(', ');
+  const variables = ['$owner: String!', '$repo: String!', '$base: String!', ...names.map((name) => `$${name}: String!`)].join(', ');
   return `query(${variables}) {
   repository(owner: $owner, name: $repo) {
     ${names.map(fieldFor).join('\n    ')}
@@ -48,12 +47,20 @@ export async function mergedPullRequests(dir: string, base: string, asked: reado
   if (!target) return { found };
   for (let start = 0; start < asked.length; start += PER_REQUEST) {
     const some = new Map(asked.slice(start, start + PER_REQUEST).map((item, i) => [`b${i}`, item]));
-    const answer = await pr.graphql<{ repository: Partial<Record<string, { nodes: MergedNode[] }>> }>(target, queryFor([...some.keys()]), {
-      owner: target.owner, repo: target.repo, base, ...Object.fromEntries([...some].map(([name, item]) => [name, item.branch])),
-    }, TIMEOUT_MS);
+    const answer = await pr.graphql<{ repository: Partial<Record<string, { nodes: MergedNode[] }>> }>(
+      target,
+      queryFor([...some.keys()]),
+      {
+        owner: target.owner,
+        repo: target.repo,
+        base,
+        ...Object.fromEntries([...some].map(([name, item]) => [name, item.branch])),
+      },
+      TIMEOUT_MS,
+    );
     if (!answer.ok) return { found, error: answer.error };
     for (const [name, { branch, head }] of some) {
-      const merged = answer.data.repository[name]?.nodes.find(node => node.headRefOid === head);
+      const merged = answer.data.repository[name]?.nodes.find((node) => node.headRefOid === head);
       if (merged) found.set(branch, merged.number);
     }
   }

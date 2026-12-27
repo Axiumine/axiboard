@@ -3,16 +3,10 @@
 // Reading what an open pull request's tabs show, painting it again, and the
 // changes made to it. detail.tsx gives them out.
 import { flushSync } from 'react-dom';
-import {
-  PR_CHECKS_POLL_MS, PR_DETAIL_STALE_MS, prFindPr, prTypingIn, prdShape, prdState, prdStopPoll,
-  type AnyEntry, type DetailCtx, type DetailData, type DetailPr, type DetailState, type LoadKind, type TabState,
-} from './detail-model';
+import { PR_CHECKS_POLL_MS, PR_DETAIL_STALE_MS, prFindPr, prTypingIn, prdShape, prdState, prdStopPoll, type AnyEntry, type DetailCtx, type DetailData, type DetailPr, type DetailState, type LoadKind, type TabState } from './detail-model';
 import { prApi, type Answer, type DetailAnswer } from './pr-api';
 import { host } from './tab-host';
-import {
-  prDetails, prFilesKey, prIsShown, prItemSelectorFor, prRemoteOpts, prRepoState, prSelectedRepo, prShownRepos,
-  type Pr, type Project,
-} from './tab-model';
+import { prDetails, prFilesKey, prIsShown, prItemSelectorFor, prRemoteOpts, prRepoState, prSelectedRepo, prShownRepos, type Pr, type Project } from './tab-model';
 import { prPaintList } from './tab-paint';
 import { prLoad, prLoadFiles } from './tab-reading';
 
@@ -32,7 +26,10 @@ const stores = new WeakMap<DetailState, Store>();
 
 export function storeOf(d: DetailState): Store {
   let store = stores.get(d);
-  if (!store) { store = { listeners: new Set(), pr: null, seen: null }; stores.set(d, store); }
+  if (!store) {
+    store = { listeners: new Set(), pr: null, seen: null };
+    stores.set(d, store);
+  }
   return store;
 }
 
@@ -41,7 +38,11 @@ let inEffect = 0;
 
 export function inLayoutEffect(fn: () => void): void {
   inEffect++;
-  try { fn(); } finally { inEffect--; }
+  try {
+    fn();
+  } finally {
+    inEffect--;
+  }
 }
 
 /** Paint the detail of `d` again: a new paint, before returning (the callers read the page right after). */
@@ -49,14 +50,18 @@ function bump(d: DetailState): void {
   d.paint += 1;
   const store = storeOf(d);
   if (!store.listeners.size) return;
-  const notify = (): void => { for (const listener of [...store.listeners]) listener(); };
+  const notify = (): void => {
+    for (const listener of [...store.listeners]) listener();
+  };
   if (inEffect) notify();
   else flushSync(notify);
 }
 
 /** The `.pr-detail` of a pull request where it is on the page now, if it is. */
 function detailElement(ctx: DetailCtx): HTMLElement | null {
-  const item = host().activeBody(ctx.project)?.querySelector(prItemSelectorFor(ctx.state, ctx.repoPath, ctx.pr.number));
+  const item = host()
+    .activeBody(ctx.project)
+    ?.querySelector(prItemSelectorFor(ctx.state, ctx.repoPath, ctx.pr.number));
   return item?.querySelector<HTMLElement>('.pr-detail') ?? null;
 }
 
@@ -66,7 +71,10 @@ function detailElement(ctx: DetailCtx): HTMLElement | null {
  */
 export function prdRepaint(ctx: DetailCtx, pr: DetailPr = ctx.pr): void {
   const { d } = ctx;
-  if (prTypingIn(ctx.detail ?? detailElement(ctx))) { d.pending = true; return; }
+  if (prTypingIn(ctx.detail ?? detailElement(ctx))) {
+    d.pending = true;
+    return;
+  }
   d.pending = false;
   prdStopPoll(d);
   storeOf(d).pr = pr;
@@ -88,7 +96,7 @@ function ensureShown(ctx: DetailCtx): void {
 /** While something runs, the checks are read again every 15 seconds, as long as this tab is shown. */
 function watchChecks(ctx: DetailCtx): void {
   const { project, pr, data, d } = ctx;
-  if (d.tab !== 'checks' || !d.checks?.list?.some(c => c.bucket === 'pending')) return;
+  if (d.tab !== 'checks' || !d.checks?.list?.some((c) => c.bucket === 'pending')) return;
   d.pollTimer = setTimeout(() => {
     d.pollTimer = null;
     if (d.tab === 'checks' && data.expanded.has(pr.number) && host().activeBody(project)) void prdLoad(ctx, 'checks', { quiet: true });
@@ -193,7 +201,10 @@ export async function prdLoad(ctx: DetailCtx, what: LoadKind, { quiet = false }:
 /** A tab's data: read when never read, read again quietly when older than a minute. */
 export function prdEnsure(ctx: DetailCtx, what: LoadKind): void {
   const entry = slots(ctx.d)[what];
-  if (!entry) { void prdLoad(ctx, what); return; }
+  if (!entry) {
+    void prdLoad(ctx, what);
+    return;
+  }
   if (!entry.loading && Date.now() - (entry.loadedAt || 0) > PR_DETAIL_STALE_MS) void prdLoad(ctx, what, { quiet: true });
 }
 

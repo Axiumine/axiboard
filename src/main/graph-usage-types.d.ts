@@ -57,9 +57,7 @@ export interface GraphUsageOptions {
   log?: { warn?: (...args: unknown[]) => void } | null;
 }
 
-export type RemoveResult =
-  | { ok: true; deleted: string[]; freedBytes: number; failed: { name: string; error: string }[]; skipped: string[] }
-  | { ok: false; error: string };
+export type RemoveResult = { ok: true; deleted: string[]; freedBytes: number; failed: { name: string; error: string }[]; skipped: string[] } | { ok: false; error: string };
 export type ReindexResult = { ok: true } | { ok: false; error: string };
 
 export interface GraphUsageAnswer {

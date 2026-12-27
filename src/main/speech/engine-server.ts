@@ -48,7 +48,9 @@ class Turns {
 
   take(work: () => void | Promise<void>): Promise<void> {
     const done = this.last.then(work);
-    this.last = done.catch(() => { /* whoever gave it says so */ });
+    this.last = done.catch(() => {
+      /* whoever gave it says so */
+    });
     return done;
   }
 }
@@ -79,19 +81,32 @@ class EngineServer {
 
   private async handle(message: Exclude<ToEngine, { type: 'drop' }>): Promise<void> {
     switch (message.type) {
-      case 'probe': return this.orUnusable(async () => { this.port.postMessage({ type: 'probed', gpu: await this.library.hasGpu() }); });
-      case 'load': return this.orUnusable(async () => {
-        this.models = await this.library.load(message);
-        this.port.postMessage({ type: 'loaded' });
-      });
-      case 'audio': return this.hear(message.stream, message.samples);
-      case 'open': this.open(message); break;
-      case 'close': this.close(message.stream); break;
+      case 'probe':
+        return this.orUnusable(async () => {
+          this.port.postMessage({ type: 'probed', gpu: await this.library.hasGpu() });
+        });
+      case 'load':
+        return this.orUnusable(async () => {
+          this.models = await this.library.load(message);
+          this.port.postMessage({ type: 'loaded' });
+        });
+      case 'audio':
+        return this.hear(message.stream, message.samples);
+      case 'open':
+        this.open(message);
+        break;
+      case 'close':
+        this.close(message.stream);
+        break;
     }
   }
 
   private async orUnusable(work: () => Promise<void>): Promise<void> {
-    try { await work(); } catch (err) { this.port.postMessage({ type: 'unusable', message: messageOf(err) }); }
+    try {
+      await work();
+    } catch (err) {
+      this.port.postMessage({ type: 'unusable', message: messageOf(err) });
+    }
   }
 
   private open({ stream: id, mode, language, vocabulary }: Extract<ToEngine, { type: 'open' }>): void {
@@ -102,8 +117,12 @@ class EngineServer {
       const cutter = new PieceCutter({
         detector,
         ...(models.most !== undefined && { most: models.most }),
-        onPiece: (piece) => { this.queue(stream, piece, models); },
-        onVoice: (speaking) => { this.port.postMessage({ type: 'voice', stream: id, speaking }); },
+        onPiece: (piece) => {
+          this.queue(stream, piece, models);
+        },
+        onVoice: (speaking) => {
+          this.port.postMessage({ type: 'voice', stream: id, speaking });
+        },
       });
       const stream: Stream = { id, mode, language, vocabulary, detector, cutter, waiting: [], ended: new AbortController(), said: [], waitsUntil: -1 };
       this.streams.set(id, stream);
@@ -127,7 +146,11 @@ class EngineServer {
   private async hear(id: number, samples: Float32Array): Promise<void> {
     const stream = this.streams.get(id);
     if (!stream) return;
-    try { await stream.cutter.feed(samples); } catch (err) { this.fail(stream, err); }
+    try {
+      await stream.cutter.feed(samples);
+    } catch (err) {
+      this.fail(stream, err);
+    }
   }
 
   private close(id: number): void {
@@ -150,7 +173,9 @@ class EngineServer {
     this.end(id);
     this.dropped.add(id);
     // By then whatever was sent before it has had its turn.
-    void this.hearing.take(() => { this.dropped.delete(id); });
+    void this.hearing.take(() => {
+      this.dropped.delete(id);
+    });
   }
 
   /** It hears no more, and what it said is not wanted. */
@@ -160,7 +185,9 @@ class EngineServer {
     this.streams.delete(id);
     stream.ended.abort();
     // After the audio it is at work on.
-    void this.hearing.take(() => { stream.detector.dispose(); });
+    void this.hearing.take(() => {
+      stream.detector.dispose();
+    });
   }
 
   private fail(stream: Stream, err: unknown): void {
@@ -199,5 +226,7 @@ class EngineServer {
 /** Do the work of the engine's process for the app at the other end of `port`. */
 export function serveEngine(port: EnginePort, library: SpeechLibrary): void {
   const server = new EngineServer(port, library);
-  port.onMessage((message) => { if (isToEngine(message)) server.receive(message); });
+  port.onMessage((message) => {
+    if (isToEngine(message)) server.receive(message);
+  });
 }

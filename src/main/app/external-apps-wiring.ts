@@ -33,7 +33,7 @@ export interface ExternalAppsDeps {
 }
 
 /** The names the running tunnels publish: a request that came through one carries it. */
-const hostsOf = (routes: Record<string, string>): string[] => Object.values(routes).map(url => new URL(url).host);
+const hostsOf = (routes: Record<string, string>): string[] => Object.values(routes).map((url) => new URL(url).host);
 
 /** The addresses to give an app: those of the tunnels that are set up, running or not. ngrok's may be known only while it runs. */
 function addressesOf(tunnels: Pick<ReturnType<typeof createRemoteTunnels>, 'status' | 'routes'>): ExternalAddress[] {
@@ -48,9 +48,11 @@ function addressesOf(tunnels: Pick<ReturnType<typeof createRemoteTunnels>, 'stat
 
 export function createExternalApps(deps: ExternalAppsDeps): { serve: (req: http.IncomingMessage, res: http.ServerResponse) => boolean } {
   const { ipcMain, database, sessionTools, tunnels, remoteAccess, getSetting, setSetting, emit, log, appVersion } = deps;
-  const changed = (): void => { emit('external-apps-changed'); };
+  const changed = (): void => {
+    emit('external-apps-changed');
+  };
   const clients = new ExternalClients(database, { changed });
-  readClientNames(id => clients.get(id)?.name ?? null);
+  readClientNames((id) => clients.get(id)?.name ?? null);
   const isOn = (): boolean => fieldsOf(getSetting(SETTING)).isOn === true;
   const control = new ExternalControl({ host: sessionTools.host, core: sessionTools.control.shared, clients, log });
   const entry = new ExternalEntry({ isOn, hosts: () => hostsOf(tunnels().routes()), clients, control, log, appVersion });
@@ -61,7 +63,9 @@ export function createExternalApps(deps: ExternalAppsDeps): { serve: (req: http.
   const projects = () => sessionTools.host.projects.listProjects().map(({ id, name }) => ({ id, name }));
   const state = (): ExternalAppsState => ({ isOn: isOn(), hasRemoteAccess: remoteAccess().enabled, addresses: addressesOf(tunnels()), clients: clients.list(), projects: projects() });
   registerExternalApps(ipcMain, {
-    state, clients, end,
+    state,
+    clients,
+    end,
     projectIds: () => projects().map(({ id }) => id),
     setOn(on) {
       setSetting(SETTING, { isOn: on });

@@ -30,7 +30,7 @@ export function gitGraphCommitDropVisible(commit: GgCommit | null | undefined): 
   if (parents.length >= 2) return false; // merge commit
   const children = commit.children || [];
   if (children.length !== 1) return false;
-  return children.every(child => (child.parents || []).length < 2);
+  return children.every((child) => (child.parents || []).length < 2);
 }
 
 export function gitGraphClosestAttr(el: Element | null | undefined, attr: string): string | null {

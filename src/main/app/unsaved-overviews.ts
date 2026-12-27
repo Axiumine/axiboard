@@ -11,7 +11,9 @@ import type { IpcMainLike } from '../ipc/handler-types';
  */
 const ACK_MS = 10_000;
 
-interface Sent { sender: WebContents }
+interface Sent {
+  sender: WebContents;
+}
 
 interface Question {
   answer: Promise<boolean>;
@@ -56,7 +58,7 @@ export class UnsavedOverviews {
   async settle(): Promise<boolean> {
     for (const page of [...this.#unsaved]) {
       this.#windowOf(page)?.show();
-      if (!await this.#ask(page)) return false;
+      if (!(await this.#ask(page))) return false;
     }
     return true;
   }
@@ -71,16 +73,22 @@ export class UnsavedOverviews {
     };
     page.on('destroyed', forget);
     page.on('render-process-gone', forget);
-    page.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => { if (isMainFrame && !isSameDocument) forget(); });
+    page.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+      if (isMainFrame && !isSameDocument) forget();
+    });
     const win = this.#windowOf(page);
-    win?.on('close', (event) => { this.#hold(event, win, page); });
+    win?.on('close', (event) => {
+      this.#hold(event, win, page);
+    });
   }
 
   /** The window closes once its page has asked. */
   #hold(event: Pick<Event, 'defaultPrevented' | 'preventDefault'>, win: BrowserWindow, page: WebContents): void {
     if (event.defaultPrevented || !this.#unsaved.has(page)) return;
     event.preventDefault();
-    void this.#ask(page).then((goes) => { if (goes && !win.isDestroyed()) win.close(); });
+    void this.#ask(page).then((goes) => {
+      if (goes && !win.isDestroyed()) win.close();
+    });
   }
 
   /** Whether the page may go; from then on it has nothing unsaved. */
@@ -88,13 +96,23 @@ export class UnsavedOverviews {
     const asked = this.#questions.get(page);
     if (asked) return asked.answer;
     let settle: (goes: boolean) => void = () => {};
-    const answer = new Promise<boolean>((resolve) => { settle = resolve; }).then((goes) => {
+    const answer = new Promise<boolean>((resolve) => {
+      settle = resolve;
+    }).then((goes) => {
       clearTimeout(question.timer);
       this.#questions.delete(page);
       if (goes) this.#unsaved.delete(page);
       return goes;
     });
-    const question: Question = { answer, settle: (goes) => { settle(goes); }, timer: setTimeout(() => { settle(true); }, this.#ackMs) };
+    const question: Question = {
+      answer,
+      settle: (goes) => {
+        settle(goes);
+      },
+      timer: setTimeout(() => {
+        settle(true);
+      }, this.#ackMs),
+    };
     this.#questions.set(page, question);
     page.send('overview-close-asked');
     return answer;

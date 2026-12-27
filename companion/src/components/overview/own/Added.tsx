@@ -26,22 +26,38 @@ export function Added({ project, sources, now, room, width, scale: { fit, button
   const source = softSource({ sources, now }, 'added');
   const total = source?.total ?? 0;
   const left = room - BUTTON_AREA;
-  const press = () => { if (!isSecondPress() && !adding) void pickAndAdd(project); };
+  const press = () => {
+    if (!isSecondPress() && !adding) void pickAndAdd(project);
+  };
   const said = canDrop && canAdd ? dropText(total) : COPIED_TEXT;
   return (
     <View style={styles.all}>
       <View style={styles.place}>
         {canAdd ? (
           <Pressable onPress={press} style={({ pressed }) => [styles.area, (pressed || adding > 0) && styles.faded]} accessibilityRole="button" accessibilityLabel="Add files" aria-disabled={adding > 0} aria-busy={adding > 0}>
-            <View style={[styles.box, { height: button }]}><CardText style={styles.text} numberOfLines={1}>Add files</CardText></View>
+            <View style={[styles.box, { height: button }]}>
+              <CardText style={styles.text} numberOfLines={1}>
+                Add files
+              </CardText>
+            </View>
           </Pressable>
         ) : null}
-        <CardText style={styles.said} numberOfLines={1} aria-live="polite">{adding ? addingText(adding) : said}</CardText>
+        <CardText style={styles.said} numberOfLines={1} aria-live="polite">
+          {adding ? addingText(adding) : said}
+        </CardText>
       </View>
-      {source && total > 0 && left >= fit.heights.row
-        ? <Rows body={{ kind: 'rows', rows: addedRows(source, now) }} height={left} width={width} title={added.title} total={total} isLeast={false} opens={{ op: 'open-tab', tab: 'files' }} onAction={onAction} />
-        : null}
-      {canAdd ? <FileDrop label={dropText(total)} onFiles={(files) => { void addFiles(project, files.map(({ uri, name }) => ({ uri, name: attachmentName(name) }))); }} /> : null}
+      {source && total > 0 && left >= fit.heights.row ? <Rows body={{ kind: 'rows', rows: addedRows(source, now) }} height={left} width={width} title={added.title} total={total} isLeast={false} opens={{ op: 'open-tab', tab: 'files' }} onAction={onAction} /> : null}
+      {canAdd ? (
+        <FileDrop
+          label={dropText(total)}
+          onFiles={(files) => {
+            void addFiles(
+              project,
+              files.map(({ uri, name }) => ({ uri, name: attachmentName(name) })),
+            );
+          }}
+        />
+      ) : null}
     </View>
   );
 }

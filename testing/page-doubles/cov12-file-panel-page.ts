@@ -31,8 +31,13 @@ export class FakeViewerPanel implements FakeViewer {
   goToLocation = vi.fn();
   editorView = { requestMeasure: vi.fn(), focus: vi.fn() };
   options: Record<string, unknown>;
-  constructor(_host: HTMLElement, options: Record<string, unknown>) { this.options = options; viewers.push(this); }
-  isDirty(): boolean { return this.dirty; }
+  constructor(_host: HTMLElement, options: Record<string, unknown>) {
+    this.options = options;
+    viewers.push(this);
+  }
+  isDirty(): boolean {
+    return this.dirty;
+  }
 }
 
 /** What the panel gives the session's EditorTabs to call back. */
@@ -56,9 +61,17 @@ export class FakeEditorTabs {
   last: FakeTab | null = null;
   host: HTMLElement;
   options: TabsCallbacks;
-  constructor(host: HTMLElement, options: TabsCallbacks) { this.host = host; this.options = options; FakeEditorTabs.all.push(this); }
-  find(path: string): FakeTab | null { return this.tabs.find((tab) => tab.path === path) ?? null; }
-  lastUsed(): FakeTab | null { return this.last; }
+  constructor(host: HTMLElement, options: TabsCallbacks) {
+    this.host = host;
+    this.options = options;
+    FakeEditorTabs.all.push(this);
+  }
+  find(path: string): FakeTab | null {
+    return this.tabs.find((tab) => tab.path === path) ?? null;
+  }
+  lastUsed(): FakeTab | null {
+    return this.last;
+  }
   add(path: string): FakeTab {
     const known = this.find(path);
     if (known) return known;
@@ -70,17 +83,29 @@ export class FakeEditorTabs {
     tab.loaded = true;
     tab.panel ??= new FakeViewerPanel(this.host, {});
   });
-  activate = vi.fn((tab: FakeTab) => { this.active = tab; this.options.onActivate(tab); });
-  select = vi.fn((tab: FakeTab) => { this.activate(tab); return Promise.resolve(); });
+  activate = vi.fn((tab: FakeTab) => {
+    this.active = tab;
+    this.options.onActivate(tab);
+  });
+  select = vi.fn((tab: FakeTab) => {
+    this.activate(tab);
+    return Promise.resolve();
+  });
   remove = vi.fn<(tab: FakeTab, options?: unknown) => void>((tab) => {
     this.tabs.splice(this.tabs.indexOf(tab), 1);
     if (this.active === tab) this.active = null;
     this.options.onRemove(tab);
     if (!this.tabs.length) this.options.onEmpty();
   });
-  close = vi.fn((tab: FakeTab) => { this.remove(tab); return Promise.resolve(true); });
+  close = vi.fn((tab: FakeTab) => {
+    this.remove(tab);
+    return Promise.resolve(true);
+  });
   openInWindow = vi.fn<(tab: FakeTab) => Promise<boolean>>(() => Promise.resolve(true));
-  relocate = vi.fn((tab: FakeTab, path: string) => { tab.path = path; return Promise.resolve(); });
+  relocate = vi.fn((tab: FakeTab, path: string) => {
+    tab.path = path;
+    return Promise.resolve();
+  });
   destroy = vi.fn();
   setStorageKey = vi.fn();
 }
@@ -130,4 +155,3 @@ export const panelPage = {
   session: vi.fn((sessionId: string) => sessions.get(sessionId) ?? null),
   terminalOf: vi.fn((sessionId: string) => fits.get(sessionId) ?? null),
 };
-

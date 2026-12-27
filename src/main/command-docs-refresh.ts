@@ -36,8 +36,14 @@ export interface DocsPart {
   [key: string]: unknown;
 }
 
-interface DocsSource { id: string; url?: string; buildOnly?: boolean }
-interface CliModule { SOURCES: DocsSource[] }
+interface DocsSource {
+  id: string;
+  url?: string;
+  buildOnly?: boolean;
+}
+interface CliModule {
+  SOURCES: DocsSource[];
+}
 
 /** What the refresher needs of harnesses/commands (the real module, or a fake in tests). */
 export interface DocsCatalog {
@@ -62,7 +68,10 @@ export interface DocsRefresherOptions {
   catalog?: DocsCatalog;
 }
 
-interface Saved { checkedAt: number; part: DocsPart | null }
+interface Saved {
+  checkedAt: number;
+  part: DocsPart | null;
+}
 export type RefreshResult = 'fresh' | 'unchanged' | 'updated' | 'failed' | 'skipped';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -83,7 +92,9 @@ function savedParts(cacheDir: string | undefined) {
     const known = state.get(cli);
     if (known) return known;
     let saved: Partial<Saved> | null = null;
-    try { saved = JSON.parse(fs.readFileSync(file(cli), 'utf8')); } catch {}
+    try {
+      saved = JSON.parse(fs.readFileSync(file(cli), 'utf8'));
+    } catch {}
     const value: Saved = { checkedAt: (saved && saved.checkedAt) || 0, part: (saved && saved.part) || null };
     state.set(cli, value);
     return value;
@@ -179,17 +190,7 @@ async function refresh(refresher: Refresher, cli: string, mod: CliModule): Promi
   return 'updated';
 }
 
-export function createDocsRefresher({
-  cacheDir,
-  fetchImpl = (url, init) => fetch(url, init),
-  packed = () => null,
-  versionOf = () => null,
-  emit = () => {},
-  now = Date.now,
-  ttlMs = DAY_MS,
-  timeoutMs = 10000,
-  catalog = commands,
-}: DocsRefresherOptions = {}) {
+export function createDocsRefresher({ cacheDir, fetchImpl = (url, init) => fetch(url, init), packed = () => null, versionOf = () => null, emit = () => {}, now = Date.now, ttlMs = DAY_MS, timeoutMs = 10000, catalog = commands }: DocsRefresherOptions = {}) {
   const store = savedParts(cacheDir);
   const refresher: Refresher = { store, fetchImpl, packed, versionOf, emit, now, timeoutMs, catalog };
   const running = new Map<string, Promise<RefreshResult>>(); // cli → Promise
@@ -207,7 +208,9 @@ export function createDocsRefresher({
     const active = running.get(cli);
     if (active) return active;
     if (now() - store.load(cli).checkedAt < ttlMs) return Promise.resolve('fresh');
-    const job = refresh(refresher, cli, mod).catch((): RefreshResult => 'failed').finally(() => running.delete(cli));
+    const job = refresh(refresher, cli, mod)
+      .catch((): RefreshResult => 'failed')
+      .finally(() => running.delete(cli));
     running.set(cli, job);
     return job;
   }

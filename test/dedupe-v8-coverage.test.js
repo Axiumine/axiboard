@@ -44,12 +44,38 @@ test('sizeOf and weightOf: the form of a script, and how much of it ran', async 
 test('winners: the form that ran most, then the one of most processes, then the longest', async () => {
   const { winners } = await load();
   const forms = new Map([
-    ['by-weight', new Map([[10, { processes: 5, weight: 1 }], [20, { processes: 1, weight: 9 }]])],
-    ['by-processes', new Map([[10, { processes: 1, weight: 4 }], [20, { processes: 3, weight: 4 }]])],
-    ['by-size', new Map([[10, { processes: 2, weight: 4 }], [20, { processes: 2, weight: 4 }]])],
+    [
+      'by-weight',
+      new Map([
+        [10, { processes: 5, weight: 1 }],
+        [20, { processes: 1, weight: 9 }],
+      ]),
+    ],
+    [
+      'by-processes',
+      new Map([
+        [10, { processes: 1, weight: 4 }],
+        [20, { processes: 3, weight: 4 }],
+      ]),
+    ],
+    [
+      'by-size',
+      new Map([
+        [10, { processes: 2, weight: 4 }],
+        [20, { processes: 2, weight: 4 }],
+      ]),
+    ],
     ['alone', new Map([[7, { processes: 1, weight: 0 }]])],
   ]);
-  assert.deepEqual([...winners(forms)], [['by-weight', 20], ['by-processes', 20], ['by-size', 20], ['alone', 7]]);
+  assert.deepEqual(
+    [...winners(forms)],
+    [
+      ['by-weight', 20],
+      ['by-processes', 20],
+      ['by-size', 20],
+      ['alone', 7],
+    ],
+  );
 });
 
 test('isForeign: the modules of Node and the packages of node_modules are not files of the repository', async () => {
@@ -75,7 +101,10 @@ test('prune takes the scripts of Node and of node_modules out of every report, w
   fs.writeFileSync(path.join(dir, 'notes.txt'), 'not a report');
 
   assert.equal(prune(dir), 3);
-  assert.deepEqual(read(dir, 'coverage-1.json').result.map((one) => one.url), ['file:///app/src/a.ts']);
+  assert.deepEqual(
+    read(dir, 'coverage-1.json').result.map((one) => one.url),
+    ['file:///app/src/a.ts'],
+  );
   assert.deepEqual(Object.keys(read(dir, 'coverage-1.json')['source-map-cache']), ['file:///app/src/a.ts']);
   assert.deepEqual(read(dir, 'coverage-3.json'), { result: [], 'source-map-cache': {} });
   assert.equal(Object.hasOwn(read(dir, 'coverage-2.json'), 'source-map-cache'), false, 'a report with nothing foreign is left as it is');

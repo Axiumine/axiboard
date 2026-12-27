@@ -21,7 +21,7 @@ function inOrder(text: string, letters: string): boolean {
 function rankOf(command: { label: string; group: string }, typed: string, words: string[]): number {
   const label = command.label.toLowerCase();
   const all = `${command.group} ${command.label}`.toLowerCase();
-  const ranks = [label.startsWith(typed), label.includes(` ${typed}`), label.includes(typed), words.every(word => all.includes(word))];
+  const ranks = [label.startsWith(typed), label.includes(` ${typed}`), label.includes(typed), words.every((word) => all.includes(word))];
   const rank = ranks.indexOf(true);
   if (rank >= 0) return rank;
   return inOrder(label, words.join('')) ? ranks.length : -1;
@@ -34,7 +34,7 @@ function matchCommands<T extends { label: string; group: string }>(commands: T[]
   const words = typed.split(/\s+/);
   return commands
     .map((command, at) => ({ command, at, rank: rankOf(command, typed, words) }))
-    .filter(found => found.rank >= 0)
+    .filter((found) => found.rank >= 0)
     .sort((a, b) => a.rank - b.rank || a.at - b.at)
     .map(({ command }) => command);
 }
@@ -42,11 +42,11 @@ function matchCommands<T extends { label: string; group: string }>(commands: T[]
 /** The five used last (`recent`, the last one first) among the commands and the places, then the other commands in their order. */
 function recentFirst<T extends { id: string }>(recent: readonly string[], commands: T[], jumps: T[] = []): T[] {
   const all = [...commands, ...jumps];
-  const used = recent.flatMap(id => all.find(command => command.id === id) ?? []).slice(0, RECENT_SHOWN);
-  return [...used, ...commands.filter(command => !used.includes(command))];
+  const used = recent.flatMap((id) => all.find((command) => command.id === id) ?? []).slice(0, RECENT_SHOWN);
+  return [...used, ...commands.filter((command) => !used.includes(command))];
 }
 
 /** The ids used, with `id` used now. */
-const usedNow = (recent: readonly string[], id: string): string[] => [id, ...recent.filter(each => each !== id)].slice(0, RECENT_KEPT);
+const usedNow = (recent: readonly string[], id: string): string[] => [id, ...recent.filter((each) => each !== id)].slice(0, RECENT_KEPT);
 
 export { inOrder, matchCommands, recentFirst, usedNow };

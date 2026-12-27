@@ -12,7 +12,7 @@ const hub = { path: '/w/hub', github: true, gitlab: false, otherHosts: [] };
 const lab = { path: '/w/lab', github: false, gitlab: true, otherHosts: [] };
 
 describe('the services of a repository', () => {
-  it('are what the computer said; for a path it did not list, the first one\'s', () => {
+  it("are what the computer said; for a path it did not list, the first one's", () => {
     const answer = { ok: true, repositories: [hub, lab] };
     expect(forgesOf(answer, '/w/lab')).toBe(lab);
     expect(forgesOf(answer, '/w/hub/vendor')).toBe(hub);
@@ -25,7 +25,7 @@ describe('the services of a repository', () => {
     expect(forgesOf({ ok: true, repositories: [] }, '/w/hub')).toEqual({ path: '', github: false, gitlab: false, otherHosts: [] });
   });
 
-  it('may be a GitLab of one\'s own only on neither service, with a server that is neither by name', () => {
+  it("may be a GitLab of one's own only on neither service, with a server that is neither by name", () => {
     const unnamed = { path: '/w/own', github: false, gitlab: false, otherHosts: ['git.example.com'] };
     expect(mayBeGitlab(unnamed)).toBe(true);
     expect(mayBeGitlab({ ...unnamed, github: true })).toBe(false);
@@ -34,7 +34,7 @@ describe('the services of a repository', () => {
     expect(mayBeGitlab(null)).toBe(false);
   });
 
-  it('take the computer\'s words when it has no glab to ask', () => {
+  it("take the computer's words when it has no glab to ask", () => {
     expect(missingGlab({ state: 'glab-missing', error: 'Install glab' })).toBe('Install glab');
     expect(missingGlab({ state: 'no-project', error: 'x', otherHosts: [], hosts: [] })).toBeNull();
     expect(missingGlab({ error: 'x' })).toBeNull();

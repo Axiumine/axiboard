@@ -108,11 +108,21 @@ function moveStored(deps: PendingLaunchDeps, tempId: string, session: PendingSes
     try {
       deps.moveSessionAssignment(tempId, realId);
       deps.rekeyPlanLinks(tempId, realId);
-    } catch (err) { log.error('[projects] assignment move failed', err); }
+    } catch (err) {
+      log.error('[projects] assignment move failed', err);
+    }
   }
-  try { dbModule.rekeyScheduleSession(tempId, realId); } catch (err) { log.error('[schedule] rekey failed', err); }
+  try {
+    dbModule.rekeyScheduleSession(tempId, realId);
+  } catch (err) {
+    log.error('[schedule] rekey failed', err);
+  }
   // Who launched it, its squad and its token follow it, and so do its children.
-  try { dbModule.rekeySessionLaunch(tempId, realId); } catch (err) { log.error('[session-control] launch rekey failed', err); }
+  try {
+    dbModule.rekeySessionLaunch(tempId, realId);
+  } catch (err) {
+    log.error('[session-control] launch rekey failed', err);
+  }
 }
 
 /** A pending session is now known by the id of its transcript. */
@@ -173,9 +183,7 @@ function freshTranscripts(deps: PendingLaunchDeps, h: LaunchHarness, since: numb
   const { PROJECTS_DIR, fs, path } = deps;
   const candidates: string[] = [];
   // Claude's folders live under the injected PROJECTS_DIR, not its own root.
-  const dirs = h.folderPrefix
-    ? h.listFolders().map(f => h.folderPath(f.slice(present(h.folderPrefix, 'folder prefix').length)))
-    : h.listFolders().map(f => path.join(PROJECTS_DIR, f));
+  const dirs = h.folderPrefix ? h.listFolders().map((f) => h.folderPath(f.slice(present(h.folderPrefix, 'folder prefix').length))) : h.listFolders().map((f) => path.join(PROJECTS_DIR, f));
   for (const dir of dirs) {
     for (const filePath of h.listTranscripts(dir)) {
       try {

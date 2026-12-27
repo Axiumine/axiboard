@@ -11,10 +11,7 @@ const hgModule = require(srcPaths.file('hg'));
 const { isHgRepo, status, snapshot } = hgModule;
 
 test('the facade has a twin of every call on git.ts', () => {
-  assert.deepEqual(Object.keys(hgModule).sort(), [
-    'discardFiles', 'fileDiff', 'ignorePaths', 'isHgRepo', 'readEditableFile', 'readStagedChanges',
-    'saveEditedFile', 'sideDiff', 'snapshot', 'stageFiles', 'stageLines', 'status',
-  ]);
+  assert.deepEqual(Object.keys(hgModule).sort(), ['discardFiles', 'fileDiff', 'ignorePaths', 'isHgRepo', 'readEditableFile', 'readStagedChanges', 'saveEditedFile', 'sideDiff', 'snapshot', 'stageFiles', 'stageLines', 'status']);
   for (const name of Object.keys(hgModule)) assert.equal(typeof hgModule[name], 'function', name);
 });
 
@@ -31,8 +28,17 @@ test('a folder is a repository after hg init, and only one that exists', { skip:
 test('a repository before its first commit', { skip: fx.skip }, async (t) => {
   const repo = fx.makeRepo(t, {});
   assert.deepEqual(await snapshot(repo), {
-    git: true, branch: 'default', detached: false, head: '', dirty: false, ahead: null, behind: null,
-    operation: null, changes: [], stats: { insertions: 0, deletions: 0 }, commits: [],
+    git: true,
+    branch: 'default',
+    detached: false,
+    head: '',
+    dirty: false,
+    ahead: null,
+    behind: null,
+    operation: null,
+    changes: [],
+    stats: { insertions: 0, deletions: 0 },
+    commits: [],
   });
 });
 
@@ -44,7 +50,11 @@ test('status names the bookmark, else the branch, and the changed paths when ask
   fx.hg(repo, ['bookmark', 'topic']);
   fx.write(repo, { 'new.txt': 'n\n' });
   assert.deepEqual(await status(repo, { withPaths: true }), {
-    branch: 'topic', dirty: true, ahead: null, behind: null, changed: ['new.txt'],
+    branch: 'topic',
+    dirty: true,
+    ahead: null,
+    behind: null,
+    changed: ['new.txt'],
   });
 });
 
@@ -59,7 +69,10 @@ test('the snapshot has the commits, the changes and the lines they add and remov
   assert.match(shot.head, /^[0-9a-f]{12}$/);
   assert.equal(shot.dirty, true);
   assert.equal(shot.operation, null);
-  assert.deepEqual(shot.changes.map((c) => c.path), ['f.txt', 'bin', 'gone.txt', 'untracked.txt']);
+  assert.deepEqual(
+    shot.changes.map((c) => c.path),
+    ['f.txt', 'bin', 'gone.txt', 'untracked.txt'],
+  );
   assert.deepEqual(shot.stats, { insertions: 3, deletions: 3 });
   assert.equal(shot.commits.length, 2);
   const [last] = shot.commits;
@@ -75,8 +88,13 @@ test('the snapshot says what operation is under way', { skip: fx.skip }, async (
   const operation = async () => (await snapshot(repo)).operation;
   const mark = (name) => fs.writeFileSync(path.join(repo, '.hg', name), '');
   const unmark = (name) => fs.rmSync(path.join(repo, '.hg', name));
-  for (const [file, expected] of [['bisect.state', 'bisect'], ['graftstate', 'cherry-pick'], ['shelvedstate', 'rebase'],
-    ['histedit-state', 'rebase'], ['rebasestate', 'rebase']]) {
+  for (const [file, expected] of [
+    ['bisect.state', 'bisect'],
+    ['graftstate', 'cherry-pick'],
+    ['shelvedstate', 'rebase'],
+    ['histedit-state', 'rebase'],
+    ['rebasestate', 'rebase'],
+  ]) {
     mark(file);
     assert.equal(await operation(), expected);
     unmark(file);

@@ -35,15 +35,26 @@ function run(args, { env = {} } = {}) {
   const child = spawn(process.execPath, [ENTRY, ...args], { env: spawnEnv({ ...process.env, ...env }), stdio: ['ignore', 'ignore', 'pipe'] });
   children.add(child);
   let stderr = '';
-  child.stderr.on('data', (chunk) => { stderr += chunk; });
-  const ended = new Promise((resolve) => child.on('close', (code, signal) => { children.delete(child); resolve({ code, signal, stderr }); }));
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk;
+  });
+  const ended = new Promise((resolve) =>
+    child.on('close', (code, signal) => {
+      children.delete(child);
+      resolve({ code, signal, stderr });
+    }),
+  );
   return { child, ended };
 }
 
 const argsOf = (where, version = '9.9.9') => ['--data-dir', where.dataDir, '--ide-dir', where.ideDir, '--version', version];
 /** The log's text, '' while there is none: the bridge removes a big one as it starts, so it can go between a look and a read. */
 const logOf = (where) => {
-  try { return fs.readFileSync(bridgeFiles(where.dataDir).log, 'utf8'); } catch { return ''; }
+  try {
+    return fs.readFileSync(bridgeFiles(where.dataDir).log, 'utf8');
+  } catch {
+    return '';
+  }
 };
 const started = (where) => waitUntil(() => logOf(where).includes('] started (pid '), { timeout: 20000, interval: 25 });
 
@@ -109,7 +120,9 @@ test('a bridge that cannot start says why and ends with 1', async () => {
 test('an uncaught error and an unhandled rejection are logged and do not end the bridge', async () => {
   const where = place();
   const preload = path.join(where.dir, 'preload.js');
-  fs.writeFileSync(preload, `
+  fs.writeFileSync(
+    preload,
+    `
     const timer = setInterval(() => {
       if (process.listenerCount('uncaughtException') === 0) return;
       clearInterval(timer);
@@ -118,7 +131,8 @@ test('an uncaught error and an unhandled rejection are logged and do not end the
       setTimeout(() => { Promise.reject('plain text'); }, 15);
       setTimeout(() => { Promise.reject(undefined); }, 20);
     }, 5);
-  `);
+  `,
+  );
   const { child, ended } = run(argsOf(where), { env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require=${preload}` } });
   assert.equal(await waitUntil(() => /\[error] unhandled\n/.test(logOf(where)), { timeout: 20000, interval: 25 }), true);
   assert.match(logOf(where), /\[error] unhandled: plain text/);

@@ -17,17 +17,30 @@ const ARM64 = 3;
 /** A packed Mac app, and what the step runs and says for it. */
 function packed(t, { platform = 'darwin', arch = ARM64, name = 'Axiboard', id = 'com.axiumine.axiboard', icon = true } = {}) {
   const appOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-screen-'));
-  t.after(() => { fs.rmSync(appOutDir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(appOutDir, { recursive: true, force: true });
+  });
   const contents = path.join(appOutDir, `${name}.app`, 'Contents');
   fs.mkdirSync(path.join(contents, 'Resources'), { recursive: true });
   if (icon) fs.writeFileSync(path.join(contents, 'Resources', 'icon.icns'), 'the icon');
   const ran = [];
   const said = [];
-  const run = (file, args) => { ran.push([file, args]); fs.writeFileSync(args.at(-1), 'the program'); };
-  const pack = (options = {}) => afterPack(
-    { electronPlatformName: platform, arch, appOutDir, packager: { appInfo: { productFilename: name, id, version: '1.2.3' } } },
-    { run, env: {}, log: (line) => { said.push(line); }, ...options },
-  );
+  const run = (file, args) => {
+    ran.push([file, args]);
+    fs.writeFileSync(args.at(-1), 'the program');
+  };
+  const pack = (options = {}) =>
+    afterPack(
+      { electronPlatformName: platform, arch, appOutDir, packager: { appInfo: { productFilename: name, id, version: '1.2.3' } } },
+      {
+        run,
+        env: {},
+        log: (line) => {
+          said.push(line);
+        },
+        ...options,
+      },
+    );
   return { pack, ran, said, inProgram: (...parts) => path.join(contents, 'Helpers', `${name} Screen.app`, 'Contents', ...parts), helpers: path.join(contents, 'Helpers') };
 }
 
@@ -35,7 +48,12 @@ test('the program is an app in the app, with its name, its id and its version', 
   const { pack, ran, said, inProgram } = packed(t);
   await pack();
   const about = fs.readFileSync(inProgram('Info.plist'), 'utf8');
-  for (const [key, text] of [['CFBundleIdentifier', 'com.axiumine.axiboard.screen'], ['CFBundleDisplayName', 'Axiboard Screen'], ['CFBundleShortVersionString', '1.2.3'], ['CFBundleExecutable', 'axiboard-screen']]) {
+  for (const [key, text] of [
+    ['CFBundleIdentifier', 'com.axiumine.axiboard.screen'],
+    ['CFBundleDisplayName', 'Axiboard Screen'],
+    ['CFBundleShortVersionString', '1.2.3'],
+    ['CFBundleExecutable', 'axiboard-screen'],
+  ]) {
     assert.ok(about.includes(`<key>${key}</key>\n  <string>${text}</string>`), key);
   }
   assert.match(about, /<key>LSUIElement<\/key>\n {2}<true\/>/);
@@ -47,7 +65,7 @@ test('the program is an app in the app, with its name, its id and its version', 
   const [[file, args]] = ran;
   assert.deepEqual([file, args[0]], ['/usr/bin/xcrun', 'swiftc']);
   assert.ok(args.includes('arm64-apple-macos14.0'));
-  const built = args.filter(arg => arg.endsWith('.swift')).map(arg => path.basename(arg));
+  const built = args.filter((arg) => arg.endsWith('.swift')).map((arg) => path.basename(arg));
   assert.ok(built.includes('main.swift') && built.includes('Desk.swift'));
   assert.equal(said.length, 1);
 });
@@ -75,5 +93,12 @@ test('only an app for a Mac with an Apple processor has it, or none when it is l
 
 test('a build that cannot make it stops, and says what it needs', async (t) => {
   const { pack } = packed(t);
-  await assert.rejects(pack({ run: () => { throw new Error('no swiftc'); } }), /could not be built: no swiftc.*xcode-select --install.*AXIBOARD_SKIP_SCREEN=1/);
+  await assert.rejects(
+    pack({
+      run: () => {
+        throw new Error('no swiftc');
+      },
+    }),
+    /could not be built: no swiftc.*xcode-select --install.*AXIBOARD_SKIP_SCREEN=1/,
+  );
 });

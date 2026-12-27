@@ -23,58 +23,17 @@
 import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
-import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { classifyNotification, parseStatusReport, parseTitleState, titleFromTerminal } from './opencode-activity';
 import { buildLaunchArgs, canFork, matchesLaunch, needsIdDetection } from './opencode-launch';
 import { entriesWithQuestion, messagesMark } from './opencode-question';
 import { newSessionId } from './opencode-session-id';
-import { iso, messageData, parseData, partData, partsOf, toViewerEntries, type MessageData, type Part } from './opencode-viewer';
+import { iso, parseData, partData, toViewerEntries, type Part } from './opencode-viewer';
+import { sessionRowOf, withParts } from './opencode-rows';
 import type { Harness, EntriesSince, SessionRow } from './types';
-import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
+import { fieldOf, fieldsIn } from '../../common/unknown-values';
+import type { Conn, Db, MessageRow, SessionV2Row, Statement } from './opencode-types';
 
 // --- Local types ---
-
-/** A cached prepared statement, as node:sqlite and better-sqlite3 both have it. */
-interface Statement {
-  all(...params: unknown[]): unknown[];
-  get(...params: unknown[]): unknown;
-}
-
-/** The part of a connection this module uses, common to node:sqlite and better-sqlite3. */
-interface Db {
-  prepare(sql: string): Statement;
-  close(): void;
-}
-
-interface Conn {
-  file: string;
-  ino: number;
-  db: Db;
-  schema: unknown;
-  hasTables: boolean;
-  hasParts: boolean;
-  stmts: Map<string, Statement>;
-}
-
-/** A row of session_v2 (SELECT *), the columns read here. */
-interface SessionV2Row {
-  id: string;
-  parent_id: string | null;
-  time_archived: number | null;
-  directory: string | null;
-  time_created: number;
-  time_updated: number;
-  title: unknown;
-}
-
-/** A row of session_message, as selected. */
-interface MessageRow {
-  id: string;
-  type: string;
-  seq: number;
-  time_created: number;
-  data: unknown;
-}
 
 const id = 'opencode';
 const label = 'OpenCode';
@@ -85,9 +44,7 @@ const groupsByProject = false;
 // --- Layout ---
 
 function dataDir(): string {
-  const base = process.env.XDG_DATA_HOME
-    ? resolve(process.env.XDG_DATA_HOME)
-    : join(homedir(), '.local', 'share');
+  const base = process.env.XDG_DATA_HOME ? resolve(process.env.XDG_DATA_HOME) : join(homedir(), '.local', 'share');
   return join(base, 'opencode');
 }
 
@@ -147,7 +104,11 @@ function openDatabase(file: string): Db {
 }
 
 function closeDb(): void {
-  if (conn) { try { conn.db.close(); } catch {} }
+  if (conn) {
+    try {
+      conn.db.close();
+    } catch {}
+  }
   conn = null;
 }
 
@@ -159,7 +120,12 @@ function closeDb(): void {
 function readTables(c: Conn): void {
   const schema = fieldOf(c.db.prepare('PRAGMA schema_version').get(), 'schema_version');
   if (schema === c.schema) return;
-  const names = new Set(c.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(row => fieldOf(row, 'name')));
+  const names = new Set(
+    c.db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all()
+      .map((row) => fieldOf(row, 'name')),
+  );
   c.schema = schema;
   c.hasTables = names.has('session_v2') && names.has('session_message');
   c.hasParts = names.has('session_part');
@@ -175,7 +141,12 @@ function readTables(c: Conn): void {
 function getDb(): Conn | null {
   const file = dbPath();
   let stat: Stats;
-  try { stat = statSync(file); } catch { closeDb(); return null; }
+  try {
+    stat = statSync(file);
+  } catch {
+    closeDb();
+    return null;
+  }
   if (conn && (conn.file !== file || conn.ino !== stat.ino)) closeDb();
   if (!conn) {
     conn = { file, ino: stat.ino, db: openDatabase(file), schema: null, hasTables: false, hasParts: false, stmts: new Map() };
@@ -194,17 +165,23 @@ function stmt(sql: string): Statement | null {
   const c = getDb();
   if (!c) return null;
   let s = c.stmts.get(sql);
-  if (!s) { s = c.db.prepare(sql); c.stmts.set(sql, s); }
+  if (!s) {
+    s = c.db.prepare(sql);
+    c.stmts.set(sql, s);
+  }
   return s;
 }
 
 // Errors propagate. The few readers for which "nothing" is a safe answer
 // (a launch not recorded yet, a session to read again) catch them themselves.
-function all<T>(sql: string, ...params: unknown[]): T[]; function all(sql: string, ...params: unknown[]): unknown[] { // `T`: what the SELECT names
+function all<T>(sql: string, ...params: unknown[]): T[];
+function all(sql: string, ...params: unknown[]): unknown[] {
+  // `T`: what the SELECT names
   return stmt(sql)?.all(...params) || [];
 }
 
-function get<T>(sql: string, ...params: unknown[]): T | null; function get(sql: string, ...params: unknown[]): unknown {
+function get<T>(sql: string, ...params: unknown[]): T | null;
+function get(sql: string, ...params: unknown[]): unknown {
   return stmt(sql)?.get(...params) || null;
 }
 
@@ -217,8 +194,7 @@ function projectIdOf(folder: unknown): string {
 // --- Folders ---
 
 function listFolders(): string[] {
-  return all<{ project_id: string }>('SELECT DISTINCT project_id FROM session_v2 WHERE parent_id IS NULL')
-    .map(r => folderPrefix + r.project_id);
+  return all<{ project_id: string }>('SELECT DISTINCT project_id FROM session_v2 WHERE parent_id IS NULL').map((r) => folderPrefix + r.project_id);
 }
 
 /** Every folder is in the one database file. */
@@ -226,11 +202,21 @@ function folderPath(): string {
   return dbPath();
 }
 
-function folderForProject(): null { return null; }
-function deriveProjectPath(): null { return null; }
-function listTranscripts(): string[] { return []; }
-function sessionIdFromPath(): null { return null; }
-function transcriptPath(): null { return null; }
+function folderForProject(): null {
+  return null;
+}
+function deriveProjectPath(): null {
+  return null;
+}
+function listTranscripts(): string[] {
+  return [];
+}
+function sessionIdFromPath(): null {
+  return null;
+}
+function transcriptPath(): null {
+  return null;
+}
 
 function folderExists(folder: string): boolean {
   return !!get('SELECT 1 AS found FROM session_v2 WHERE project_id = ? LIMIT 1', projectIdOf(folder));
@@ -249,9 +235,11 @@ function folderStamp(folder: string): number {
 
 /** The sessions of a folder worth listing, with the stamp that says when each changed. */
 function listSessionStamps(folder: string) {
-  return all<{ id: string; time_updated: number }>(`SELECT id, time_updated FROM session_v2
-    WHERE project_id = ? AND parent_id IS NULL AND time_archived IS NULL`, projectIdOf(folder))
-    .map(r => ({ sessionId: r.id, locator: r.id, stamp: iso(r.time_updated) }));
+  return all<{ id: string; time_updated: number }>(
+    `SELECT id, time_updated FROM session_v2
+    WHERE project_id = ? AND parent_id IS NULL AND time_archived IS NULL`,
+    projectIdOf(folder),
+  ).map((r) => ({ sessionId: r.id, locator: r.id, stamp: iso(r.time_updated) }));
 }
 
 /**
@@ -275,35 +263,11 @@ function partRowsFor(sessionId: string): Map<string, Part[]> {
   const byMessage = new Map<string, Part[]>();
   if (!getDb()?.hasParts) return byMessage;
   for (const r of all<{ message_id: string; data: unknown }>('SELECT message_id, data FROM session_part WHERE session_id = ? ORDER BY message_id, ordinal', sessionId)) {
-    const parts = byMessage.get(r.message_id) || []; byMessage.set(r.message_id, parts);
+    const parts = byMessage.get(r.message_id) || [];
+    byMessage.set(r.message_id, parts);
     parts.push(partData(r.data));
   }
   return byMessage;
-}
-
-/** Message rows as toViewerEntries takes them: parts stored as rows first, then the inline content. */
-function withParts(rows: MessageRow[], parts: Map<string, Part[]>) {
-  return rows.map(r => {
-    const data = messageData(r.data);
-    const extra = parts.get(r.id);
-    if (extra?.length) data.content = [...extra, ...(isList(data.content) ? data.content : [])];
-    return { id: r.id, type: r.type, seq: r.seq, time_created: r.time_created, data };
-  });
-}
-
-function assistantText(data: MessageData): string {
-  return partsOf(data)
-    .filter(p => p && p.type === 'text' && typeof p.text === 'string' && p.text)
-    .map(p => p?.text).join('\n');
-}
-
-// OpenCode's stand-in title for a session it has not named yet. Newer versions
-// leave the column empty; older rows and imports still carry the string.
-const PLACEHOLDER_TITLE_RE = /^(New|Child) session - \d{4}-\d{2}-\d{2}T/;
-
-function realTitle(title: unknown): string | null {
-  const text = typeof title === 'string' ? title.trim() : '';
-  return text && !PLACEHOLDER_TITLE_RE.test(text) ? text : null;
 }
 
 function projectPathOf(directory: string): string {
@@ -330,39 +294,12 @@ function readSessionRow(locator: string, folder: string) {
   const s = get<SessionV2Row>('SELECT * FROM session_v2 WHERE id = ?', locator);
   if (!s || s.parent_id || s.time_archived != null || !s.directory) return null;
 
-  const rows = all<MessageRow>(`SELECT id, type, seq, time_created, data FROM session_message
-    WHERE session_id = ? AND type IN ('user', 'assistant') ORDER BY seq`, s.id);
-  const messages = withParts(rows, partRowsFor(s.id));
-
-  let summary = '';
-  let messageCount = 0;
-  let lastAt: number | null = null;
-  const textParts: string[] = [];
-  for (const m of messages) {
-    const text = m.type === 'user'
-      ? (typeof m.data.text === 'string' ? m.data.text.trim() : '')
-      : assistantText(m.data);
-    if (!text) continue;
-    messageCount++;
-    lastAt = m.time_created;
-    if (!summary && m.type === 'user') summary = text.slice(0, 120);
-    textParts.push(text);
-  }
-  if (!summary) return null;
-
-  return {
-    sessionId: s.id, folder, projectPath: projectPathOf(s.directory),
-    runtime: id,
-    sessionFile: null,
-    summary, firstPrompt: summary,
-    created: iso(s.time_created),
-    modified: iso(lastAt ?? s.time_updated),
-    // The invalidation key: session-cache compares it to listSessionStamps.
-    fileMtime: iso(s.time_updated),
-    messageCount, textContent: textParts.join('\n'),
-    ...messageWindowColumns(messageWindowsOf(textParts)),
-    slug: null, customTitle: null, aiTitle: realTitle(s.title),
-  };
+  const rows = all<MessageRow>(
+    `SELECT id, type, seq, time_created, data FROM session_message
+    WHERE session_id = ? AND type IN ('user', 'assistant') ORDER BY seq`,
+    s.id,
+  );
+  return sessionRowOf(s, withParts(rows, partRowsFor(s.id)), { folder, projectPath: projectPathOf(s.directory), runtime: id });
 }
 
 // --- Viewer ---
@@ -385,14 +322,23 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
   let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
   let reset = false;
   const max = get<{ last: number | null }>('SELECT MAX(seq) AS last FROM session_message WHERE session_id = ?', sessionId)?.last ?? 0;
-  if (start > max) { start = 0; reset = true; }
+  if (start > max) {
+    start = 0;
+    reset = true;
+  }
 
-  const rows = all<MessageRow>(`SELECT id, type, seq, time_created, data FROM session_message
-    WHERE session_id = ? AND seq > ? ORDER BY seq`, sessionId, start);
+  const rows = all<MessageRow>(
+    `SELECT id, type, seq, time_created, data FROM session_message
+    WHERE session_id = ? AND seq > ? ORDER BY seq`,
+    sessionId,
+    start,
+  );
   const messages = withParts(rows, rows.length ? partRowsFor(String(sessionId)) : new Map<string, Part[]>());
 
   let lastConversation = -1;
-  messages.forEach((m, i) => { if (CONVERSATION.has(m.type)) lastConversation = i; });
+  messages.forEach((m, i) => {
+    if (CONVERSATION.has(m.type)) lastConversation = i;
+  });
 
   const ready: typeof messages = [];
   let next = start;
@@ -409,9 +355,12 @@ const CONTEXT_ROWS = 8;
 
 /** The last answers and compactions of a session, the newest first (context-usage-read.ts). */
 function readContextMessages(sessionId: string | undefined): { type: string; data: unknown }[] {
-  return all<{ type: string; data: unknown }>(`SELECT type, data FROM session_message
-    WHERE session_id = ? AND type IN ('assistant', 'compaction') ORDER BY seq DESC LIMIT ?`, sessionId, CONTEXT_ROWS)
-    .map(r => ({ type: r.type, data: parseData(r.data) }));
+  return all<{ type: string; data: unknown }>(
+    `SELECT type, data FROM session_message
+    WHERE session_id = ? AND type IN ('assistant', 'compaction') ORDER BY seq DESC LIMIT ?`,
+    sessionId,
+    CONTEXT_ROWS,
+  ).map((r) => ({ type: r.type, data: parseData(r.data) }));
 }
 
 /**
@@ -462,7 +411,7 @@ function parentSessionId(sessionId: string): string | null {
 
 /** The subagents a session started. */
 function childSessionIds(sessionId: string): string[] {
-  return all<{ id: string }>('SELECT id FROM session_v2 WHERE parent_id = ? ORDER BY time_created', sessionId).map(r => r.id);
+  return all<{ id: string }>('SELECT id FROM session_v2 WHERE parent_id = ? ORDER BY time_created', sessionId).map((r) => r.id);
 }
 
 /** The folder a session is in now, as OpenCode has it, or null when there is no such session. */
@@ -471,15 +420,48 @@ function sessionFolder(sessionId: string): string | null {
 }
 
 const harness = {
-  id, label, binary, folderPrefix, groupsByProject,
-  buildLaunchArgs, newSessionId, needsIdDetection, readLaunchSignals, matchesLaunch, canFork,
-  parentSessionId, sessionFolder,
-  parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId,
-  available, dataDir, dbPath, sessionsRoot, watchPaths, closeDb,
-  listFolders, folderPath, folderForProject, deriveProjectPath,
-  listTranscripts, sessionIdFromPath, transcriptPath,
-  folderExists, folderStamp, listSessionStamps, sessionStamp,
-  readSessionFile, toViewerEntries, readEntriesSince, messagesStamp, readMessagesSince, readContextMessages, childSessionIds,
+  id,
+  label,
+  binary,
+  folderPrefix,
+  groupsByProject,
+  buildLaunchArgs,
+  newSessionId,
+  needsIdDetection,
+  readLaunchSignals,
+  matchesLaunch,
+  canFork,
+  parentSessionId,
+  sessionFolder,
+  parseTitleState,
+  titleFromTerminal,
+  classifyNotification,
+  parseStatusReport,
+  statusId,
+  available,
+  dataDir,
+  dbPath,
+  sessionsRoot,
+  watchPaths,
+  closeDb,
+  listFolders,
+  folderPath,
+  folderForProject,
+  deriveProjectPath,
+  listTranscripts,
+  sessionIdFromPath,
+  transcriptPath,
+  folderExists,
+  folderStamp,
+  listSessionStamps,
+  sessionStamp,
+  readSessionFile,
+  toViewerEntries,
+  readEntriesSince,
+  messagesStamp,
+  readMessagesSince,
+  readContextMessages,
+  childSessionIds,
 };
 
 // Checked against the interface without the excess-property check: each

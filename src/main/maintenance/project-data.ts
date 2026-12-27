@@ -45,9 +45,12 @@ export class ProjectData {
   /** Keeps a project whose factory has work that is not over: its worktrees would be left with nobody to finish or remove them. */
   beforeDelete({ id, name }: { id: string; name: string }): BeforeDelete {
     const { database, factory } = this.#deps;
-    const open = factory.listJobs(id).filter(job => !isOver(job));
+    const open = factory.listJobs(id).filter((job) => !isOver(job));
     if (open.length > 0) {
-      const names = open.slice(0, NAMED).map(({ id: job }) => job).join(', ');
+      const names = open
+        .slice(0, NAMED)
+        .map(({ id: job }) => job)
+        .join(', ');
       const more = open.length > NAMED ? ` and ${open.length - NAMED} more` : '';
       return { error: `${name} was not removed: its software factory has jobs that are not over (${names}${more}). Let them finish, or reject them, then remove the project.` };
     }

@@ -11,10 +11,7 @@ import { queryClient } from '@/remote/query';
  * tab and project pages (get-project-tree, with or without the archived).
  */
 export function refreshSessionLists(client: QueryClient = queryClient): Promise<unknown> {
-  return Promise.all([
-    client.invalidateQueries({ queryKey: ['projects'] }),
-    client.invalidateQueries({ queryKey: ['project-tree'] }),
-  ]);
+  return Promise.all([client.invalidateQueries({ queryKey: ['projects'] }), client.invalidateQueries({ queryKey: ['project-tree'] })]);
 }
 
 /** How long the lists rest once read, while sessions write. */

@@ -64,7 +64,10 @@ const SCHEMA = `
 `;
 
 const changeOf = ({ before, after, confirmed, ...row }: ChangeRow): Change => ({
-  ...row, before: JSON.parse(before) as Values, after: JSON.parse(after) as Values, confirmed: confirmed === 1,
+  ...row,
+  before: JSON.parse(before) as Values,
+  after: JSON.parse(after) as Values,
+  confirmed: confirmed === 1,
 });
 
 function prepareAll(database: Database.Database) {
@@ -118,7 +121,7 @@ export class ChangeLog {
 
   /** The sessions that have changes. */
   sessions(): string[] {
-    return this.stmts.sessions.all().map(row => row.sessionId);
+    return this.stmts.sessions.all().map((row) => row.sessionId);
   }
 
   get(id: number): Change | null {

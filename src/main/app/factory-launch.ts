@@ -146,8 +146,16 @@ const SHOTS_TIMEOUT_MS = 10 * 60 * 1000;
 
 /** The pictures of a folder, by name; a link is not followed: the code of the branch wrote them. */
 function picturesIn(dir: string): string[] {
-  const names = fs.readdirSync(dir).filter((name) => SHOT.test(name)).sort((a, b) => a.localeCompare(b, 'en'));
-  const real = names.map((name) => path.join(dir, name)).filter((file) => { const stat = fs.lstatSync(file); return stat.isFile() && stat.size <= MAX_SHOT_BYTES; });
+  const names = fs
+    .readdirSync(dir)
+    .filter((name) => SHOT.test(name))
+    .sort((a, b) => a.localeCompare(b, 'en'));
+  const real = names
+    .map((name) => path.join(dir, name))
+    .filter((file) => {
+      const stat = fs.lstatSync(file);
+      return stat.isFile() && stat.size <= MAX_SHOT_BYTES;
+    });
   return real.slice(0, MAX_SHOTS);
 }
 

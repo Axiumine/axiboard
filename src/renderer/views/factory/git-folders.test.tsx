@@ -9,7 +9,9 @@ import { restoreApi } from './panels.scenarios';
 afterEach(restoreApi);
 
 /** A window.api with just the calls the test gives. */
-const installApi = (api: object): void => { Object.assign(window, { api: api }); };
+const installApi = (api: object): void => {
+  Object.assign(window, { api: api });
+};
 
 const project = (folders?: { path: string }[]): PProject => ({ id: 'p1', name: 'Shop', root: '/work', sessions: [], ...(folders ? { folders } : {}) });
 
@@ -61,7 +63,14 @@ describe('useGitFolders', () => {
 
   test('drops an answer that comes after the view is gone', async () => {
     const pending: { answer: ((value: unknown) => void) | null } = { answer: null };
-    installApi({ getProjectGitStatus: vi.fn(() => new Promise(resolve => { pending.answer = resolve; })) });
+    installApi({
+      getProjectGitStatus: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            pending.answer = resolve;
+          }),
+      ),
+    });
     const { result, unmount } = renderHook(() => useGitFolders(project([{ path: '/a' }])));
     await waitFor(() => expect(result.current).toBeNull());
     unmount();

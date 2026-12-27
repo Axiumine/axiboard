@@ -22,10 +22,17 @@ function fake(t, body) {
   return { dir, program, env: { ...process.env, AXIBOARD_GIT_MQ: program } };
 }
 const request = (cwd, more = {}) => ({ cwd, timeoutMs: 20000, ...more });
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 async function until(check) {
-  for (let i = 0; i < 400 && !check(); i++) await new Promise(resolve => setTimeout(resolve, 25));
+  for (let i = 0; i < 400 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 25));
   assert.ok(check());
 }
 
@@ -34,7 +41,9 @@ test('the program is the override, then one on PATH, then one in ~/.cargo/bin', 
   assert.equal(locateGitMq({ AXIBOARD_GIT_MQ: program, PATH: '' }), program);
   assert.equal(locateGitMq({ AXIBOARD_GIT_MQ: `${program}.gone`, PATH: dir }), program);
   const home = process.env.HOME;
-  t.after(() => { process.env.HOME = home; });
+  t.after(() => {
+    process.env.HOME = home;
+  });
   process.env.HOME = dir;
   assert.equal(locateGitMq({}), null);
   fs.mkdirSync(path.join(dir, '.cargo', 'bin'), { recursive: true });
@@ -45,7 +54,7 @@ test('the program is the override, then one on PATH, then one in ~/.cargo/bin', 
 test('it runs in the folder, without a shell, with an environment of its own', { skip }, async (t) => {
   const { dir, env } = fake(t, 'process.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), env: process.env })); process.stderr.write("said"); process.exit(3);');
   const begun = [];
-  const run = createRunner({ started: pid => begun.push(pid), env: { ...env, PATH: undefined, MQ_OWNER: 'x', GIT_MQ_ALLOW_DIRECT_PUSH: '1', GIT_DIR: '/elsewhere', CLAUDECODE: '1', KEPT: 'yes' } });
+  const run = createRunner({ started: (pid) => begun.push(pid), env: { ...env, PATH: undefined, MQ_OWNER: 'x', GIT_MQ_ALLOW_DIRECT_PUSH: '1', GIT_DIR: '/elsewhere', CLAUDECODE: '1', KEPT: 'yes' } });
   const answer = await run(['status', '; echo no'], request(dir));
   assert.equal(answer.code, 3);
   assert.equal(answer.stderr, 'said');
@@ -63,11 +72,13 @@ test('it runs in the folder, without a shell, with an environment of its own', {
 test('a missing program says how to install it, a missing folder is no repository', { skip }, async (t) => {
   const { dir, env } = fake(t, '');
   const home = process.env.HOME;
-  t.after(() => { process.env.HOME = home; });
+  t.after(() => {
+    process.env.HOME = home;
+  });
   process.env.HOME = dir;
   const none = createRunner({ env: { PATH: '' } });
   // Homebrew's folders are searched too: a git-mq there would be found.
-  if (!locateGitMq({ PATH: '' })) await assert.rejects(none(['status'], request(dir)), error => error.code === 'engine-missing' && error.message.includes(`--rev ${GIT_MQ_REV}`));
+  if (!locateGitMq({ PATH: '' })) await assert.rejects(none(['status'], request(dir)), (error) => error.code === 'engine-missing' && error.message.includes(`--rev ${GIT_MQ_REV}`));
   const run = createRunner({ env });
   await assert.rejects(run(['status'], request(path.join(dir, 'gone'))), { code: 'not-a-repo' });
   await assert.rejects(run(['status'], request(path.join(dir, 'git-mq'))), { code: 'not-a-repo' });
@@ -85,7 +96,10 @@ const child = require('child_process').spawn(process.execPath, ['-e', ${JSON.str
 require('fs').writeFileSync('pid', String(child.pid));
 setInterval(() => {}, 1000);`;
 
-for (const [what, trap] of [['ends', ''], ['ignores the first signal', 'process.on("SIGTERM", () => {});']]) {
+for (const [what, trap] of [
+  ['ends', ''],
+  ['ignores the first signal', 'process.on("SIGTERM", () => {});'],
+]) {
   test(`a run over its time is stopped, with a check that ${what}`, { skip }, async (t) => {
     const { dir, env } = fake(t, WAITS(trap));
     await assert.rejects(createRunner({ env, graceMs: 300 })(['drain'], request(dir, { timeoutMs: 1500 })), { code: 'timeout' });
@@ -96,10 +110,13 @@ for (const [what, trap] of [['ends', ''], ['ignores the first signal', 'process.
 
 test('a run over its time is stopped, with what it started in its own group', { skip }, async (t) => {
   // Such a child leads no group: the signal to its group finds none, the one to it ends it.
-  const { dir, env } = fake(t, `
+  const { dir, env } = fake(
+    t,
+    `
 const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
 require('fs').writeFileSync('pid', String(child.pid));
-setInterval(() => {}, 1000);`);
+setInterval(() => {}, 1000);`,
+  );
   await assert.rejects(createRunner({ env, graceMs: 300 })(['drain'], request(dir, { timeoutMs: 1500 })), { code: 'timeout' });
   const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
   await until(() => !alive(pid));
@@ -135,7 +152,10 @@ test('more output than the app reads stops the run', { skip }, async (t) => {
 test('the engine runs the program found on this computer by default', { skip }, async (t) => {
   const { dir, program } = fake(t, 'console.log(JSON.stringify({ target_branch: "main" }));');
   const before = process.env.AXIBOARD_GIT_MQ;
-  t.after(() => { if (before === undefined) delete process.env.AXIBOARD_GIT_MQ; else process.env.AXIBOARD_GIT_MQ = before; });
+  t.after(() => {
+    if (before === undefined) delete process.env.AXIBOARD_GIT_MQ;
+    else process.env.AXIBOARD_GIT_MQ = before;
+  });
   process.env.AXIBOARD_GIT_MQ = program;
   assert.equal((await createGitMqEngine().status(dir)).targetBranch, 'main');
 });

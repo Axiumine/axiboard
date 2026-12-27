@@ -31,17 +31,13 @@ const KEY = 'axiboard.appTheme';
 // The elements whose colours scripts set: stars, project and track marks,
 // repository colours, tool bullets, charts, the Git graph, risk levels
 // (theme/paint.ts INLINE_COLORED, the same list).
-const INLINE = [
-  '.session-pin', '.pane-pin', '.proj-mark', '.pane-tag', '.pane-sec', '.tcard-name', '.ws-trow-dot', '.jsonl-tool-bullet',
-  '.pm-dot', '.pm-slice', '.pr-label', '.fp-toolbar-btn', '[style*="--repo-color"]', '[style*="--kn-risk"]',
-  '.gg-graph-svg [fill]', '.gg-graph-svg [stroke]',
-].join(', ');
+const INLINE = ['.session-pin', '.pane-pin', '.proj-mark', '.pane-tag', '.pane-sec', '.tcard-name', '.ws-trow-dot', '.jsonl-tool-bullet', '.pm-dot', '.pm-slice', '.pr-label', '.fp-toolbar-btn', '[style*="--repo-color"]', '[style*="--kn-risk"]', '.gg-graph-svg [fill]', '.gg-graph-svg [stroke]'].join(', ');
 const ATTRIBUTES = ['style', 'fill', 'stroke'];
 
 type Kept = Record<string, { original: string; written: string }>;
 type Variables = Record<string, string>;
 
-const kebab = (name: string) => name.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
+const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** `object`'s colours as variables named after their keys, under `prefix`. */
 function variables(prefix: string, object: object, out: Variables): Variables {
@@ -79,13 +75,21 @@ interface ThemeState {
   themeStyle: HTMLStyleElement | null; // the variables and the code colours
 }
 
-const stored = (win: ThemeWindow): string | null => { try { return win.localStorage.getItem(KEY); } catch { return null; } };
+const stored = (win: ThemeWindow): string | null => {
+  try {
+    return win.localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+};
 
 function remember({ win, Themes }: ThemeState, id: unknown): void {
   try {
     if (Themes.getAppTheme(id)) win.localStorage.setItem(KEY, String(id));
     else win.localStorage.removeItem(KEY);
-  } catch { /* as before */ }
+  } catch {
+    /* as before */
+  }
 }
 
 // ── The variables ──────────────────────────────────────────────────
@@ -123,10 +127,15 @@ function themeCss(state: ThemeState, current: AppTheme, palette: EditorPalette, 
   const vars = variables('--cm', editor, variables('--vs', regions, {}));
   for (const [kind, style] of Object.entries(tokens)) vars[`--code-${kind}`] = String(style.color);
   Object.assign(vars, partVars(state, palette, regions));
-  const declarations = (style: object) => Object.entries<unknown>({ ...style }).map(([k, v]) => `${kebab(k)}: ${String(v)};`).join(' ');
+  const declarations = (style: object) =>
+    Object.entries<unknown>({ ...style })
+      .map(([k, v]) => `${kebab(k)}: ${String(v)};`)
+      .join(' ');
   const code = rules.map((rule, i) => `:root[data-app-theme] .sbt-${i} { ${declarations(rule.style)} }`);
   const sheets = state.Themes.themeVariables(current, state.manifest);
-  const own = Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join('\n');
+  const own = Object.entries(vars)
+    .map(([k, v]) => `  ${k}: ${v};`)
+    .join('\n');
   return [`:root[data-app-theme] {\n${sheets ? `${sheets}\n` : ''}${own}\n}`, ...code].join('\n');
 }
 
@@ -142,7 +151,7 @@ function paintElement({ originals, recolor }: ThemeState, element: Element): voi
     // What is there is the app's, unless it is what was written here.
     const original = before && before.written === now ? before.original : now;
     const next = name === 'style' ? recolor.text(original) : recolor.color(original, name);
-    if (!kept) originals.set(element, kept = {});
+    if (!kept) originals.set(element, (kept = {}));
     kept[name] = { original, written: next };
     if (next !== now) element.setAttribute(name, next);
   }
@@ -151,7 +160,7 @@ function paintElement({ originals, recolor }: ThemeState, element: Element): voi
 function paintTree(state: ThemeState, node: Node): void {
   if (!isElement(node)) return;
   if (node.matches(INLINE)) paintElement(state, node);
-  if (node.firstElementChild) node.querySelectorAll(INLINE).forEach(element => paintElement(state, element));
+  if (node.firstElementChild) node.querySelectorAll(INLINE).forEach((element) => paintElement(state, element));
 }
 
 // ── Frames ─────────────────────────────────────────────────────────
@@ -185,7 +194,8 @@ function drawTheme(state: ThemeState, theme: AppTheme): void {
   // The bars coloured against the theme: text on them takes their own foreground (app-theme.css).
   root.dataset.appThemeBands = Object.entries({ activity: regions.activityBar, status: regions.statusBar })
     .filter(([, band]) => Themes.contrastRatio(band.background, regions.background) > 2.5)
-    .map(([name]) => name).join(' ');
+    .map(([name]) => name)
+    .join(' ');
 }
 
 /** The app's own look again. */
@@ -213,7 +223,11 @@ function show(state: ThemeState, id: unknown): void {
     if (frame.isConnected) paintFrame(state, frame, name);
     else frames.delete(frame);
   }
-  try { win.dispatchEvent(new win.CustomEvent('app-theme-changed', { detail: state.theme ? state.theme.id : Themes.DEFAULT_THEME_ID })); } catch (err) { console.warn('[app-theme]', err); }
+  try {
+    win.dispatchEvent(new win.CustomEvent('app-theme-changed', { detail: state.theme ? state.theme.id : Themes.DEFAULT_THEME_ID }));
+  } catch (err) {
+    console.warn('[app-theme]', err);
+  }
 }
 
 /** What window.AppTheme offers. */
@@ -223,13 +237,20 @@ function themeApi(state: ThemeState): AppThemeApi {
     /** The theme this window shows; null for the default one. */
     current: () => state.theme,
     /** Show a theme here and in every other window (the caller saves the setting). */
-    apply(id) { show(state, id); remember(state, id); },
+    apply(id) {
+      show(state, id);
+      remember(state, id);
+    },
     /** At start and when the setting changes elsewhere: the saved setting wins over the copy. */
-    sync(globalSettings) { this.apply(globalSettings && globalSettings.appTheme); },
+    sync(globalSettings) {
+      this.apply(globalSettings && globalSettings.appTheme);
+    },
     /** A colour of the app in the theme's terms (unchanged with the default one). */
     color: (value, property) => state.recolor.color(value, property),
     /** Give content built off the page the colours it will have on it, to compare the two. */
-    paint(node) { if (state.theme) paintTree(state, node); },
+    paint(node) {
+      if (state.theme) paintTree(state, node);
+    },
     /** The xterm theme of the app theme; null with the default one. */
     terminalPalette: () => Themes.terminalPalette(state.theme),
     /** The editors' colours; null with the default theme. */
@@ -251,11 +272,20 @@ function themeApi(state: ThemeState): AppThemeApi {
 export function installAppTheme(win: ThemeWindow, manifest: Record<string, Slot>): AppThemeApi {
   const Themes = present(win.AppThemes, 'AppThemes');
   const state: ThemeState = {
-    win, manifest, Themes, theme: null, painted: '', recolor: Themes.createRecolor(null),
-    originals: new WeakMap<Element, Kept>(), frames: new Map<HTMLIFrameElement, string>(), themeStyle: null,
+    win,
+    manifest,
+    Themes,
+    theme: null,
+    painted: '',
+    recolor: Themes.createRecolor(null),
+    originals: new WeakMap<Element, Kept>(),
+    frames: new Map<HTMLIFrameElement, string>(),
+    themeStyle: null,
   };
   show(state, stored(win));
-  win.addEventListener('storage', (e) => { if (e.key === KEY) show(state, e.newValue); });
+  win.addEventListener('storage', (e) => {
+    if (e.key === KEY) show(state, e.newValue);
+  });
   const api = themeApi(state);
   win.AppTheme = api;
   // The accent painted before there was a theme to take the accent from.

@@ -13,7 +13,11 @@ export default function GitlabCiScreen() {
   const supported = useCapability('get-gitlab-ci-file');
   const ref = refFrom(params);
   if (!supported || !ref) {
-    return <View style={formStyles.center}><Text style={formStyles.empty}>The CI/CD file needs a newer Axiboard on the computer.</Text></View>;
+    return (
+      <View style={formStyles.center}>
+        <Text style={formStyles.empty}>The CI/CD file needs a newer Axiboard on the computer.</Text>
+      </View>
+    );
   }
   return <CiFileView gitlabRef={ref} />;
 }

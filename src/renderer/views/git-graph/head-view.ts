@@ -8,7 +8,7 @@ const listedBranch = (repo: GgRepo | null | undefined): string | null => (repo &
 
 /** The commit's short hash as the loaded History has it, or the start of the hash. */
 function shortHashOf(view: GgHeadView, hash: string): string {
-  const commit = (view.rawCommits || []).find(c => c.hash === hash);
+  const commit = (view.rawCommits || []).find((c) => c.hash === hash);
   return (commit && commit.shortHash) || hash.slice(0, 8);
 }
 
@@ -23,6 +23,6 @@ export function gitGraphHeadName(view: GgHeadView, repo?: GgRepo | null): string
 /** The checked-out branch's upstream ("origin/main") in a repository's loaded refs, or null (detached, or none set). */
 export function gitGraphHeadUpstream(view: GgHeadView): { branch: string; upstream: string } | null {
   const refs = view.refs;
-  const head = ((refs && refs.heads) || []).find(h => h.isHead);
+  const head = ((refs && refs.heads) || []).find((h) => h.isHead);
   return head && head.name && head.upstream ? { branch: head.name, upstream: head.upstream } : null;
 }

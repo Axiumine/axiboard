@@ -41,26 +41,43 @@ type Consent = 'merge' | 'unprotected' | 'autopilot';
 
 /** When the user agreed to each consent, or undefined. */
 const GIVEN: Readonly<Record<Consent, (settings: FactorySettings) => string | undefined>> = {
-  merge: settings => settings.mergeConsentAt,
-  unprotected: settings => settings.unprotectedConsentAt,
-  autopilot: settings => settings.autopilotConsentAt,
+  merge: (settings) => settings.mergeConsentAt,
+  unprotected: (settings) => settings.unprotectedConsentAt,
+  autopilot: (settings) => settings.autopilotConsentAt,
 };
 
 /** What each typed consent offers (to give it, or to take it back), and the switch that turns the factory off. */
 function Consents({ projectId, projectName, settings }: Readonly<Pick<SettingsProps, 'projectId' | 'projectName' | 'settings'>>): ReactElement {
   const { error, run } = useFactoryRequest();
-  const revoke = (what: 'enable' | Consent): void => { void run(() => factoryApi().factoryAction(projectId, { op: 'revoke', what })); };
+  const revoke = (what: 'enable' | Consent): void => {
+    void run(() => factoryApi().factoryAction(projectId, { op: 'revoke', what }));
+  };
   const turnOff = (): void => {
     if (confirmOnTarget(TURN_OFF_TEXT.question)) revoke('enable');
   };
   return (
     <div className="fx-consents">
       {CONSENT_ROW_TEXT.map(({ what, allow, revoke: revokeLabel }) => {
-        if (GIVEN[what](settings)) return <button key={what} type="button" className="fx-btn" onClick={() => revoke(what)}>{revokeLabel}</button>;
-        return allow === null ? null : <button key={what} type="button" className="fx-btn" onClick={() => showConsentDialog({ projectId, projectName, what })}>{allow}</button>;
+        if (GIVEN[what](settings))
+          return (
+            <button key={what} type="button" className="fx-btn" onClick={() => revoke(what)}>
+              {revokeLabel}
+            </button>
+          );
+        return allow === null ? null : (
+          <button key={what} type="button" className="fx-btn" onClick={() => showConsentDialog({ projectId, projectName, what })}>
+            {allow}
+          </button>
+        );
       })}
-      <button type="button" className="fx-btn fx-btn-danger" onClick={turnOff}>{TURN_OFF_TEXT.button}</button>
-      {error === null ? null : <div className="fx-error" role="alert">{error}</div>}
+      <button type="button" className="fx-btn fx-btn-danger" onClick={turnOff}>
+        {TURN_OFF_TEXT.button}
+      </button>
+      {error === null ? null : (
+        <div className="fx-error" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }
@@ -74,21 +91,54 @@ interface SaveResult {
 function SaveActions({ busy, result, error, onSave }: Readonly<{ busy: boolean; result: SaveResult | null; error: string | null; onSave: () => void }>): ReactElement {
   return (
     <div className="fx-settings-actions">
-      <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={onSave}>Save</button>
-      {result === null ? null : <span className="fx-saved" role="status">Saved</span>}
-      {result === null || result.adjusted.length === 0 ? null : <span className="fx-hint" role="status">{adjustedNote(result.adjusted)}</span>}
-      {result === null || result.left.length === 0 ? null : <span className="fx-hint" role="status">{blankNote(result.left)}</span>}
-      {error === null ? null : <span className="fx-error" role="alert">{error}</span>}
+      <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={onSave}>
+        Save
+      </button>
+      {result === null ? null : (
+        <span className="fx-saved" role="status">
+          Saved
+        </span>
+      )}
+      {result === null || result.adjusted.length === 0 ? null : (
+        <span className="fx-hint" role="status">
+          {adjustedNote(result.adjusted)}
+        </span>
+      )}
+      {result === null || result.left.length === 0 ? null : (
+        <span className="fx-hint" role="status">
+          {blankNote(result.left)}
+        </span>
+      )}
+      {error === null ? null : (
+        <span className="fx-error" role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
 
-export function SettingsPanel({ projectId, projectName, settings, folders, defaultFolder = null, folderViews = [], providers, providerQuota }: Readonly<SettingsProps>): ReactElement {
+interface SettingsForm {
+  draft: Draft;
+  /** After a save: what it left as it was and what it fitted to the limits; null before one, and after the next change. */
+  result: SaveResult | null;
+  error: string | null;
+  busy: boolean;
+  change: (patch: Partial<Draft>) => void;
+  viewOf: (folder: string) => FolderView | undefined;
+  folderOf: (folder: string) => FolderDraft;
+  changeFolder: (folder: string, patch: Partial<FolderDraft>) => void;
+  save: () => Promise<void>;
+}
+
+type FormSource = Readonly<Pick<SettingsProps, 'projectId' | 'settings' | 'folders'> & { folderViews: readonly FolderView[] }>;
+
+/** The settings as the user is changing them, and their save. */
+function useSettingsForm({ projectId, settings, folders, folderViews }: FormSource): SettingsForm {
   // The form outlives the tab's root, and follows the stored settings for what the user did not touch.
   const [held, setHeld] = useTabState<Form | null>(projectId, 'settings-form', null);
   const fresh = draftOf(settings, folders, folderViews);
   const { saved, draft } = held === null ? { saved: fresh, draft: fresh } : rebase(held, fresh);
-  /** After a save: what it left as it was and what it fitted to the limits; null before one, and after the next change. */
   const [result, setResult] = useState<SaveResult | null>(null);
   const { error, busy, run } = useFactoryRequest();
 
@@ -96,7 +146,7 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
     setResult(null);
     setHeld({ saved, draft: { ...draft, ...patch } });
   };
-  const viewOf = (folder: string): FolderView | undefined => folderViews.find(view => view.path === folder);
+  const viewOf = (folder: string): FolderView | undefined => folderViews.find((view) => view.path === folder);
   const folderOf = (folder: string): FolderDraft => folderBlock(draft, settings, folder, viewOf(folder));
   const changeFolder = (folder: string, patch: Partial<FolderDraft>): void => {
     change({ folders: { ...draft.folders, [folder]: { ...folderOf(folder), ...patch } } });
@@ -117,18 +167,31 @@ export function SettingsPanel({ projectId, projectName, settings, folders, defau
     setResult(ok ? { left, adjusted } : null);
   };
 
+  return { draft, result, error, busy, change, viewOf, folderOf, changeFolder, save };
+}
+
+export function SettingsPanel({ projectId, projectName, settings, folders, defaultFolder = null, folderViews = [], providers, providerQuota }: Readonly<SettingsProps>): ReactElement {
+  const { draft, result, error, busy, change, viewOf, folderOf, changeFolder, save } = useSettingsForm({ projectId, settings, folders, folderViews });
+
   return (
     <div className="fx-settings">
       <WhereFields draft={draft} onChange={change} folders={folders} automatic={settings.defaultFolder === undefined ? defaultFolder : null} />
-      {folders.map(folder => (
-        <FolderSection key={folder} projectId={projectId} folder={folder} draft={folderOf(folder)} view={viewOf(folder)} onChange={patch => changeFolder(folder, patch)} />
+      {folders.map((folder) => (
+        <FolderSection key={folder} projectId={projectId} folder={folder} draft={folderOf(folder)} view={viewOf(folder)} onChange={(patch) => changeFolder(folder, patch)} />
       ))}
       <LimitFields draft={draft} onChange={change} />
       <HoursField draft={draft} onChange={change} />
       <ViewField draft={draft} onChange={change} />
       <ProviderSection projectId={projectId} projectName={projectName} settings={settings} providers={providers} quota={providerQuota} />
       <CostFields draft={draft} onChange={change} settings={settings} providers={providers} />
-      <SaveActions busy={busy} result={result} error={error} onSave={() => { void save(); }} />
+      <SaveActions
+        busy={busy}
+        result={result}
+        error={error}
+        onSave={() => {
+          void save();
+        }}
+      />
       <Consents projectId={projectId} projectName={projectName} settings={settings} />
     </div>
   );

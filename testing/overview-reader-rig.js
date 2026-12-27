@@ -48,7 +48,9 @@ function readTools({ answers = {}, repos = {}, last = null, maxAge = 60_000, now
     },
     maxAge,
     last: last === null ? null : { value: last, readAt: NOW - 60_000 },
-    soFar: (/** @type {unknown} */ value) => { early.push(value); },
+    soFar: (/** @type {unknown} */ value) => {
+      early.push(value);
+    },
     repos: async (/** @type {string} */ service) => repos[service] ?? [],
     watch: async () => undefined,
     sessionIds: () => new Set(),
@@ -68,10 +70,18 @@ function hubOf(readers, { ask = () => null, project = PROJECT, limit, chosenRemo
   /** @type {GitHubLimit} */
   const untouched = { guard: (_channel, _args, call) => call() };
   const hub = createSourceHub({
-    readers: partly(readers), ask, chosenRemotes, limit: limit ?? untouched,
-    projectOf: id => (id === project.id ? project : null),
-    emit: () => undefined, now: () => clock.now, sessions: { idsOf: () => new Set(), ownerOf },
-    watch: async () => undefined, warn: (message) => { warned.push(message); },
+    readers: partly(readers),
+    ask,
+    chosenRemotes,
+    limit: limit ?? untouched,
+    projectOf: (id) => (id === project.id ? project : null),
+    emit: () => undefined,
+    now: () => clock.now,
+    sessions: { idsOf: () => new Set(), ownerOf },
+    watch: async () => undefined,
+    warn: (message) => {
+      warned.push(message);
+    },
   });
   return { hub, clock, warned, read: (/** @type {string} */ source, /** @type {{ force?: boolean }} */ opts = {}) => hub.read(project.id, source, opts) };
 }

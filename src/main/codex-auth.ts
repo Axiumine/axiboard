@@ -55,14 +55,11 @@ export function isRateLimited(answer: object): answer is RateLimited {
 
 export const USAGE_URL = 'https://chatgpt.com/backend-api/wham/usage';
 
-
 /** A field of what a program wrote, as text. */
 export const asText = (value: unknown): string => String(value);
 
 export function codexHome(): string {
-  return process.env.CODEX_HOME
-    ? path.resolve(process.env.CODEX_HOME)
-    : path.join(os.homedir(), '.codex');
+  return process.env.CODEX_HOME ? path.resolve(process.env.CODEX_HOME) : path.join(os.homedir(), '.codex');
 }
 
 /** OAuth tokens the codex CLI stores after login. Null if not signed in. */
@@ -121,13 +118,19 @@ export function formatResetTime(value: unknown): string | null {
   const now = new Date();
   const timeStr = clockTime(resetDate);
 
-  const tz = Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(resetDate)
-    .find(p => p.type === 'timeZoneName')?.value || '';
+  const tz =
+    Intl.DateTimeFormat('en', { timeZoneName: 'short' })
+      .formatToParts(resetDate)
+      .find((p) => p.type === 'timeZoneName')?.value || '';
 
   // Which calendar day it lands on, not how far away it is: a reset 8 hours
   // from 11pm is tomorrow, and a bare "7am" would read as one that has passed.
   // Rounded, so a DST day of 23 or 25 hours still counts as one day.
-  const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
+  const startOfDay = (d: Date) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x.getTime();
+  };
   const days = Math.round((startOfDay(resetDate) - startOfDay(now)) / 86400000);
   if (days === 0) return `${timeStr} (${tz})`;
   if (days === 1) return `tomorrow at ${timeStr} (${tz})`;
@@ -226,7 +229,10 @@ function extraRows(extras: unknown): CodexGaugeRow[] {
 type UsageResponse = Record<string, unknown> | RateLimited | null;
 
 /** A question to a usage endpoint, with when it was asked. */
-export interface UsageAsked<T> { at: number; answer: Promise<T> }
+export interface UsageAsked<T> {
+  at: number;
+  answer: Promise<T>;
+}
 
 let last: UsageAsked<UsageResponse> | null = null;
 
@@ -243,9 +249,9 @@ async function askUsage(): Promise<UsageResponse> {
   if (!oauth?.accessToken) return null;
 
   const headers: Record<string, string> = {
-    'Authorization': `Bearer ${oauth.accessToken}`,
+    Authorization: `Bearer ${oauth.accessToken}`,
     'Content-Type': 'application/json',
-    'originator': 'codex_cli_rs',
+    originator: 'codex_cli_rs',
   };
   if (oauth.accountId) headers['chatgpt-account-id'] = oauth.accountId;
 

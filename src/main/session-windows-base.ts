@@ -6,16 +6,32 @@ import type { BrowserWindow } from 'electron';
 
 export const RETURNING = 'returning';
 
-
 /** Channels that belong to one session (args[0] is its id): only its owner gets them. */
 export const ROUTED_CHANNELS = ['terminal-data', 'mcp-open-diff', 'mcp-open-file', 'mcp-close-tab', 'mcp-close-all-diffs', 'mcp-diff-resolved'];
 
 /** The other events a session window lives on. */
 export const SESSION_WINDOW_EVENTS = [
-  'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
-  'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-  'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
-  'prompt-improver-settings-changed', 'confirmations-changed',
+  'projects-changed',
+  'harnesses-changed',
+  'global-settings-changed',
+  'session-detected',
+  'session-forked',
+  'process-exited',
+  'cli-busy-state',
+  'cli-subagent-state',
+  'terminal-notification',
+  'command-catalog-updated',
+  'installers-changed',
+  'file-changed',
+  'session-owner-changed',
+  'session-context',
+  'session-quiet',
+  'handoffs-changed',
+  'session-changes-changed',
+  'session-pull-requests-changed',
+  'sessions-later-changed',
+  'prompt-improver-settings-changed',
+  'confirmations-changed',
 ];
 
 export const SESSION_WINDOW_SPEC = { title: 'Session', width: 1000, height: 700, minWidth: 420, minHeight: 280, onTop: false };
@@ -47,10 +63,19 @@ export interface SessionWindowEntry {
 /** webContents id → the session window. */
 export type SessionWindowList = Map<number, SessionWindowEntry>;
 
-export interface WindowBounds { x: number; y: number; width: number; height: number }
+export interface WindowBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /** A window of the last run as it opens again: its sessions that still run, the first one to be shown. */
-export interface KeptWindow { scope?: string; sessionIds?: string[]; bounds?: object }
+export interface KeptWindow {
+  scope?: string;
+  sessionIds?: string[];
+  bounds?: object;
+}
 
 export interface SessionWindowsDeps {
   createPageWindow: (kind: string, spec: typeof SESSION_WINDOW_SPEC, options: { bounds: WindowBounds; inactive: boolean }) => BrowserWindow;

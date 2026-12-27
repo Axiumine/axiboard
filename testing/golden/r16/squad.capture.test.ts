@@ -37,8 +37,10 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
   test(`squad legacy golden: ${name}`, { skip }, async () => {
     const scenario = make();
     const legacy = await golden.loadLegacy({
-      html: PAGE, results: scenario.results, time: Date.UTC(2026, 0, 1, 12),
-      beforeScripts: env => {
+      html: PAGE,
+      results: scenario.results,
+      time: Date.UTC(2026, 0, 1, 12),
+      beforeScripts: (env) => {
         new vm.Script(squadPresets()).runInContext(env.dom.getInternalVMContext());
       },
     });

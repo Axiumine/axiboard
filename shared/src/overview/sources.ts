@@ -39,31 +39,22 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { PullRequest } from '../remote/dto-review';
 import type { ActivitySource } from './sources-activity';
-import type {
-  AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
-} from './sources-files';
+import type { AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource } from './sources-files';
 import type { FactorySource } from './sources-factory';
-import type {
-  DeploymentsSource, GitLabSource, HealthSource, IssuesSource, MineSource, OverlapsSource, RunsSource,
-} from './sources-forge';
+import type { DeploymentsSource, GitLabSource, HealthSource, IssuesSource, MineSource, OverlapsSource, RunsSource } from './sources-forge';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
 import type { ArchitectureSource, GraphsSource } from './sources-knowledge';
 import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
 import type { QueueSource } from './sources-queue';
-import type {
-  ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, VisitsSource, WaitingItem, WaitingSource,
-} from './sources-sessions';
+import type { ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, VisitsSource, WaitingItem, WaitingSource } from './sources-sessions';
 import type { RowButton } from './types';
 
 /**
  * What a source answers. An error keeps the last value read, when there is one. `isEarlier` is put by the app that
  * keeps the answers: this one is from before it came back in sight, and is being read again.
  */
-type SourceAnswer<T> =
-  | { state: 'ready'; value: T; readAt: number; isEarlier?: true }
-  | { state: 'off' | 'missing'; text: string; act?: RowButton }
-  | { state: 'error'; message: string; last?: { value: T; readAt: number } };
+type SourceAnswer<T> = { state: 'ready'; value: T; readAt: number; isEarlier?: true } | { state: 'off' | 'missing'; text: string; act?: RowButton } | { state: 'error'; message: string; last?: { value: T; readAt: number } };
 
 /** A pull request of GitHub or a merge request of GitLab; a number that could not be read is null. */
 type PullItem = {
@@ -281,7 +272,15 @@ const MINUTE_MS = 60_000;
 
 /** The sources of files: no event says that something outside the app wrote one. */
 const FILE_PACES = {
-  recent: MINUTE_MS, added: MINUTE_MS, pinned: MINUTE_MS, memoryFile: MINUTE_MS, brief: MINUTE_MS, env: MINUTE_MS, restart: MINUTE_MS, setup: MINUTE_MS, folders: MINUTE_MS,
+  recent: MINUTE_MS,
+  added: MINUTE_MS,
+  pinned: MINUTE_MS,
+  memoryFile: MINUTE_MS,
+  brief: MINUTE_MS,
+  env: MINUTE_MS,
+  restart: MINUTE_MS,
+  setup: MINUTE_MS,
+  folders: MINUTE_MS,
 };
 
 /** How often these are read again while a widget on screen needs them, in ms: no event says that they changed, or too many do. */

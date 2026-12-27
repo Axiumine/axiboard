@@ -25,116 +25,11 @@ import { beginWrite, changesOf, createGate, endWrite, requestStop } from './repl
 import type { ReplaceGate } from './replace-gate';
 import { outsideToolFolders } from './search-ignored';
 import { fieldsOf, messageOf as errorMessage, isList } from '../common/unknown-values';
+import type { RawSearchOptions, ReplaceEdit, ReplaceMatch, ReplaceResult, ReplaceSuccess, ReplaceTarget, SearchFileResult, SearchMatch, SearchOptions, SearchResult, TextSearchApi, WorkerJob } from './project-search-types';
 
-/** What this module uses of the search helpers the window shares (shared/src/text-search.ts). */
-interface TextSearchApi {
-  buildSearchRegExp(options: SearchOptions): RegExp;
-  matchesInLine(regex: RegExp, line: string, limit?: number): Array<{ column: number; length: number; text: string }>;
-  replacementFor(options: SearchOptions, matchText: string, replace: string, context?: { line: string; column: number } | null): string;
-  expandReplacement(replace: string, m: RegExpExecArray): string;
-  preserveCase(matched: string, replacement: string): string;
-  globListMatcher(list: string): ((relPath: string) => boolean) | null;
-}
+export type { RawSearchOptions, ReplaceResult, SearchResult };
+
 const textSearch: TextSearchApi = textSearchModule;
-
-/** The options of a search or a replace, as the window or a phone sends them. */
-interface SearchOptions {
-  query: string;
-  isRegex: boolean;
-  matchCase: boolean;
-  wholeWord: boolean;
-  preserveCase: boolean;
-  include: string;
-  exclude: string;
-  /** Also the files .gitignore ignores, outside the folders tools fill (search-ignored.ts). */
-  includeIgnored: boolean;
-  maxResults: number;
-}
-
-interface SearchMatch {
-  line: number;
-  column: number;
-  length: number;
-  text: string;
-  before: string;
-  after: string;
-}
-
-export interface SearchFileResult {
-  path: string;
-  matches: SearchMatch[];
-}
-
-export interface SearchFailure {
-  ok: false;
-  error: string;
-  cancelled?: true;
-}
-
-export interface SearchSuccess {
-  ok: true;
-  files: SearchFileResult[];
-  matchCount: number;
-  fileCount: number;
-  limitHit: boolean;
-  timedOut: boolean;
-}
-
-export interface ReplaceSuccess {
-  ok: true;
-  replaced: number;
-  files: number;
-  skipped: Array<{ path: string; reason: string }>;
-  /** It stopped before the end, out of time: the files and matches above are what it changed. */
-  timedOut?: true;
-  /** It was ended while a write did not end, as one to a mount that does not answer: the last file may not have been written. */
-  lastFileUnsure?: true;
-}
-
-export type SearchResult = SearchSuccess | SearchFailure;
-export type ReplaceResult = ReplaceSuccess | SearchFailure;
-
-/** What the window or a phone sends: the search options, and for a replace the replacement and the files (with the matches to change). */
-export interface RawSearchOptions {
-  query?: unknown;
-  isRegex?: unknown;
-  matchCase?: unknown;
-  wholeWord?: unknown;
-  preserveCase?: unknown;
-  include?: unknown;
-  exclude?: unknown;
-  includeIgnored?: unknown;
-  maxResults?: unknown;
-  replace?: unknown;
-  files?: unknown;
-}
-
-interface ReplaceTarget {
-  path?: unknown;
-  matches?: unknown;
-}
-
-interface ReplaceMatch {
-  line?: unknown;
-  column?: unknown;
-  text?: unknown;
-}
-
-interface ReplaceEdit {
-  column: number;
-  length: number;
-  value: string;
-}
-
-/** What a search runs against a folder: the options, and when it must stop. */
-interface WorkerJob {
-  type: 'search' | 'replace';
-  root: string;
-  options: RawSearchOptions;
-  deadline?: number;
-  /** For a replace: the memory it shares with this thread, so that it is not ended in the middle of a write. */
-  gate?: ReplaceGate;
-}
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 200000;
@@ -149,10 +44,7 @@ const SKIPPED_NAMES = new Set(['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumb
 
 function gitFiles(root: string, which: string[]): string[] | null {
   try {
-    const out = execFileSync('git', ['ls-files', '-z', ...which, '--exclude-standard'], {
-      cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
-      env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' },
-    });
+    const out = execFileSync('git', ['ls-files', '-z', ...which, '--exclude-standard'], { cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' } });
     return [...new Set(String(out).split('\0').filter(Boolean))];
   } catch {
     return null;
@@ -165,7 +57,11 @@ function walkFiles(root: string): string[] {
   while (stack.length && out.length < MAX_FILES) {
     const rel = String(stack.pop());
     let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { continue; }
+    try {
+      entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true });
+    } catch {
+      continue;
+    }
     for (const entry of entries) {
       if (SKIPPED_NAMES.has(entry.name)) continue;
       const child = rel ? `${rel}/${entry.name}` : entry.name;
@@ -183,16 +79,27 @@ export function listFiles(root: string, includeIgnored = false): string[] {
   const ignored = known && includeIgnored ? outsideToolFolders(gitFiles(root, ['--others', '--ignored'])) : [];
   const files = known ? known.concat(ignored) : walkFiles(root);
   // A node_modules committed to the repository is still left out, as VS Code does.
-  return files.filter(rel => !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES).sort();
+  return files
+    .filter((rel) => !rel.split('/').some((part) => SKIPPED_NAMES.has(part)))
+    .slice(0, MAX_FILES)
+    .sort();
 }
 
 /** The file's text, or null for one that is not searched (too big, binary, gone). */
 function readText(absolute: string): { buffer: Buffer; text: string } | null {
   let stat: fs.Stats;
-  try { stat = fs.statSync(absolute); } catch { return null; }
+  try {
+    stat = fs.statSync(absolute);
+  } catch {
+    return null;
+  }
   if (!stat.isFile() || stat.size > MAX_FILE_BYTES) return null;
   let buffer: Buffer;
-  try { buffer = fs.readFileSync(absolute); } catch { return null; }
+  try {
+    buffer = fs.readFileSync(absolute);
+  } catch {
+    return null;
+  }
   if (buffer.subarray(0, 8000).includes(0)) return null;
   return { buffer, text: buffer.toString('utf8') };
 }
@@ -214,10 +121,22 @@ function normalizeOptions(opts: RawSearchOptions = {}): SearchOptions {
 
 /** The lines of a text without their line endings (\n or \r\n). */
 function splitLines(text: string): string[] {
-  return text.split('\n').map(line => (line.endsWith('\r') ? line.slice(0, -1) : line));
+  return text.split('\n').map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
 }
 
 // --- Search ---
+
+/** The matches in the text of one file, `room` of them at most. */
+function matchesIn(regex: RegExp, text: string, room: number): SearchMatch[] {
+  const matches: SearchMatch[] = [];
+  for (const [i, line] of splitLines(text).entries()) {
+    for (const m of textSearch.matchesInLine(regex, line, MAX_MATCHES_PER_LINE)) {
+      matches.push({ line: i + 1, column: m.column, length: m.length, text: m.text, before: line.slice(Math.max(0, m.column - BEFORE_CHARS), m.column), after: line.slice(m.column + m.length, m.column + m.length + AFTER_CHARS) });
+      if (matches.length >= room) return matches;
+    }
+  }
+  return matches;
+}
 
 /**
  * { ok, files: [{ path, matches: [{ line, column, length, text, before, after }] }],
@@ -227,7 +146,11 @@ function splitLines(text: string): string[] {
 export function searchRoot(root: string, rawOptions: RawSearchOptions | undefined, { deadline = Infinity }: { deadline?: number } = {}): SearchResult {
   const options = normalizeOptions(rawOptions);
   let regex: RegExp;
-  try { regex = textSearch.buildSearchRegExp(options); } catch (err) { return { ok: false, error: errorMessage(err) }; }
+  try {
+    regex = textSearch.buildSearchRegExp(options);
+  } catch (err) {
+    return { ok: false, error: errorMessage(err) };
+  }
   const include = textSearch.globListMatcher(options.include);
   const exclude = textSearch.globListMatcher(options.exclude);
   // A plain query is looked for in the whole text first: most files do not have it.
@@ -239,24 +162,16 @@ export function searchRoot(root: string, rawOptions: RawSearchOptions | undefine
   for (const rel of listFiles(root, options.includeIgnored)) {
     if (include && !include(rel)) continue;
     if (exclude && exclude(rel)) continue;
-    if (Date.now() > deadline) { timedOut = true; break; }
+    if (Date.now() > deadline) {
+      timedOut = true;
+      break;
+    }
     const read = readText(path.join(root, rel));
     if (!read) continue;
     if (quick && !quick.test(read.text)) continue;
-    const matches: SearchMatch[] = [];
-    const lines = splitLines(read.text);
-    for (let i = 0; i < lines.length && !limitHit; i += 1) {
-      const line = lines[i];
-      for (const m of textSearch.matchesInLine(regex, line, MAX_MATCHES_PER_LINE)) {
-        matches.push({
-          line: i + 1, column: m.column, length: m.length, text: m.text,
-          before: line.slice(Math.max(0, m.column - BEFORE_CHARS), m.column),
-          after: line.slice(m.column + m.length, m.column + m.length + AFTER_CHARS),
-        });
-        matchCount += 1;
-        if (matchCount >= options.maxResults) { limitHit = true; break; }
-      }
-    }
+    const matches = matchesIn(regex, read.text, options.maxResults - matchCount);
+    matchCount += matches.length;
+    limitHit = matchCount >= options.maxResults;
     if (matches.length) files.push({ path: rel, matches });
     if (limitHit) break;
   }
@@ -335,13 +250,15 @@ function planEdits(pieces: string[], target: ReplaceTarget, run: ReplaceRun): { 
   const edits = new Map<number, ReplaceEdit[]>();
   const add = (index: number, edit: ReplaceEdit) => {
     const list = edits.get(index);
-    if (list) list.push(edit); else edits.set(index, [edit]);
+    if (list) list.push(edit);
+    else edits.set(index, [edit]);
   };
   let stale = 0;
   if (isList(target.matches)) {
     for (const match of target.matches) {
       const edit = editForMatch(pieces, fieldsOf(match), run);
-      if (edit) add(edit.index, edit); else stale += 1;
+      if (edit) add(edit.index, edit);
+      else stale += 1;
     }
     return { edits, stale };
   }
@@ -395,10 +312,21 @@ function replaceInFile(root: string, target: ReplaceTarget, run: ReplaceRun): bo
   const rel = String(raw);
   const { skipped } = run.out;
   let absolute: string;
-  try { absolute = fileInside(root, raw); } catch (err) { skipped.push({ path: rel, reason: errorMessage(err) }); return true; }
+  try {
+    absolute = fileInside(root, raw);
+  } catch (err) {
+    skipped.push({ path: rel, reason: errorMessage(err) });
+    return true;
+  }
   const read = readText(absolute);
-  if (!read) { skipped.push({ path: rel, reason: 'Not a text file, too big, or gone' }); return true; }
-  if (!Buffer.from(read.text, 'utf8').equals(read.buffer)) { skipped.push({ path: rel, reason: 'Not UTF-8 text' }); return true; }
+  if (!read) {
+    skipped.push({ path: rel, reason: 'Not a text file, too big, or gone' });
+    return true;
+  }
+  if (!Buffer.from(read.text, 'utf8').equals(read.buffer)) {
+    skipped.push({ path: rel, reason: 'Not UTF-8 text' });
+    return true;
+  }
   // Lines with their endings, so the file keeps its own (\n or \r\n).
   const pieces = read.text.split(/(?<=\n)/);
   const { edits, stale } = planEdits(pieces, target, run);
@@ -420,13 +348,20 @@ function replaceInFile(root: string, target: ReplaceTarget, run: ReplaceRun): bo
 export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undefined, { deadline = Infinity, gate = createGate() }: ReplaceBudget = {}): ReplaceResult {
   const options = normalizeOptions(rawOptions);
   let regex: RegExp;
-  try { regex = textSearch.buildSearchRegExp(options); } catch (err) { return { ok: false, error: errorMessage(err) }; }
+  try {
+    regex = textSearch.buildSearchRegExp(options);
+  } catch (err) {
+    return { ok: false, error: errorMessage(err) };
+  }
   const out: ReplaceSuccess = { ok: true, replaced: 0, files: 0, skipped: [] };
   const replace = typeof rawOptions?.replace === 'string' ? rawOptions.replace : '';
   const run: ReplaceRun = { options, replace, regex, sticky: new RegExp(regex.source, regex.flags.replace('g', '') + 'y'), gate, out };
   const targets: unknown[] = isList(rawOptions?.files) ? rawOptions.files : [];
   for (const target of targets) {
-    if (Date.now() > deadline || !replaceInFile(root, fieldsOf(target), run)) { out.timedOut = true; break; }
+    if (Date.now() > deadline || !replaceInFile(root, fieldsOf(target), run)) {
+      out.timedOut = true;
+      break;
+    }
   }
   return out;
 }
@@ -470,13 +405,20 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
     const giveUp = () => {
       // A replace is not ended in the middle of a write: it is asked to stop, and the write under way is waited for, for a while.
       const writing = !!job.gate && !requestStop(job.gate);
-      if (writing && waits < WRITE_HANG_MS / WRITE_WAIT_MS) { waits += 1; timer = setTimeout(giveUp, WRITE_WAIT_MS); return; }
+      if (writing && waits < WRITE_HANG_MS / WRITE_WAIT_MS) {
+        waits += 1;
+        timer = setTimeout(giveUp, WRITE_WAIT_MS);
+        return;
+      }
       finish(job.gate ? endedReplace(job.gate, writing) : { ok: false, error: 'The search took too long' });
       void worker.terminate();
     };
     timer = setTimeout(giveUp, SEARCH_TIMEOUT_MS + 5000);
     if (key) running.set(key, { worker, resolve: finish });
-    worker.once('message', (result: SearchResult | ReplaceResult) => { finish(result); void worker.terminate(); });
+    worker.once('message', (result: SearchResult | ReplaceResult) => {
+      finish(result);
+      void worker.terminate();
+    });
     worker.once('error', (err: Error) => finish({ ok: false, error: err.message }));
     worker.once('exit', () => finish({ ok: false, error: 'The search stopped' }));
   });
@@ -484,7 +426,11 @@ function runInWorker(key: string | null, job: WorkerJob): Promise<SearchResult |
 
 function checkedRoot(root: unknown): string | null {
   if (typeof root !== 'string' || !path.isAbsolute(root)) return null;
-  try { return fs.statSync(root).isDirectory() ? root : null; } catch { return null; }
+  try {
+    return fs.statSync(root).isDirectory() ? root : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Search a folder; a new search by the same `caller` stops the one before it. */

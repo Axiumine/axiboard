@@ -23,10 +23,18 @@ const api = {
     tell({ settings: { ...state.settings, ...changes } });
     return Promise.resolve({ ok: true });
   }),
-  restoreDefaultInstallers: vi.fn(() => { tell({ changedDefaults: 0 }); return Promise.resolve({ ok: true }); }),
+  restoreDefaultInstallers: vi.fn(() => {
+    tell({ changedDefaults: 0 });
+    return Promise.resolve({ ok: true });
+  }),
   importInstallers: vi.fn((): Promise<object> => Promise.resolve({ ok: true, added: 2, duplicates: 1, invalid: 0 })),
   exportInstallers: vi.fn((): Promise<object> => Promise.resolve({ ok: true, count: 1 })),
-  onInstallersChanged: (listener: (state: InstallersState) => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  onInstallersChanged: (listener: (state: InstallersState) => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
 };
 
 beforeEach(() => {
@@ -35,18 +43,25 @@ beforeEach(() => {
       { id: 'd1', origin: 'default', url: 'https://a.dev/1', description: 'One.', category: 'Design' },
       { id: 'm1', origin: 'own', url: 'https://a.dev/2', description: 'Two.', category: 'Design' },
     ],
-    runs: {}, settings: { ...DEFAULT_SETTINGS }, changedDefaults: 2, clis: ['claude', 'codex'],
+    runs: {},
+    settings: { ...DEFAULT_SETTINGS },
+    changedDefaults: 2,
+    clis: ['claude', 'codex'],
   };
   listeners = new Set();
   vi.clearAllMocks();
   vi.stubGlobal('api', api);
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 async function open(): Promise<ReturnType<typeof userEvent.setup>> {
   const user = userEvent.setup();
   render(<InstallersSection />);
-  await waitFor(() => { expect(screen.getByRole('switch', { name: 'Ask before running' })).toBeEnabled(); });
+  await waitFor(() => {
+    expect(screen.getByRole('switch', { name: 'Ask before running' })).toBeEnabled();
+  });
   return user;
 }
 const select = (name: string) => screen.getByRole<HTMLSelectElement>('combobox', { name });
@@ -70,8 +85,10 @@ test('the settings as they are, each saved as it changes', async () => {
 test('only the CLIs that are on can be chosen, and the one chosen before', async () => {
   state.settings.engine = 'opencode';
   await open();
-  expect([...select('CLI for installs in the background').options].map(option => option.text)).toEqual(['The session\'s CLI', 'Claude Code', 'Codex', 'OpenCode']);
-  act(() => { tell({ settings: DEFAULT_SETTINGS }); });
+  expect([...select('CLI for installs in the background').options].map((option) => option.text)).toEqual(["The session's CLI", 'Claude Code', 'Codex', 'OpenCode']);
+  act(() => {
+    tell({ settings: DEFAULT_SETTINGS });
+  });
   expect(select('CLI for installs in the background').options).toHaveLength(3);
 });
 
@@ -96,12 +113,20 @@ test('the time limit is saved when it is written, and goes back when it is wrong
 
 test('before they are read nothing can be changed, and a page that is left hears nothing more', async () => {
   let answer: (state: InstallersState) => void = () => {};
-  api.getInstallers.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+  api.getInstallers.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  );
   const page = render(<InstallersSection />);
   expect(screen.getByRole('switch', { name: 'Ask before running' })).toBeDisabled();
   expect(button('Edit install prompt…')).toBeDisabled();
   page.unmount();
-  await act(async () => { answer(state); await Promise.resolve(); });
+  await act(async () => {
+    answer(state);
+    await Promise.resolve();
+  });
   expect(listeners.size).toBe(0);
 });
 

@@ -11,12 +11,22 @@ function ModelTable({ usage }: Readonly<{ usage: readonly ActivityUsage[] }>): R
   return (
     <table className="ac-table ac-models">
       <thead>
-        <tr><th>Model</th><th>Answers</th><th>Input</th><th>Output</th><th>Cache read</th><th>Cache write</th><th>Cost</th></tr>
+        <tr>
+          <th>Model</th>
+          <th>Answers</th>
+          <th>Input</th>
+          <th>Output</th>
+          <th>Cache read</th>
+          <th>Cache write</th>
+          <th>Cost</th>
+        </tr>
       </thead>
       <tbody>
-        {usage.map(one => (
+        {usage.map((one) => (
           <tr key={one.model}>
-            <td className="ac-cell-name" title={one.model}>{one.model}</td>
+            <td className="ac-cell-name" title={one.model}>
+              {one.model}
+            </td>
             <td>{one.responses.toLocaleString('en-US')}</td>
             <td>{formatTokens(one.input)}</td>
             <td>{formatTokens(one.output)}</td>
@@ -28,7 +38,18 @@ function ModelTable({ usage }: Readonly<{ usage: readonly ActivityUsage[] }>): R
       </tbody>
       {usage.length > 1 ? (
         <tfoot>
-          <tr><td>All</td><td colSpan={4}>{formatTokens(usage.reduce((sum, one) => sum + tokenTotal(one), 0))} tokens in {times(usage.reduce((sum, one) => sum + one.responses, 0), 'answer')}</td><td></td><td>{costText(usage)}</td></tr>
+          <tr>
+            <td>All</td>
+            <td colSpan={4}>
+              {formatTokens(usage.reduce((sum, one) => sum + tokenTotal(one), 0))} tokens in{' '}
+              {times(
+                usage.reduce((sum, one) => sum + one.responses, 0),
+                'answer',
+              )}
+            </td>
+            <td></td>
+            <td>{costText(usage)}</td>
+          </tr>
         </tfoot>
       ) : null}
     </table>
@@ -39,9 +60,11 @@ export function CostSection({ usage, weeks }: Readonly<{ usage: readonly Activit
   return (
     <section className="ac-section" id="ac-cost">
       <h3 className="ac-h">Tokens and cost</h3>
-      <p className="ac-hint">What the tokens would cost at the prices of the API: a measure to compare sessions with, not what your plan costs.{usage.some(one => one.costUsd === null) ? ' A model whose price is not known is not counted in the totals.' : ''}</p>
+      <p className="ac-hint">What the tokens would cost at the prices of the API: a measure to compare sessions with, not what your plan costs.{usage.some((one) => one.costUsd === null) ? ' A model whose price is not known is not counted in the totals.' : ''}</p>
       <div className="ac-card ac-cost">
-        <div className="ac-table-wrap"><ModelTable usage={usage} /></div>
+        <div className="ac-table-wrap">
+          <ModelTable usage={usage} />
+        </div>
         {weeks.length > 0 ? <WeekChart weeks={weeks} /> : null}
       </div>
     </section>

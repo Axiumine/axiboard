@@ -14,27 +14,41 @@ function load({ saved = null, storage } = {}) {
   const observers = [];
   const scrolls = [];
   global.localStorage = storage || {
-    getItem: key => (store.has(key) ? store.get(key) : null),
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
     setItem: (key, value) => store.set(key, String(value)),
   };
-  global.requestAnimationFrame = callback => frames.push(callback);
+  global.requestAnimationFrame = (callback) => frames.push(callback);
   global.IntersectionObserver = class {
-    constructor(callback) { this.callback = callback; this.target = null; observers.push(this); }
-    observe(target) { this.target = target; }
-    disconnect() { this.target = null; }
-    see(isIntersecting) { this.callback([{ isIntersecting }]); }
+    constructor(callback) {
+      this.callback = callback;
+      this.target = null;
+      observers.push(this);
+    }
+    observe(target) {
+      this.target = target;
+    }
+    disconnect() {
+      this.target = null;
+    }
+    see(isIntersecting) {
+      this.callback([{ isIntersecting }]);
+    }
   };
   // terminal-manager's isAtBottom and safeFit, as installTerminalManager hands them to the module.
   const fit = {
-    isAtBottom: terminal => terminal.buffer.active.viewportY >= terminal.buffer.active.baseY,
-    safeFit: entry => { entry.fits += 1; },
+    isAtBottom: (terminal) => terminal.buffer.active.viewportY >= terminal.buffer.active.baseY,
+    safeFit: (entry) => {
+      entry.fits += 1;
+    },
   };
   delete require.cache[MODULE];
   const zoom = require(MODULE);
   zoom.setTerminalFit(fit);
   // One frame: what was asked for before it. flush runs frames until none is asked for.
-  const frame = () => frames.splice(0).forEach(callback => callback());
-  const flush = () => { while (frames.length) frame(); };
+  const frame = () => frames.splice(0).forEach((callback) => callback());
+  const flush = () => {
+    while (frames.length) frame();
+  };
   // A terminal the page has made, and (unless told otherwise) shows.
   const open = (entry, { seen = true, ...options } = {}) => {
     const addon = zoom.createTerminalZoomAddon(entry, options);
@@ -55,25 +69,34 @@ function fakeEntry(scrolls, { width = 800, height = 600, viewportY = 50, baseY =
     querySelector: () => null,
     addEventListener: (type, listener, options) => listeners.push({ type, listener, options }),
     removeEventListener: (type, listener, options) => {
-      const index = listeners.findIndex(l => l.type === type && l.listener === listener && l.options.capture === options.capture);
+      const index = listeners.findIndex((l) => l.type === type && l.listener === listener && l.options.capture === options.capture);
       if (index !== -1) listeners.splice(index, 1);
     },
   };
   const terminal = {
     options: { fontSize: 12 },
     buffer: { active: { viewportY, baseY, length: 100 } },
-    scrollLines: amount => scrolls.push(['lines', amount]),
-    scrollToLine: line => scrolls.push(['line', line]),
+    scrollLines: (amount) => scrolls.push(['lines', amount]),
+    scrollToLine: (line) => scrolls.push(['line', line]),
   };
   return { terminal, element, listeners, fits: 0 };
 }
 
 function wheel(entry, fields) {
   const event = {
-    deltaY: -120, deltaMode: 0, timeStamp: 1000, ctrlKey: true, metaKey: false,
-    prevented: false, stopped: false,
-    preventDefault() { this.prevented = true; },
-    stopPropagation() { this.stopped = true; },
+    deltaY: -120,
+    deltaMode: 0,
+    timeStamp: 1000,
+    ctrlKey: true,
+    metaKey: false,
+    prevented: false,
+    stopped: false,
+    preventDefault() {
+      this.prevented = true;
+    },
+    stopPropagation() {
+      this.stopped = true;
+    },
     ...fields,
   };
   for (const { listener } of entry.listeners) listener(event);
@@ -93,13 +116,29 @@ test('the saved text size is kept within bounds, and 12 without one', () => {
 });
 
 test('larger text starts a terminal with fewer rows, never more than 24', () => {
-  for (const [saved, rows] of [[null, 24], ['8', 24], ['12', 24], ['13', 22], ['16', 18], ['18', 16], ['24', 12], ['32', 9]]) {
+  for (const [saved, rows] of [
+    [null, 24],
+    ['8', 24],
+    ['12', 24],
+    ['13', 22],
+    ['16', 18],
+    ['18', 16],
+    ['24', 12],
+    ['32', 9],
+  ]) {
     assert.equal(load({ saved }).zoom.terminalInitialRows(), rows, `size ${saved}`);
   }
 });
 
 test('zooming works when the size cannot be stored', () => {
-  const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  const broken = {
+    getItem() {
+      throw new Error('denied');
+    },
+    setItem() {
+      throw new Error('denied');
+    },
+  };
   const { zoom } = load({ storage: broken });
   assert.equal(zoom.terminalFontSize(), 12);
   zoom.setTerminalFontSize(13);
@@ -158,7 +197,11 @@ test('a zoom wheel event is taken from xterm and the page, another is left alone
   const { scrolls, flush, open } = load();
   const entry = fakeEntry(scrolls);
   let heard = 0;
-  open(entry, { onWheel: () => { heard += 1; } });
+  open(entry, {
+    onWheel: () => {
+      heard += 1;
+    },
+  });
   assert.deepEqual(entry.listeners[0].options, { capture: true, passive: false });
 
   const plain = wheel(entry, { ctrlKey: false });
@@ -179,7 +222,10 @@ test('a zoom wheel event is taken from xterm and the page, another is left alone
 });
 
 test('Cmd + wheel zooms on the Mac only', () => {
-  for (const [mac, size] of [[true, 13], [false, 12]]) {
+  for (const [mac, size] of [
+    [true, 13],
+    [false, 12],
+  ]) {
     const { zoom, scrolls, open } = load();
     const entry = fakeEntry(scrolls);
     open(entry, { mac });
@@ -233,7 +279,10 @@ test('several steps in one frame fit a terminal once', () => {
 });
 
 test('the scroll position is put back two frames after the fit', () => {
-  for (const [viewportY, back] of [[50, 90], [20, 20]]) {
+  for (const [viewportY, back] of [
+    [50, 90],
+    [20, 20],
+  ]) {
     const { zoom, scrolls, frame, open } = load();
     const entry = fakeEntry(scrolls, { viewportY });
     open(entry);
@@ -245,7 +294,11 @@ test('the scroll position is put back two frames after the fit', () => {
     assert.deepEqual(scrolls, []);
     frame();
     // At the bottom it goes to the new bottom; scrolled up, to the same line.
-    assert.deepEqual(scrolls, [['lines', 1], ['lines', -100], ['line', back]]);
+    assert.deepEqual(scrolls, [
+      ['lines', 1],
+      ['lines', -100],
+      ['line', back],
+    ]);
   }
 });
 
@@ -260,12 +313,19 @@ test('while the wheel keeps turning, only the last change puts the scroll back',
   zoom.setTerminalFontSize(15);
   flush();
   assert.equal(entry.fits, 3);
-  assert.deepEqual(scrolls, [['lines', 1], ['lines', -100], ['line', 20]]);
+  assert.deepEqual(scrolls, [
+    ['lines', 1],
+    ['lines', -100],
+    ['line', 20],
+  ]);
 });
 
 test('a terminal that is not on screen keeps its size until it is shown', () => {
   // Hidden (no size), and scrolled away in the grid (it has a size).
-  for (const box of [{ width: 0, height: 0 }, { width: 800, height: 600 }]) {
+  for (const box of [
+    { width: 0, height: 0 },
+    { width: 800, height: 600 },
+  ]) {
     const { zoom, scrolls, flush, open } = load();
     const entry = fakeEntry(scrolls, box);
     const { observer } = open(entry, { seen: false });
@@ -307,7 +367,7 @@ test('it watches the part of the terminal that xterm draws', () => {
   const { scrolls, open } = load();
   const entry = fakeEntry(scrolls);
   const screen = {};
-  entry.element.querySelector = selector => (selector === '.xterm-screen' ? screen : null);
+  entry.element.querySelector = (selector) => (selector === '.xterm-screen' ? screen : null);
   assert.equal(open(entry).observer.target, screen);
 });
 
@@ -327,13 +387,13 @@ test('the page loads the zoom before the terminals that use it', () => {
   // The zoom is in the islands bundle (src/renderer/terminal), before every classic script.
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
   const html = require('../testing/classic/pages').withVendorTags(fs.readFileSync(srcPaths.file('public/index.html'), 'utf8'), 'index');
-  const at = name => html.indexOf(`<script src="${name}"></script>`);
+  const at = (name) => html.indexOf(`<script src="${name}"></script>`);
   assert.ok(at('islands-index.js') !== -1);
   assert.equal(at('terminal-zoom.js'), -1);
   // The task runner is in the islands bundle too (src/renderer/views/task-runner), after the zoom.
   assert.equal(at('task-runner.js'), -1);
   const file = require('../testing/classic/pages').withVendorTags(fs.readFileSync(srcPaths.file('public/file-window.html'), 'utf8'), 'file-window');
-  const inFile = name => file.indexOf(`<script src="${name}"></script>`);
+  const inFile = (name) => file.indexOf(`<script src="${name}"></script>`);
   // The viewers that use it are in the same bundle now (R4), installed after it.
   assert.ok(inFile('islands-file-window.js') !== -1);
   assert.equal(inFile('viewer-panel.js'), -1);

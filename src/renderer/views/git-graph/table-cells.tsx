@@ -6,7 +6,9 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { usePainter } from '../../theme/react';
 import { Icon } from '../../ui/Icon';
-import type { GgPillOptions, GgRefEntry, GgRemoteRef, GgRow } from './types';
+import type { GgPillOptions, GgRefEntry, GgRemoteRef, GgRow, GgState } from './types';
+import { GitGraphAvatar } from './avatar';
+import { gitGraphAvatarUrlFor } from './table-holds';
 import { repoColorStyle } from './view-values';
 
 /** The graph's SVG (gitGraphRenderGraphSvg) beside the rows, clipped to their height. */
@@ -35,7 +37,11 @@ export function GitGraphRepoCell({ meta }: Readonly<{ meta: GgRepoMeta | null | 
   const painter = usePainter();
   if (!meta) return <div className="gg-cell gg-cell-repo"></div>;
   const style = meta.color ? painter.style(repoColorStyle(meta.color)) : undefined;
-  return <div className="gg-cell gg-cell-repo" title={meta.title || meta.name} style={style}>{meta.name}</div>;
+  return (
+    <div className="gg-cell gg-cell-repo" title={meta.title || meta.name} style={style}>
+      {meta.name}
+    </div>
+  );
 }
 
 /** The elements of a row that took the commit's tooltip by a hover since the tab was drawn (gitGraphShowTooltip). */
@@ -48,19 +54,20 @@ export function useHoverTitles(draw: number | undefined): GgHover | null {
   const [hover, setHover] = useState<{ draw: number; keys: ReadonlySet<string> }>({ draw: -1, keys: new Set() });
   if (draw === undefined) return null;
   return {
-    hovered: key => hover.draw === draw && hover.keys.has(key),
-    enter: key => setHover((prev) => {
-      if (prev.draw === draw && prev.keys.has(key)) return prev;
-      const keys = new Set(prev.draw === draw ? prev.keys : []);
-      keys.add(key);
-      return { draw, keys };
-    }),
+    hovered: (key) => hover.draw === draw && hover.keys.has(key),
+    enter: (key) =>
+      setHover((prev) => {
+        if (prev.draw === draw && prev.keys.has(key)) return prev;
+        const keys = new Set(prev.draw === draw ? prev.keys : []);
+        keys.add(key);
+        return { draw, keys };
+      }),
   };
 }
 
 /** What a hover shows over a row, a ref pill or a stash badge (gitGraphShowTooltip). */
 export function gitGraphTooltipText(row: GgRow): string {
-  return row.isHead ? 'HEAD — the currently checked-out commit' : (row.subject || '');
+  return row.isHead ? 'HEAD — the currently checked-out commit' : row.subject || '';
 }
 
 export interface GgRefPillsProps {
@@ -90,19 +97,31 @@ interface GgPills {
 function pushHead(pills: GgPills, name: string, isHead: boolean, matchingRemote: GgRemoteRef | null | undefined): void {
   const { out, hash, parts, titleOf, enter } = pills;
   out.push(
-    <span key={out.length} className={`gg-pill gg-pill-local${isHead ? ' gg-pill-head' : ''}`} data-gg-kind="branch" data-gg-ref-name={name} data-gg-hash={hash}
-      data-gg-ref-type={matchingRemote ? 'local' : undefined} title={titleOf(name)} onMouseEnter={enter(out.length)}><Icon svg={parts.icon('branch', 9)} /><span>{name}</span></span>,
+    <span key={out.length} className={`gg-pill gg-pill-local${isHead ? ' gg-pill-head' : ''}`} data-gg-kind="branch" data-gg-ref-name={name} data-gg-hash={hash} data-gg-ref-type={matchingRemote ? 'local' : undefined} title={titleOf(name)} onMouseEnter={enter(out.length)}>
+      <Icon svg={parts.icon('branch', 9)} />
+      <span>{name}</span>
+    </span>,
   );
   if (!matchingRemote) return;
   out.push(
-    <span key={out.length} className="gg-pill gg-pill-remote gg-pill-combined" data-gg-kind="remote-branch" data-gg-ref-name={matchingRemote.name}
-      data-gg-remote={matchingRemote.remote} data-gg-ref-type="remote" data-gg-hash={hash} title={titleOf(`${matchingRemote.remote}/${matchingRemote.name}`)} onMouseEnter={enter(out.length)}><span>{matchingRemote.remote}</span></span>,
+    <span
+      key={out.length}
+      className="gg-pill gg-pill-remote gg-pill-combined"
+      data-gg-kind="remote-branch"
+      data-gg-ref-name={matchingRemote.name}
+      data-gg-remote={matchingRemote.remote}
+      data-gg-ref-type="remote"
+      data-gg-hash={hash}
+      title={titleOf(`${matchingRemote.remote}/${matchingRemote.name}`)}
+      onMouseEnter={enter(out.length)}
+    >
+      <span>{matchingRemote.remote}</span>
+    </span>,
   );
 }
 
 /** Whether a branch of the commit is the checked-out one (the name of that one, when it is known, says which). */
-const isHeadBranch = (commit: GgRow, name: string, headBranchName: string | null | undefined): boolean =>
-  !!commit.isHead && (headBranchName ? name === headBranchName : true);
+const isHeadBranch = (commit: GgRow, name: string, headBranchName: string | null | undefined): boolean => !!commit.isHead && (headBranchName ? name === headBranchName : true);
 
 /** The local branches; gives the remote branches that are drawn with them. */
 function pushHeads(pills: GgPills, commit: GgRow, opts: GgPillOptions): Set<string> {
@@ -112,7 +131,7 @@ function pushHeads(pills: GgPills, commit: GgRow, opts: GgPillOptions): Set<stri
   for (const headEntry of commit.refs?.heads || []) {
     const name = pills.parts.refName(headEntry);
     if (!name) continue;
-    const matchingRemote = combine ? remotes.find(r => r.name === name && !usedRemotes.has(`${r.remote}/${r.name}`)) : null;
+    const matchingRemote = combine ? remotes.find((r) => r.name === name && !usedRemotes.has(`${r.remote}/${r.name}`)) : null;
     if (matchingRemote) usedRemotes.add(`${matchingRemote.remote}/${matchingRemote.name}`);
     pushHead(pills, name, isHeadBranch(commit, name, opts.headBranchName), matchingRemote);
   }
@@ -124,8 +143,9 @@ function pushRemotes(pills: GgPills, commit: GgRow, usedRemotes: ReadonlySet<str
   for (const remote of commit.refs?.remotes || []) {
     if (usedRemotes.has(`${remote.remote}/${remote.name}`)) continue;
     out.push(
-      <span key={out.length} className="gg-pill gg-pill-remote" data-gg-kind="remote-branch" data-gg-ref-name={remote.name} data-gg-remote={remote.remote}
-        data-gg-hash={hash} title={titleOf(`${remote.remote}/${remote.name}`)} onMouseEnter={enter(out.length)}><span>{`${remote.remote}/${remote.name}`}</span></span>,
+      <span key={out.length} className="gg-pill gg-pill-remote" data-gg-kind="remote-branch" data-gg-ref-name={remote.name} data-gg-remote={remote.remote} data-gg-hash={hash} title={titleOf(`${remote.remote}/${remote.name}`)} onMouseEnter={enter(out.length)}>
+        <span>{`${remote.remote}/${remote.name}`}</span>
+      </span>,
     );
   }
 }
@@ -136,7 +156,10 @@ function pushTags(pills: GgPills, commit: GgRow): void {
     const name = parts.refName(tagEntry);
     if (!name) continue;
     out.push(
-      <span key={out.length} className="gg-pill gg-pill-tag" data-gg-kind="tag" data-gg-ref-name={name} data-gg-hash={hash} title={titleOf(name)} onMouseEnter={enter(out.length)}><Icon svg={parts.icon('tag', 9)} /><span>{name}</span></span>,
+      <span key={out.length} className="gg-pill gg-pill-tag" data-gg-kind="tag" data-gg-ref-name={name} data-gg-hash={hash} title={titleOf(name)} onMouseEnter={enter(out.length)}>
+        <Icon svg={parts.icon('tag', 9)} />
+        <span>{name}</span>
+      </span>,
     );
   }
 }
@@ -152,11 +175,32 @@ export function gitGraphRefPillElements({ commit, opts = {}, hover = null, toolt
     out,
     hash: commit.hash,
     parts,
-    titleOf: name => (hover && hover.hovered(`pill:${out.length}`) ? tooltip : name),
-    enter: key => (hover ? () => hover.enter(`pill:${key}`) : undefined),
+    titleOf: (name) => (hover && hover.hovered(`pill:${out.length}`) ? tooltip : name),
+    enter: (key) => (hover ? () => hover.enter(`pill:${key}`) : undefined),
   };
   const usedRemotes = pushHeads(pills, commit, opts);
   pushRemotes(pills, commit, usedRemotes);
   pushTags(pills, commit);
   return out;
+}
+
+/** A row's author: its avatar (when the row's repository shows avatars) and name; '*' for the working tree. */
+export function GitGraphRowAuthor({ row, state, kind, avatar }: Readonly<{ row: GgRow; state: GgState; kind: string; avatar: boolean }>) {
+  if (kind === 'uncommitted') return <div className="gg-cell gg-cell-author">*</div>;
+  if (!avatar) return <div className="gg-cell gg-cell-author">{row.authorName || ''}</div>;
+  return (
+    <div className="gg-cell gg-cell-author">
+      <GitGraphAvatar email={row.authorEmail} url={gitGraphAvatarUrlFor(state, row.authorEmail)} source={state} />
+      {row.authorName || ''}
+    </div>
+  );
+}
+
+/** A stash row's badge: its ref. */
+export function GitGraphStashBadge({ row, hover, tooltip }: Readonly<{ row: GgRow; hover: GgHover | null; tooltip: string }>) {
+  return (
+    <span className="gg-stash-badge" data-gg-kind="stash" data-gg-hash={row.hash} title={hover && hover.hovered('stash') ? tooltip : 'Stash'} onMouseEnter={hover ? () => hover.enter('stash') : undefined}>
+      {row.stashRef ?? `stash@{${row.stashIndex}}`}
+    </span>
+  );
 }

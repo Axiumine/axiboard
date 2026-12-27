@@ -33,7 +33,10 @@ export function placeIn({ x, y }: Point, act: HandAct | undefined): Point | null
 }
 
 /** A part of a picture, and where in it the act goes; null for one that goes where the keyboard is. */
-export interface Part { part: Area; at: Point | null }
+export interface Part {
+  part: Area;
+  at: Point | null;
+}
 
 /** How many pixels of the picture a point of the screen is. */
 export const scaleOf = ({ picture: { size }, place }: Shot): number => size.width / present(place, 'the place of a picture').width;
@@ -59,14 +62,15 @@ function partOnScreen(shot: Shot, at: Point, { width, height }: Size): Part {
 /** What the user is shown of an act: each place it goes to, or all of the window. */
 export function shownParts(shot: Shot, act: HandAct): Part[] {
   const places = placesOf(act);
-  return places.length ? places.map(at => partOnScreen(shot, at, places.length > 1 ? HALF : SHOWN)) : [{ part: shot.part, at: null }];
+  return places.length ? places.map((at) => partOnScreen(shot, at, places.length > 1 ? HALF : SHOWN)) : [{ part: shot.part, at: null }];
 }
 
 /** Where an act goes in all of the window, as parts of its sides, from 0 to 1. */
-export const placesInWindow = (shot: Shot, act: HandAct): Point[] => placesOf(act).map((at) => {
-  const { x, y } = inPicture(shot, at);
-  return { x: (x - shot.part.x) / shot.part.width, y: (y - shot.part.y) / shot.part.height };
-});
+export const placesInWindow = (shot: Shot, act: HandAct): Point[] =>
+  placesOf(act).map((at) => {
+    const { x, y } = inPicture(shot, at);
+    return { x: (x - shot.part.x) / shot.part.width, y: (y - shot.part.y) / shot.part.height };
+  });
 
 /** A part is looked at in so many pieces, across and down. With fewer than some that differ it says nothing of where it is, as in an empty field with its cursor. */
 const PIECES = 4;
@@ -88,10 +92,15 @@ function isAlike(before: Shot, now: Shot, parts: readonly Part[]): boolean {
 }
 
 /** Whether the window is where it was, and looks as it did around these places. */
-export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, placesOf(act).map(at => partOnScreen(before, at, AROUND)));
+export const isStill = (before: Shot, now: Shot, act: HandAct): boolean =>
+  isAlike(
+    before,
+    now,
+    placesOf(act).map((at) => partOnScreen(before, at, AROUND)),
+  );
 
 /** What the user is shown, and all of the window where a part of that looks like any other place. */
-const telling = (shown: Shot, parts: Part[]): Part[] => (parts.some(part => saysNothing(shown, part)) ? [...parts, { part: shown.part, at: null }] : parts);
+const telling = (shown: Shot, parts: Part[]): Part[] => (parts.some((part) => saysNothing(shown, part)) ? [...parts, { part: shown.part, at: null }] : parts);
 
 export const isUnchanged = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, telling(before, shownParts(before, act)));
 
@@ -100,12 +109,18 @@ function besides(shot: Shot, act: HandAct | null): Part[] {
   const { part: all } = shot;
   const at = act && placesOf(act).at(0);
   if (!at) return [{ part: all, at: null }];
-  const { part: { x, y, width, height } } = partOnScreen(shot, at, AROUND);
+  const {
+    part: { x, y, width, height },
+  } = partOnScreen(shot, at, AROUND);
   const [right, bottom] = [x + width, y + height];
   return [
-    { ...all, height: y - all.y }, { ...all, y: bottom, height: all.y + all.height - bottom },
-    { x: all.x, y, width: x - all.x, height }, { x: right, y, width: all.x + all.width - right, height },
-  ].filter(part => part.width > 0 && part.height > 0).map(part => ({ part, at: null }));
+    { ...all, height: y - all.y },
+    { ...all, y: bottom, height: all.y + all.height - bottom },
+    { x: all.x, y, width: x - all.x, height },
+    { x: right, y, width: all.x + all.width - right, height },
+  ]
+    .filter((part) => part.width > 0 && part.height > 0)
+    .map((part) => ({ part, at: null }));
 }
 
 /** `act`: null for a wait. */
@@ -115,7 +130,10 @@ export const isUnchangedBeside = (before: Shot, now: Shot, act: HandAct | null):
 const LOOKS = 8;
 
 /** `again` takes another picture, a moment later. */
-interface Taking<Taken> { first: Taken; again: () => Promise<Taken> }
+interface Taking<Taken> {
+  first: Taken;
+  again: () => Promise<Taken>;
+}
 
 async function takenAs<Taken extends Shot>(shown: Shot, parts: readonly Part[], { first, again }: Taking<Taken>): Promise<Taken | null> {
   let taken = first;

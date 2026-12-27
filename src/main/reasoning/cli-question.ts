@@ -59,7 +59,13 @@ export interface CliQuestionDeps {
 }
 
 /** `without`: the variables that must not be there. */
-interface Prepared { args: string[]; stdin: string; env: Record<string, string>; without?: readonly string[]; sessionId?: string }
+interface Prepared {
+  args: string[];
+  stdin: string;
+  env: Record<string, string>;
+  without?: readonly string[];
+  sessionId?: string;
+}
 
 const ASKED_FOR = 'voice:reasoning';
 const WITHIN_SECONDS = 300;
@@ -69,7 +75,7 @@ const SCHEMA = 'schema.json';
 
 /** The message with its pictures, as Claude Code reads one on stdin; the words come after what they are about. */
 function withPictures(user: string, images: readonly Buffer[]): string {
-  const pictures = images.map(image => ({ type: 'image', source: { type: 'base64', media_type: mimeTypeOf(image) ?? stopHere('The picture could not be sent.'), data: image.toString('base64') } }));
+  const pictures = images.map((image) => ({ type: 'image', source: { type: 'base64', media_type: mimeTypeOf(image) ?? stopHere('The picture could not be sent.'), data: image.toString('base64') } }));
   return `${JSON.stringify({ type: 'user', message: { role: 'user', content: [...pictures, { type: 'text', text: user }] } })}\n`;
 }
 
@@ -77,31 +83,36 @@ function claude({ model, effort, system, user, images = [] }: CliQuestion): Prep
   // One that reads messages also answers with them: the last has the answer, as the only one does otherwise.
   const format = images.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
   return {
-    args: [
-      '-p', '--safe-mode', ...format, '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', '--system-prompt', system,
-      ...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : []),
-    ],
-    stdin: images.length ? withPictures(user, images) : user, env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
+    args: ['-p', '--safe-mode', ...format, '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', '--system-prompt', system, ...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : [])],
+    stdin: images.length ? withPictures(user, images) : user,
+    env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
   };
 }
 
 /** What Codex has by itself, and an answer in words does not need. */
-const OFF = ['apps', 'plugins', 'hooks', 'shell_tool', 'multi_agent', 'view_image', 'image_generation'].map(each => `features.${each}=false`);
+const OFF = ['apps', 'plugins', 'hooks', 'shell_tool', 'multi_agent', 'view_image', 'image_generation'].map((each) => `features.${each}=false`);
 const CLOSED = '{":minimal"="read",":workspace_roots"={"."="read"}}';
 async function codex({ model, effort, system, user, schema }: CliQuestion, folder: string): Promise<Prepared> {
   if (schema) await writeFile(join(folder, SCHEMA), JSON.stringify(schema));
-  const set = (...values: string[]): string[] => values.flatMap(value => ['-c', value]);
+  const set = (...values: string[]): string[] => values.flatMap((value) => ['-c', value]);
   return {
     args: [
-      'exec', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '-C', folder, '-o', join(folder, ANSWER), ...(schema ? ['--output-schema', join(folder, SCHEMA)] : []),
-      ...(model ? ['-m', model] : []), ...(effort ? set(`model_reasoning_effort=${JSON.stringify(effort)}`) : []),
-      ...set(
-        'approval_policy="never"', 'web_search="disabled"', 'skills.include_instructions=false', 'shell_environment_policy.inherit="core"',
-        'default_permissions="reasoning"', `permissions.reasoning.filesystem=${CLOSED}`, 'permissions.reasoning.network.enabled=false', ...OFF,
-      ),
+      'exec',
+      '--ephemeral',
+      '--skip-git-repo-check',
+      '--ignore-user-config',
+      '-C',
+      folder,
+      '-o',
+      join(folder, ANSWER),
+      ...(schema ? ['--output-schema', join(folder, SCHEMA)] : []),
+      ...(model ? ['-m', model] : []),
+      ...(effort ? set(`model_reasoning_effort=${JSON.stringify(effort)}`) : []),
+      ...set('approval_policy="never"', 'web_search="disabled"', 'skills.include_instructions=false', 'shell_environment_policy.inherit="core"', 'default_permissions="reasoning"', `permissions.reasoning.filesystem=${CLOSED}`, 'permissions.reasoning.network.enabled=false', ...OFF),
       '-',
     ],
-    stdin: `${system}\n\n${user}`, env: { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: 'axiboard_reasoning' },
+    stdin: `${system}\n\n${user}`,
+    env: { CODEX_INTERNAL_ORIGINATOR_OVERRIDE: 'axiboard_reasoning' },
   };
 }
 
@@ -111,7 +122,9 @@ function opencode({ model, effort, system, user }: CliQuestion, folder: string, 
   const named = model && effort ? `${model}#${effort}` : model;
   return {
     args: ['run', '--standalone', '--format', 'json', '--title', 'axiboard reasoning', '--agent', 'build', '--session', sessionId, ...(named ? ['-m', named] : [])],
-    stdin: `${system}\n\n${user}`, sessionId, without: OPENCODE_OWN,
+    stdin: `${system}\n\n${user}`,
+    sessionId,
+    without: OPENCODE_OWN,
     env: { XDG_CONFIG_HOME: join(folder, 'config'), OPENCODE_CONFIG_CONTENT: NOTHING_ALLOWED, OPENCODE_DISABLE_PROJECT_CONFIG: '1', OPENCODE_DISABLE_CLAUDE_CODE: '1', OPENCODE_DISABLE_AUTOUPDATE: '1' },
   };
 }
@@ -119,7 +132,7 @@ function opencode({ model, effort, system, user }: CliQuestion, folder: string, 
 /** The program with its variables set by `env`, after every file of the shell: many a .zshrc has an XDG_CONFIG_HOME of its own. Windows has no `env`. */
 function programOf(cli: WorkCli, args: string[], { env, without = [] }: Prepared, platform: NodeJS.Platform): { binary: string; args: string[] } {
   if (platform === 'win32') return { binary: cli, args };
-  return { binary: 'env', args: [...without.flatMap(name => ['-u', name]), ...Object.entries(env).map(([name, value]) => `${name}=${value}`), cli, ...args] };
+  return { binary: 'env', args: [...without.flatMap((name) => ['-u', name]), ...Object.entries(env).map(([name, value]) => `${name}=${value}`), cli, ...args] };
 }
 
 const leftOut = (env: NodeJS.ProcessEnv, names: readonly string[] = []): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(env).filter(([name]) => !names.includes(name)));
@@ -142,11 +155,21 @@ export class CliQuestions {
       const prepared = await this.#prepared(question, folder, env);
       // It took a while: what was stopped meanwhile, or lost its yes, is not even begun.
       if (isStopped()) return stopHere('Cancelled.');
-      const run = (args: string[], stdin: string, timeoutMs: number, onKill?: (kill: () => void) => void): Promise<ShellResult> => this.#deps.run({
-        cli: question.cli, ...programOf(question.cli, args, prepared, platform), stdin, cwd: folder, env: { ...leftOut(env, prepared.without), ...prepared.env, NO_COLOR: '1' }, launch, timeoutMs, ...(onKill && { onKill }),
+      const run = (args: string[], stdin: string, timeoutMs: number, onKill?: (kill: () => void) => void): Promise<ShellResult> =>
+        this.#deps.run({
+          cli: question.cli,
+          ...programOf(question.cli, args, prepared, platform),
+          stdin,
+          cwd: folder,
+          env: { ...leftOut(env, prepared.without), ...prepared.env, NO_COLOR: '1' },
+          launch,
+          timeoutMs,
+          ...(onKill && { onKill }),
+        });
+      const result = await run(prepared.args, prepared.stdin, WITHIN_SECONDS * 1000, (kill) => {
+        signal.addEventListener('abort', kill, { once: true });
       });
-      const result = await run(prepared.args, prepared.stdin, WITHIN_SECONDS * 1000, (kill) => { signal.addEventListener('abort', kill, { once: true }); });
-      if (prepared.sessionId) await this.#forget(prepared.sessionId, args => run(args, '', CLEANUP_MS));
+      if (prepared.sessionId) await this.#forget(prepared.sessionId, (args) => run(args, '', CLEANUP_MS));
       if (isStopped() || result.cancelled) return stopHere('Cancelled.');
       return await answerIn(question.cli, result, folder);
     } finally {
@@ -159,7 +182,7 @@ export class CliQuestions {
     if (question.cli === 'codex') return codex(question, folder);
     const id = this.#deps.newOpencodeId();
     this.#deps.hideSession(id);
-    return opencode({ ...question, model: question.model || await opencodeModel(env) }, folder, id);
+    return opencode({ ...question, model: question.model || (await opencodeModel(env)) }, folder, id);
   }
 
   /** OpenCode keeps the session it was asked in: it is deleted. */

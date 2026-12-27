@@ -194,4 +194,3 @@ describe('the controller: reading by itself', () => {
     expect(h.api.getActionsWorkflows).toHaveBeenCalledTimes(1);
   });
 });
-

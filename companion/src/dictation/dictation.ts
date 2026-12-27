@@ -71,7 +71,9 @@ let run: Run | null = null;
 
 /** Where the cursor is in each session's field. */
 const cursors = new Map<string, number>();
-export const cursorMoved = (sessionId: string, cursor: number): void => { cursors.set(sessionId, cursor); };
+export const cursorMoved = (sessionId: string, cursor: number): void => {
+  cursors.set(sessionId, cursor);
+};
 const cursorIn = (sessionId: string, text: string): number => Math.min(text.length, cursors.get(sessionId) ?? text.length);
 
 /** Put a text in a session's field in place of what is there: a command that was picked, a draft that was improved. */
@@ -103,7 +105,9 @@ function leave(mine: Run, problem: DictationProblem | null = null): void {
 
 function throwAway(mine: Run, problem: DictationProblem | null = null): void {
   leave(mine, problem);
-  request('cancel-dictation', [mine.id]).catch(() => { /* the computer ends it by itself */ });
+  request('cancel-dictation', [mine.id]).catch(() => {
+    /* the computer ends it by itself */
+  });
 }
 
 /** The computer refused something, or is gone. */
@@ -113,8 +117,7 @@ function failed(mine: Run, err: unknown): void {
 
 function send(mine: Run, sound: Int16Array): void {
   const at = mine.sent++;
-  request('send-dictation-piece', [mine.id, at, toBase64(new Uint8Array(sound.buffer))], { timeoutMs: PIECE_TIMEOUT_MS })
-    .catch((err: unknown) => failed(mine, err));
+  request('send-dictation-piece', [mine.id, at, toBase64(new Uint8Array(sound.buffer))], { timeoutMs: PIECE_TIMEOUT_MS }).catch((err: unknown) => failed(mine, err));
 }
 
 function hear(mine: Run, sound: Int16Array): void {
@@ -122,14 +125,14 @@ function hear(mine: Run, sound: Int16Array): void {
   mine.samples += sound.length;
   mine.heardAt = Date.now();
   for (const piece of mine.pieces.add(sound)) send(mine, piece);
-  const ms = mine.samples / DICTATION_RATE * 1000;
+  const ms = (mine.samples / DICTATION_RATE) * 1000;
   useDictation.setState(({ levels }) => ({ ms, levels: [...levels, levelOf(sound)].slice(-LEVELS) }));
   if (ms >= DICTATION_MS) void finishDictation();
 }
 
 /** Looks after an open microphone by the clock: its own sounds say neither that they stopped nor how late they are. */
 function watch(mine: Run): () => void {
-  const openedAt = mine.heardAt = Date.now();
+  const openedAt = (mine.heardAt = Date.now());
   const watching = setInterval(() => {
     const now = Date.now();
     const isSilent = now - mine.heardAt > SILENT_MS;
@@ -154,7 +157,9 @@ export async function startDictation(sessionId: string, take = (said: string) =>
   }
   if (run !== mine) return;
   // Only now: Android's question itself takes the app to the background.
-  const watching = AppState.addEventListener('change', (state) => { if (state === 'background') void finishDictation(); });
+  const watching = AppState.addEventListener('change', (state) => {
+    if (state === 'background') void finishDictation();
+  });
   // A locked phone would end it.
   activateKeepAwakeAsync(AWAKE).catch(() => {});
   mine.close = () => {
@@ -164,12 +169,24 @@ export async function startDictation(sessionId: string, take = (said: string) =>
   // Before the microphone: the computer has its engine to load.
   request('start-dictation', [mine.id]).catch((err: unknown) => failed(mine, err));
   try {
-    const closeMicrophone = await openMicrophone({ onSound: (sound) => hear(mine, sound), onEnded: () => { if (run === mine) void finishDictation(); } });
+    const closeMicrophone = await openMicrophone({
+      onSound: (sound) => hear(mine, sound),
+      onEnded: () => {
+        if (run === mine) void finishDictation();
+      },
+    });
     // Cancelled, or finished with what was heard already.
-    if (run !== mine || mine.isWriting) { closeMicrophone(); return; }
+    if (run !== mine || mine.isWriting) {
+      closeMicrophone();
+      return;
+    }
     const closeRest = mine.close;
     const stopWatching = watch(mine);
-    mine.close = () => { stopWatching(); closeRest(); closeMicrophone(); };
+    mine.close = () => {
+      stopWatching();
+      closeRest();
+      closeMicrophone();
+    };
     useDictation.setState({ phase: 'listening' });
   } catch (err) {
     failed(mine, err);
@@ -180,7 +197,10 @@ export async function startDictation(sessionId: string, take = (said: string) =>
 export async function finishDictation(): Promise<void> {
   const mine = run;
   if (!mine || mine.isWriting) return;
-  if (!mine.samples) { cancelDictation(); return; }
+  if (!mine.samples) {
+    cancelDictation();
+    return;
+  }
   mine.isWriting = true;
   mine.close();
   mine.close = () => {};
@@ -204,4 +224,6 @@ export function cancelDictation(): void {
   if (run) throwAway(run);
 }
 
-export const clearProblem = (): void => { useDictation.setState({ problem: null }); };
+export const clearProblem = (): void => {
+  useDictation.setState({ problem: null });
+};

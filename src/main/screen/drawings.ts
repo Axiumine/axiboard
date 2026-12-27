@@ -23,11 +23,19 @@ interface DrawingsDeps {
   keys: Pick<StopKeys, 'name' | 'follow'>;
 }
 
-interface Open { window: BrowserWindow; bounds: Rectangle }
+interface Open {
+  window: BrowserWindow;
+  bounds: Rectangle;
+}
 /** `seen`: ends once it is on the screen, and fails when it will not be. */
-interface Opening extends Open { seen: Promise<void> }
+interface Opening extends Open {
+  seen: Promise<void>;
+}
 /** The part of a display that a drawing is about, in points of the screen. */
-interface Place { bounds: Rectangle; there: Area }
+interface Place {
+  bounds: Rectangle;
+  there: Area;
+}
 
 const LONGEST_NAME = 40;
 const cut = (name: string): string => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name);
@@ -35,10 +43,19 @@ const DRAWN_MS = DRAWN_SECONDS * 1000;
 /** Its page is a small one of the app: it takes some tenths of a second, and more on a computer that is very busy. */
 const LOAD_MS = 10_000;
 
-const inTime = (loads: Promise<unknown>): Promise<void> => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => { reject(new Error('the page of a drawing took too long')); }, LOAD_MS);
-  void loads.then(() => { resolve(); }, reject).finally(() => { clearTimeout(timer); });
-});
+const inTime = (loads: Promise<unknown>): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('the page of a drawing took too long'));
+    }, LOAD_MS);
+    void loads
+      .then(() => {
+        resolve();
+      }, reject)
+      .finally(() => {
+        clearTimeout(timer);
+      });
+  });
 
 /** Something in points of a display, from its corner. */
 const fromCorner = <P extends Point>(place: P, corner: Point): P => ({ ...place, x: place.x - corner.x, y: place.y - corner.y });
@@ -79,7 +96,9 @@ export class Drawings implements DrawingWindows {
     const opening = this.onDisplays(drawing).map(({ bounds, shown }) => this.windowOver(bounds, drawingHash(shown)));
     this.open = opening;
     this.deps.keys.follow();
-    this.timer = setTimeout(() => { this.clear(); }, DRAWN_MS);
+    this.timer = setTimeout(() => {
+      this.clear();
+    }, DRAWN_MS);
     await inTime(Promise.all(opening.map(({ seen }) => seen)));
     this.gone = gone;
   }
@@ -99,7 +118,7 @@ export class Drawings implements DrawingWindows {
   }
 
   extentsOf(drawing: Omit<Drawing, 'clearOf'>): Area[] {
-    return this.onDisplays({ ...drawing, clearOf: [] }).flatMap(({ bounds, shown }) => extentsOf(shown).map(area => ({ ...area, x: area.x + bounds.x, y: area.y + bounds.y })));
+    return this.onDisplays({ ...drawing, clearOf: [] }).flatMap(({ bounds, shown }) => extentsOf(shown).map((area) => ({ ...area, x: area.x + bounds.x, y: area.y + bounds.y })));
   }
 
   shows(at: Point): boolean {
@@ -134,8 +153,8 @@ export class Drawings implements DrawingWindows {
     });
     return places.map((place) => {
       const { bounds, there } = place;
-      const within = without(there, clearOf).map(part => fromCorner(part, bounds));
-      const shown = marks.map(mark => onDisplay(homeOf(mark, places) === place ? mark : { ...mark, text: null }, bounds));
+      const within = without(there, clearOf).map((part) => fromCorner(part, bounds));
+      const shown = marks.map((mark) => onDisplay(homeOf(mark, places) === place ? mark : { ...mark, text: null }, bounds));
       return { bounds, shown: { by: name, keys: keys.name, about: fromCorner(there, bounds), within, marks: shown } };
     });
   }
@@ -147,8 +166,18 @@ export class Drawings implements DrawingWindows {
   private windowOver(bounds: Rectangle, hash: string): Opening {
     const { BrowserWindow: Window, page, platform } = this.deps;
     const window = new Window({
-      ...bounds, show: false, frame: false, transparent: true, hasShadow: false, roundedCorners: false, enableLargerThanScreen: true,
-      resizable: false, movable: false, skipTaskbar: true, focusable: false, title: 'Axiboard',
+      ...bounds,
+      show: false,
+      frame: false,
+      transparent: true,
+      hasShadow: false,
+      roundedCorners: false,
+      enableLargerThanScreen: true,
+      resizable: false,
+      movable: false,
+      skipTaskbar: true,
+      focusable: false,
+      title: 'Axiboard',
       ...(platform === 'darwin' ? { type: 'panel' } : {}),
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
     });

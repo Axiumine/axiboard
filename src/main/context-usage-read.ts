@@ -63,7 +63,10 @@ function openCodeMessage({ type, data }: { type: string; data: unknown }): Found
   return sized(countOf(tokens.input) + countOf(cache.read) + countOf(cache.write));
 }
 
-const LINE_READERS = new Map<string, (entry: unknown) => Found>([['claude', claudeLine], ['codex', codexLine]]);
+const LINE_READERS = new Map<string, (entry: unknown) => Found>([
+  ['claude', claudeLine],
+  ['codex', codexLine],
+]);
 
 /** The first answer among the entries, looked at from the newest one. */
 function firstFound<T>(newestFirst: T[], read: (entry: T) => Found): Found {

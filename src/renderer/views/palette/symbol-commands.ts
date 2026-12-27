@@ -13,7 +13,11 @@ export function symbolCommands(project: FilesProject): PaletteCommand[] {
   const view = panel?.isShown() ? panel.editorView : null;
   if (!panel || !view) return [];
   return editor.documentSymbols(view.state).map((symbol, at) => ({
-    id: `symbol:${at}`, label: symbol.name, group: symbol.container ? `${symbol.kind} · ${symbol.container}` : symbol.kind, keys: '', transient: true,
+    id: `symbol:${at}`,
+    label: symbol.name,
+    group: symbol.container ? `${symbol.kind} · ${symbol.container}` : symbol.kind,
+    keys: '',
+    transient: true,
     run: () => {
       const line = view.state.doc.lineAt(symbol.from);
       panel.selectRange(line.number, symbol.from - line.from, 0);

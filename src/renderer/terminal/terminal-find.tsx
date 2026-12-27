@@ -23,7 +23,9 @@ const sameOptions = (a: FindQuery, b: FindQuery) => a.isRegex === b.isRegex && a
 
 type SearchAddonLike = Pick<SearchAddon, 'findNext' | 'findPrevious' | 'clearDecorations'> & Partial<Pick<SearchAddon, 'onDidChangeResults'>>;
 
-export interface TerminalFindEngine extends FindEngine { dispose(): void }
+export interface TerminalFindEngine extends FindEngine {
+  dispose(): void;
+}
 
 /** The add-on's options for a query: the bar's three, and the decorations of the theme as it is now. */
 const searchOptions = (q: FindQuery, decorations: () => SearchDecorations): ISearchOptions => ({
@@ -33,11 +35,13 @@ const searchOptions = (q: FindQuery, decorations: () => SearchDecorations): ISea
   decorations: decorations(),
 });
 
-export function createTerminalFindEngine(
-  terminal: Pick<Terminal, 'getSelection' | 'focus'>,
-  addon: SearchAddonLike,
-  decorations: () => SearchDecorations,
-): TerminalFindEngine {
+/** What the bar starts with: the selection, unless it has more than one line. */
+function oneLineSelection(terminal: Pick<Terminal, 'getSelection'>): string {
+  const selection = terminal.getSelection();
+  return selection.includes('\n') ? '' : selection;
+}
+
+export function createTerminalFindEngine(terminal: Pick<Terminal, 'getSelection' | 'focus'>, addon: SearchAddonLike, decorations: () => SearchDecorations): TerminalFindEngine {
   let query: FindQuery | null = null;
   let status: FindStatus = NO_MATCHES;
   const listeners = new Set<(status: FindStatus) => void>();
@@ -52,7 +56,10 @@ export function createTerminalFindEngine(
       const previous = query;
       query = next;
       status = NO_MATCHES;
-      if (!next) { addon.clearDecorations(); return status; }
+      if (!next) {
+        addon.clearDecorations();
+        return status;
+      }
       // The add-on keeps its marks when only an option changes (it notes the new options before it
       // compares them): clearing them makes it search again.
       if (previous && !sameOptions(previous, next)) addon.clearDecorations();
@@ -66,15 +73,16 @@ export function createTerminalFindEngine(
       else addon.findPrevious(query.query, searchOptions(query, decorations));
       return status;
     },
-    seed() {
-      const selection = terminal.getSelection();
-      return selection.includes('\n') ? '' : selection;
-    },
+    seed: () => oneLineSelection(terminal),
     onChange(listener) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
-    restoreFocus() { terminal.focus(); },
+    restoreFocus() {
+      terminal.focus();
+    },
     dispose() {
       results?.dispose();
       listeners.clear();
@@ -88,12 +96,7 @@ export interface TerminalFind {
 }
 
 /** The find bar of a terminal, in `container` (the terminal's own element). */
-export function mountTerminalFind(
-  container: HTMLElement,
-  terminal: Pick<Terminal, 'getSelection' | 'focus'>,
-  addon: SearchAddonLike,
-  decorations: () => SearchDecorations,
-): TerminalFind {
+export function mountTerminalFind(container: HTMLElement, terminal: Pick<Terminal, 'getSelection' | 'focus'>, addon: SearchAddonLike, decorations: () => SearchDecorations): TerminalFind {
   const engine = createTerminalFindEngine(terminal, addon, decorations);
   const controller = createFindController(engine);
   const host = document.createElement('div');

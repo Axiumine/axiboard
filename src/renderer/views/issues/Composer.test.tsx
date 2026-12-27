@@ -9,7 +9,9 @@ import { Composer, lockedWords } from './Composer';
 import { must } from '../../../../testing/must';
 
 let world: World;
-beforeEach(() => { world = setUpWorld(); });
+beforeEach(() => {
+  world = setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(headExtra: HeadExtra = {}) {
@@ -17,12 +19,17 @@ function draw(headExtra: HeadExtra = {}) {
   const ctx = ctxOf(ctl, { head: headExtra });
   const view = render(<Composer ctx={ctx} />);
   const box = (): HTMLTextAreaElement => must(view.container.querySelector<HTMLTextAreaElement>('textarea'));
-  const buttons = (): string[] => [...view.container.querySelectorAll('[data-editor-act]')].map(button => button.textContent);
+  const buttons = (): string[] => [...view.container.querySelectorAll('[data-editor-act]')].map((button) => button.textContent);
   return { ...view, ctx, box, buttons };
 }
 
-const type = (box: HTMLTextAreaElement, value: string): void => { fireEvent.change(box, { target: { value } }); };
-const press = async (name: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name })); await flush(); };
+const type = (box: HTMLTextAreaElement, value: string): void => {
+  fireEvent.change(box, { target: { value } });
+};
+const press = async (name: string): Promise<void> => {
+  fireEvent.click(screen.getByRole('button', { name }));
+  await flush();
+};
 
 describe('its buttons', () => {
   test.each([
@@ -39,7 +46,7 @@ describe('its buttons', () => {
     expect(screen.getByRole('button', { name: 'Comment' }).getAttribute('data-primary')).toBe('1');
   });
 
-  test('it keeps the text typed under the issue\'s number', () => {
+  test("it keeps the text typed under the issue's number", () => {
     const { box, ctx } = draw();
     type(box(), 'half a thought');
     expect(ctx.detail.drafts.get('composer:7')).toBe('half a thought');
@@ -108,7 +115,7 @@ describe('what the buttons do', () => {
     expect(container.querySelector('.pr-editor-error')?.textContent).toBe('Write something first.');
   });
 
-  test('a refusal is shown with GitHub\'s words, and the text stays', async () => {
+  test("a refusal is shown with GitHub's words, and the text stays", async () => {
     world.api.editIssue.mockResolvedValue({ error: 'Issue is locked' });
     const { box, container, ctx } = draw();
     type(box(), 'Hello');

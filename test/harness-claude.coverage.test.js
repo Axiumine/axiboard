@@ -24,7 +24,10 @@ afterEach(() => {
 });
 
 const line = (obj) => JSON.stringify(obj) + '\n';
-const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); };
+const write = (file, text) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+};
 
 // --- the project of a folder ---
 
@@ -37,9 +40,7 @@ test('a transcript line that is not JSON is skipped on the way to the line that 
 test('a listed transcript that cannot be opened gives no project', () => {
   const root = tmp();
   const original = fs.readdirSync;
-  mock.method(fs, 'readdirSync', (dir, options) => (dir === root
-    ? [{ name: 'ghost.jsonl', isFile: () => true, isDirectory: () => false }]
-    : original(dir, options)));
+  mock.method(fs, 'readdirSync', (dir, options) => (dir === root ? [{ name: 'ghost.jsonl', isFile: () => true, isDirectory: () => false }] : original(dir, options)));
   assert.equal(claude.deriveProjectPath(root), null);
 });
 
@@ -62,8 +63,7 @@ const FILE_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 test('a blank line and a torn line in the head are skipped, and an assistant line ends the head', () => {
   const dir = tmp();
   const file = path.join(dir, FILE_ID + '.jsonl');
-  write(file, '\n{"type":"user","mess\n' + line({ type: 'assistant', cwd: '/proj', timestamp: '2026-08-28T07:00:01Z' })
-    + line({ type: 'user', cwd: '/not-read', forkedFrom: { sessionId: 'later' } }));
+  write(file, '\n{"type":"user","mess\n' + line({ type: 'assistant', cwd: '/proj', timestamp: '2026-08-28T07:00:01Z' }) + line({ type: 'user', cwd: '/not-read', forkedFrom: { sessionId: 'later' } }));
   const signals = claude.readLaunchSignals(file);
   assert.equal(signals.sessionId, FILE_ID);
   assert.equal(signals.cwd, '/proj');
@@ -96,9 +96,7 @@ test('a head that is shorter than the size said is a read error: no row', () => 
 
 test('message records count by their role, a scheduled task names its summary, other roles are not messages', () => {
   const file = path.join(tmp(), 'message.jsonl');
-  write(file, line({ type: 'message', role: 'user', message: { content: '<scheduled-task name="nightly-report"> run' } })
-    + line({ type: 'message', role: 'assistant', message: 'done' })
-    + line({ type: 'message', role: 'system', message: 'ignored' }));
+  write(file, line({ type: 'message', role: 'user', message: { content: '<scheduled-task name="nightly-report"> run' } }) + line({ type: 'message', role: 'assistant', message: 'done' }) + line({ type: 'message', role: 'system', message: 'ignored' }));
   const row = claude.readSessionFile(file, FOLDER, PROJECT);
   assert.equal(row.summary, 'Scheduled: nightly-report');
   assert.equal(row.messageCount, 2);

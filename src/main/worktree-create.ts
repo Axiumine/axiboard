@@ -23,7 +23,11 @@ function trimmedName(name: string): string {
 /** A branch name as a folder name: slashes and odd characters become "-". */
 export function refFolderName(ref: unknown): string {
   const named: unknown = ref || '';
-  return trimmedName(String(named).replace(/[\\/]+/g, '-').replace(/[^A-Za-z0-9._-]+/g, '-')).slice(0, 80);
+  return trimmedName(
+    String(named)
+      .replace(/[\\/]+/g, '-')
+      .replace(/[^A-Za-z0-9._-]+/g, '-'),
+  ).slice(0, 80);
 }
 
 export function renderPathTemplate(template: string, vars: Record<string, string | undefined>): string {
@@ -83,25 +87,25 @@ const badName = (branch: string): Checkout => ({ error: `Not a valid branch name
 
 async function newCheckout(context: RepositoryContext, spec: CreateWorktreeSpec): Promise<Checkout> {
   const branch = trimmed(spec.branch);
-  if (!await git.isValidBranchName(context.mainPath, branch)) return badName(branch);
+  if (!(await git.isValidBranchName(context.mainPath, branch))) return badName(branch);
   if (await git.branchExists(context.mainPath, branch)) return { error: `A branch named ${branch} already exists: pick it under Existing branch` };
   return { branch, options: { createBranch: true, startPoint: trimmed(spec.startPoint) } };
 }
 
 async function existingCheckout(context: RepositoryContext, spec: CreateWorktreeSpec): Promise<Checkout> {
   const branch = trimmed(spec.branch);
-  if (!branch || !await git.branchExists(context.mainPath, branch)) return { error: `No local branch named ${branch || '(empty)'}` };
-  const holder = context.list.find(item => item.branch === branch);
+  if (!branch || !(await git.branchExists(context.mainPath, branch))) return { error: `No local branch named ${branch || '(empty)'}` };
+  const holder = context.list.find((item) => item.branch === branch);
   if (holder) return { error: `${branch} is already checked out in ${holder.path}` };
   return { branch, options: { createBranch: false } };
 }
 
 async function remoteCheckout(context: RepositoryContext, spec: CreateWorktreeSpec): Promise<Checkout> {
   const remoteBranch = trimmed(spec.remoteBranch);
-  const remote = (await git.listBranches(context.mainPath)).remote.find(item => item.name === remoteBranch);
+  const remote = (await git.listBranches(context.mainPath)).remote.find((item) => item.name === remoteBranch);
   if (!remote) return { error: `No remote branch named ${remoteBranch || '(empty)'}` };
   const branch = trimmed(spec.branch) || remoteBranch.slice(remote.remote.length + 1);
-  if (!await git.isValidBranchName(context.mainPath, branch)) return badName(branch);
+  if (!(await git.isValidBranchName(context.mainPath, branch))) return badName(branch);
   if (await git.branchExists(context.mainPath, branch)) return { error: `A local branch named ${branch} already exists: pick it under Existing branch` };
   return { branch, options: { createBranch: true, startPoint: remoteBranch, track: true } };
 }
@@ -134,7 +138,7 @@ const isTaken = (target: string): boolean => fs.existsSync(target) && !(isDirect
 function bringAcross(context: RepositoryContext, target: string, spec: CreateWorktreeSpec, settings: ReturnType<typeof settingsFor>): string[] {
   const fromPatterns = copyMatchingFiles(context.mainPath, target, settings.copyPatterns, settings.copyIgnores);
   const env = given.projects.copyEnvFiles(context.mainPath, target, Array.isArray(spec.copyEnv) ? spec.copyEnv : []);
-  return [...new Set([...fromPatterns.copied, ...env.copied.map(name => name.split(path.sep).join('/'))])].sort(byText);
+  return [...new Set([...fromPatterns.copied, ...env.copied.map((name) => name.split(path.sep).join('/'))])].sort(byText);
 }
 
 /** Attach the new worktree to the project when asked to; what went wrong is a warning. */

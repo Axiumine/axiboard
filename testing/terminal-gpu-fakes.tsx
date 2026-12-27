@@ -35,10 +35,19 @@ export function setupBudget({ max = 2 }: { max?: number } = {}) {
     max,
     makeAddon: () => {
       const addon: FakeAddon = {
-        disposed: 0, owner: '', lossHandlers: [],
-        onContextLoss(handler: () => void) { addon.lossHandlers.push(handler); },
-        dispose() { addon.disposed += 1; calls.push(`dispose ${addon.owner}`); },
-        loseContext() { addon.lossHandlers.forEach(handler => handler()); },
+        disposed: 0,
+        owner: '',
+        lossHandlers: [],
+        onContextLoss(handler: () => void) {
+          addon.lossHandlers.push(handler);
+        },
+        dispose() {
+          addon.disposed += 1;
+          calls.push(`dispose ${addon.owner}`);
+        },
+        loseContext() {
+          addon.lossHandlers.forEach((handler) => handler());
+        },
       };
       addons.push(addon);
       return addon;
@@ -46,9 +55,11 @@ export function setupBudget({ max = 2 }: { max?: number } = {}) {
     observe: (element, cb) => {
       const watcher = { cb, watching: true };
       watchers.set(element, watcher);
-      return () => { watcher.watching = false; };
+      return () => {
+        watcher.watching = false;
+      };
     },
-    freeContext: element => {
+    freeContext: (element) => {
       calls.push(`find ${element.id}`);
       return () => calls.push(`free ${element.id}`);
     },
@@ -57,19 +68,27 @@ export function setupBudget({ max = 2 }: { max?: number } = {}) {
       timers.push(timer);
       return timer;
     },
-    clearTimer: timer => { unchecked<FakeTimer>(timer).cleared = true; },
+    clearTimer: (timer) => {
+      unchecked<FakeTimer>(timer).cleared = true;
+    },
   });
   const active = () => [...budget.active()].sort((a, b) => a.localeCompare(b));
   const make = (id: string): FakeItem => {
     const element = document.createElement('div');
     element.id = id;
     const loaded: FakeAddon[] = [];
-    const terminal = partly<FakeItem['terminal']>({ loaded, loadAddon(addon: FakeAddon) { addon.owner = id; loaded.push(addon); } });
+    const terminal = partly<FakeItem['terminal']>({
+      loaded,
+      loadAddon(addon: FakeAddon) {
+        addon.owner = id;
+        loaded.push(addon);
+      },
+    });
     return { id, element, terminal };
   };
-  const register = (...items: FakeItem[]) => items.forEach(item => budget.register(item.id, item.terminal, item.element));
+  const register = (...items: FakeItem[]) => items.forEach((item) => budget.register(item.id, item.terminal, item.element));
   const show = (item: FakeItem, visible = true) => watchers.get(item.element)?.cb(visible);
-  const pending = () => timers.filter(timer => !timer.cleared);
+  const pending = () => timers.filter((timer) => !timer.cleared);
   const watching = (item: FakeItem) => watchers.get(item.element)?.watching;
   return { budget, active, calls, addons, watching, pending, make, register, show };
 }

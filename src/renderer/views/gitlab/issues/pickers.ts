@@ -12,8 +12,7 @@ import type { Answer, Milestone } from './model';
 
 type Candidates<T> = Answer & { items?: T[] };
 
-export const candidates = <T = PickItem>(ctl: IssuesController, kind: 'labels' | 'users' | 'milestones', query: string | null): Promise<Candidates<T>> =>
-  ask<Candidates<T>>('getGitlabIssueCandidates', ctl.project.id, ctl.path, ctl.opts({ kind, query }));
+export const candidates = <T = PickItem>(ctl: IssuesController, kind: 'labels' | 'users' | 'milestones', query: string | null): Promise<Candidates<T>> => ask<Candidates<T>>('getGitlabIssueCandidates', ctl.project.id, ctl.path, ctl.opts({ kind, query }));
 
 /** What a pick of labels or people is about: where they come from, which ones, the button it hangs from, what the choice does. */
 export interface PickOptions<T extends PickItem = PickItem> {
@@ -46,10 +45,13 @@ export function withScopes(items: PickItem[]): PickItem[] {
 export function pickItems<T extends PickItem = PickItem>(options: PickOptions<T>): void;
 export function pickItems({ ctl, side, anchor, current, done, scopes = false }: PickOptions): void {
   openItemPicker({
-    side, anchor, current, done,
+    side,
+    anchor,
+    current,
+    done,
     read: async (query) => {
       const result = await candidates(ctl, side === 'labels' ? 'labels' : 'users', query || null);
-      return { ...result, items: scopes && result.ok && side === 'labels' ? withScopes(result.items ?? []) : result.items ?? [] };
+      return { ...result, items: scopes && result.ok && side === 'labels' ? withScopes(result.items ?? []) : (result.items ?? []) };
     },
   });
 }

@@ -5,9 +5,7 @@
 
 import * as AM from '../../shared/src/actions-model';
 import { textOf } from './actions-checks';
-import type {
-  GhAnnotation, GhApproval, GhArtifact, GhConcurrency, GhJob, GhPending, GhPullRequest, GhRun, GhStep, GhWorkflow, Target,
-} from './actions-types';
+import type { GhAnnotation, GhApproval, GhArtifact, GhConcurrency, GhJob, GhPending, GhPullRequest, GhRun, GhStep, GhWorkflow, Target } from './actions-types';
 import { isList } from '../common/unknown-values';
 
 /** A list's entries that are there (GitHub answers null for some). */
@@ -47,9 +45,7 @@ function isOwnPullRequest(p: GhPullRequest | null, own: string): p is GhPullRequ
 // that took the branch): only the repository's own count.
 function ownPullRequests(r: GhRun, target: Target) {
   const own = `/repos/${target.owner}/${target.repo}`.toLowerCase();
-  return (r.pull_requests || [])
-    .filter((p): p is GhPullRequest => isOwnPullRequest(p, own))
-    .map(p => ({ number: p.number, head: orEmpty(p.head?.ref), base: orEmpty(p.base?.ref) }));
+  return (r.pull_requests || []).filter((p): p is GhPullRequest => isOwnPullRequest(p, own)).map((p) => ({ number: p.number, head: orEmpty(p.head?.ref), base: orEmpty(p.base?.ref) }));
 }
 
 function commitOf(commit: GhRun['head_commit']) {
@@ -160,16 +156,19 @@ export function normalizeApproval(a: GhApproval) {
     state: a.state || '',
     user: login(a.user),
     comment: a.comment || '',
-    environments: (a.environments || []).filter(present).map(e => e.name || ''),
+    environments: (a.environments || []).filter(present).map((e) => e.name || ''),
   };
 }
 
 export function normalizeConcurrency(json: GhConcurrency | null) {
   const groups = (json && (json.concurrency_groups || json.groups)) || [];
-  return groups.filter(present).map(g => ({
+  return groups.filter(present).map((g) => ({
     name: g.group_name || g.name || '',
-    members: (g.group_members || g.members || []).filter(present).map(m => ({
-      runId: m.run_id || null, jobId: m.job_id || null, status: m.status || '', position: Number.isFinite(m.position) ? m.position : null,
+    members: (g.group_members || g.members || []).filter(present).map((m) => ({
+      runId: m.run_id || null,
+      jobId: m.job_id || null,
+      status: m.status || '',
+      position: Number.isFinite(m.position) ? m.position : null,
     })),
   }));
 }

@@ -35,11 +35,7 @@ const PLACES = [
 ];
 
 /** Tokens known by how they start: AWS, Google, JSON web tokens; OpenAI, Anthropic, Stripe, npm, Hugging Face; GitHub, GitLab, Slack. */
-const TOKENS = [
-  /\b(?:AKIA|ASIA|AIza|eyJ)[\w.-]{8,}/g,
-  /\b(?:sk-|sk_live_|sk_test_|rk_live_|npm_|hf_)[\w-]{8,}/g,
-  /\b(?:gh[oprsu]_|github_pat_|glpat-|xox[abeprs]-)[\w-]{8,}/g,
-];
+const TOKENS = [/\b(?:AKIA|ASIA|AIza|eyJ)[\w.-]{8,}/g, /\b(?:sk-|sk_live_|sk_test_|rk_live_|npm_|hf_)[\w-]{8,}/g, /\b(?:gh[oprsu]_|github_pat_|glpat-|xox[abeprs]-)[\w-]{8,}/g];
 
 /** A name with its value: NAME=x, "name": "x", --name=x. An address is not the value of its scheme. */
 // eslint-disable-next-line security/detect-non-literal-regexp -- VALUE is a literal of this file
@@ -49,13 +45,8 @@ const NAMED = new RegExp(String.raw`(?<![\w-])([\w-]+)(["']? ?[=:] ?)(?!\/\/)${V
 const OPTIONS = new RegExp(String.raw`(?<![\w-])(--[\w-]+)( +)(?!-)${VALUE}`, 'g');
 
 /** The names whose value is a secret. */
-const SECRETS = [
-  /(?:token|secret|password|passwd|passphrase|credentials?)$/i,
-  /(?:api|access|auth|private|secret|signing|encryption|master|account)[_-]?key$/i,
-  /(?:^|[_-])(?:pass|apikey|signature|session[_-]?id)$/i,
-  /_(?:KEY|PWD)$/,
-];
-const isSecret = (name: string): boolean => SECRETS.some(secret => secret.test(name));
+const SECRETS = [/(?:token|secret|password|passwd|passphrase|credentials?)$/i, /(?:api|access|auth|private|secret|signing|encryption|master|account)[_-]?key$/i, /(?:^|[_-])(?:pass|apikey|signature|session[_-]?id)$/i, /_(?:KEY|PWD)$/];
+const isSecret = (name: string): boolean => SECRETS.some((secret) => secret.test(name));
 /** Not the secret itself: a variable, a substitution, a place left to fill. */
 const isReference = (value: string): boolean => /^["']?[$`<]/.test(value);
 

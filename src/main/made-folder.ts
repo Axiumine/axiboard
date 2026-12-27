@@ -6,7 +6,12 @@ import { codeOf } from '../common/unknown-values';
 
 /** Whether nothing is at `at`: not even a link, so a link that leads nowhere counts as there. Any other error says nothing about it. */
 function isMissing(at: string): boolean {
-  try { fs.lstatSync(at); return false; } catch (err) { return codeOf(err) === 'ENOENT'; }
+  try {
+    fs.lstatSync(at);
+    return false;
+  } catch (err) {
+    return codeOf(err) === 'ENOENT';
+  }
 }
 
 /**
@@ -22,7 +27,11 @@ function firstMissing(dir: string): string | null {
 }
 
 function removeMade(made: string, onError: (err: unknown) => void): void {
-  try { fs.rmSync(made, { recursive: true, force: true }); } catch (err) { onError(err); }
+  try {
+    fs.rmSync(made, { recursive: true, force: true });
+  } catch (err) {
+    onError(err);
+  }
 }
 
 /**

@@ -10,25 +10,38 @@ import { installDiffFind } from './diff-find';
 const painted = new Map<string, { ranges: Range[] }>();
 class FakeHighlight {
   ranges: Range[];
-  constructor(...ranges: Range[]) { this.ranges = ranges; }
-  add(range: Range): void { this.ranges.push(range); }
+  constructor(...ranges: Range[]) {
+    this.ranges = ranges;
+  }
+  add(range: Range): void {
+    this.ranges.push(range);
+  }
 }
 const BOX: DOMRect = { x: 0, y: 0, width: 1, height: 1, top: 0, right: 1, bottom: 1, left: 0, toJSON: () => '' };
 const rectsOf = (boxes: DOMRect[]): DOMRectList => Object.assign(boxes, { item: (at: number) => boxes[at] ?? null });
 const scrolled = vi.fn();
 const press = (target: Element, init: KeyboardEventInit = {}): boolean => {
   let free = true;
-  act(() => { free = fireEvent.keyDown(target, { key: 'f', metaKey: true, ctrlKey: true, ...init }); });
+  act(() => {
+    free = fireEvent.keyDown(target, { key: 'f', metaKey: true, ctrlKey: true, ...init });
+  });
   return !free;
 };
 const q = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
 const count = (): string => q('.terminal-search-count').textContent;
 async function type(text: string): Promise<void> {
-  act(() => { fireEvent.change(q('.cm-find-input'), { target: { value: text } }); });
-  await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+  act(() => {
+    fireEvent.change(q('.cm-find-input'), { target: { value: text } });
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(150);
+  });
 }
 
-beforeAll(() => { installDiffFind(); installDiffFind(); });
+beforeAll(() => {
+  installDiffFind();
+  installDiffFind();
+});
 beforeEach(() => {
   vi.useFakeTimers();
   painted.clear();
@@ -39,11 +52,14 @@ beforeEach(() => {
     return rectsOf(this.closest('.off') ? [] : [BOX]);
   });
 });
-afterEach(() => { document.body.innerHTML = ''; vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 test('Cmd/Ctrl+F opens a bar over the diff and marks the matches line by line', async () => {
-  document.body.innerHTML = '<div class="git-diff-pane"><div class="git-diff-title">alpha</div><pre class="git-diff">'
-    + '<span class="git-diff-line">alpha one</span><span class="git-diff-line">beta</span><span class="git-diff-line">alpha two</span></pre></div>';
+  document.body.innerHTML = '<div class="git-diff-pane"><div class="git-diff-title">alpha</div><pre class="git-diff">' + '<span class="git-diff-line">alpha one</span><span class="git-diff-line">beta</span><span class="git-diff-line">alpha two</span></pre></div>';
   expect(press(document.body)).toBe(true);
   await type('alpha');
   expect(count()).toBe('1 of 2');
@@ -85,8 +101,7 @@ test('the press is left alone elsewhere: no diff as text, a diff off screen, ano
 });
 
 test('with the focus on the list of files, the key is for the diff beside it', () => {
-  document.body.innerHTML = '<div class="git-changes off"><div class="git-diff-pane"><pre class="git-diff">other</pre></div></div>'
-    + '<div class="git-changes"><div class="git-file-row" tabindex="0">a.ts</div><div class="git-diff-pane" id="mine"><pre class="git-diff">a</pre></div></div>';
+  document.body.innerHTML = '<div class="git-changes off"><div class="git-diff-pane"><pre class="git-diff">other</pre></div></div>' + '<div class="git-changes"><div class="git-file-row" tabindex="0">a.ts</div><div class="git-diff-pane" id="mine"><pre class="git-diff">a</pre></div></div>';
   expect(press(q('.git-file-row'))).toBe(true);
   expect(q('#mine').querySelector('.diff-find')).not.toBeNull();
   // No diff as text beside it: the key is left alone.

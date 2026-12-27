@@ -34,8 +34,18 @@ const entry = (over = {}) => ({ id: 'e1', state: 'queued', reason: null, summary
 function rig({ state = {}, queue = true } = {}) {
   /** @type {QueueDouble} */
   const q = {
-    on: { target: 'main', strategy: 'merge', gaveUp: null, ...state }, target: 'main', entries: [], events: [], cards: [],
-    submitted: [], cancelled: [], failSubmit: null, failCancel: null, ids: 0, head: HEAD, merge: 'CLEAN',
+    on: { target: 'main', strategy: 'merge', gaveUp: null, ...state },
+    target: 'main',
+    entries: [],
+    events: [],
+    cards: [],
+    submitted: [],
+    cancelled: [],
+    failSubmit: null,
+    failCancel: null,
+    ids: 0,
+    head: HEAD,
+    merge: 'CLEAN',
     pr: { state: 'OPEN', mergeCommit: null },
   };
   const engine = {
@@ -70,9 +80,15 @@ function rig({ state = {}, queue = true } = {}) {
     mergeState: async () => q.merge,
   });
   /** Lets the time of one look pass, then ticks to the end. */
-  const later = async (ms = 20_000) => { h.clock.t += ms; await h.settle(); await h.settle(); };
+  const later = async (ms = 20_000) => {
+    h.clock.t += ms;
+    await h.settle();
+    await h.settle();
+  };
   /** Builder stages wait for quota: a job sent back stays in build. */
-  const holdBuilder = () => { h.state.quota = () => ({ sessionPercent: 99, weekPercent: 10, resetsAt: null, pausedBy: 'quota' }); };
+  const holdBuilder = () => {
+    h.state.quota = () => ({ sessionPercent: 99, weekPercent: 10, resetsAt: null, pausedBy: 'quota' });
+  };
   return { h, q, later, holdBuilder, get: (id = '001-job') => h.get(id) };
 }
 

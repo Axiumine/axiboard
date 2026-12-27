@@ -61,7 +61,7 @@ describe('the right-click menu', () => {
   let container: HTMLElement;
   const rows = () => [...document.querySelectorAll<HTMLElement>('.ctx-menu .ctx-item')];
   const row = (index: number) => need(rows()[index], `menu row ${index}`);
-  const labels = () => rows().map(row => row.querySelector('.ctx-label')?.textContent);
+  const labels = () => rows().map((row) => row.querySelector('.ctx-label')?.textContent);
   const rightClick = (init: MouseEventInit = {}) => {
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 30, clientY: 40, ...init });
     container.dispatchEvent(event);
@@ -76,14 +76,14 @@ describe('the right-click menu', () => {
   });
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'clipboard');
-    document.querySelectorAll('.ctx-menu').forEach(menu => menu.remove());
+    document.querySelectorAll('.ctx-menu').forEach((menu) => menu.remove());
   });
 
   test('offers Copy, Paste and Select All, with the keys of the platform, and Copy only when something is selected', () => {
     expect(rightClick().defaultPrevented).toBe(true);
     expect(labels()).toEqual(['Copy', 'Paste', 'Select All']);
     expect(row(0).classList.contains('disabled')).toBe(true);
-    expect(rows().map(row => row.querySelector('.ctx-hint')?.textContent)).toEqual(['Ctrl+Shift+C', 'Ctrl+Shift+V', undefined]);
+    expect(rows().map((row) => row.querySelector('.ctx-hint')?.textContent)).toEqual(['Ctrl+Shift+C', 'Ctrl+Shift+V', undefined]);
     terminal.selection = 'picked';
     rightClick();
     expect(row(0).classList.contains('disabled')).toBe(false);
@@ -92,7 +92,7 @@ describe('the right-click menu', () => {
   test('shows the Mac keys on the Mac', () => {
     vi.spyOn(platform, 'isMac').mockReturnValue(true);
     rightClick();
-    expect(rows().map(row => row.querySelector('.ctx-hint')?.textContent)).toEqual(['⌘C', '⌘V', undefined]);
+    expect(rows().map((row) => row.querySelector('.ctx-hint')?.textContent)).toEqual(['⌘C', '⌘V', undefined]);
   });
 
   test('Copy writes the selection, and Select All selects', () => {
@@ -113,7 +113,7 @@ describe('the right-click menu', () => {
     clipboardReads(() => Promise.resolve(''));
     rightClick();
     row(1).click();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(terminal.pasted).toEqual(['from clipboard']);
   });
 
@@ -121,7 +121,7 @@ describe('the right-click menu', () => {
     clipboardReads(() => Promise.reject(new Error('denied')));
     rightClick();
     row(1).click();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(terminal.pasted).toEqual([]);
   });
 

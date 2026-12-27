@@ -29,11 +29,19 @@ let sendInput: Mock<(id: string, data: string) => void>;
 beforeEach(() => {
   hub.reset();
   sendInput = vi.fn();
-  openSessions.clear(); attentionSessions.clear(); sessionBusyState.clear(); sessions.clear();
-  Object.assign(window, { api: {
-    onCliBusyState: on('busy'), onTerminalNotification: on('notice'), onProcessExited: on('exit'), onSessionDetected: on('detected'),
-    sendInput,
-  } });
+  openSessions.clear();
+  attentionSessions.clear();
+  sessionBusyState.clear();
+  sessions.clear();
+  Object.assign(window, {
+    api: {
+      onCliBusyState: on('busy'),
+      onTerminalNotification: on('notice'),
+      onProcessExited: on('exit'),
+      onSessionDetected: on('detected'),
+      sendInput,
+    },
+  });
 });
 afterEach(() => {
   cleanup();
@@ -95,7 +103,10 @@ describe('send-line', () => {
     expect(sendInput.mock.calls).toEqual([['s1', 'go on']]);
     await vi.advanceTimersByTimeAsync(80);
     await done;
-    expect(sendInput.mock.calls).toEqual([['s1', 'go on'], ['s1', '\r']]);
+    expect(sendInput.mock.calls).toEqual([
+      ['s1', 'go on'],
+      ['s1', '\r'],
+    ]);
   });
 
   test('sendEscape presses Escape', () => {

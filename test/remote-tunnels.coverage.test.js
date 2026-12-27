@@ -19,7 +19,10 @@ function fakeSpawn() {
   const spawn = (bin, args, options) => {
     const child = new EventEmitter();
     Object.assign(child, { stdout: new EventEmitter(), stderr: new EventEmitter(), bin, args, env: options.env, killed: false });
-    child.kill = () => { child.killed = true; setImmediate(() => child.emit('exit', null, 'SIGTERM')); };
+    child.kill = () => {
+      child.killed = true;
+      setImmediate(() => child.emit('exit', null, 'SIGTERM'));
+    };
     child.print = (text, stream = 'stdout') => child[stream].emit('data', Buffer.from(text));
     children.push(child);
     return child;
@@ -51,7 +54,11 @@ function setup({ fetch, port = 47100 } = {}) {
     setSetting: (key, value) => settings.set(key, JSON.stringify(value)),
     secrets: fakeSecrets().secrets,
     spawn,
-    fetch: fetch || (async () => { throw new Error('no network in this test'); }),
+    fetch:
+      fetch ||
+      (async () => {
+        throw new Error('no network in this test');
+      }),
     log: { info() {}, warn() {}, error() {} },
     port: () => state.port,
     configDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ax-tunnels-cov-')),
@@ -72,8 +79,12 @@ const CONFIG = { 'PUT /accounts/acc1/cfd_tunnel/tun1/configurations': ok({}) };
 
 test('cloudflared lines that are errors are shown, a refused token is not tried again, and other lines say nothing', async () => {
   const cf = fakeCloudflare({
-    ...ZONE, [TUNNEL_NAME]: ok([]), [RECORDS]: ok([]), 'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
-    ...CONFIG, 'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
+    ...ZONE,
+    [TUNNEL_NAME]: ok([]),
+    [RECORDS]: ok([]),
+    'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
+    ...CONFIG,
+    'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
   });
   const { tunnels, children } = setup({ fetch: cf.fetch });
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
@@ -93,13 +104,20 @@ test('cloudflared lines that are errors are shown, a refused token is not tried 
 
 test('a tunnel and a DNS record that are ours already are used again, and a record that is not ours is refused', async () => {
   const routes = {
-    ...ZONE, [TUNNEL_NAME]: ok([{ id: 'tun1' }]), 'GET /accounts/acc1/cfd_tunnel/tun1/token': ok('old-token'),
-    [RECORDS]: ok([{ id: 'rec9', type: 'CNAME', content: 'tun1.cfargotunnel.com' }]), ...CONFIG,
+    ...ZONE,
+    [TUNNEL_NAME]: ok([{ id: 'tun1' }]),
+    'GET /accounts/acc1/cfd_tunnel/tun1/token': ok('old-token'),
+    [RECORDS]: ok([{ id: 'rec9', type: 'CNAME', content: 'tun1.cfargotunnel.com' }]),
+    ...CONFIG,
   };
   const cf = fakeCloudflare(routes);
   const { tunnels, settings } = setup({ fetch: cf.fetch });
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
-  assert.equal(cf.calls.some((call) => call.method === 'POST'), false, 'nothing is created');
+  assert.equal(
+    cf.calls.some((call) => call.method === 'POST'),
+    false,
+    'nothing is created',
+  );
   assert.match(settings.get('remoteTunnels'), /"recordId":"rec9"/);
   assert.match(settings.get('remoteTunnels'), /enc\(old-token\)/);
 
@@ -110,8 +128,13 @@ test('a tunnel and a DNS record that are ours already are used again, and a reco
 
 test('a tunnel that exists without its token, and no tunnel without its record, are made whole', async () => {
   const cf = fakeCloudflare({
-    ...ZONE, [TUNNEL_NAME]: ok([]), [RECORDS]: ok([]), 'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1' }),
-    'GET /accounts/acc1/cfd_tunnel/tun1/token': ok('read-token'), ...CONFIG, 'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
+    ...ZONE,
+    [TUNNEL_NAME]: ok([]),
+    [RECORDS]: ok([]),
+    'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1' }),
+    'GET /accounts/acc1/cfd_tunnel/tun1/token': ok('read-token'),
+    ...CONFIG,
+    'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
   });
   const { tunnels, settings } = setup({ fetch: cf.fetch });
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
@@ -120,8 +143,12 @@ test('a tunnel that exists without its token, and no tunnel without its record, 
 
 test('a tunnel for another port is not started, and says which port to set it up for', async () => {
   const cf = fakeCloudflare({
-    ...ZONE, [TUNNEL_NAME]: ok([]), [RECORDS]: ok([]), 'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
-    ...CONFIG, 'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
+    ...ZONE,
+    [TUNNEL_NAME]: ok([]),
+    [RECORDS]: ok([]),
+    'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
+    ...CONFIG,
+    'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
   });
   const { tunnels, children, state } = setup({ fetch: cf.fetch });
   await tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' });
@@ -173,7 +200,13 @@ test('a failed call is told by its status, its code, or its message, and by its 
 });
 
 test('a Cloudflare answer that is not JSON is told by its status', async () => {
-  const fetch = async () => ({ status: 502, ok: false, json: async () => { throw new Error('not JSON'); } });
+  const fetch = async () => ({
+    status: 502,
+    ok: false,
+    json: async () => {
+      throw new Error('not JSON');
+    },
+  });
   const { tunnels } = setup({ fetch });
   await assert.rejects(tunnels.setupCloudflare({ apiToken: 't', domain: 'example.com', name: 'ax' }), /^Error: Cloudflare: HTTP 502$/);
 });
@@ -191,8 +224,12 @@ test('a setup that is not complete says what is missing, in the order it is need
 
 test('a Cloudflare tunnel set up while remote access is on starts at once', async () => {
   const cf = fakeCloudflare({
-    ...ZONE, [TUNNEL_NAME]: ok([]), [RECORDS]: ok([]), 'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
-    ...CONFIG, 'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
+    ...ZONE,
+    [TUNNEL_NAME]: ok([]),
+    [RECORDS]: ok([]),
+    'POST /accounts/acc1/cfd_tunnel': ok({ id: 'tun1', token: 'tunnel-token' }),
+    ...CONFIG,
+    'POST /zones/zone1/dns_records': ok({ id: 'rec1' }),
   });
   const { tunnels, children } = setup({ fetch: cf.fetch });
   tunnels.start();

@@ -84,5 +84,7 @@ export function dropChatDraft(sessionId: string): void {
 /** Calls `listener` when any draft changes (for useSyncExternalStore); returns the function that stops it. */
 export function subscribeChatDrafts(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }

@@ -43,16 +43,19 @@ const refused = (error: string, repositories?: string[]): Activation => ({ ok: f
 
 /** The repositories of the project the queue can be turned on for. */
 export async function choices(deps: SwitchingDeps, projectId: string): Promise<string[]> {
-  const project = deps.projects().find(one => one.id === projectId);
-  return (await repositoriesOf(deps.git, project?.folders ?? [])).map(repository => repository.root);
+  const project = deps.projects().find((one) => one.id === projectId);
+  return (await repositoriesOf(deps.git, project?.folders ?? [])).map((repository) => repository.root);
 }
 
 /** The other projects that have the queue on for the same repository. */
 function sharers(deps: Pick<SwitchingDeps, 'store' | 'projects'>, projectId: string, repository: string): string[] {
-  return deps.projects().map(project => project.id).filter((id) => {
-    const settings = readSettings(deps.store, id);
-    return id !== projectId && settings.enabled && settings.repository === repository;
-  });
+  return deps
+    .projects()
+    .map((project) => project.id)
+    .filter((id) => {
+      const settings = readSettings(deps.store, id);
+      return id !== projectId && settings.enabled && settings.repository === repository;
+    });
 }
 
 /** Another project with the queue on for the same repository takes over what was written; true when there is one. */
@@ -91,7 +94,7 @@ export interface Sharer {
 }
 
 export function sharing(deps: Pick<SwitchingDeps, 'store' | 'projects'>, projectId: string, repository: string): Sharer[] {
-  const names = new Map(deps.projects().map(project => [project.id, project.name ?? project.id]));
+  const names = new Map(deps.projects().map((project) => [project.id, project.name ?? project.id]));
   return sharers(deps, projectId, repository).map((id) => {
     const { landing, written } = readSettings(deps.store, id);
     return { name: names.get(id) ?? id, landing, config: written?.config ?? null };
@@ -112,7 +115,7 @@ export async function deactivate(deps: SwitchingDeps, projectId: string): Promis
 /** The repository asked for, or the only one; else why there is none. */
 function pick(repositories: string[], wanted: string | undefined): { root: string } | { refusal: Activation } {
   if (wanted !== undefined) {
-    return repositories.includes(wanted) ? { root: wanted } : { refusal: refused('This repository is not one of the project\'s.', repositories) };
+    return repositories.includes(wanted) ? { root: wanted } : { refusal: refused("This repository is not one of the project's.", repositories) };
   }
   const [only, ...more] = repositories;
   if (!only) return { refusal: refused('No folder of this project is in a git repository with a remote named origin.') };
@@ -123,7 +126,7 @@ function pick(repositories: string[], wanted: string | undefined): { root: strin
 function engineOf(deps: SwitchingDeps, projectId: string, root: string): EngineKind {
   const own = readSettings(deps.store, projectId);
   const id = own.enabled && own.repository === root ? projectId : sharers(deps, projectId, root).at(0);
-  return id === undefined ? defaultEngine(deps.platform, deps.env) : readSettings(deps.store, id).engine ?? 'git-mq';
+  return id === undefined ? defaultEngine(deps.platform, deps.env) : (readSettings(deps.store, id).engine ?? 'git-mq');
 }
 
 interface Turn {
@@ -136,11 +139,11 @@ interface Turn {
 async function turnOn(deps: SwitchingDeps, projectId: string, { repository, request, engine }: Turn): Promise<Activation> {
   const { root } = repository;
   const others = sharers(deps, projectId, root);
-  const shared = others.map(id => readSettings(deps.store, id));
+  const shared = others.map((id) => readSettings(deps.store, id));
   const first = shared.at(0);
   const landing = request.landing ?? first?.landing ?? 'direct';
   const asked = request.strategy ?? first?.strategy ?? 'merge';
-  const ours = shared.map(settings => settings.written?.config).filter(config => typeof config === 'string');
+  const ours = shared.map((settings) => settings.written?.config).filter((config) => typeof config === 'string');
   const checkCommand = deps.checkCommand(projectId, root);
   const choice = { landing, strategy: asked, checkCommand, ours, engine, ...(deps.platform ? { platform: deps.platform } : {}) };
   const { written, warnings, target, strategy } = await setUp(deps, repository, choice);

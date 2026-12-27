@@ -39,11 +39,25 @@ function popups({ enabled = true, supported = true } = {}) {
   const made = [];
   const opened = [];
   class Notification {
-    static isSupported() { return supported; }
-    constructor(options) { this.options = options; this.handlers = {}; this.closed = false; this.shown = false; made.push(this); }
-    on(name, handler) { this.handlers[name] = handler; }
-    show() { this.shown = true; }
-    close() { this.closed = true; }
+    static isSupported() {
+      return supported;
+    }
+    constructor(options) {
+      this.options = options;
+      this.handlers = {};
+      this.closed = false;
+      this.shown = false;
+      made.push(this);
+    }
+    on(name, handler) {
+      this.handlers[name] = handler;
+    }
+    show() {
+      this.shown = true;
+    }
+    close() {
+      this.closed = true;
+    }
   }
   const notifications = createDesktopNotifications({ Notification, enabled: () => enabled, open: (id) => opened.push(id), log: { warn() {} } });
   return { notifications, made, opened };
@@ -58,7 +72,7 @@ test('a notification carries the alert and opens its session when clicked', () =
   assert.deepEqual(opened, ['a']);
 });
 
-test('a newer one replaces a session\'s notification, and close takes it back', () => {
+test("a newer one replaces a session's notification, and close takes it back", () => {
   const { notifications, made } = popups();
   notifications.show({ sessionId: 'a', title: 't', body: '1' });
   notifications.show({ sessionId: 'a', title: 't', body: '2' });
@@ -76,16 +90,22 @@ test('none shows when the setting is off or the system has none', () => {
   }
 });
 
-test('what an agent sent stays beside its session\'s own, each with its click', () => {
+test("what an agent sent stays beside its session's own, each with its click", () => {
   const { notifications, made, opened } = popups();
   const clicked = [];
   notifications.show({ sessionId: 'a', title: 'Fix the parser', body: 'Finished' });
   notifications.show({ sessionId: 'a', title: 'Tests pass', body: '', key: 'notification:7' }, () => clicked.push(7));
-  assert.deepEqual(made.map(one => one.closed), [false, false]);
+  assert.deepEqual(
+    made.map((one) => one.closed),
+    [false, false],
+  );
   made[1].handlers.click();
   assert.deepEqual([clicked, opened], [[7], []]);
   notifications.close('a');
-  assert.deepEqual(made.map(one => one.closed), [true, false]);
+  assert.deepEqual(
+    made.map((one) => one.closed),
+    [true, false],
+  );
   notifications.close('notification:7');
   assert.equal(made[1].closed, true);
 });

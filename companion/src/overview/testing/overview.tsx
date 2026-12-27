@@ -20,7 +20,7 @@ import { newScreen } from './screen';
 const CAN = ['read-overview-source', 'get-overview-layout', 'save-overview-layout', 'reset-overview-layout'];
 export const NOW = Date.parse('2026-05-04T10:00:00Z');
 
-export const ready = <T, >(value: T) => ({ state: 'ready' as const, value, readAt: NOW });
+export const ready = <T,>(value: T) => ({ state: 'ready' as const, value, readAt: NOW });
 
 type Props = ComponentProps<typeof Overview>;
 type Frame = Pick<ViewStyle, 'left' | 'top' | 'width' | 'height'>;
@@ -39,7 +39,11 @@ export function newOverview({ width: first = 360, ...more }: Partial<Props> & { 
   const draw = async (change: Partial<Props> = {}) => {
     Object.assign(props, change);
     await screen.draw(
-      <QueryClientProvider client={queryClient}><AreaWidth.Provider value={width + 2 * GAP}><Overview {...props} /></AreaWidth.Provider></QueryClientProvider>,
+      <QueryClientProvider client={queryClient}>
+        <AreaWidth.Provider value={width + 2 * GAP}>
+          <Overview {...props} />
+        </AreaWidth.Provider>
+      </QueryClientProvider>,
     );
     await screen.pass(0);
   };
@@ -49,7 +53,9 @@ export function newOverview({ width: first = 360, ...more }: Partial<Props> & { 
     return scroll.props;
   };
   const tells = async (name: string, nativeEvent: unknown) => {
-    await act(async () => { page()[name]({ nativeEvent }); });
+    await act(async () => {
+      page()[name]({ nativeEvent });
+    });
     await screen.pass(0);
   };
 
@@ -60,7 +66,9 @@ export function newOverview({ width: first = 360, ...more }: Partial<Props> & { 
     onRefresh,
     draw,
     /** What the computer answers from now on; a source that is not here is off. */
-    reads: (answers: typeof sources): void => { sources = answers; },
+    reads: (answers: typeof sources): void => {
+      sources = answers;
+    },
     /** The sources it was asked for, each time. */
     asked: () => computer.callsOf('read-overview-source').map(([, name]) => name),
     turnsTo: (now: number) => {
@@ -72,14 +80,19 @@ export function newOverview({ width: first = 360, ...more }: Partial<Props> & { 
     scrollsTo: (y: number) => tells('onScroll', { contentOffset: { x: 0, y } }),
     /** Pulls the page down, and leaves it. */
     pull: async () => {
-      await act(async () => { page().refreshControl.props.onRefresh(); });
+      await act(async () => {
+        page().refreshControl.props.onRefresh();
+      });
       await screen.pass(0);
     },
     /** Where each card with a place of its own is. */
-    frames: (): Frame[] => screen.all(({ type }) => type === 'View').flatMap(({ props }) => {
-      const { position, left, top, width: wide, height } = StyleSheet.flatten(props.style as ViewStyle) ?? {};
-      return position === 'absolute' ? [{ left, top, width: wide, height }] : [];
-    }),
+    frames: (): Frame[] =>
+      screen
+        .all(({ type }) => type === 'View')
+        .flatMap(({ props }) => {
+          const { position, left, top, width: wide, height } = StyleSheet.flatten(props.style as ViewStyle) ?? {};
+          return position === 'absolute' ? [{ left, top, width: wide, height }] : [];
+        }),
   };
 }
 

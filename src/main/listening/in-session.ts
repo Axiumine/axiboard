@@ -13,7 +13,14 @@ import type { QuietSession } from '../session-quiet';
 export type SessionToWriteIn = Pick<QuietSession, 'exited' | '_titleAttention' | '_needsAttention' | '_confirming'> & { cliHarness?: string };
 
 /** What the terminal's page is asked to do (prompt-improver-windows.ts). */
-interface TerminalRequest { how: 'dictate' | 'look'; sessionId: string; cli: string; text: string; readText: string; readConfident: boolean }
+interface TerminalRequest {
+  how: 'dictate' | 'look';
+  sessionId: string;
+  cli: string;
+  text: string;
+  readText: string;
+  readConfident: boolean;
+}
 
 export interface InSessionDeps {
   session: (sessionId: string) => SessionToWriteIn | undefined;
@@ -23,7 +30,9 @@ export interface InSessionDeps {
 }
 
 /** What tells what is at a prompt. */
-export interface LookDeps extends Pick<InSessionDeps, 'session'> { inTerminal: (request: TerminalRequest) => Promise<{ ok?: boolean; error?: string }> }
+export interface LookDeps extends Pick<InSessionDeps, 'session'> {
+  inTerminal: (request: TerminalRequest) => Promise<{ ok?: boolean; error?: string }>;
+}
 
 export type PutDone = { ok: true } | { ok: false; error: string };
 

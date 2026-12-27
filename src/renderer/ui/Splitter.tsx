@@ -69,7 +69,10 @@ export function Splitter({ className, min, edge = 'end', startSize, onResize, on
     };
     doc.addEventListener('mousemove', onMove);
     doc.addEventListener('mouseup', onUp);
-    return () => { doc.removeEventListener('mousemove', onMove); doc.removeEventListener('mouseup', onUp); };
+    return () => {
+      doc.removeEventListener('mousemove', onMove);
+      doc.removeEventListener('mouseup', onUp);
+    };
   }, [dragging]);
 
   const onMouseDown = (e: ReactMouseEvent) => {

@@ -11,18 +11,22 @@ const vm = require('node:vm');
 // and groups (session-view-model.js): when the cards are put in order again,
 // and what a project's page applies.
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
-const plain = value => JSON.parse(JSON.stringify(value));
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const plain = (value) => JSON.parse(JSON.stringify(value));
 const DAY = 86400000;
 
 const session = (id, days, extra = {}) => ({
-  sessionId: id, name: id, modified: new Date(Date.now() - days * DAY).toISOString(), projectPath: '/demo/app', ...extra,
+  sessionId: id,
+  name: id,
+  modified: new Date(Date.now() - days * DAY).toISOString(),
+  projectPath: '/demo/app',
+  ...extra,
 });
 
 function memoryStorage(initial = {}) {
   const store = new Map(Object.entries(initial));
   return {
-    getItem: key => (store.has(key) ? store.get(key) : null),
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
     setItem: (key, value) => store.set(key, String(value)),
   };
 }
@@ -30,24 +34,38 @@ function memoryStorage(initial = {}) {
 /** The page's scripts against stubs of the app; `renders` holds the cards of each draw. */
 function page({ sessions, open = [], storage = memoryStorage() }) {
   const context = vm.createContext({
-    console, Map, Set, JSON, Object, Array, WeakSet, Date, Math, Number, String,
+    console,
+    Map,
+    Set,
+    JSON,
+    Object,
+    Array,
+    WeakSet,
+    Date,
+    Math,
+    Number,
+    String,
     localStorage: storage,
     document: { getElementById: () => null, addEventListener() {} },
     cachedAllProjects: [{ projectPath: '/demo/app', sessions }],
-    openSessions: new Map(open.map(id => [id, { session: sessions.find(s => s.sessionId === id) }])),
-    sessionMap: new Map(sessions.map(s => [s.sessionId, s])),
-    projectForSession: s => (s?.projectId ? { project: { id: s.projectId, name: s.projectId } } : null),
-    activePtyIds: new Set(open), pendingSessions: new Map(),
-    isSessionRunning: id => open.includes(id),
-    attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: new Map(),
-    sessionEventTime: s => Date.parse(s.modified),
-    visibleSessionCount: 10, sessionMaxAgeDays: 365,
+    openSessions: new Map(open.map((id) => [id, { session: sessions.find((s) => s.sessionId === id) }])),
+    sessionMap: new Map(sessions.map((s) => [s.sessionId, s])),
+    projectForSession: (s) => (s?.projectId ? { project: { id: s.projectId, name: s.projectId } } : null),
+    activePtyIds: new Set(open),
+    pendingSessions: new Map(),
+    isSessionRunning: (id) => open.includes(id),
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: new Map(),
+    sessionEventTime: (s) => Date.parse(s.modified),
+    visibleSessionCount: 10,
+    sessionMaxAgeDays: 365,
   });
   for (const file of ['session-view-model.js', 'session-list.js', 'session-overview-model.js', 'session-overview.js', 'session-overview-panel.js']) {
     // The model, the page itself and the panel are TypeScript now (R18a): the scripts that stand for them.
     vm.runInContext(['session-list.js', 'session-overview-model.js', 'session-overview.js', 'session-overview-panel.js'].includes(file) ? legacyScript(file) : read(file), context);
   }
-  const run = code => vm.runInContext(code, context);
+  const run = (code) => vm.runInContext(code, context);
   // The page as open, its drawing left to the model: what a render would show.
   run(`
     var renders = [];
@@ -62,16 +80,14 @@ function page({ sessions, open = [], storage = memoryStorage() }) {
     refreshOverviewPanel = () => {};
   `);
   const drawn = () => plain(run('renders.at(-1)'));
-  const set = patch => { run(`setOverviewPrefs(${JSON.stringify(patch)})`); return drawn(); };
+  const set = (patch) => {
+    run(`setOverviewPrefs(${JSON.stringify(patch)})`);
+    return drawn();
+  };
   return { context, run, set, drawn, storage };
 }
 
-const SESSIONS = [
-  session('charlie', 1),
-  session('alpha', 2, { starred: 1 }),
-  session('bravo', 3),
-  session('delta', 4, { starred: 1 }),
-];
+const SESSIONS = [session('charlie', 1), session('alpha', 2, { starred: 1 }), session('bravo', 3), session('delta', 4, { starred: 1 })];
 
 test('a filter taken off puts the cards it lets back in where the sort says', () => {
   const { set } = page({ sessions: SESSIONS });
@@ -93,7 +109,7 @@ test('a changed filter goes back to the first page; the layout and a collapsed g
   assert.equal(run('ovState.page'), 0);
 });
 
-test('a new or ended search draws in the sort\'s order; the same search keeps the places', () => {
+test("a new or ended search draws in the sort's order; the same search keeps the places", () => {
   const { run, set, drawn } = page({ sessions: SESSIONS });
   set({ includeClosed: true, sort: { by: 'name' } });
   run('setOverviewSearch({ query: "d", ids: new Set(["delta"]) })');
@@ -113,14 +129,13 @@ test('"Not running" lists closed sessions without "Include closed"', () => {
   assert.deepEqual(set({ filters: { status: 'stopped' } }), ['charlie', 'alpha', 'delta']);
 });
 
-test('a project\'s Cards keep no project filter or grouping, and a folder of another project filters nothing', () => {
-  const inFolders = [
-    session('one', 1, { projectId: 'p', projectPath: '/demo/app' }),
-    session('two', 2, { projectId: 'p', projectPath: '/demo/lib' }),
-  ];
+test("a project's Cards keep no project filter or grouping, and a folder of another project filters nothing", () => {
+  const inFolders = [session('one', 1, { projectId: 'p', projectPath: '/demo/app' }), session('two', 2, { projectId: 'p', projectPath: '/demo/lib' })];
   const storage = memoryStorage({
     'overview.prefs.project.v1': JSON.stringify({
-      includeClosed: true, group: { by: 'project' }, filters: { place: { kind: 'project', id: 'q' } },
+      includeClosed: true,
+      group: { by: 'project' },
+      filters: { place: { kind: 'project', id: 'q' } },
     }),
   });
   const { run, set, drawn } = page({ sessions: inFolders, storage });
@@ -142,13 +157,15 @@ test('a project\'s Cards keep no project filter or grouping, and a folder of ano
 
 test('choices saved before load as they were, on every page', () => {
   const saved = {
-    includeClosed: true, showArchived: true,
+    includeClosed: true,
+    showArchived: true,
     filters: { status: 'running', pinned: 'pinned', clis: ['codex'], period: '7d', place: { kind: 'project', id: 'p' } },
-    sort: { by: 'place', dir: 'asc' }, group: { by: 'project', display: 'carousels', axis: 'down', fit: true, collapsed: ['p'] },
+    sort: { by: 'place', dir: 'asc' },
+    group: { by: 'project', display: 'carousels', axis: 'down', fit: true, collapsed: ['p'] },
   };
   const storage = memoryStorage({ 'overview.prefs.v1': JSON.stringify(saved), 'overview.prefs.project.v1': JSON.stringify(saved) });
   const { run } = page({ sessions: SESSIONS, storage });
-  const load = key => plain(run(`loadOverviewPrefs(localStorage, ${JSON.stringify(key)})`));
+  const load = (key) => plain(run(`loadOverviewPrefs(localStorage, ${JSON.stringify(key)})`));
   const all = load('overview.prefs.v1');
   assert.deepEqual(all.filters, saved.filters);
   assert.deepEqual(all.sort, saved.sort);

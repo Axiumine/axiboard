@@ -18,11 +18,13 @@ export const hidePalette = (): void => usePalette.setState({ open: false });
 
 /** On the project page: its tabs, while it is the screen in front. */
 export function usePaletteTabs(tabs: PageTabs['tabs'], select: PageTabs['select']): void {
-  useFocusEffect(useCallback(() => {
-    const page = { tabs, select };
-    usePalette.setState({ page });
-    return () => {
-      if (usePalette.getState().page === page) usePalette.setState({ page: null });
-    };
-  }, [tabs, select]));
+  useFocusEffect(
+    useCallback(() => {
+      const page = { tabs, select };
+      usePalette.setState({ page });
+      return () => {
+        if (usePalette.getState().page === page) usePalette.setState({ page: null });
+      };
+    }, [tabs, select]),
+  );
 }

@@ -23,12 +23,10 @@ function setup(answer) {
 const event = (typename, extra = {}) => ({ __typename: typename, createdAt: '2026-01-02T13:00:00Z', actor: { login: 'dev-one' }, ...extra });
 
 test('a force push, a dismissed review, a branch that went and one that came back are events of the timeline', () => {
-  assert.deepEqual(detail.timelineItem(event('HeadRefForcePushedEvent', { beforeCommit: { abbreviatedOid: 'aaaaaaa' }, afterCommit: { abbreviatedOid: 'bbbbbbb' } })),
-    { kind: 'event', type: 'force-pushed', actor: 'dev-one', createdAt: '2026-01-02T13:00:00Z', from: 'aaaaaaa', to: 'bbbbbbb' });
+  assert.deepEqual(detail.timelineItem(event('HeadRefForcePushedEvent', { beforeCommit: { abbreviatedOid: 'aaaaaaa' }, afterCommit: { abbreviatedOid: 'bbbbbbb' } })), { kind: 'event', type: 'force-pushed', actor: 'dev-one', createdAt: '2026-01-02T13:00:00Z', from: 'aaaaaaa', to: 'bbbbbbb' });
   const lost = detail.timelineItem(event('HeadRefForcePushedEvent', { beforeCommit: null, afterCommit: null }));
   assert.deepEqual([lost.from, lost.to], ['', '']);
-  assert.deepEqual(detail.timelineItem(event('ReviewDismissedEvent', { review: { author: { login: 'dev-two' } }, dismissalMessage: 'Outdated' })),
-    { kind: 'event', type: 'review-dismissed', actor: 'dev-one', createdAt: '2026-01-02T13:00:00Z', subject: 'dev-two', message: 'Outdated' });
+  assert.deepEqual(detail.timelineItem(event('ReviewDismissedEvent', { review: { author: { login: 'dev-two' } }, dismissalMessage: 'Outdated' })), { kind: 'event', type: 'review-dismissed', actor: 'dev-one', createdAt: '2026-01-02T13:00:00Z', subject: 'dev-two', message: 'Outdated' });
   assert.equal(detail.timelineItem(event('ReviewDismissedEvent', { review: null })).message, '');
   assert.equal(detail.timelineItem(event('HeadRefDeletedEvent', { headRefName: 'feature' })).to, 'feature');
   assert.equal(detail.timelineItem(event('HeadRefDeletedEvent')).to, '');
@@ -37,7 +35,9 @@ test('a force push, a dismissed review, a branch that went and one that came bac
 
 test('gh that cannot run is a failure, for the files of a commit, the log of a job and the preview of a text', async () => {
   const sha = 'c'.repeat(40);
-  setup(async () => { throw Object.assign(new Error('gh is gone'), { code: 'gh-failed' }); });
+  setup(async () => {
+    throw Object.assign(new Error('gh is gone'), { code: 'gh-failed' });
+  });
   assert.deepEqual(await detail.commitFiles(DIR, { sha }), { error: 'gh is gone', code: 'gh-failed' });
   assert.deepEqual(await detail.jobLog(DIR, { jobId: 12 }), { error: 'gh is gone', code: 'gh-failed' });
   assert.deepEqual(await detail.renderMarkdown(DIR, { text: 'a **text**' }), { error: 'gh is gone', code: 'gh-failed' });
@@ -53,9 +53,23 @@ test('a log that cannot be read for another reason than being missing says why',
 
 test('of two runs of a check that started at the same time, the later one stays', () => {
   const run = (id, conclusion) => ({ kind: 'check-run', group: 'ci', name: 'build', event: 'push', startedAt: '2026-01-01T10:00:00Z', id, conclusion });
-  assert.deepEqual(detail.latestChecks([run(5, 'failure'), run(9, 'success'), run(7, 'neutral')]).map((check) => check.id), [9]);
-  assert.deepEqual(detail.latestChecks([run(9, 'success'), run(5, 'failure')]).map((check) => check.id), [9]);
-  assert.deepEqual(detail.latestChecks([{ ...run(1, 'x'), startedAt: undefined }, { ...run(2, 'y'), startedAt: undefined }]).map((check) => check.id), [2]);
+  assert.deepEqual(
+    detail.latestChecks([run(5, 'failure'), run(9, 'success'), run(7, 'neutral')]).map((check) => check.id),
+    [9],
+  );
+  assert.deepEqual(
+    detail.latestChecks([run(9, 'success'), run(5, 'failure')]).map((check) => check.id),
+    [9],
+  );
+  assert.deepEqual(
+    detail
+      .latestChecks([
+        { ...run(1, 'x'), startedAt: undefined },
+        { ...run(2, 'y'), startedAt: undefined },
+      ])
+      .map((check) => check.id),
+    [2],
+  );
 });
 
 test('the queries are text GitHub reads, and the kinds of timeline item are a list', () => {

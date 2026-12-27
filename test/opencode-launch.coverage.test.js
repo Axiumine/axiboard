@@ -47,7 +47,9 @@ test('a script that cannot be looked at or replaced is an error, and leaves no t
   t.mock.restoreAll();
 
   // A script that cannot be renamed into place: the temporary file does not stay.
-  t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' }); });
+  t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+  });
   assert.throws(() => launch.ensureWrapper(launchDir), /EXDEV/);
   t.mock.restoreAll();
   assert.deepEqual(fs.readdirSync(launchDir), [], 'the temporary file is removed');
@@ -85,8 +87,11 @@ test('a ready file that cannot be written fails the start with its sentence', as
   const link = {
     service: { discover: async () => ({ ok: true, id: 'svc' }), supportsClientMcp: async () => 'yes' },
     sessions: {
-      create: async () => ok, setInstructions: async () => ok, choose: async () => ({ ok: true }),
-      state: async () => 'idle', setModel: async () => ok,
+      create: async () => ok,
+      setInstructions: async () => ok,
+      choose: async () => ({ ok: true }),
+      state: async () => 'idle',
+      setModel: async () => ok,
     },
     attach: (folder) => folder,
     ready: async () => true,
@@ -94,11 +99,22 @@ test('a ready file that cannot be written fails the start with its sentence', as
     tooOld() {},
     graph: async () => null,
   };
-  const result = await launch.prepareOpencodeLaunch({
-    launchFolder: '/data/launch/abc', openCodeId: 'ses_a', directory: '/home/u/app', isNew: true, tools: true, deadlineMs: 2500,
-  }, {
-    fs: fsFake, timers: { now: Date.now, setTimeout, clearTimeout }, realpath: (folder) => folder, connect: () => link,
-  });
+  const result = await launch.prepareOpencodeLaunch(
+    {
+      launchFolder: '/data/launch/abc',
+      openCodeId: 'ses_a',
+      directory: '/home/u/app',
+      isNew: true,
+      tools: true,
+      deadlineMs: 2500,
+    },
+    {
+      fs: fsFake,
+      timers: { now: Date.now, setTimeout, clearTimeout },
+      realpath: (folder) => folder,
+      connect: () => link,
+    },
+  );
   assert.deepEqual(result, { ok: false, error: 'ready could not be written' });
 });
 
@@ -132,7 +148,9 @@ test('a script of another mode or another text is written again, and a right one
 
 test('a launch folder that cannot be removed is no error', onPosix, (t) => {
   const folder = launch.createLaunchFolder(path.join(tempDir(t), 'launch'));
-  t.mock.method(fs, 'rmSync', () => { throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); });
+  t.mock.method(fs, 'rmSync', () => {
+    throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' });
+  });
   assert.doesNotThrow(() => launch.removeLaunchFolder(folder));
   t.mock.restoreAll();
   assert.equal(fs.existsSync(folder), true);
@@ -152,7 +170,9 @@ function prepare({ link = {}, options = {}, timers = { now: () => 1000, setTimeo
       if (!(file in files)) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
       return files[file];
     },
-    writeFileSync(file, text) { files[file] = text; },
+    writeFileSync(file, text) {
+      files[file] = text;
+    },
   };
   const connection = {
     service: { discover: async () => ({ ok: true, id: 'svc' }), supportsClientMcp: async () => 'yes' },
@@ -164,10 +184,7 @@ function prepare({ link = {}, options = {}, timers = { now: () => 1000, setTimeo
     graph: async () => null,
     ...link,
   };
-  return launch.prepareOpencodeLaunch(
-    { launchFolder: LAUNCH, openCodeId: 'ses_a', directory: '/home/u/app', isNew: true, tools: true, deadlineMs: 2500, ...options },
-    { fs: fsFake, timers, realpath, connect: () => connection },
-  );
+  return launch.prepareOpencodeLaunch({ launchFolder: LAUNCH, openCodeId: 'ses_a', directory: '/home/u/app', isNew: true, tools: true, deadlineMs: 2500, ...options }, { fs: fsFake, timers, realpath, connect: () => connection });
 }
 
 test('a service that does not say whether it has the route in time fails the start', async () => {
@@ -182,7 +199,9 @@ test('a service that does not say whether it has the route in time fails the sta
 
 test('a folder that is not there fails the start, with the tools or without', async () => {
   assert.deepEqual(await prepare({ link: { attach: () => null } }), { ok: false, error: 'the folder is not there' });
-  const missing = () => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }); };
+  const missing = () => {
+    throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+  };
   assert.deepEqual(await prepare({ options: { tools: false }, realpath: missing }), { ok: false, error: 'the folder is not there' });
 });
 
@@ -195,7 +214,15 @@ test('a session that ends while its instructions are written does not start', as
   const controller = new AbortController();
   const result = await prepare({
     options: { signal: controller.signal },
-    link: { sessions: { create: async () => OK, setInstructions: async () => { controller.abort(); return OK; } } },
+    link: {
+      sessions: {
+        create: async () => OK,
+        setInstructions: async () => {
+          controller.abort();
+          return OK;
+        },
+      },
+    },
   });
   assert.deepEqual(result, { ok: false, error: 'the session ended' });
 });
@@ -207,14 +234,26 @@ test('a new session is not created after the deadline', async () => {
 test('a resumed session that ends while it is idle gets no new model; one that does not end gets it', async () => {
   const resumed = { isNew: false, model: 'p/m', isChecked: true, checkedIn: '/home/u/.local/state' };
   const choice = [];
-  const sessions = (state) => ({ ...base.sessions, state, setModel: async (id, folder, picked) => { choice.push(picked); return OK; } });
+  const sessions = (state) => ({
+    ...base.sessions,
+    state,
+    setModel: async (id, folder, picked) => {
+      choice.push(picked);
+      return OK;
+    },
+  });
   assert.deepEqual(await prepare({ options: resumed, link: { sessions: sessions(async () => 'idle') } }), OK);
   assert.deepEqual(choice, [{ model: 'p/m', variant: undefined }]);
 
   const controller = new AbortController();
   const result = await prepare({
     options: { ...resumed, signal: controller.signal },
-    link: { sessions: sessions(async () => { controller.abort(); return 'idle'; }) },
+    link: {
+      sessions: sessions(async () => {
+        controller.abort();
+        return 'idle';
+      }),
+    },
   });
   assert.deepEqual(result, { ok: false, error: 'the session ended' });
   assert.equal(choice.length, 1, 'no model was set for the session that ended');

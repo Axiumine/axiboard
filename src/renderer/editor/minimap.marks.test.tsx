@@ -44,7 +44,7 @@ describe('minimapLayout', () => {
 describe('lineAtY', () => {
   const layout = { offset: 10, sliderTop: 0, sliderHeight: 4, firstDrawn: 6, lastDrawn: 55, total: 200 };
 
-  test('is the line under a point, counting the minimap\'s own scroll', () => {
+  test("is the line under a point, counting the minimap's own scroll", () => {
     expect(lineAtY(layout, 0, 100)).toBe(6);
     expect(lineAtY(layout, 20, 100)).toBe(16);
     expect(lineAtY(layout, 21, 100)).toBe(16);
@@ -123,7 +123,12 @@ describe('diffMarks', () => {
 describe('diagnosticMarks', () => {
   function diagnosed(doc: string, ...diagnostics: { from: number; to: number; severity: 'error' | 'warning' | 'info' | 'hint' }[]): EditorState {
     const base = EditorState.create({ doc });
-    return base.update(setDiagnostics(base, diagnostics.map(d => ({ ...d, message: 'm' })))).state;
+    return base.update(
+      setDiagnostics(
+        base,
+        diagnostics.map((d) => ({ ...d, message: 'm' })),
+      ),
+    ).state;
   }
 
   test('is nothing without diagnostics', () => {
@@ -132,11 +137,7 @@ describe('diagnosticMarks', () => {
 
   test('an error and a warning, over the lines they cover; the other severities read as warnings', () => {
     const doc = 'one\ntwo\nthree\nfour';
-    const state = diagnosed(doc,
-      { from: 0, to: 3, severity: 'error' },
-      { from: 4, to: 12, severity: 'warning' },
-      { from: 14, to: 18, severity: 'info' },
-      { from: 5, to: 5, severity: 'hint' });
+    const state = diagnosed(doc, { from: 0, to: 3, severity: 'error' }, { from: 4, to: 12, severity: 'warning' }, { from: 14, to: 18, severity: 'info' }, { from: 5, to: 5, severity: 'hint' });
     const marks = diagnosticMarks(state);
     expect(marks).toContainEqual({ fromLine: 1, toLine: 1, severity: 'error' });
     expect(marks).toContainEqual({ fromLine: 2, toLine: 3, severity: 'warning' });
@@ -145,7 +146,7 @@ describe('diagnosticMarks', () => {
     expect(marks).toHaveLength(4);
   });
 
-  test('works on an editor\'s state too', () => {
+  test("works on an editor's state too", () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const view = new EditorView({ state: EditorState.create({ doc: 'a\nb' }), parent: host });

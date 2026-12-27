@@ -6,7 +6,15 @@ const { programScroll } = require('../terminal-scroll');
 
 /** A page `maxTop` px taller than the phone, at `top`, with rows of 10 px. */
 function setup({ top = 0, maxTop = 0, row = 10 } = {}) {
-  const page = { at: top, top: () => page.at, maxTop: () => maxTop, setTop: (px) => { page.at = px; }, rowHeight: () => row };
+  const page = {
+    at: top,
+    top: () => page.at,
+    maxTop: () => maxTop,
+    setTop: (px) => {
+      page.at = px;
+    },
+    rowHeight: () => row,
+  };
   const notches = [];
   return { page, notches, scroll: programScroll(page, (direction) => notches.push(direction)) };
 }

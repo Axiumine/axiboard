@@ -8,7 +8,9 @@ import { askRemoveProject } from './remove-project';
 const showHistoryDialog = vi.hoisted(() => vi.fn());
 vi.mock('../activity/HistoryDialog', () => ({ showHistoryDialog }));
 
-afterEach(() => { document.body.replaceChildren(); });
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 test('it says what is deleted; the history can be downloaded before that, and then nothing is removed', async () => {
   const answer = askRemoveProject(gitGraphOpenDialog, { id: 'p1', name: 'Shop' });

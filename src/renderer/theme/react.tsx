@@ -25,8 +25,18 @@ function onWindowEvent(name: string): (listener: () => void) => () => void {
     // The window subscribed to is the one left. A stand-in window without events, or one already
     // closed (a test's page drawn late), has no change to follow.
     const target = window;
-    try { target.addEventListener(name, listener); } catch { return () => {}; }
-    return () => { try { target.removeEventListener(name, listener); } catch { /* closed */ } };
+    try {
+      target.addEventListener(name, listener);
+    } catch {
+      return () => {};
+    }
+    return () => {
+      try {
+        target.removeEventListener(name, listener);
+      } catch {
+        /* closed */
+      }
+    };
   };
 }
 
@@ -54,7 +64,10 @@ export function useFont(setting: FontSetting): string {
   return React.useSyncExternalStore(subscribeFont, read, read);
 }
 
-export interface Fonts { uiFont: string; codeFont: string }
+export interface Fonts {
+  uiFont: string;
+  codeFont: string;
+}
 
 /** Both font choices. */
 export function useFonts(): Fonts {
@@ -106,7 +119,12 @@ export function Painted({ tag, props, children }: { tag: string; props: Record<s
   return React.createElement(tag, painted, ...(children || []));
 }
 
-export interface ThemeState { theme: AppTheme | null; accent: string; fonts: Fonts; paint: Paint }
+export interface ThemeState {
+  theme: AppTheme | null;
+  accent: string;
+  fonts: Fonts;
+  paint: Paint;
+}
 
 const ThemeContext = React.createContext<ThemeState | null>(null);
 

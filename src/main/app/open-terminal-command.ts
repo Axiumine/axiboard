@@ -49,15 +49,18 @@ function cliLine(launch: Launch, cli: LaunchHarness, made: Made): string {
   claudeCmd = withUserText(launch, claudeCmd, launchedSettings);
   if (!made.opencodeLaunch?.script) return claudeCmd;
   return deps.opencodeTools.command(made.opencodeLaunch, {
-    shell, binary: cli.binary, args: cliArgs, customArgs: sessionOptions?.customArgs, preLaunchCmd: sessionOptions?.preLaunchCmd,
+    shell,
+    binary: cli.binary,
+    args: cliArgs,
+    customArgs: sessionOptions?.customArgs,
+    preLaunchCmd: sessionOptions?.preLaunchCmd,
   });
 }
 
 /** The account of the command, and where the conversation that goes on is. */
 function accountPrefixOf({ deps, shell, account, conversation }: Launch): string {
   const { accounts } = deps;
-  return (account ? deps.claudeAccountPrefix(shell, accounts.configDir(account)) : '')
-    + (conversation ? deps.claudeConversationPrefix(shell, accounts.configDir(conversation.account), conversation.transcript) : '');
+  return (account ? deps.claudeAccountPrefix(shell, accounts.configDir(account)) : '') + (conversation ? deps.claudeConversationPrefix(shell, accounts.configDir(conversation.account), conversation.transcript) : '');
 }
 
 export function cliCommand(launch: Launch, cli: LaunchHarness, made: Made): CliCommand {
@@ -81,7 +84,8 @@ export function cliCommand(launch: Launch, cli: LaunchHarness, made: Made): CliC
 function accountInEnv({ deps, launchAccount }: Launch, ptyEnv: Record<string, string>, accountPrefix: string): void {
   if (!launchAccount || accountPrefix) return;
   const configDir = deps.accounts.configDir(launchAccount);
-  if (configDir) ptyEnv.CLAUDE_CONFIG_DIR = configDir; else delete ptyEnv.CLAUDE_CONFIG_DIR;
+  if (configDir) ptyEnv.CLAUDE_CONFIG_DIR = configDir;
+  else delete ptyEnv.CLAUDE_CONFIG_DIR;
 }
 
 export function cliEnv(launch: Launch, cli: LaunchHarness, made: Made, { accountPrefix, proxyPrefix }: CliCommand): Record<string, string> {
@@ -89,8 +93,12 @@ export function cliEnv(launch: Launch, cli: LaunchHarness, made: Made, { account
   const { given, mcpServer } = made;
   const ptyEnv: Record<string, string> = {
     ...deps.cleanPtyEnv,
-    TERM: 'xterm-256color', COLORTERM: 'truecolor',
-    TERM_PROGRAM: 'iTerm.app', TERM_PROGRAM_VERSION: '3.6.6', FORCE_COLOR: '3', ITERM_SESSION_ID: '1',
+    TERM: 'xterm-256color',
+    COLORTERM: 'truecolor',
+    TERM_PROGRAM: 'iTerm.app',
+    TERM_PROGRAM_VERSION: '3.6.6',
+    FORCE_COLOR: '3',
+    ITERM_SESSION_ID: '1',
     ...projectEnv,
   };
   accountInEnv(launch, ptyEnv, accountPrefix);
@@ -101,7 +109,7 @@ export function cliEnv(launch: Launch, cli: LaunchHarness, made: Made, { account
     ptyEnv.CLAUDE_CODE_SSE_PORT = String(mcpServer.port);
   }
   // Only a session's own token, and only where its CLI looks for it.
-  for (const name of Object.keys(ptyEnv).filter(key => deps.isTokenVar(key))) Reflect.deleteProperty(ptyEnv, name);
+  for (const name of Object.keys(ptyEnv).filter((key) => deps.isTokenVar(key))) Reflect.deleteProperty(ptyEnv, name);
   Object.assign(ptyEnv, given?.env);
   if (given && !proxyPrefix) deps.bypassLoopbackProxy(ptyEnv, given.proxyBypass);
   return ptyEnv;

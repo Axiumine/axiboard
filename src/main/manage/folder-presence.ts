@@ -19,7 +19,7 @@ export interface Mounts {
 
 export const SYSTEM_MOUNTS: Mounts = {
   roots: ['/Volumes', '/media', '/run/media', '/mnt'],
-  deviceOf: folder => fs.statSync(folder).dev,
+  deviceOf: (folder) => fs.statSync(folder).dev,
 };
 
 /** What is at the path itself: only ENOENT says that nothing is. */
@@ -49,7 +49,7 @@ function readable(folder: string): boolean {
  * what is above it can still be read.
  */
 function diskSeen(folder: string, { roots, deviceOf }: Mounts): boolean {
-  const root = roots.find(one => isInside(folder, one));
+  const root = roots.find((one) => isInside(folder, one));
   if (root === undefined) return true;
   const device = (at: string): number | null => {
     try {
@@ -74,6 +74,6 @@ export function presenceOf(folder: string, attached: readonly string[], mounts: 
   const seen = lookAt(folder);
   if (seen !== 'gone') return seen;
   const parent = path.dirname(folder);
-  const told = readable(parent) || attached.some(other => isInside(parent, other) && lookAt(other) === 'there');
+  const told = readable(parent) || attached.some((other) => isInside(parent, other) && lookAt(other) === 'there');
   return told && diskSeen(folder, mounts) ? 'gone' : 'unknown';
 }

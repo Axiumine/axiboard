@@ -134,7 +134,7 @@ export function updateProject(id: string, patch?: ProjectPatch | null) {
   const { clean } = cleaned;
   if (!Object.keys(clean).length) return { ok: true, project: loadProjectNode(id) };
   // A star is not work on the project: it leaves the modified time alone.
-  if (Object.keys(clean).some(key => key !== 'starred' && key !== 'starRank')) clean['modified'] = new Date().toISOString();
+  if (Object.keys(clean).some((key) => key !== 'starred' && key !== 'starRank')) clean['modified'] = new Date().toISOString();
   state.db.updateProject(id, clean);
   // The brief's title comes from the project name, so a rename rewrites it.
   if (clean['name']) syncProjectBrief(id).catch((err: unknown) => state.log.error?.('[projects] could not retitle the brief', err));
@@ -149,9 +149,11 @@ export function updateProject(id: string, patch?: ProjectPatch | null) {
  */
 export function setStarredOrder(ids: unknown) {
   if (!isList(ids)) return { error: 'The order is a list of projects' };
-  const rows = ids.map(id => (typeof id === 'string' ? state.db.getProject(id) : null)).filter((row): row is ProjectRow => !!row);
+  const rows = ids.map((id) => (typeof id === 'string' ? state.db.getProject(id) : null)).filter((row): row is ProjectRow => !!row);
   if (rows.length !== ids.length) return { error: 'Unknown project in the order' };
-  rows.forEach((row, rank) => { if (row.starred) state.db.updateProject(row.id, { starRank: rank }); });
+  rows.forEach((row, rank) => {
+    if (row.starred) state.db.updateProject(row.id, { starRank: rank });
+  });
   state.notifyRendererProjectsChanged();
   return { ok: true };
 }
@@ -194,7 +196,11 @@ export function projectIcon(id: string) {
 }
 
 function removeAllIcons(id: string): void {
-  try { removeIcons(projectIconsDir(), id); } catch (err) { state.log.error?.('[projects] could not remove the icon', err); }
+  try {
+    removeIcons(projectIconsDir(), id);
+  } catch (err) {
+    state.log.error?.('[projects] could not remove the icon', err);
+  }
 }
 
 /** Rows and its picture only. The folder on disk and every session stay. */

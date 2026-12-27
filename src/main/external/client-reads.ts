@@ -34,7 +34,9 @@ export class QuotaReads {
     const kept = { at: now, answer };
     this.last = kept;
     // One that failed is asked again at the next call.
-    answer.catch(() => { if (this.last === kept) this.last = null; });
+    answer.catch(() => {
+      if (this.last === kept) this.last = null;
+    });
     return answer;
   }
 }
@@ -44,7 +46,16 @@ function partsOf({ host, core }: ExternalSources, view: ClientView, quotas: Quot
   const { app } = host;
   const { caller, client, projects, reads, scope } = view;
   const sessions = new SessionParts({
-    app, db: host.db, projects, plans: host.plans, reads, scope, limits: core.limits, settingsOf: host.settingsFor, liveStates: host.liveStates, stateOf: core.live.stateOf,
+    app,
+    db: host.db,
+    projects,
+    plans: host.plans,
+    reads,
+    scope,
+    limits: core.limits,
+    settingsOf: host.settingsFor,
+    liveStates: host.liveStates,
+    stateOf: core.live.stateOf,
   });
   const parts = new AppParts({ app, projects, reads, scope, named: (who, id) => sessions.named(who, id) });
   return {
@@ -80,7 +91,7 @@ function searchIn({ host }: ExternalSources, view: ClientView) {
     const words = query.trim();
     if (words.length < MIN_QUERY) refuse('"query" must be text of 3 to 200 characters.');
     const where = given === undefined ? projects.listProjects() : [view.project(given)];
-    const sessionIds = [...new Set(where.flatMap(one => reads.projectRows(one, true).map(row => row.sessionId)))];
+    const sessionIds = [...new Set(where.flatMap((one) => reads.projectRows(one, true).map((row) => row.sessionId)))];
     return host.app.findText({ query: words, limit, sessionIds }).map(({ id, text }) => ({ ...reads.describe(id, caller.id), ...(text ? { text } : {}) }));
   };
 }
@@ -90,7 +101,10 @@ export function createClientReads(sources: ExternalSources, view: ClientView, qu
   const { caller, projects, reads, scope } = view;
   const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
     // What such an app closes is under its own id (plan-marks.ts): it has no session to name.
-    plans: host.plans, listProjects: () => projects.listProjects(), projectOf: () => null, refuse,
+    plans: host.plans,
+    listProjects: () => projects.listProjects(),
+    projectOf: () => null,
+    refuse,
   });
   const readTasks = createReadTasks({ app: host.app, taskFolders: createTaskFolders({ app: host.app, projects, reads, scope, refuse }), refuse });
 

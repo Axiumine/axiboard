@@ -9,7 +9,7 @@ const { asksAbout, controlled: blind, knowing: controlled, next, sayDoIt, until 
 
 const FIELD = { name: 'Note', role: 'textarea', isPassword: false };
 const write = (more = {}) => next({ act: 'type', target: 'the field Note', text: 'Riunione', x: 500, y: 500, ...more });
-const named = world => world.acts().map(({ act, text, at }) => text ?? `${act} ${Math.round(at?.x ?? 0)}`);
+const named = (world) => world.acts().map(({ act, text, at }) => text ?? `${act} ${Math.round(at?.x ?? 0)}`);
 /** A step in which the system says what is there. */
 function writing(answers, thing = FIELD, more = {}) {
   return Object.assign(controlled({ answers, ...more }), { thing });
@@ -31,7 +31,7 @@ async function askedIn(world) {
   await ended;
   return asks && { name: asks.name, warns: asks.warns, did };
 }
-const press = keys => next({ act: 'keys', keys, target: 'the window' });
+const press = (keys) => next({ act: 'keys', keys, target: 'the window' });
 
 test('where the keyboard was just put, the text is typed at once, though the place is not said twice to the point', async () => {
   const anew = press('ctrl+a');
@@ -55,12 +55,12 @@ test('what may take the keyboard elsewhere has the field clicked again', async (
   for (const between of [...['tab', 'enter', 'escape', 'down', 'home'].map(press), next({ act: 'scroll', by: 1 }), next({ act: 'wait' })]) {
     const world = writing([write(), between, write({ text: 'Altro' })]);
     assert.equal(await world.run(), '');
-    assert.deepEqual([named(world).filter(what => what === 'click 500').length, named(world).at(-1)], [2, 'Altro'], between);
+    assert.deepEqual([named(world).filter((what) => what === 'click 500').length, named(world).at(-1)], [2, 'Altro'], between);
   }
   for (const stays of [['backspace'], ['ctrl+c', 'ctrl+v'], ['ctrl+z', 'ctrl+b']]) {
     const world = writing([write(), ...stays.map(press), write({ text: 'Altro' })]);
     assert.equal(await world.run(), '');
-    assert.equal(named(world).filter(what => what === 'click 500').length, 1, stays.join());
+    assert.equal(named(world).filter((what) => what === 'click 500').length, 1, stays.join());
   }
   const cursor = writing([write(), press('end'), write({ text: 'Altro', x: 0, y: 0 })]);
   assert.equal(await cursor.run(), '');
@@ -76,7 +76,7 @@ test('a text waits for a click where the system says that nothing is written, wi
   assert.equal(await cell.run(), '');
   assert.deepEqual(named(cell), ['click 500', '42']);
   const secret = writing([write()]);
-  secret.thing = at => (at ? FIELD : { name: 'Password', role: 'textfield', isPassword: true });
+  secret.thing = (at) => (at ? FIELD : { name: 'Password', role: 'textfield', isPassword: true });
   assert.match(await secret.run(), /field for a password/);
   assert.deepEqual(named(secret), ['click 500']);
   const hidden = writing([write()], { name: 'Password', role: 'textfield', isPassword: true });
@@ -98,14 +98,16 @@ test('where the system does not say what is there, each of the two asks by itsel
 
 test('one yes is for the fields without a name of that window, until the user pauses it or the step ends', async () => {
   const bare = (role = 'textfield') => ({ name: '', role, isPassword: false });
-  const fields = (...rows) => rows.map(row => write({ target: `field ${row}`, text: `value ${row}`, y: 200 + 40 * row }));
+  const fields = (...rows) => rows.map((row) => write({ target: `field ${row}`, text: `value ${row}`, y: 200 + 40 * row }));
   const world = writing(fields(1, 2, 3, 4), bare());
-  const typed = () => named(world).filter(what => what.startsWith('value')).length;
+  const typed = () => named(world).filter((what) => what.startsWith('value')).length;
   const isAsked = async (count) => {
     await until(() => world.control.now()?.why === 'sure');
     assert.deepEqual([typed(), world.control.now().asks.name, world.control.now().asks.warns], [count, 'type', ['unnamed']]);
   };
-  world.onAct = ({ act }) => { if (act === 'type' && typed() === 2) world.plans.pause(); };
+  world.onAct = ({ act }) => {
+    if (act === 'type' && typed() === 2) world.plans.pause();
+  };
   const ended = world.run();
   await isAsked(0);
   sayDoIt(world);
@@ -113,7 +115,9 @@ test('one yes is for the fields without a name of that window, until the user pa
   world.plans.resume();
   await isAsked(2);
   // Another window has a yes of its own.
-  world.onAct = ({ act }) => { if (act === 'type') world.windows = world.windows.map(window => ({ ...window, id: '8' })); };
+  world.onAct = ({ act }) => {
+    if (act === 'type') world.windows = world.windows.map((window) => ({ ...window, id: '8' }));
+  };
   sayDoIt(world);
   await isAsked(3);
   sayDoIt(world);
@@ -121,7 +125,9 @@ test('one yes is for the fields without a name of that window, until the user pa
   // So has another page, which gives the window another title; the one before has to be asked for anew.
   const pages = writing(fields(1, 2, 3, 4), bare());
   const titles = ['Sign in', 'Pay', 'Pay', 'Sign in'];
-  const turn = () => { pages.windows = pages.windows.map(window => ({ ...window, title: titles[pages.acts().filter(({ act }) => act === 'type').length] ?? '' })); };
+  const turn = () => {
+    pages.windows = pages.windows.map((window) => ({ ...window, title: titles[pages.acts().filter(({ act }) => act === 'type').length] ?? '' }));
+  };
   turn();
   pages.onAct = turn;
   const { ended: left } = await asksAbout(pages);
@@ -147,7 +153,7 @@ test('a no to those fields, a name, a mark and a password: what that yes is not'
   await until(() => no.control.now()?.why === 'sure');
   assert.deepEqual([no.control.now().asks.text, no.control.now().asks.warns], ['Altro', ['unnamed']]);
   // What has the keyboard then is no field, or one for a password: the yes was for neither.
-  no.thing = at => (at ? bare('cell') : bare('button'));
+  no.thing = (at) => (at ? bare('cell') : bare('button'));
   sayDoIt(no);
   await until(() => no.control.now()?.doing !== 'paused' || no.control.now()?.why === 'sure');
   no.stop();
@@ -157,7 +163,9 @@ test('a no to those fields, a name, a mark and a password: what that yes is not'
   assert.deepEqual((await askedIn(writing([next({ target: 'Elimina' })], bare('textfield'))))?.name, 'click', 'what it is called may delete something');
   const secret = writing([write(), write({ y: 700, text: 'Altro' })], bare('textfield'));
   const said = await asksAbout(secret);
-  secret.onAct = ({ act }) => { if (act === 'type') secret.thing = bare('textfield', true); };
+  secret.onAct = ({ act }) => {
+    if (act === 'type') secret.thing = bare('textfield', true);
+  };
   sayDoIt(secret);
   assert.match(await said.ended, /field for a password/);
   assert.equal(secret.acts().length, 2);
@@ -182,18 +190,30 @@ test('a text that was typed there before waits for a click, and without one whoe
 test('a field is known by its place, whatever it is called, and by its name where there is no place to tell', async () => {
   const other = next({ target: 'the total', x: 900 });
   const save = next({ target: 'Save as it is', x: 900, y: 900 });
-  for (const [what, second] of [['another name in the same place', write({ target: 'the big box', y: 510 })], ['no place', write({ x: 0, y: 0 })]]) {
+  for (const [what, second] of [
+    ['another name in the same place', write({ target: 'the big box', y: 510 })],
+    ['no place', write({ x: 0, y: 0 })],
+  ]) {
     assert.deepEqual((await askedIn(writing([write(), other, save, second])))?.warns, ['again'], what);
   }
-  for (const [what, more] of [['the next row, under the same name', { y: 530 }], ['another field', { target: 'the field Importo', x: 0, y: 0 }], ['another text', { text: 'Altro' }]]) assert.equal(await askedIn(writing([write(), other, write(more)])), null, what);
+  for (const [what, more] of [
+    ['the next row, under the same name', { y: 530 }],
+    ['another field', { target: 'the field Importo', x: 0, y: 0 }],
+    ['another text', { text: 'Altro' }],
+  ])
+    assert.equal(await askedIn(writing([write(), other, write(more)])), null, what);
   // After a scroll the same place is another one.
   const scrolled = writing([write(), next({ act: 'scroll', by: 2 }), write({ target: 'the field Importo' }), write({ y: 800 })]);
   assert.deepEqual(await askedIn(scrolled), { name: 'type', warns: ['again'], did: ['click 500', 'Riunione', 'scroll 500', 'click 500', 'Riunione', 'click 500'] });
   const moved = writing([write(), write()]);
-  moved.onAct = ({ act }) => { if (act === 'type') moved.windows = moved.windows.map(window => ({ ...window, area: { ...window.area, x: 300 } })); };
+  moved.onAct = ({ act }) => {
+    if (act === 'type') moved.windows = moved.windows.map((window) => ({ ...window, area: { ...window.area, x: 300 } }));
+  };
   assert.deepEqual((await askedIn(moved))?.warns, ['again'], 'the window was moved, and the field with it');
   const another = writing([write(), write()]);
-  another.onAct = ({ act }) => { if (act === 'type') another.windows = another.windows.map(window => ({ ...window, id: '8' })); };
+  another.onAct = ({ act }) => {
+    if (act === 'type') another.windows = another.windows.map((window) => ({ ...window, id: '8' }));
+  };
   assert.equal(await askedIn(another), null, 'the same place in another window');
 });
 
@@ -205,17 +225,20 @@ async function ran(answers, what = '') {
 }
 
 test('once all that the field holds was chosen, the text takes its place', async () => {
-  for (const [what, between] of [['chosen', [press('ctrl+a')]], ['and taken away', [press('ctrl+a'), press('backspace')]]]) {
+  for (const [what, between] of [
+    ['chosen', [press('ctrl+a')]],
+    ['and taken away', [press('ctrl+a'), press('backspace')]],
+  ]) {
     const world = writing([write(), ...between, write(), write()], FIELD, { does: ['deletes'] });
     const { did, warns } = await askedIn(world);
-    assert.deepEqual([did.filter(each => each === 'Riunione').length, warns], [2, ['again']], what);
+    assert.deepEqual([did.filter((each) => each === 'Riunione').length, warns], [2, ['again']], what);
   }
   assert.deepEqual((await askedIn(writing([write(), press('backspace'), write()])))?.warns, ['again'], 'one letter less');
 });
 
 test('all that was chosen stays chosen: no click comes before the text, and where something came in between it is chosen again', async () => {
   const [all, wait] = [press('ctrl+a'), next({ act: 'wait' })];
-  const keysOf = world => world.acts().map(({ act, text, keys, at }) => text ?? (keys ? [...keys.with, keys.key].join('+') : `${act} ${Math.round(at.y)}`));
+  const keysOf = (world) => world.acts().map(({ act, text, keys, at }) => text ?? (keys ? [...keys.with, keys.key].join('+') : `${act} ${Math.round(at.y)}`));
   const CLICK = keysOf(await ran([next({ target: 'the field Note' })]))[0];
   for (const [what, answers, did] of [
     ['the keyboard came there by a key', [press('tab'), all, write()], ['tab', 'main+a', 'Riunione']],
@@ -224,12 +247,15 @@ test('all that was chosen stays chosen: no click comes before the text, and wher
     ['the same, by a key', [press('tab'), all, wait, write()], ['tab', 'main+a', CLICK, 'main+a', 'Riunione']],
     ['the same text', [write(), all, wait, write()], [CLICK, 'Riunione', 'main+a', CLICK, 'main+a', 'Riunione']],
     ['it was taken away', [write(), all, press('delete'), wait, write({ text: 'Altro' })], [CLICK, 'Riunione', 'main+a', 'delete', CLICK, 'Altro']],
-  ]) assert.deepEqual(keysOf(await ran(answers, what)), did, what);
+  ])
+    assert.deepEqual(keysOf(await ran(answers, what)), did, what);
   // In another field nothing was chosen: what is there stays.
   const [, there] = keysOf(await ran([next({ target: 'the field Note' }), next({ target: 'the field Note', y: 800 })]));
   for (const between of [[], [wait]]) assert.deepEqual(keysOf(await ran([write(), all, ...between, write({ y: 800, target: 'the field Importo' })])), [CLICK, 'Riunione', 'main+a', there, 'Riunione']);
   const other = writing([write(), all, wait, write({ text: 'Altro' })]);
-  other.onAct = ({ keys }) => { if (keys) other.windows = other.windows.map(window => ({ ...window, id: '8' })); };
+  other.onAct = ({ keys }) => {
+    if (keys) other.windows = other.windows.map((window) => ({ ...window, id: '8' }));
+  };
   assert.equal(await other.run(), '');
   assert.deepEqual(keysOf(other), [CLICK, 'Riunione', 'main+a', CLICK, 'Altro'], 'the same place in another window');
 });
@@ -250,7 +276,7 @@ test('a question on that text is no reason to choose it again, and a no to it is
 
 test('a text that was cut short is known as well, and so is every one when the step is tried again', async () => {
   const cut = writing([write(), write()]);
-  cut.act = act => (act.act === 'type' && !cut.isCut ? Object.assign({ done: false, why: 'user', did: 3 }, void Object.assign(cut, { isCut: true })) : { done: true });
+  cut.act = (act) => (act.act === 'type' && !cut.isCut ? Object.assign({ done: false, why: 'user', did: 3 }, void Object.assign(cut, { isCut: true })) : { done: true });
   const ended = cut.run();
   await until(() => cut.control.now()?.why === 'user');
   cut.plans.resume();
@@ -265,7 +291,9 @@ test('a text that was cut short is known as well, and so is every one when the s
 
 test('a pause between the two leaves the text to whoever thinks, with a new picture', async () => {
   const world = writing([write()]);
-  world.onAct = () => { world.plans.pause(); };
+  world.onAct = () => {
+    world.plans.pause();
+  };
   const ended = world.run();
   await until(() => world.control.now()?.doing === 'paused');
   world.onAct = () => {};
@@ -276,10 +304,17 @@ test('a pause between the two leaves the text to whoever thinks, with a new pict
 
 test('the picture after an act is taken once the window shows what was done', async () => {
   const world = writing([write()]);
-  world.onAct = () => { world.shows = 'Riunion'; };
-  world.onSleep = () => { if (world.shows === 'Riunion') world.shows = 'Riunione'; };
+  world.onAct = () => {
+    world.shows = 'Riunion';
+  };
+  world.onSleep = () => {
+    if (world.shows === 'Riunion') world.shows = 'Riunione';
+  };
   assert.equal(await world.run(), '');
-  assert.deepEqual(world.asked.map(({ images: [image] }) => image.toString().split('}').at(-1)), ['a', 'Riunione']);
+  assert.deepEqual(
+    world.asked.map(({ images: [image] }) => image.toString().split('}').at(-1)),
+    ['a', 'Riunione'],
+  );
 });
 
 const scroll = (more = {}) => next({ act: 'scroll', by: 5, target: 'the list', ...more });
@@ -287,7 +322,10 @@ const scroll = (more = {}) => next({ act: 'scroll', by: 5, target: 'the list', .
 test('a long list is scrolled as often as it takes, while it moves', async () => {
   const world = writing(Array.from({ length: 7 }, () => scroll()));
   let shown = 0;
-  world.onAct = () => { shown += 1; world.shows = `row ${shown}`; };
+  world.onAct = () => {
+    shown += 1;
+    world.shows = `row ${shown}`;
+  };
   assert.equal(await world.run(), '');
   assert.equal(world.acts().length, 7);
   assert.match(world.asked[7].user, /7\. scroll "the list": done\n/);
@@ -306,7 +344,9 @@ test('what was done three times in a row, and changed nothing, waits for a click
   const world = writing(Array(6).fill(back));
   assert.deepEqual(await askedIn(world), { name: 'keys', warns: ['same'], did: ['keys 0', 'keys 0', 'keys 0'] });
   const changing = writing(Array(6).fill(back));
-  changing.onAct = () => { changing.shows = `${changing.acts().length}`; };
+  changing.onAct = () => {
+    changing.shows = `${changing.acts().length}`;
+  };
   assert.equal(await changing.run(), '');
   // A menu that is open is in no picture, and closes when the user answers.
   for (const keys of ['down', 'tab', 'shift+tab']) {

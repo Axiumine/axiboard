@@ -7,21 +7,30 @@ import { byId, callArg } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag('armProjectWakeTimer', 'currentProjectTree', 'projectSnoozedKey', 'projectsContent', 'projectsUi', 'searchMatchIds'), model: spyBag('entries', 'otherSessionsOpen', 'projectDrawerOpen', 'sessionsWithoutProject'), drawers: spyBag('loadProjectCounts', 'refreshProjectDrawers'), rows: spyBag('projectListGroups', 'projectRowData', 'projectSortTime') };
+  return {
+    env: spyBag('armProjectWakeTimer', 'currentProjectTree', 'projectSnoozedKey', 'projectsContent', 'projectsUi', 'searchMatchIds'),
+    model: spyBag('entries', 'otherSessionsOpen', 'projectDrawerOpen', 'sessionsWithoutProject'),
+    drawers: spyBag('loadProjectCounts', 'refreshProjectDrawers'),
+    rows: spyBag('projectListGroups', 'projectRowData', 'projectSortTime'),
+  };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env }));
 vi.mock('./drawers-model', () => ({
-  projectDrawerOpen: bags.model.projectDrawerOpen, otherSessionsOpen: bags.model.otherSessionsOpen, sessionsWithoutProject: bags.model.sessionsWithoutProject,
+  projectDrawerOpen: bags.model.projectDrawerOpen,
+  otherSessionsOpen: bags.model.otherSessionsOpen,
+  sessionsWithoutProject: bags.model.sessionsWithoutProject,
 }));
 vi.mock('./drawers-render', () => ({ loadProjectCounts: bags.drawers.loadProjectCounts, refreshProjectDrawers: bags.drawers.refreshProjectDrawers }));
 vi.mock('./list-rows', () => ({
-  projectListGroups: bags.rows.projectListGroups, projectRowData: bags.rows.projectRowData, projectSortTime: bags.rows.projectSortTime,
+  projectListGroups: bags.rows.projectListGroups,
+  projectRowData: bags.rows.projectRowData,
+  projectSortTime: bags.rows.projectSortTime,
 }));
 const reset = vi.hoisted(() => vi.fn());
 vi.mock('./order-row', () => ({ resetOrderRowMarks: reset }));
 vi.mock('./ProjectList', () => ({
-  ProjectList: ({ model }: { model: { entries: Array<{ kind: string }> } }) => <div id="list-stub">{model.entries.map(entry => entry.kind).join(',')}</div>,
+  ProjectList: ({ model }: { model: { entries: Array<{ kind: string }> } }) => <div id="list-stub">{model.entries.map((entry) => entry.kind).join(',')}</div>,
   SearchSessionRow: () => null,
 }));
 vi.mock('../../theme/react', () => ({ RawColors: ({ children }: { children: unknown }) => <div className="raw-colors">{unchecked(children)}</div> }));
@@ -80,7 +89,7 @@ describe('updateListRow and liveRowId', () => {
     const made = emptyModel();
     made.rows.set('p1', partly<RowData>({ id: 'p1', name: 'Alpha' }));
     commitList(content, made);
-    expect(updateListRow('p1', data => ({ name: data.name + '!' }))).toBe(true);
+    expect(updateListRow('p1', (data) => ({ name: data.name + '!' }))).toBe(true);
     expect(made.rows.get('p1')).toMatchObject({ name: 'Alpha!' });
   });
 
@@ -111,7 +120,7 @@ describe('updateListRow and liveRowId', () => {
     expect(byId('list-stub').textContent).toBe('row');
   });
 
-  test('a row is live when it is in the list, is its project\'s row, and the model has it', () => {
+  test("a row is live when it is in the list, is its project's row, and the model has it", () => {
     const made = emptyModel();
     made.rows.set('p1', partly<RowData>({ id: 'p1' }));
     commitList(content, made);
@@ -133,7 +142,7 @@ describe('updateListRow and liveRowId', () => {
 });
 
 describe('renderDetached', () => {
-  test('is the element of its own, in the colours of the page or in the app\'s own', () => {
+  test("is the element of its own, in the colours of the page or in the app's own", () => {
     const plain = renderDetached(<span id="made">x</span>);
     expect(plain.id).toBe('made');
     const raw = renderDetached(<span id="made">x</span>, { rawColors: true });

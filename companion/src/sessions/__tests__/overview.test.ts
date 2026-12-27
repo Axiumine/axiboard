@@ -26,7 +26,7 @@ describe('search', () => {
     const search = { inMessages: true, which: 'last' as const, n: 3 };
     expect(messageSearchCall('cart', search, true, ['a'])).toEqual({ method: 'search-sessions', params: ['cart', { which: 'last', n: 3 }] });
     expect(messageSearchCall('cart', search, false, ['a'])).toEqual({ method: 'search-session-ids', params: ['cart', ['a']] });
-    expect((messageSearchCall('cart', search, false, Array(6000).fill('a')).params[1] as string[])).toHaveLength(5000);
+    expect(messageSearchCall('cart', search, false, Array(6000).fill('a')).params[1] as string[]).toHaveLength(5000);
   });
 });
 
@@ -55,9 +55,12 @@ describe('previews of closed sessions', () => {
   });
 });
 
-describe('a group\'s + and menu', () => {
+describe("a group's + and menu", () => {
   const group = (over: Partial<ListGroup>, projectId?: string): ListGroup => ({
-    key: 'k', label: 'L', kind: 'folder', older: [],
+    key: 'k',
+    label: 'L',
+    kind: 'folder',
+    older: [],
     cards: [{ id: 'a', session: session('a', { projectId }), state: 'stopped', sortTime: 0, pinned: false, running: false, placeLabel: '', live: false, earlier: [] }],
     ...over,
   });
@@ -71,7 +74,7 @@ describe('a group\'s + and menu', () => {
     expect(groupSize(group({ older: group({}).cards }))).toBe(2);
   });
 
-  test('the new session starts in the group\'s project, folder or worktree', () => {
+  test("the new session starts in the group's project, folder or worktree", () => {
     expect(newSessionParams(group({ kind: 'project', projectId: 'p1' }))).toEqual({ target: 'p:p1' });
     expect(newSessionParams(group({ path: WEB }))).toEqual({ folder: WEB });
     const tree = `${WEB}/.claude/worktrees/fix`;

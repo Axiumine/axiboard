@@ -26,18 +26,18 @@ function fileState(name: string, doc: string, extensions: Extension[] = []): Edi
 }
 
 const JS = [
-  'class Shape {',        // 1
-  '  area() {',           // 2
-  '    const a = 1;',     // 3
-  '    return a;',        // 4
-  '  }',                  // 5
-  '  perimeter() {',      // 6
-  '    return 2;',        // 7
-  '  }',                  // 8
-  '}',                    // 9
-  'function after() {',   // 10
-  '  return 3;',          // 11
-  '}',                    // 12
+  'class Shape {', // 1
+  '  area() {', // 2
+  '    const a = 1;', // 3
+  '    return a;', // 4
+  '  }', // 5
+  '  perimeter() {', // 6
+  '    return 2;', // 7
+  '  }', // 8
+  '}', // 9
+  'function after() {', // 10
+  '  return 3;', // 11
+  '}', // 12
 ].join('\n');
 
 describe('stickyScopeLines', () => {
@@ -136,7 +136,11 @@ describe('the header', () => {
     vi.restoreAllMocks();
   });
 
-  interface Header { view: EditorView; plugin: Plugin; dom: HTMLElement }
+  interface Header {
+    view: EditorView;
+    plugin: Plugin;
+    dom: HTMLElement;
+  }
   interface Plugin {
     shown: string;
     dom: HTMLDivElement;
@@ -146,7 +150,17 @@ describe('the header', () => {
   }
   /** Sticky scroll's own plugin (it is not exported), as the test reads it. */
   const isPlugin = (extension: Extension | undefined): extension is ViewPlugin<Plugin> => extension instanceof ViewPlugin;
-  interface Measured { lines: number[]; slide: number; lineHeight: number; top: number; width: number; gutterWidth: number; textLeft: number; scrollLeft: number; font: string }
+  interface Measured {
+    lines: number[];
+    slide: number;
+    lineHeight: number;
+    top: number;
+    width: number;
+    gutterWidth: number;
+    textLeft: number;
+    scrollLeft: number;
+    font: string;
+  }
 
   /** An editor in sticky scroll's plugin, scrolled `scrollTop` px with `LINE`-px lines (a made-up layout). */
   function header(name: string, doc: string, { scrollTop = 100, extensions = [] as Extension[] } = {}): Header {
@@ -213,7 +227,7 @@ describe('the header', () => {
     const { plugin, dom } = header('a.js', JS);
     plugin.schedule();
     await vi.waitFor(() => expect(dom.style.display).toBe(''));
-    expect(rowsOf(dom).map(row => row.dataset.line)).toEqual(['1', '6']);
+    expect(rowsOf(dom).map((row) => row.dataset.line)).toEqual(['1', '6']);
   });
 
   test('has nothing to show where no block is around', () => {
@@ -239,7 +253,7 @@ describe('the header', () => {
     expect(measured?.slide).toBe(0);
   });
 
-  test('measures the gutters\' width, the text\'s left edge and the scroll to the right', () => {
+  test("measures the gutters' width, the text's left edge and the scroll to the right", () => {
     const { view, plugin } = header('a.js', JS);
     const gutters = document.createElement('div');
     gutters.className = 'cm-gutters';
@@ -270,7 +284,7 @@ describe('the header', () => {
     expect(dom.style.display).toBe('');
     expect([dom.style.top, dom.style.width, dom.style.height]).toEqual(['5px', '300px', `${2 * LINE}px`]);
     const rows = rowsOf(dom);
-    expect(rows.map(row => row.dataset.line)).toEqual(['1', '6']);
+    expect(rows.map((row) => row.dataset.line)).toEqual(['1', '6']);
     expect(nth(rows, 1).querySelector('.cm-sticky-number')?.textContent).toBe('6');
     expect(first(nth(rows, 1), '.cm-sticky-number').style.width).toBe('30px');
     expect(nth(rows, 1).querySelector('.cm-sticky-text')?.textContent).toBe('  perimeter() {');

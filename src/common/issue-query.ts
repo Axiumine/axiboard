@@ -9,7 +9,10 @@ export const DEFAULT_QUERY = 'is:open';
 export const DEFAULT_SORT = 'created-desc';
 export const MAX_QUERY_LENGTH = 300;
 
-export interface IssueSort { key: string; label: string }
+export interface IssueSort {
+  key: string;
+  label: string;
+}
 
 export const SORTS: readonly IssueSort[] = [
   { key: 'created-desc', label: 'Newest' },
@@ -66,7 +69,7 @@ export function stateOf(query: string): 'open' | 'closed' | null {
 
 /** The query with its state set (null: both). */
 export function withState(query: string, state: 'open' | 'closed' | null): string {
-  const rest = tokens(query).filter(token => !isStateToken(token));
+  const rest = tokens(query).filter((token) => !isStateToken(token));
   return join(state ? [`is:${state}`, ...rest] : rest);
 }
 
@@ -82,23 +85,23 @@ export function valuesOf(query: string, key: string): string[] {
 
 /** The query with that qualifier's values set to `values` (none: the qualifier goes). */
 export function withValues(query: string, key: string, values: readonly string[]): string {
-  const rest = tokens(query).filter(token => {
+  const rest = tokens(query).filter((token) => {
     const parts = split(token);
     return !(parts && parts[0] === key && !parts[2]);
   });
-  return join([...rest, ...values.map(value => `${key}:${quote(value)}`)]);
+  return join([...rest, ...values.map((value) => `${key}:${quote(value)}`)]);
 }
 
 /** The query's sort, or the default. */
 export function sortOf(query: string): string {
   const found = valuesOf(query, 'sort')[0];
-  return SORTS.find(sort => sort.key === found)?.key ?? DEFAULT_SORT;
+  return SORTS.find((sort) => sort.key === found)?.key ?? DEFAULT_SORT;
 }
 
 /** Whether the query holds anything beyond the default (open issues, newest first). */
 export function isDefaultQuery(query: string): boolean {
   // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a word of a search filter, not a secret
-  return tokens(query).every(token => token === DEFAULT_QUERY);
+  return tokens(query).every((token) => token === DEFAULT_QUERY);
 }
 
 /** A query GitHub's search can be asked: no control characters, not longer than the box allows. */
@@ -108,7 +111,7 @@ export function validQuery(value: unknown): value is string {
 
 /** The query kept to the repository's issues: what would leave them is dropped, the repository is named. */
 export function scopedQuery(query: string, repo: string): string {
-  const kept = tokens(query).filter(token => {
+  const kept = tokens(query).filter((token) => {
     const parts = split(token);
     if (!parts) return true;
     if (SCOPE_KEYS.has(parts[0])) return false;

@@ -13,7 +13,7 @@ import { useSessionChanges } from './useSessionChanges';
 function Values({ sign, kind, lines }: Readonly<{ sign: string; kind: string; lines: string[] }>): ReactElement {
   return (
     <>
-      {lines.map(line => (
+      {lines.map((line) => (
         <div key={line} className={`agent-setup-line agent-setup-line--${kind}`}>
           <span className="agent-setup-sign">{sign}</span>
           <span className="agent-setup-text">{line}</span>
@@ -27,14 +27,24 @@ function Change({ row, refusal, busy, onUndo }: Readonly<{ row: SessionChangeRow
   return (
     <section className="agent-setup-file">
       <div className="agent-setup-head">
-        <span className="agent-setup-path" title={row.what}>{row.what}</span>
+        <span className="agent-setup-path" title={row.what}>
+          {row.what}
+        </span>
         <span className="agent-setup-status">{new Date(row.at).toLocaleString()}</span>
         {row.undoneAt === null ? null : <span className="agent-setup-status">Undone</span>}
-        {row.canUndo ? <button type="button" className="ws-btn ws-btn--sm" disabled={busy} onClick={onUndo}>Undo</button> : null}
+        {row.canUndo ? (
+          <button type="button" className="ws-btn ws-btn--sm" disabled={busy} onClick={onUndo}>
+            Undo
+          </button>
+        ) : null}
       </div>
       <Values sign="-" kind="removed" lines={row.before} />
       <Values sign="+" kind="added" lines={row.after} />
-      {refusal === null ? null : <div className="agent-setup-note" role="alert">{refusal}</div>}
+      {refusal === null ? null : (
+        <div className="agent-setup-note" role="alert">
+          {refusal}
+        </div>
+      )}
     </section>
   );
 }
@@ -46,8 +56,16 @@ function SessionChangesDialog({ sessionId, title, onClose }: Readonly<{ sessionI
     <FormDialog title="Changes it made" className="agent-setup-dialog" primaryLabel="Close" singleButton onSubmit={onClose} onCancel={onClose}>
       <div className="agent-setup-project">{title}</div>
       <div className="agent-setup-list">
-        {rows.map(row => (
-          <Change key={row.id} row={row} busy={busy} refusal={refusal?.id === row.id ? refusal.why : null} onUndo={() => { void undo(row.id); }} />
+        {rows.map((row) => (
+          <Change
+            key={row.id}
+            row={row}
+            busy={busy}
+            refusal={refusal?.id === row.id ? refusal.why : null}
+            onUndo={() => {
+              void undo(row.id);
+            }}
+          />
         ))}
       </div>
     </FormDialog>

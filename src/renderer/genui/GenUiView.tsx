@@ -29,17 +29,30 @@ function Failure({ message, source, className }: { message: string; source: stri
       <div className="genui-error" role="alert">
         <div className="genui-error-head">
           <span className="genui-error-title">This interface could not be shown</span>
-          <button type="button" className="genui-source-toggle" aria-pressed={showSource} onClick={() => setShowSource(shown => !shown)}>Source</button>
+          <button type="button" className="genui-source-toggle" aria-pressed={showSource} onClick={() => setShowSource((shown) => !shown)}>
+            Source
+          </button>
         </div>
-        <ul className="genui-error-list"><li className="genui-error-item"><span className="genui-error-message">{message}</span></li></ul>
+        <ul className="genui-error-list">
+          <li className="genui-error-item">
+            <span className="genui-error-message">{message}</span>
+          </li>
+        </ul>
         {showSource ? <pre className="genui-source">{source}</pre> : null}
       </div>
     </div>
   );
 }
 
-interface BoundaryProps { source: string; className?: string; children?: ReactNode }
-interface BoundaryState { error: Error | null; source: string }
+interface BoundaryProps {
+  source: string;
+  className?: string;
+  children?: ReactNode;
+}
+interface BoundaryState {
+  error: Error | null;
+  source: string;
+}
 
 class GenUiBoundary extends Component<BoundaryProps, BoundaryState> {
   override state: BoundaryState = { error: null, source: this.props.source };
@@ -66,7 +79,15 @@ class GenUiBoundary extends Component<BoundaryProps, BoundaryState> {
 export function GenUiView({ source, onSend, className }: GenUiViewProps): ReactElement {
   return (
     <GenUiBoundary source={source} className={className}>
-      <Suspense fallback={<div className={rootClass(className)}><div className="genui-loading" role="status">Loading interface…</div></div>}>
+      <Suspense
+        fallback={
+          <div className={rootClass(className)}>
+            <div className="genui-loading" role="status">
+              Loading interface…
+            </div>
+          </div>
+        }
+      >
         <GenUiRenderer source={source} onSend={onSend} className={className} />
       </Suspense>
     </GenUiBoundary>

@@ -11,9 +11,7 @@
 // The replay's chunks can come after open-terminal's answer (in the app, a
 // session window got 1 of 229 before it): the end of the replay is main's own
 // event, terminal-replayed, sent after the chunks on the same path.
-const {
-  plain, settle, APP, warningConsole, memoryStorage, element, createElement, reactGlobals, terminalEntry, mainWindow,
-} = require('./helpers/session-window-rig');
+const { plain, settle, APP, warningConsole, memoryStorage, element, createElement, reactGlobals, terminalEntry, mainWindow } = require('./helpers/session-window-rig');
 const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,18 +25,31 @@ function replayWindow({ live = [] } = {}) {
   const listeners = {};
   const { warnings, console } = warningConsole();
   const context = vm.createContext({
-    console, Map, Set, JSON, Promise, URLSearchParams, ...reactGlobals,
+    console,
+    Map,
+    Set,
+    JSON,
+    Promise,
+    URLSearchParams,
+    ...reactGlobals,
     location: { search: '' },
     document: { body: element('body'), createElement, addEventListener() {} },
     localStorage: memoryStorage(),
-    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    setTimeout: (fn, ms) => {
+      timers.push({ fn, ms });
+      return timers.length;
+    },
     clearTimeout: () => {},
     activePtyIds: new Set(live),
     openSessions: new Map(),
-    flushTerminalBuffer: id => log.push(['flush', id]),
+    flushTerminalBuffer: (id) => log.push(['flush', id]),
   });
   context.window = context;
-  context.api = { onTerminalReplayed: fn => { listeners.replayed = fn; } };
+  context.api = {
+    onTerminalReplayed: (fn) => {
+      listeners.replayed = fn;
+    },
+  };
   vm.runInContext(legacyScript('session-window.js'), context);
   return { context, log, timers, listeners, warnings };
 }
@@ -131,13 +142,17 @@ test('a shadow answers nothing, before a replay or after it', () => {
 test('a terminal whose replies cannot be held says so', () => {
   const { context, log, warnings } = replayWindow({ live: ['S1'] });
   const entry = terminalEntry('S1', log);
-  Object.defineProperty(entry.terminal, 'options', { get() { throw new Error('terminal disposed'); } });
+  Object.defineProperty(entry.terminal, 'options', {
+    get() {
+      throw new Error('terminal disposed');
+    },
+  });
   context.beginTerminalReplay(entry);
   assert.match(warnings.join('\n'), /terminal disposed/);
 });
 
 // The placeholder is a jsdom element (React draws its children): the text of its leaves, as the fake's tree gave it.
-const texts = el => [...el.querySelectorAll('*')].filter(node => !node.children.length).map(node => node.textContent);
+const texts = (el) => [...el.querySelectorAll('*')].filter((node) => !node.children.length).map((node) => node.textContent);
 
 test('a session that moves to a window leaves a quiet shadow here under its placeholder', async () => {
   const { listeners, entries, log } = mainWindow();
@@ -153,7 +168,7 @@ test('a session that moves to a window leaves a quiet shadow here under its plac
   assert.equal(placeholder.dispatch('drop'), true);
   // Shown again by a second move, it is still one placeholder.
   listeners.owner('S1', 'window', false);
-  assert.equal(entry.element.children.filter(el => el.className === 'session-popout-placeholder').length, 1);
+  assert.equal(entry.element.children.filter((el) => el.className === 'session-popout-placeholder').length, 1);
   placeholder.find('session-popout-show').click();
   await settle();
   assert.deepEqual(log, [['focus', 'S1']]);
@@ -167,13 +182,7 @@ test('a session that comes back is reset, reattached quietly and sized to its te
   // Its window closed.
   listeners.owner('S1', 'returning', false);
   await settle();
-  assert.deepEqual(log, [
-    ['reset'],
-    ['openTerminal', 'S1', APP, false, null],
-    ['mcp', 'S1', true],
-    ['fit'],
-    ['resize', 'S1', 120, 40],
-  ]);
+  assert.deepEqual(log, [['reset'], ['openTerminal', 'S1', APP, false, null], ['mcp', 'S1', true], ['fit'], ['resize', 'S1', 120, 40]]);
   listeners.replayed('S1');
   assert.deepEqual(log.at(-1), ['flush', 'S1']);
   assert.equal(entry.shadow, false);
@@ -204,7 +213,10 @@ test('Bring back closes the window; with no window left it reattaches here', asy
   // It had ended here once (its exit banner) before its window resumed it.
   gone.entries.get('S1').closed = true;
   await gone.context.bringBackSession('S1');
-  assert.deepEqual(gone.log.map(call => call[0]), ['close', 'reset', 'openTerminal', 'mcp', 'fit', 'resize']);
+  assert.deepEqual(
+    gone.log.map((call) => call[0]),
+    ['close', 'reset', 'openTerminal', 'mcp', 'fit', 'resize'],
+  );
   assert.equal(gone.entries.get('S1').closed, false, 'its terminal here is the live one again');
 });
 
@@ -236,7 +248,7 @@ test('the main window takes a session back, or loses it to its end, and the plac
 
 test('the menus offer Open in new window, or Show window and Bring back', async () => {
   const { context, listeners, log } = mainWindow();
-  const labels = session => plain(context.sessionWindowMenuItems(session)).map(item => item.label);
+  const labels = (session) => plain(context.sessionWindowMenuItems(session)).map((item) => item.label);
   const session = context.sessionMap.get('S1');
   assert.deepEqual(labels(session), ['Open in new window']);
   context.sessionWindowMenuItems(session)[0].onClick();

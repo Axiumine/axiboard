@@ -45,18 +45,30 @@ export default function WorktreeFolderScreen() {
     const target = value.trim();
     setError('');
     if (move && found) {
-      if (!target || target === found.wt.path) { setError('Choose a different folder.'); return; }
+      if (!target || target === found.wt.path) {
+        setError('Choose a different folder.');
+        return;
+      }
       setBusy(true);
       const result = await ask<{ ok?: boolean; error?: string; path?: string }>('worktree-move', [projectId, found.wt.path, target], SLOW_TIMEOUT_MS);
       setBusy(false);
-      if (!result.ok) { setError(result.error || 'Could not move the worktree.'); return; }
+      if (!result.ok) {
+        setError(result.error || 'Could not move the worktree.');
+        return;
+      }
       setNotice(projectId, { kind: 'ok', text: `Moved ${worktreeLabel(found.wt)} to ${shortPath(result.path || target, homeDir)}` });
     } else if (repo) {
-      if (!isFullPath(target, repo.mainPath)) { setError(`Write the full path of the folder, as ${repo.mainPath}.`); return; }
+      if (!isFullPath(target, repo.mainPath)) {
+        setError(`Write the full path of the folder, as ${repo.mainPath}.`);
+        return;
+      }
       setBusy(true);
       const result = await ask('worktree-repair', [projectId, repo.mainPath, [target]], SLOW_TIMEOUT_MS);
       setBusy(false);
-      if (!result.ok) { setError(result.error || 'Could not repair the worktree.'); return; }
+      if (!result.ok) {
+        setError(result.error || 'Could not repair the worktree.');
+        return;
+      }
       setNotice(projectId, { kind: 'ok', text: result.output ? `Reconnected ${target}` : 'Nothing to repair', output: result.output || '' });
     }
     router.back();
@@ -85,11 +97,7 @@ export default function WorktreeFolderScreen() {
             }}
           />
         ) : null}
-        {move && found ? (
-          <Hint>
-            Git moves the folder and keeps track of it.{found.wt.attached ? ' The project\'s folder, default folder and track folders follow.' : ''} Past sessions keep the old folder, so they will not resume there.
-          </Hint>
-        ) : null}
+        {move && found ? <Hint>Git moves the folder and keeps track of it.{found.wt.attached ? " The project's folder, default folder and track folders follow." : ''} Past sessions keep the old folder, so they will not resume there.</Hint> : null}
         <ErrorText>{error}</ErrorText>
         <PrimaryButton label={move ? 'Move' : 'Repair'} busyLabel={move ? 'Moving…' : 'Repairing…'} busy={busy} disabled={!value.trim() || !online} onPress={submit} />
       </ScrollView>

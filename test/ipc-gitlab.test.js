@@ -9,13 +9,22 @@ const assert = require('node:assert/strict');
 const glab = require(srcPaths.file('src/main/gitlab/glab'));
 const remote = require(srcPaths.file('src/main/gitlab/remote'));
 const ipc = require(srcPaths.file('src/main/ipc/gitlab'));
-after(() => { glab.init({}); remote.init({}); });
+after(() => {
+  glab.init({});
+  remote.init({});
+});
 
 function setup() {
   const handlers = new Map();
   const checked = [];
-  const guarded = (fn) => async (_event, ...args) => fn(...args);
-  const guardedEvent = (fn) => async (event, ...args) => fn(event, ...args);
+  const guarded =
+    (fn) =>
+    async (_event, ...args) =>
+      fn(...args);
+  const guardedEvent =
+    (fn) =>
+    async (event, ...args) =>
+      fn(event, ...args);
   const requireGitFolder = (id, folderPath) => {
     checked.push([id, folderPath]);
     if (id === 'other') throw new Error('Not a folder of this project');
@@ -28,8 +37,21 @@ function setup() {
 
 test('the status channel checks the folder, then tells what the tab can show of it', async () => {
   const asked = [];
-  glab.init({ runGlab: async (args) => { asked.push(args); return { stdout: JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'success', token_source: 'keyring' }] }), stderr: '', code: 0 }; } });
-  remote.init({ git: { remoteList: async () => [{ name: 'origin', url: 'git@gitlab.com:acme/widgets.git' }, { name: 'up', url: 'git@gitlab.com:upstream/widgets.git' }], configListIncludes: async () => [] } });
+  glab.init({
+    runGlab: async (args) => {
+      asked.push(args);
+      return { stdout: JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'success', token_source: 'keyring' }] }), stderr: '', code: 0 };
+    },
+  });
+  remote.init({
+    git: {
+      remoteList: async () => [
+        { name: 'origin', url: 'git@gitlab.com:acme/widgets.git' },
+        { name: 'up', url: 'git@gitlab.com:upstream/widgets.git' },
+      ],
+      configListIncludes: async () => [],
+    },
+  });
   const { handlers, checked } = setup();
   const status = await handlers.get('get-gitlab-status')({}, 'p1', '/code/w', { remote: 'up' });
   assert.deepEqual(checked, [['p1', '/code/w']]);

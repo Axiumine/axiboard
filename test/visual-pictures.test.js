@@ -13,7 +13,7 @@ const SNAPSHOTS = path.join(__dirname, '..', 'e2e', 'visual.spec.ts-snapshots');
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 // The pictures are made on the release's Linux runner, and Playwright ends their names with its platform.
-const expected = PICTURES.map(name => `${name}-linux.png`).toSorted();
+const expected = PICTURES.map((name) => `${name}-linux.png`).toSorted();
 
 test('each compared screen has its picture, and each picture its screen', () => {
   assert.deepEqual(fs.readdirSync(SNAPSHOTS).toSorted(), expected);

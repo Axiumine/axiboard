@@ -34,22 +34,28 @@ test('herdrTarget names the herdr-core build of each Mac, Linux and Windows on x
 });
 
 test('resourcesDir is where process.resourcesPath points in the packed app', () => {
-  assert.equal(resourcesDir({ platform: 'darwin', appOutDir: '/out/mac-arm64', productFilename: 'Axiboard' }),
-    path.join('/out/mac-arm64', 'Axiboard.app', 'Contents', 'Resources'));
-  assert.equal(resourcesDir({ platform: 'linux', appOutDir: '/out/linux-unpacked', productFilename: 'Axiboard' }),
-    path.join('/out/linux-unpacked', 'resources'));
+  assert.equal(resourcesDir({ platform: 'darwin', appOutDir: '/out/mac-arm64', productFilename: 'Axiboard' }), path.join('/out/mac-arm64', 'Axiboard.app', 'Contents', 'Resources'));
+  assert.equal(resourcesDir({ platform: 'linux', appOutDir: '/out/linux-unpacked', productFilename: 'Axiboard' }), path.join('/out/linux-unpacked', 'resources'));
 });
 
-test('afterPack puts the arch\'s herdr-core in the app as bin/herdr-core, executable', async () => {
+test("afterPack puts the arch's herdr-core in the app as bin/herdr-core, executable", async () => {
   const { context, appOutDir, fetched } = packed('darwin', 3);
   const asked = [];
-  const dest = await afterPack(context, { fetchBinary: async (target) => { asked.push(target); return fetched; }, latest: async () => null, env: {}, log: () => {} });
+  const dest = await afterPack(context, {
+    fetchBinary: async (target) => {
+      asked.push(target);
+      return fetched;
+    },
+    latest: async () => null,
+    env: {},
+    log: () => {},
+  });
   assert.deepEqual(asked, ['macos-aarch64']);
   assert.equal(dest, path.join(appOutDir, 'Axiboard.app', 'Contents', 'Resources', 'bin', 'herdr-core'));
   assert.equal(fs.statSync(dest).mode & 0o111, 0o111);
 });
 
-test('afterPack puts herdr-core\'s licence and the notices of what it includes in licenses/herdr-core', async () => {
+test("afterPack puts herdr-core's licence and the notices of what it includes in licenses/herdr-core", async () => {
   const { context, appOutDir, fetched } = packed('linux', 1);
   await afterPack(context, { fetchBinary: async () => fetched, latest: async () => null, env: {}, log: () => {} });
   const dir = path.join(appOutDir, 'resources', 'licenses', 'herdr-core');
@@ -141,7 +147,9 @@ test('fetchHerdrCore refuses an archive without its licences', async (t) => {
 
 test('afterPack stops the build when herdr-core cannot be fetched, unless it is left out on purpose', async () => {
   const { context } = packed('linux', 1);
-  const failing = async () => { throw new Error('offline'); };
+  const failing = async () => {
+    throw new Error('offline');
+  };
   await assert.rejects(afterPack(context, { fetchBinary: failing, env: {}, log: () => {} }), /linux-x86_64.*offline.*AXIBOARD_SKIP_HC/s);
   assert.equal(await afterPack(context, { fetchBinary: failing, env: { AXIBOARD_SKIP_HC: '1' }, log: () => {} }), null);
 });
@@ -149,7 +157,16 @@ test('afterPack stops the build when herdr-core cannot be fetched, unless it is 
 test('afterPack leaves Windows on Arm without herdr-core, which has no build for it', async () => {
   const { context } = packed('win32', 3);
   let fetched = false;
-  assert.equal(await afterPack(context, { fetchBinary: async () => { fetched = true; }, env: {}, log: () => {} }), null);
+  assert.equal(
+    await afterPack(context, {
+      fetchBinary: async () => {
+        fetched = true;
+      },
+      env: {},
+      log: () => {},
+    }),
+    null,
+  );
   assert.equal(fetched, false);
 });
 
@@ -170,10 +187,12 @@ test('fetchHerdrCore unpacks the Windows build: the program, its ConPTY beside i
   assert.equal(fetched.bin, path.join(dir, 'herdr-core.exe'));
   assert.equal(fs.readFileSync(fetched.bin, 'utf8'), 'program');
   assert.deepEqual(fetched.support, [path.join(dir, 'conpty', 'conpty.dll'), path.join(dir, 'conpty', 'x64', 'OpenConsole.exe')]);
-  assert.deepEqual(fetched.support.map(file => fs.readFileSync(file, 'utf8')), ['dll', 'console']);
+  assert.deepEqual(
+    fetched.support.map((file) => fs.readFileSync(file, 'utf8')),
+    ['dll', 'console'],
+  );
   assert.equal(fs.readFileSync(fetched.license, 'utf8'), 'Apache License');
-  assert.equal(fs.readFileSync(fetched.notices, 'utf8'),
-    '==> herdr-core.txt <==\n\nGhostty (MIT)\n\n==> Microsoft.Windows.Console.ConPTY-LICENSE.txt <==\n\nMIT\n');
+  assert.equal(fs.readFileSync(fetched.notices, 'utf8'), '==> herdr-core.txt <==\n\nGhostty (MIT)\n\n==> Microsoft.Windows.Console.ConPTY-LICENSE.txt <==\n\nMIT\n');
   assert.deepEqual(await fetchHerdrCore('windows-x86_64', { version: '1.0.0', cache: served.cache }), fetched);
   assert.equal(served.archives, 1, 'a whole cache is used as it is');
 });
@@ -195,7 +214,11 @@ test('unzipInto writes nothing outside its folder', (t) => {
 test('afterPack puts the Windows herdr-core in the app as bin/herdr-core.exe, with its ConPTY in bin/conpty', async () => {
   const { context, appOutDir } = packed('win32', 1);
   const cache = path.join(appOutDir, 'cache');
-  const write = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+    return file;
+  };
   const fetched = {
     bin: write(path.join(cache, 'herdr-core.exe'), 'program'),
     license: write(path.join(cache, 'LICENSE'), 'Apache License'),
@@ -203,7 +226,15 @@ test('afterPack puts the Windows herdr-core in the app as bin/herdr-core.exe, wi
     support: [write(path.join(cache, 'conpty', 'conpty.dll'), 'dll'), write(path.join(cache, 'conpty', 'x64', 'OpenConsole.exe'), 'console')],
   };
   const asked = [];
-  const dest = await afterPack(context, { fetchBinary: async (target) => { asked.push(target); return fetched; }, latest: async () => null, env: {}, log: () => {} });
+  const dest = await afterPack(context, {
+    fetchBinary: async (target) => {
+      asked.push(target);
+      return fetched;
+    },
+    latest: async () => null,
+    env: {},
+    log: () => {},
+  });
   assert.deepEqual(asked, ['windows-x86_64']);
   const bin = path.join(appOutDir, 'resources', 'bin');
   assert.equal(dest, path.join(bin, 'herdr-core.exe'));
@@ -226,10 +257,13 @@ test('afterPack says when releases.herdr.dev has a newer herdr-core, as a warnin
   const options = { fetchBinary: async () => fetched, latest: async () => '9.9.9', log: (line) => lines.push(line) };
   await afterPack(context, { ...options, env: {} });
   await afterPack(context, { ...options, env: { GITHUB_ACTIONS: 'true' } });
-  assert.match(lines.find(l => l.includes('9.9.9')), new RegExp(`herdr-core 9\\.9\\.9 is out, the app carries ${HC_VERSION.replace(/\./g, '\\.')}`));
-  assert.ok(lines.some(l => l.startsWith('::warning::herdr-core 9.9.9 is out')));
+  assert.match(
+    lines.find((l) => l.includes('9.9.9')),
+    new RegExp(`herdr-core 9\\.9\\.9 is out, the app carries ${HC_VERSION.replace(/\./g, '\\.')}`),
+  );
+  assert.ok(lines.some((l) => l.startsWith('::warning::herdr-core 9.9.9 is out')));
   lines.length = 0;
   await afterPack(context, { ...options, latest: async () => HC_VERSION, env: {} });
   await afterPack(context, { ...options, latest: async () => null, env: {} });
-  assert.equal(lines.filter(l => l.includes('is out')).length, 0);
+  assert.equal(lines.filter((l) => l.includes('is out')).length, 0);
 });

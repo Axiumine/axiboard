@@ -8,7 +8,11 @@ import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 type Props = {
-  shown: number; running: Session[]; leftOut: number; query: string; onRestore: () => void;
+  shown: number;
+  running: Session[];
+  leftOut: number;
+  query: string;
+  onRestore: () => void;
   /** The Sessions list's words, as the desktop's: "N results", "Restore N left out", and no Stop while none runs. */
   results?: boolean;
 };
@@ -41,21 +45,17 @@ export function SearchStopBar({ shown, running, leftOut, query, onRestore, resul
   const n = running.length;
   return (
     <View style={styles.bar}>
-      <Text style={styles.count}>{shown} {results ? 'result' : 'session'}{shown === 1 ? '' : 's'}</Text>
+      <Text style={styles.count}>
+        {shown} {results ? 'result' : 'session'}
+        {shown === 1 ? '' : 's'}
+      </Text>
       {leftOut ? (
         <Pressable onPress={onRestore} style={styles.button} accessibilityRole="button" accessibilityLabel={`Bring back ${leftOut} left out`}>
           <Text style={styles.buttonText}>{results ? `Restore ${leftOut} left out` : `${leftOut} left out`}</Text>
         </Pressable>
       ) : null}
       {results && !n ? null : (
-        <Pressable
-          onPress={stop}
-          disabled={!n}
-          style={[styles.button, n ? styles.stop : null]}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !n }}
-          accessibilityLabel={n ? `Stop ${n} running` : 'None running'}
-        >
+        <Pressable onPress={stop} disabled={!n} style={[styles.button, n ? styles.stop : null]} accessibilityRole="button" accessibilityState={{ disabled: !n }} accessibilityLabel={n ? `Stop ${n} running` : 'None running'}>
           <Text style={[styles.buttonText, n ? styles.stopText : styles.off]}>{n ? `Stop ${n} running` : 'None running'}</Text>
         </Pressable>
       )}

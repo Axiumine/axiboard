@@ -41,8 +41,12 @@ function start(t, { global = {}, ctx = {} } = {}) {
   const errors = [];
   const infos = [];
   projects.init({
-    db, log: { info: (...args) => infos.push(args.map(String).join(' ')), error: (...args) => errors.push(args.map(String).join(' ')) },
-    buildProjectsFromCache: () => [], notifyRendererProjectsChanged() {}, iconsDir: path.join(root, '.project-icons'), ...ctx,
+    db,
+    log: { info: (...args) => infos.push(args.map(String).join(' ')), error: (...args) => errors.push(args.map(String).join(' ')) },
+    buildProjectsFromCache: () => [],
+    notifyRendererProjectsChanged() {},
+    iconsDir: path.join(root, '.project-icons'),
+    ...ctx,
   });
   return { root, db, errors, infos };
 }
@@ -89,8 +93,14 @@ test('the tasks that were due while the app was closed, once, and not the one wh
   const now = new Date();
   assert.deepEqual(projects.missedSchedules(now), [missed.id]);
   db.rows.schedules.find((row) => row.id === missed.id).lastSessionId = 'running';
-  assert.deepEqual(projects.missedSchedules(now, (id) => id === 'running'), []);
-  assert.deepEqual(projects.missedSchedules(now, () => false), [missed.id]);
+  assert.deepEqual(
+    projects.missedSchedules(now, (id) => id === 'running'),
+    [],
+  );
+  assert.deepEqual(
+    projects.missedSchedules(now, () => false),
+    [missed.id],
+  );
   assert.deepEqual(projects.missedSchedules(now), [missed.id], 'by default nothing is working');
   projects.updateProject(project.id, { status: 'done' });
   assert.deepEqual(projects.missedSchedules(now), [], 'a done project pauses them');
@@ -100,7 +110,10 @@ test('a task that is still working is skipped when it comes due again, and the l
   const { db, infos, schedule } = await withSchedule(t);
   db.rows.schedules.find((row) => row.id === schedule.id).lastSessionId = 'busy-session';
   const nine = new Date(2026, 8, 9, 9, 0, 0);
-  assert.deepEqual(projects.dueSchedules(nine, (id) => id === 'busy-session'), []);
+  assert.deepEqual(
+    projects.dueSchedules(nine, (id) => id === 'busy-session'),
+    [],
+  );
   assert.ok(infos.some((line) => line.includes('Skipping Morning')));
   assert.deepEqual(projects.dueSchedules(nine), [schedule.id], 'by default nothing is working');
 });
@@ -109,9 +122,19 @@ test('the plan tools of a session read the plan and change it; for a project the
   const env = start(t);
   const { project } = await projects.createProject({ name: 'Planned' });
   const tools = projects.planTools();
-  const changed = tools.applyOps(project.id, [{ op: 'add_phase', text: 'Phase 1', ref: 'a' }, { op: 'add_item', phase: 'a', text: 'one' }], 'session-1');
+  const changed = tools.applyOps(
+    project.id,
+    [
+      { op: 'add_phase', text: 'Phase 1', ref: 'a' },
+      { op: 'add_item', phase: 'a', text: 'one' },
+    ],
+    'session-1',
+  );
   assert.equal(changed.ok, true);
-  assert.deepEqual(tools.read(project.id).phases.map((phase) => phase.title), ['Phase 1']);
+  assert.deepEqual(
+    tools.read(project.id).phases.map((phase) => phase.title),
+    ['Phase 1'],
+  );
   const refused = tools.applyOps('nobody', [], 'session-1');
   assert.deepEqual([refused.ok, typeof refused.error], [false, 'string']);
   assert.equal(typeof tools.read('nobody').error, 'string');
@@ -138,7 +161,9 @@ test('the watch of the plan files: a project that is gone loses its watcher, one
 
   // A watch that cannot be made.
   projects.stopPlanWatchers();
-  t.mock.method(fs, 'watch', () => { throw new Error('ENOSPC: no watches left'); });
+  t.mock.method(fs, 'watch', () => {
+    throw new Error('ENOSPC: no watches left');
+  });
   projects.initPlanWatch({ activeSessions: new Map(), send() {} });
   assert.ok(env.errors.some((line) => line.includes(`could not watch ${project.root}`)));
 });
@@ -172,7 +197,12 @@ test('a repository that git cannot read has a status that says it is not one, an
   const env = start(t);
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-status-'));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
-  for (const args of [['init', '-q', '-b', 'main'], ['config', 'user.email', 'test@example.com'], ['config', 'user.name', 'Test'], ['commit', '-q', '--allow-empty', '-m', 'init']]) {
+  for (const args of [
+    ['init', '-q', '-b', 'main'],
+    ['config', 'user.email', 'test@example.com'],
+    ['config', 'user.name', 'Test'],
+    ['commit', '-q', '--allow-empty', '-m', 'init'],
+  ]) {
     assert.equal(spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' }).status, 0);
   }
   const status = await projects.folderGitInfo(repo);
@@ -221,7 +251,10 @@ test('a folder git cannot start in is said, and a diff of one side shows what th
   const env = start(t);
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-diff-'));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
-  const git = (...args) => { const r = spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+  const git = (...args) => {
+    const r = spawnSync(GIT, args, { cwd: repo, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  };
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'Test');

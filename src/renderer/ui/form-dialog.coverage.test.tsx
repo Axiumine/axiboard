@@ -28,10 +28,13 @@ afterEach(() => {
 });
 
 const key = (name: string, init: KeyboardEventInit = {}) => document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, ...init }));
-const settle = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
+const settle = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 describe('isSubmitKey', () => {
-  test('is Enter, not while composing, with Cmd or Ctrl where needed, and not a textarea\'s newline', () => {
+  test("is Enter, not while composing, with Cmd or Ctrl where needed, and not a textarea's newline", () => {
     const event = (init: KeyboardEventInit, target?: HTMLElement) => {
       const e = new KeyboardEvent('keydown', { key: 'Enter', ...init });
       if (target) Object.defineProperty(e, 'target', { value: target });
@@ -98,7 +101,16 @@ describe('openFormDialog', () => {
     let finish!: () => void;
     const onBusyCancel = vi.fn();
     const onCancel = vi.fn();
-    const handle = openFormDialog({ title: 'T', bodyHtml: '', onCancel, onBusyCancel, onSubmit: () => new Promise<void>(resolve => { finish = resolve; }) });
+    const handle = openFormDialog({
+      title: 'T',
+      bodyHtml: '',
+      onCancel,
+      onBusyCancel,
+      onSubmit: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    });
     need(handle.dialog.querySelector<HTMLElement>('.gg-dialog-primary'), 'primary').click();
     expect(handle.dialog.getAttribute('aria-busy')).toBe('true');
     handle.cancel();
@@ -117,7 +129,15 @@ describe('openFormDialog', () => {
   test('while busy and with no busy cancel, Escape and the Cancel button do nothing', async () => {
     let finish!: () => void;
     const onCancel = vi.fn();
-    const handle = openFormDialog({ title: 'T', bodyHtml: '', onCancel, onSubmit: () => new Promise<void>(resolve => { finish = resolve; }) });
+    const handle = openFormDialog({
+      title: 'T',
+      bodyHtml: '',
+      onCancel,
+      onSubmit: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    });
     need(handle.dialog.querySelector<HTMLElement>('.gg-dialog-primary'), 'primary').click();
     key('Escape');
     need(handle.dialog.querySelector<HTMLElement>('.gg-dialog-cancel'), 'cancel').click();
@@ -133,8 +153,10 @@ describe('openFormDialog', () => {
     ['nothing', undefined, 'undefined'],
   ])('a submit that throws %s shows it and enables the dialog again', async (_name, thrown, shown) => {
     const onIdle = vi.fn();
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the dialog must cope with whatever a caller throws
-    const onSubmit = () => { throw thrown; };
+    const onSubmit = () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- the dialog must cope with whatever a caller throws
+      throw thrown;
+    };
     const handle = openFormDialog({ title: 'T', bodyHtml: '<input>', onSubmit, onIdle });
     need(handle.dialog.querySelector<HTMLElement>('.gg-dialog-primary'), 'primary').click();
     await settle();
@@ -148,7 +170,15 @@ describe('openFormDialog', () => {
   test('a dialog closed while its action runs shows no error and does not go idle', async () => {
     const onIdle = vi.fn();
     let fail!: (error: Error) => void;
-    const handle = openFormDialog({ title: 'T', bodyHtml: '', onIdle, onSubmit: () => new Promise<void>((_resolve, reject) => { fail = reject; }) });
+    const handle = openFormDialog({
+      title: 'T',
+      bodyHtml: '',
+      onIdle,
+      onSubmit: () =>
+        new Promise<void>((_resolve, reject) => {
+          fail = reject;
+        }),
+    });
     need(handle.dialog.querySelector<HTMLElement>('.gg-dialog-primary'), 'primary').click();
     handle.close();
     fail(new Error('late'));

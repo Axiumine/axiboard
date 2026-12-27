@@ -19,14 +19,23 @@ import type { DispatchForm } from './types';
 let kit: Kit;
 const field = (extra: Partial<Field> = {}): Field => ({ name: 'note', type: 'string', description: '', required: false, default: '', options: [], ...extra });
 const form = (extra: Partial<DispatchForm> = {}): DispatchForm => ({ ok: true, available: true, ref: 'main', fields: [], ...extra });
-const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 
 beforeEach(() => {
-  kit = installKit({ id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] }, {
-    getActionsRefs: { ok: true, branches: ['main', 'dev'], tags: ['v1'] },
-    getActionsDispatchForm: form({ ref: 'dev', fields: [field({ name: 'level', type: 'choice', options: ['info', 'debug'], default: 'info' })] }),
-    editActions: { ok: true, message: 'Requested.', runId: 77 },
-  });
+  kit = installKit(
+    { id: 'p', name: 'p', root: REPO_PATH, folders: [{ path: REPO_PATH }] },
+    {
+      getActionsRefs: { ok: true, branches: ['main', 'dev'], tags: ['v1'] },
+      getActionsDispatchForm: form({ ref: 'dev', fields: [field({ name: 'level', type: 'choice', options: ['info', 'debug'], default: 'info' })] }),
+      editActions: { ok: true, message: 'Requested.', runId: 77 },
+    },
+  );
 });
 afterEach(() => {
   cleanup();
@@ -97,7 +106,7 @@ describe('DispatchField', () => {
 describe('DispatchFields', () => {
   test('says it is reading, shows an error, a reason, or that there are no inputs', () => {
     const { container, rerender } = render(<DispatchFields form={null} />);
-    expect(container.textContent).toContain('Reading the workflow\'s inputs…');
+    expect(container.textContent).toContain("Reading the workflow's inputs…");
     rerender(<DispatchFields form={form({ error: 'Cannot read it' })} />);
     expect(container.textContent).toBe('Cannot read it');
     rerender(<DispatchFields form={form({ available: false, reason: 'No trigger here.' })} />);
@@ -155,7 +164,7 @@ describe('actDispatchDialog', () => {
   test('opens on the default branch and reads the form when none was read yet', async () => {
     const ctl = open({ form: null });
     expect(refBox().value).toBe('main');
-    expect(screen.getByText('Reading the workflow\'s inputs…')).toBeInTheDocument();
+    expect(screen.getByText("Reading the workflow's inputs…")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('level')).toBeInTheDocument());
     expect(kit.api.getActionsDispatchForm).toHaveBeenCalledWith(ctl.project.id, REPO_PATH, { workflowId: 11, ref: 'main' });
     cleanup();
@@ -170,7 +179,7 @@ describe('actDispatchDialog', () => {
     open({ form: null });
     expect(await screen.findByText('No such ref')).toBeInTheDocument();
     fireEvent.change(refBox(), { target: { value: 'dev' } });
-    expect(await screen.findByText('The workflow\'s inputs could not be read.')).toBeInTheDocument();
+    expect(await screen.findByText("The workflow's inputs could not be read.")).toBeInTheDocument();
   });
 
   test('a new ref reads the form again, an empty or unchanged one does not, and the fields are drawn afresh', async () => {
@@ -187,7 +196,12 @@ describe('actDispatchDialog', () => {
 
   test('an answer for a ref that was left, or for a dialog that was closed, is dropped', async () => {
     const answers: ((value: unknown) => void)[] = [];
-    kit.api.getActionsDispatchForm.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+    kit.api.getActionsDispatchForm.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
     const ctl = open();
     fireEvent.change(refBox(), { target: { value: 'dev' } });
     fireEvent.change(refBox(), { target: { value: 'feature' } });
@@ -280,7 +294,7 @@ describe('actDispatchDialog', () => {
     expect(soon).toHaveBeenCalledTimes(1);
   });
 
-  test('GitHub\'s refusal stays in the dialog, with our words when it gave none', async () => {
+  test("GitHub's refusal stays in the dialog, with our words when it gave none", async () => {
     kit.api.editActions.mockResolvedValueOnce({ ok: false, error: 'Workflow does not exist' }).mockResolvedValueOnce({ ok: false });
     const ctl = open({ form: form() });
     run();

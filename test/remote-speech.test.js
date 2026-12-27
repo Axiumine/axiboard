@@ -23,18 +23,32 @@ function setUp({ ready = [], unavailable = null, shared = [] } = {}) {
   const downloads = new Map();
   const did = [];
   const engines = {
-    status: async () => ({ unavailable, engines: unavailable ? [] : ['small', 'large'].map((id) => ({ ...shown(id, have.has(id) ? 'ready' : 'missing', downloads.get(id)?.error), files: [{ path: `/home/ann/${id}.gguf`, bytes: 7 }], ...(shared.includes(id) && { sharedBy: { app: 'Another app', toDownload: 5 }, note: 'It takes a minute' }) })), detector: { path: '/home/ann/detector.gguf', bytes: 5 } }),
+    status: async () => ({
+      unavailable,
+      engines: unavailable ? [] : ['small', 'large'].map((id) => ({ ...shown(id, have.has(id) ? 'ready' : 'missing', downloads.get(id)?.error), files: [{ path: `/home/ann/${id}.gguf`, bytes: 7 }], ...(shared.includes(id) && { sharedBy: { app: 'Another app', toDownload: 5 }, note: 'It takes a minute' }) })),
+      detector: { path: '/home/ann/detector.gguf', bytes: 5 },
+    }),
     download: (id) => {
       did.push(['download', id]);
       return new Promise((resolve, reject) => {
         downloads.set(id, {
-          finish: () => { have.add(id); resolve(null); },
-          stop: (error) => { downloads.set(id, { error }); resolve(error.message); },
-          crash: () => { reject(new Error('The settings could not be saved')); },
+          finish: () => {
+            have.add(id);
+            resolve(null);
+          },
+          stop: (error) => {
+            downloads.set(id, { error });
+            resolve(error.message);
+          },
+          crash: () => {
+            reject(new Error('The settings could not be saved'));
+          },
         });
       });
     },
-    cancel: (id) => { did.push(['cancel', id]); },
+    cancel: (id) => {
+      did.push(['cancel', id]);
+    },
     remove: async (id) => {
       did.push(['remove', id]);
       if (id === 'large') throw new Error("EPERM: operation not permitted, unlink '/home/ann/speech-models/large.gguf'");
@@ -43,8 +57,17 @@ function setUp({ ready = [], unavailable = null, shared = [] } = {}) {
   };
   const logged = [];
   offerEngines(engines, {
-    keepClosed: async () => { did.push(['keep closed']); }, saveSettings: async (patch) => { did.push(['save', patch]); },
-    log: { error: (...args) => { logged.push(args.join(' ')); } },
+    keepClosed: async () => {
+      did.push(['keep closed']);
+    },
+    saveSettings: async (patch) => {
+      did.push(['save', patch]);
+    },
+    log: {
+      error: (...args) => {
+        logged.push(args.join(' '));
+      },
+    },
   });
   const api = createRemoteApi({ getHandler: () => null });
   const call = async (method, ...params) => {
@@ -94,7 +117,9 @@ test('a download that ends badly after its phone is gone is said in the log, and
   const { call, downloads, logged } = setUp();
   await call('download-speech-engine', 'large');
   downloads.get('large').crash();
-  await new Promise((resolve) => { setImmediate(resolve); });
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
   assert.deepEqual(logged, ['[speech] The settings could not be saved']);
 });
 

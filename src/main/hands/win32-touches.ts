@@ -13,7 +13,13 @@ import { CALL, HANDLE, isYes, type Handle } from '../screen/win32-programs';
 /** Windows only takes messages, and is on no screen. */
 const FOR_MESSAGES = -3;
 /** By the numbers that such devices have (HID): the mouse, the keyboard, a pen, a touch screen, a touchpad. */
-const DEVICES: readonly (readonly [page: number, usage: number])[] = [[1, 2], [1, 6], [13, 2], [13, 4], [13, 5]];
+const DEVICES: readonly (readonly [page: number, usage: number])[] = [
+  [1, 2],
+  [1, 6],
+  [13, 2],
+  [13, 4],
+  [13, 5],
+];
 const DEVICE_BYTES = 16;
 /** Also while another program has the keys. */
 const ALWAYS = 0x100;

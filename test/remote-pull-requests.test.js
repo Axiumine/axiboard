@@ -32,7 +32,17 @@ const CHANNELS = Object.keys(VALID);
 
 function setup() {
   const calls = [];
-  const registry = new Map(CHANNELS.map((channel) => [channel, { fn: (_e, ...args) => { calls.push([channel, ...args]); return { ok: true }; } }]));
+  const registry = new Map(
+    CHANNELS.map((channel) => [
+      channel,
+      {
+        fn: (_e, ...args) => {
+          calls.push([channel, ...args]);
+          return { ok: true };
+        },
+      },
+    ]),
+  );
   return { api: createRemoteApi({ getHandler: (channel) => registry.get(channel) || null }), calls };
 }
 
@@ -57,7 +67,8 @@ test('every pull request channel is callable by a phone', async () => {
     { kind: 'base', pullRequestId: 'PR_1', base: 'release/2.0' },
     { kind: 'labels', pullRequestId: 'PR_1', add: ['L_1'], remove: [] },
     { kind: 'rerun-job', jobId: 131772433205 },
-  ]) assert.deepEqual(await api.call('edit-pull-request', ['p1', REPO, params]), { result: { ok: true } }, params.kind);
+  ])
+    assert.deepEqual(await api.call('edit-pull-request', ['p1', REPO, params]), { result: { ok: true } }, params.kind);
   assert.deepEqual(await api.call('get-pull-request-branches', ['p1', REPO]), { result: { ok: true } });
   // A commit's file, renamed.
   assert.deepEqual(await api.call('get-pull-request-file-diff', ['p1', REPO, { sha: HEAD, path: 'b.txt', oldPath: 'a.txt', status: 'renamed' }]), { result: { ok: true } });
@@ -110,10 +121,10 @@ test('wrong parameters are refused before the handler runs', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('the phone\'s lists of actions and merge methods are the desktop\'s', () => {
+test("the phone's lists of actions and merge methods are the desktop's", () => {
   const pr = require(srcPaths.file('pull-requests'));
   const source = require('fs').readFileSync(srcPaths.file('remote-pull-requests.js'), 'utf8');
-  const listed = (name) => [...source.match(new RegExp(`${name}: (?:optional\\()?oneOf\\(([^)]*)\\)`))[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  const listed = (name) => [...source.match(new RegExp(`${name}: (?:optional\\()?oneOf\\(([^)]*)\\)`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(listed('action'), pr.ACTIONS);
   assert.deepEqual(listed('method'), pr.MERGE_METHODS);
 });

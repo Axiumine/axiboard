@@ -10,12 +10,15 @@ const TRACKER = '# Plan\n\n## [x] One\n- [ ] a\n\n## Two\n- [x] b\n- [X] c\n  - 
 
 test('parsePlan reads level-2 headings as phases, with their ticks and the next open one', () => {
   const plan = parsePlan(TRACKER);
-  assert.deepEqual(plan.phases.map((p) => [p.title, p.line, p.headingDone, p.ticked, p.items.length, p.done]), [
-    ['One', 2, true, 0, 1, true],
-    ['Two', 5, null, 2, 3, false],
-    ['Three', 10, false, 1, 1, false],
-    ['Four', 13, null, 0, 0, false],
-  ]);
+  assert.deepEqual(
+    plan.phases.map((p) => [p.title, p.line, p.headingDone, p.ticked, p.items.length, p.done]),
+    [
+      ['One', 2, true, 0, 1, true],
+      ['Two', 5, null, 2, 3, false],
+      ['Three', 10, false, 1, 1, false],
+      ['Four', 13, null, 0, 0, false],
+    ],
+  );
   assert.equal(plan.done, 1);
   assert.equal(plan.total, 4);
   assert.equal(plan.next.title, 'Two');
@@ -23,17 +26,23 @@ test('parsePlan reads level-2 headings as phases, with their ticks and the next 
 
 test('a phase with items and all of them ticked is done, a heading that is not level 2 is no phase', () => {
   const plan = parsePlan('# Title\n### Deeper\n- [x] ignored before any phase\n## Done by items\n- [x] a\n- [x] b\n');
-  assert.deepEqual(plan.phases.map((p) => [p.title, p.done]), [['Done by items', true]]);
+  assert.deepEqual(
+    plan.phases.map((p) => [p.title, p.done]),
+    [['Done by items', true]],
+  );
   assert.equal(plan.next, null);
 });
 
 test('with no phase heading, each top-level item stands for a phase and nested ones do not', () => {
   const plan = parsePlan('- [x] first\n- [ ] second\n  - [ ] nested\n* [X] third\r\ntext\n');
-  assert.deepEqual(plan.phases.map((p) => [p.title, p.done, p.single, p.headingDone, p.items.length]), [
-    ['first', true, true, true, 0],
-    ['second', false, true, false, 0],
-    ['third', true, true, true, 0],
-  ]);
+  assert.deepEqual(
+    plan.phases.map((p) => [p.title, p.done, p.single, p.headingDone, p.items.length]),
+    [
+      ['first', true, true, true, 0],
+      ['second', false, true, false, 0],
+      ['third', true, true, true, 0],
+    ],
+  );
   assert.equal(plan.next.title, 'second');
 });
 
@@ -75,7 +84,10 @@ test('toggleLine refuses a line that is not there or is neither an item nor a he
 
 test('setLineText replaces the text of a checkbox line and keeps its bullet, indent and tick', () => {
   assert.deepEqual(setLineText('- [ ] old\n  * [x] keep me\n', 1, '  new text '), {
-    ok: true, content: '- [ ] old\n  * [x] new text\n', text: 'new text', previous: 'keep me',
+    ok: true,
+    content: '- [ ] old\n  * [x] new text\n',
+    text: 'new text',
+    previous: 'keep me',
   });
 });
 

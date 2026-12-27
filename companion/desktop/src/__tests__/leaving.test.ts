@@ -25,7 +25,9 @@ const answers = (window: FakeWindow, goes: boolean) => {
   if (goes) window.webContents.isHeld = false;
   says(window, CHANNEL.windowAnswer, goes);
 };
-const settle = async () => { for (let turn = 0; turn < 5; turn++) await Promise.resolve(); };
+const settle = async () => {
+  for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+};
 
 const system = process.platform;
 let dir: string;
@@ -51,7 +53,10 @@ afterEach(() => {
 });
 
 describe('the main window with something unsaved in its page', () => {
-  const ways: [string, () => void][] = [['its close button', () => main.close()], ['Quit', () => app.quit()]];
+  const ways: [string, () => void][] = [
+    ['its close button', () => main.close()],
+    ['Quit', () => app.quit()],
+  ];
 
   it.each(ways)('stays with %s until the user said what becomes of it, and then goes', (_name, leave) => {
     main.webContents.isHeld = true;

@@ -46,16 +46,30 @@ export interface SpeechDeps {
 }
 
 /** An engine as the settings show it. `isBest` is the one for this computer, `isUsed` the one a dictation takes now. `note`: what else to know before it is used. */
-export interface ShownEngine extends EngineStatus { name: string; license: ModelLicense; isBest: boolean; isUsed: boolean; note?: string }
+export interface ShownEngine extends EngineStatus {
+  name: string;
+  license: ModelLicense;
+  isBest: boolean;
+  isUsed: boolean;
+  note?: string;
+}
 
 /** `unavailable` says why this computer has no dictation; the list is then empty. `detector`: the voice detector every engine needs, once it is here. `prepared`: what macOS made ready of the Core ML models that were used. */
-export interface SpeechStatus { unavailable: string | null; engines: ShownEngine[]; detector: StoredFile | null; prepared: StoredFile | null }
+export interface SpeechStatus {
+  unavailable: string | null;
+  engines: ShownEngine[];
+  detector: StoredFile | null;
+  prepared: StoredFile | null;
+}
 
 /** Whether the engine of the next dictation is on this computer. 'unknown': which one it is could not be told, so far. */
 export type EngineState = 'ready' | 'missing' | 'unknown';
 
 /** What can be told with nothing started. `used` is the engine of the next dictation, null when the graphics card decides and was not looked for. */
-export interface SpeechAtRest { engines: (EngineStatus & { name: string })[]; used: string | null }
+export interface SpeechAtRest {
+  engines: (EngineStatus & { name: string })[];
+  used: string | null;
+}
 
 export interface Speech {
   status: () => Promise<SpeechStatus>;
@@ -98,20 +112,31 @@ class SpeechService implements Speech {
       // What it prints goes nowhere: a library may print what it hears.
       fork: () => deps.utilityProcess.fork(worker('speech-engine'), [], { serviceName: 'Axiboard Dictation', stdio: 'ignore' }),
       idleMs: IDLE_MS,
-      onUnusable: (files) => { this.checkFiles(files); },
+      onUnusable: (files) => {
+        this.checkFiles(files);
+      },
     });
   }
 
   async status(): Promise<SpeechStatus> {
     let gpu: boolean;
-    try { gpu = await this.hasGpu(); } catch (err) { return { unavailable: messageOf(err), engines: [], detector: null, prepared: null }; }
+    try {
+      gpu = await this.hasGpu();
+    } catch (err) {
+      return { unavailable: messageOf(err), engines: [], detector: null, prepared: null };
+    }
     const best = engineFor({ chosen: null, gpu });
     const found = this.found();
     const used = engineFor({ chosen: this.deps.chosenEngine(), gpu }, [...ENGINES, ...found]);
     return {
       unavailable: null,
       engines: [...ENGINES, ...found].map((engine) => ({
-        ...this.models.statusOf(engine.id), name: engine.name, license: engine.license, isBest: engine === best, isUsed: engine === used, ...('note' in engine && { note: engine.note }),
+        ...this.models.statusOf(engine.id),
+        name: engine.name,
+        license: engine.license,
+        isBest: engine === best,
+        isUsed: engine === used,
+        ...('note' in engine && { note: engine.note }),
       })),
       detector: this.models.detector(),
       prepared: this.prepared(),
@@ -160,7 +185,9 @@ class SpeechService implements Speech {
     try {
       const files = this.filesOf(await this.engineToUse());
       if (files) this.engine.warmUp(files);
-    } catch { /* the first dictation says what is wrong */ }
+    } catch {
+      /* the first dictation says what is wrong */
+    }
   }
 
   open({ mode, onEvent }: { mode: StreamMode; onEvent: (event: MicrophoneEvent) => void }): Microphone {
@@ -227,7 +254,10 @@ class SpeechService implements Speech {
   /** An engine did not load: a file that went bad on the disk is found and deleted, and the list asks for it again. Another app's is left as it is. */
   private checkFiles(files: EngineFiles): void {
     const engine = this.engines().find((one) => this.models.pathsOf(one.id)?.engine === files.engine);
-    if (engine) this.models.isIntact(engine.id).catch((err: unknown) => { console.warn(`[speech] could not check the engine: ${messageOf(err)}`); });
+    if (engine)
+      this.models.isIntact(engine.id).catch((err: unknown) => {
+        console.warn(`[speech] could not check the engine: ${messageOf(err)}`);
+      });
   }
 }
 

@@ -26,14 +26,23 @@ describe('JobCard', () => {
 
   test('an issue with everything: number, risk, round, gate, reviews, PR and the active marker', () => {
     const job = makeJob({
-      item: makeItem({ source: 'issue', id: '14', title: 'Dark mode' }), stage: 'review', risk: 'high', round: 2, roundLimit: 3, gate: 'PASS',
-      reviewers: { code: 'opus', ux: 'sonnet' }, reviews: { code: 'PASS' }, costUsd: 0.42, pr: { number: 9, url: 'https://example.test/pr/9' }, active: true,
+      item: makeItem({ source: 'issue', id: '14', title: 'Dark mode' }),
+      stage: 'review',
+      risk: 'high',
+      round: 2,
+      roundLimit: 3,
+      gate: 'PASS',
+      reviewers: { code: 'opus', ux: 'sonnet' },
+      reviews: { code: 'PASS' },
+      costUsd: 0.42,
+      pr: { number: 9, url: 'https://example.test/pr/9' },
+      active: true,
     });
     const { container } = render(<JobCard job={job} onOpen={() => undefined} />);
     expect(container.querySelector('.fx-card-source')?.textContent).toBe('Issue #14');
     expect(container.querySelector('.fx-card-risk')?.textContent).toBe('Risk high');
     expect(container.querySelector('.fx-card-round')?.textContent).toBe('Round 2/3');
-    expect([...container.querySelectorAll('.fx-chip')].map(chip => chip.textContent)).toEqual(['Gate PASS', 'code PASS', 'ux pending']);
+    expect([...container.querySelectorAll('.fx-chip')].map((chip) => chip.textContent)).toEqual(['Gate PASS', 'code PASS', 'ux pending']);
     expect(container.querySelector('.fx-card-cost')?.textContent).toBe('$0.42');
     expect(container.querySelector('.fx-card-active-mark')?.textContent).toBe('Active');
     expect(container.querySelector('.fx-card-active')).not.toBeNull();
@@ -45,7 +54,7 @@ describe('JobCard', () => {
 
   test('a failed gate alone makes the chips row', () => {
     const { container } = render(<JobCard job={makeJob({ gate: 'FAIL' })} onOpen={() => undefined} />);
-    expect([...container.querySelectorAll('.fx-chip')].map(chip => chip.textContent)).toEqual(['Gate FAIL']);
+    expect([...container.querySelectorAll('.fx-chip')].map((chip) => chip.textContent)).toEqual(['Gate FAIL']);
   });
 
   test('a click, Enter and Space open the card; other keys do not', () => {
@@ -66,7 +75,7 @@ describe('JobCard', () => {
     const onOpen = vi.fn();
     render(<JobCard job={makeJob({ pr: { number: 3, url: 'https://example.test/pr/3' } })} onOpen={onOpen} />);
     const link = screen.getByRole('link');
-    link.addEventListener('click', event => event.preventDefault());
+    link.addEventListener('click', (event) => event.preventDefault());
     fireEvent.click(link);
     fireEvent.keyDown(link, { key: 'Enter' });
     expect(onOpen).not.toHaveBeenCalled();

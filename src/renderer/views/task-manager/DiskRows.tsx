@@ -31,7 +31,8 @@ function LegendRow({ row, format }: Readonly<{ row: DiskRow; format: Format }>):
       <span className="pm-legend-name">
         {opens ? <span className={`pm-legend-chevron${open ? ' open' : ''}`} dangerouslySetInnerHTML={{ __html: CHEVRON }}></span> : null}
         {!opens && depth ? <span className="pm-legend-chevron pm-legend-chevron-none"></span> : null}
-        {name}{note ? <span className="pm-legend-note">{note}</span> : null}
+        {name}
+        {note ? <span className="pm-legend-note">{note}</span> : null}
       </span>
       <span className="pm-legend-value">{sizeText(bytes, format)}</span>
       <span></span>
@@ -42,6 +43,5 @@ function LegendRow({ row, format }: Readonly<{ row: DiskRow; format: Format }>):
 /** The rows under a ring slice, or null when it has none. */
 export function diskDetails(data: ProcessUsage, snap: Snapshot, format: Format) {
   const view = { open: snap.openLegend, dirs: snap.diskDirs, mount: data.disks?.[0]?.mount ?? null };
-  return (slice: Pick<Slice, 'kind' | 'project' | 'projects'>): React.ReactElement[] | null =>
-    diskSliceRows(slice, view)?.map(row => <LegendRow key={row.key} row={row} format={format} />) ?? null;
+  return (slice: Pick<Slice, 'kind' | 'project' | 'projects'>): React.ReactElement[] | null => diskSliceRows(slice, view)?.map((row) => <LegendRow key={row.key} row={row} format={format} />) ?? null;
 }

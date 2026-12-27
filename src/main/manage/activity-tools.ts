@@ -27,9 +27,23 @@ interface ActivityToolsDeps {
   refuse: (message: string) => never;
 }
 
-interface Span { since?: string; until?: string }
-interface SearchArgs extends Span { text?: string; tool?: string; failed?: boolean; sessionId?: string; project?: string; after?: number; limit: number }
-interface ActivityArgs extends Span { sessionId?: string; project?: string }
+interface Span {
+  since?: string;
+  until?: string;
+}
+interface SearchArgs extends Span {
+  text?: string;
+  tool?: string;
+  failed?: boolean;
+  sessionId?: string;
+  project?: string;
+  after?: number;
+  limit: number;
+}
+interface ActivityArgs extends Span {
+  sessionId?: string;
+  project?: string;
+}
 
 const NO_PROJECT = 'Your session is in no project: name one, or a session.';
 const NOT_KEPT = 'This session is in no project: what is done is kept only for the sessions of a project.';
@@ -42,7 +56,15 @@ const COMMANDS_SHOWN = 10;
 const LARGEST_SHOWN = 10;
 
 const listed = ({ id, sessionId, at, tool, target, state, durationMs, agent, outputChars }: ActivityAction) => ({
-  id, sessionId, at, tool, state, durationMs, ...(outputChars !== undefined && { outputChars }), target: target.length > TARGET_SHOWN ? `${target.slice(0, TARGET_SHOWN)}…` : target, ...(agent && { subagent: agent }),
+  id,
+  sessionId,
+  at,
+  tool,
+  state,
+  durationMs,
+  ...(outputChars !== undefined && { outputChars }),
+  target: target.length > TARGET_SHOWN ? `${target.slice(0, TARGET_SHOWN)}…` : target,
+  ...(agent && { subagent: agent }),
 });
 
 export class ActivityTools {
@@ -72,8 +94,8 @@ export class ActivityTools {
     }
     const project = reads.projectToRead(caller, given) ?? refuse(NO_PROJECT);
     if (!service.settings(project.id).index) refuse(NO_INDEX);
-    const ids = service.sessionsOf(project.id).map(session => session.sessionId);
-    return { ids: scope.mayReadProject(caller.id, project.id) ? ids : ids.filter(id => scope.mayRead(caller.id, id)), projectId: project.id };
+    const ids = service.sessionsOf(project.id).map((session) => session.sessionId);
+    return { ids: scope.mayReadProject(caller.id, project.id) ? ids : ids.filter((id) => scope.mayRead(caller.id, id)), projectId: project.id };
   }
 
   /** Whether the index has a session that the caller may read as one of its project's, whatever is left of its transcript. */
@@ -86,7 +108,13 @@ export class ActivityTools {
   search(caller: Caller, { limit, text, tool, failed, after, sessionId, project, ...times }: SearchArgs) {
     const { ids } = this.sessionsFor(caller, { ...(sessionId && { sessionId }), ...(project && { project }) });
     const { actions, more } = this.deps.activity().service.queries.search(ids, {
-      ...this.span(times), limit, ...(text && { text }), ...(tool && { tool }), ...(sessionId && ids[0] && { sessionId: ids[0] }), ...(after && { after }), ...(failed && { state: 'error' as const }),
+      ...this.span(times),
+      limit,
+      ...(text && { text }),
+      ...(tool && { tool }),
+      ...(sessionId && ids[0] && { sessionId: ids[0] }),
+      ...(after && { after }),
+      ...(failed && { state: 'error' as const }),
     });
     return { sessionsSearched: ids.length, actions: actions.map(listed), more };
   }
@@ -104,7 +132,7 @@ export class ActivityTools {
       repeatedCommands: service.queries.commands(range, COMMANDS_SHOWN),
       ...(largest.length > 0 && { largestOutputs: largest.map(listed) }),
       ...(settings?.cost !== false && { usage: service.queries.usage(range) }),
-      ...(settings?.review !== false && { signals: service.signals(range).map(signal => ({ ...signalText(signal), actions: signal.actions })) }),
+      ...(settings?.review !== false && { signals: service.signals(range).map((signal) => ({ ...signalText(signal), actions: signal.actions })) }),
     };
   }
 
@@ -114,6 +142,6 @@ export class ActivityTools {
     const found = service.queries.action(id);
     if (!found || !(this.isReadable(caller, found.sessionId) || scope.mayRead(caller.id, found.sessionId))) return refuse(NO_ACTION);
     const { path, cli, ...action } = found;
-    return { ...listed(action), ...await readText({ path, cli, callId: action.callId, sessionId: action.sessionId }) };
+    return { ...listed(action), ...(await readText({ path, cli, callId: action.callId, sessionId: action.sessionId })) };
   }
 }

@@ -26,21 +26,45 @@ beforeEach(async () => {
   addons = await import('./addons');
   languages = await import('./languages');
 });
-afterEach(() => { delete page.AppThemes; });
+afterEach(() => {
+  delete page.AppThemes;
+});
 
 const entry = (name: string) => {
-  const found = languages.CODE_LANGUAGES.find(l => l.name === name);
+  const found = languages.CODE_LANGUAGES.find((l) => l.name === name);
   if (!found) throw new Error(`no language ${name}`);
   return found;
 };
 
 describe('the language of a file', () => {
   test.each([
-    ['main.js', 'JavaScript'], ['App.JSX', 'JSX'], ['a/b/c.ts', 'TypeScript'], ['x.tsx', 'TSX'], ['a.py', 'Python'],
-    ['package.json', 'JSON'], ['index.html', 'HTML'], ['s.css', 'CSS'], ['lib.rs', 'Rust'], ['m.go', 'Go'], ['A.java', 'Java'],
-    ['d.svg', 'XML'], ['c.yml', 'YAML'], ['q.sql', 'SQL'], ['h.hpp', 'C++'], ['i.php', 'PHP'], ['Gemfile', 'Ruby'],
-    ['Rakefile', 'Ruby'], ['k.kt', 'Kotlin'], ['run.sh', 'Shell'], ['x.patch', 'Diff'], ['Cargo.toml', 'TOML'],
-    ['Dockerfile', 'Dockerfile'], ['.env', 'Env'], ['prod.env', 'Env'], ['q.cypher', 'Cypher'], ['README.md', 'Markdown'],
+    ['main.js', 'JavaScript'],
+    ['App.JSX', 'JSX'],
+    ['a/b/c.ts', 'TypeScript'],
+    ['x.tsx', 'TSX'],
+    ['a.py', 'Python'],
+    ['package.json', 'JSON'],
+    ['index.html', 'HTML'],
+    ['s.css', 'CSS'],
+    ['lib.rs', 'Rust'],
+    ['m.go', 'Go'],
+    ['A.java', 'Java'],
+    ['d.svg', 'XML'],
+    ['c.yml', 'YAML'],
+    ['q.sql', 'SQL'],
+    ['h.hpp', 'C++'],
+    ['i.php', 'PHP'],
+    ['Gemfile', 'Ruby'],
+    ['Rakefile', 'Ruby'],
+    ['k.kt', 'Kotlin'],
+    ['run.sh', 'Shell'],
+    ['x.patch', 'Diff'],
+    ['Cargo.toml', 'TOML'],
+    ['Dockerfile', 'Dockerfile'],
+    ['.env', 'Env'],
+    ['prod.env', 'Env'],
+    ['q.cypher', 'Cypher'],
+    ['README.md', 'Markdown'],
     ['C:\\proj\\win.py', 'Python'],
   ])('%s opens in %s', (filename, name) => {
     expect(languages.languageEntry(filename)?.name).toBe(name);
@@ -54,7 +78,7 @@ describe('the language of a file', () => {
     }
   });
 
-  test('getLanguageExt makes the file\'s language, Markdown for an unknown one', () => {
+  test("getLanguageExt makes the file's language, Markdown for an unknown one", () => {
     const ts = supportOf(languages.getLanguageExt('a.ts'));
     expect(ts).toBeInstanceOf(LanguageSupport);
     expect(ts.language.name).toBe('typescript');
@@ -66,20 +90,20 @@ describe('the language of a file', () => {
   test('languageByName makes the language called so, Markdown for no such name', () => {
     expect(supportOf(languages.languageByName('Python')).language.name).toBe('python');
     expect(supportOf(languages.languageByName('No such language')).language.name).toBe('markdown');
-    expect(languages.LANGUAGE_NAMES).toEqual(languages.CODE_LANGUAGES.map(l => l.name));
+    expect(languages.LANGUAGE_NAMES).toEqual(languages.CODE_LANGUAGES.map((l) => l.name));
   });
 });
 
 describe('every language makes its support', () => {
   test('a language that is in the bundle is a LanguageSupport at once', () => {
-    const eager = languages.CODE_LANGUAGES.filter(l => !l.support.lazy);
+    const eager = languages.CODE_LANGUAGES.filter((l) => !l.support.lazy);
     expect(eager.length).toBeGreaterThan(20);
     for (const language of eager) expect(language.support(), language.name).toBeInstanceOf(LanguageSupport);
   });
 
   test('a language of an add-on is plain text until the add-on is loaded', async () => {
-    const lazy = languages.CODE_LANGUAGES.filter(l => l.support.lazy);
-    expect(lazy.map(l => l.name)).toContain('Kotlin');
+    const lazy = languages.CODE_LANGUAGES.filter((l) => l.support.lazy);
+    expect(lazy.map((l) => l.name)).toContain('Kotlin');
     for (const language of lazy) expect(language.support(), language.name).toEqual([]);
     await addons.loadAddon('languages');
     const kotlin = entry('Kotlin').support();
@@ -103,14 +127,14 @@ describe('every language makes its support', () => {
 describe('the languages of a Markdown code block', () => {
   test('one description per language, found by name or alias, loading its support', async () => {
     expect(languages.CODE_BLOCK_LANGUAGES).toHaveLength(languages.CODE_LANGUAGES.length);
-    const ts = languages.CODE_BLOCK_LANGUAGES.find(d => d.name === 'TypeScript');
+    const ts = languages.CODE_BLOCK_LANGUAGES.find((d) => d.name === 'TypeScript');
     expect(ts?.alias).toContain('ts');
     const support = await ts?.load();
     expect(support?.language.name).toBe('typescript');
   });
 
   test('a late language waits for its add-on, and has its support after it', async () => {
-    const kotlin = languages.CODE_BLOCK_LANGUAGES.find(d => d.name === 'Kotlin');
+    const kotlin = languages.CODE_BLOCK_LANGUAGES.find((d) => d.name === 'Kotlin');
     expect(addons.loadedAddon('languages')).toBeNull();
     const support = await kotlin?.load();
     expect(addons.loadedAddon('languages')).not.toBeNull();
@@ -118,7 +142,7 @@ describe('the languages of a Markdown code block', () => {
   });
 
   test('a grammar of its own loads its add-on', async () => {
-    const zig = languages.CODE_BLOCK_LANGUAGES.find(d => d.name === 'Zig');
+    const zig = languages.CODE_BLOCK_LANGUAGES.find((d) => d.name === 'Zig');
     const support = await zig?.load();
     expect(addons.loadedAddon('lang-zig')).not.toBeNull();
     expect(support).toBeInstanceOf(LanguageSupport);
@@ -147,7 +171,7 @@ describe('the language name of an editor', () => {
 });
 
 describe('highlightCodeLines', () => {
-  test('colours code a line at a time, as HTML with the editor\'s classes', () => {
+  test("colours code a line at a time, as HTML with the editor's classes", () => {
     const lines = languages.highlightCodeLines('const a = 1;\nreturn "x";', 'a.js');
     expect(lines).toHaveLength(2);
     expect(lines?.[0]).toContain('<span class="');
@@ -199,7 +223,7 @@ describe('highlightCodeLines', () => {
     vi.unstubAllGlobals();
   });
 
-  test('makes a language once, and colours with the app theme\'s classes besides the editor\'s when one is set', () => {
+  test("makes a language once, and colours with the app theme's classes besides the editor's when one is set", () => {
     const first = languages.highlightCodeLines('const a = 1;', 'a.js');
     expect(first?.[0]).not.toContain('sbt-');
     page.AppThemes = AppThemes;

@@ -6,10 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { NoticeBar } from '@/components/actions/parts';
 import { usePullRefresh } from '@/components/PullRefresh';
-import {
-  durationText, errorTitle, jobCounts, noticeOf, PIPELINE_ACTION_COPY, pipelineActions, pipelineTitle, statusWords,
-  type GitlabRef, type JobRow, type PipelineAction,
-} from '@/gitlab/model';
+import { durationText, errorTitle, jobCounts, noticeOf, PIPELINE_ACTION_COPY, pipelineActions, pipelineTitle, statusWords, type GitlabRef, type JobRow, type PipelineAction } from '@/gitlab/model';
 import { editPipelines, reloadGitlab, setGitlabNotice, useGitlabNotice, usePipeline } from '@/gitlab/queries';
 import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
@@ -32,7 +29,12 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
   useGoneRow(gitlabRef.projectId, { kind: 'run', repoPath: gitlabRef.folder, id }, !!answer && !('pipeline' in answer) && answer.code === 'not-found');
 
   if (!answer) {
-    return <View style={s.center}><Stack.Screen options={{ title: title || `#${id}` }} /><Loading text="Reading the pipeline…" /></View>;
+    return (
+      <View style={s.center}>
+        <Stack.Screen options={{ title: title || `#${id}` }} />
+        <Loading text="Reading the pipeline…" />
+      </View>
+    );
   }
   if (!('pipeline' in answer)) {
     return (
@@ -40,7 +42,9 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
         <Stack.Screen options={{ title: title || `#${id}` }} />
         <Text style={s.emptyTitle}>{errorTitle(answer.code)}</Text>
         <Text style={s.emptyText}>{answer.error || 'The pipeline could not be read.'}</Text>
-        <Pressable onPress={() => query.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => query.refetch()} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   }
@@ -72,10 +76,24 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
           <StatusIcon status={pipeline.status} size={22} />
           <View style={s.flex}>
             <Text style={styles.title}>{pipelineTitle(pipeline)}</Text>
-            <Text style={s.faint}>{statusWords(pipeline.status)} · {relativeTime(pipeline.finishedAt ?? pipeline.startedAt ?? pipeline.createdAt)}{took ? ` · ${took}` : ''}</Text>
-            <Text style={styles.ref}>{pipeline.ref}{pipeline.sha ? ` · ${pipeline.sha.slice(0, 8)}` : ''}</Text>
-            {pipeline.user ? <Text style={s.faint}>Started by {pipeline.user.username}{pipeline.source ? ` (${pipeline.source.replace(/_/g, ' ')})` : ''}</Text> : null}
-            <Text style={s.faint}>{jobCounts(stages)}{summary ? ` · ${summary.total} tests${summary.failed ? `, ${summary.failed} failed` : ''}` : ''}</Text>
+            <Text style={s.faint}>
+              {statusWords(pipeline.status)} · {relativeTime(pipeline.finishedAt ?? pipeline.startedAt ?? pipeline.createdAt)}
+              {took ? ` · ${took}` : ''}
+            </Text>
+            <Text style={styles.ref}>
+              {pipeline.ref}
+              {pipeline.sha ? ` · ${pipeline.sha.slice(0, 8)}` : ''}
+            </Text>
+            {pipeline.user ? (
+              <Text style={s.faint}>
+                Started by {pipeline.user.username}
+                {pipeline.source ? ` (${pipeline.source.replace(/_/g, ' ')})` : ''}
+              </Text>
+            ) : null}
+            <Text style={s.faint}>
+              {jobCounts(stages)}
+              {summary ? ` · ${summary.total} tests${summary.failed ? `, ${summary.failed} failed` : ''}` : ''}
+            </Text>
             {pipeline.yamlErrors ? <Text style={[s.faint, { color: colors.danger }]}>{pipeline.yamlErrors}</Text> : null}
           </View>
         </View>
@@ -88,7 +106,8 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
           ))}
           {pipeline.mrIid ? (
             <Pressable onPress={() => openMergeRequest(gitlabRef, pipeline.mrIid ?? 0)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-              <Ionicons name="git-pull-request" size={14} color={colors.textDim} /><Text style={s.buttonText}>!{pipeline.mrIid}</Text>
+              <Ionicons name="git-pull-request" size={14} color={colors.textDim} />
+              <Text style={s.buttonText}>!{pipeline.mrIid}</Text>
             </Pressable>
           ) : null}
           <GitlabLink url={pipeline.webUrl} />
@@ -96,8 +115,13 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
         {notice ? <NoticeBar notice={notice} onClose={() => setGitlabNotice(gitlabRef.projectId, null)} /> : null}
         {stages.map((stage) => (
           <View key={stage.name} style={styles.stage}>
-            <View style={styles.stageHead}><StatusIcon status={stage.status} size={15} /><Text style={s.sectionTitle}>{stage.name}</Text></View>
-            {stage.jobs.map((job) => <JobLine key={job.id} job={job} onPress={() => openJob(gitlabRef, job.id, job.name)} />)}
+            <View style={styles.stageHead}>
+              <StatusIcon status={stage.status} size={15} />
+              <Text style={s.sectionTitle}>{stage.name}</Text>
+            </View>
+            {stage.jobs.map((job) => (
+              <JobLine key={job.id} job={job} onPress={() => openJob(gitlabRef, job.id, job.name)} />
+            ))}
           </View>
         ))}
       </ScrollView>
@@ -111,8 +135,15 @@ function JobLine({ job, onPress }: { job: JobRow; onPress: () => void }) {
     <Pressable onPress={onPress} style={({ pressed }) => [s.rowLine, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={`${statusWords(job.status)}: job ${job.name}`}>
       <StatusIcon status={job.status} size={17} />
       <View style={s.flex}>
-        <Text style={s.text} numberOfLines={1}>{job.name}{job.allowFailure && job.status === 'failed' ? ' (allowed to fail)' : ''}</Text>
-        {job.downstream ? <Text style={s.faint}>Starts pipeline #{job.downstream.id} ({statusWords(job.downstream.status).toLowerCase()})</Text> : null}
+        <Text style={s.text} numberOfLines={1}>
+          {job.name}
+          {job.allowFailure && job.status === 'failed' ? ' (allowed to fail)' : ''}
+        </Text>
+        {job.downstream ? (
+          <Text style={s.faint}>
+            Starts pipeline #{job.downstream.id} ({statusWords(job.downstream.status).toLowerCase()})
+          </Text>
+        ) : null}
         {job.failureReason && job.status === 'failed' ? <Text style={s.faint}>{job.failureReason.replace(/_/g, ' ')}</Text> : null}
       </View>
       <Text style={s.faint}>{took}</Text>

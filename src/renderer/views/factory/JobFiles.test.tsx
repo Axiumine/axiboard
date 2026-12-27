@@ -19,9 +19,11 @@ beforeEach(() => {
   readFactoryJobFile.mockReset().mockImplementation((_project: string, _job: string, name: string) => Promise.resolve({ names: Object.keys(files), text: name ? (files[name] ?? null) : null }));
   openExternal.mockReset();
   restore = installApi({ readFactoryJobFile, openExternal });
-  Object.assign(window, { marked: {
-    parse: (text: string) => `<h1>${text.split('\n')[0]?.slice(2)}</h1><p><a href="https://example.test/docs">docs</a> <a href="./x.md">local</a> <a>bare</a></p><img src="x" onerror="window.__hacked = true"><script>window.__hacked = true</script>`,
-  } });
+  Object.assign(window, {
+    marked: {
+      parse: (text: string) => `<h1>${text.split('\n')[0]?.slice(2)}</h1><p><a href="https://example.test/docs">docs</a> <a href="./x.md">local</a> <a>bare</a></p><img src="x" onerror="window.__hacked = true"><script>window.__hacked = true</script>`,
+    },
+  });
 });
 afterEach(() => {
   restore();
@@ -35,7 +37,7 @@ describe('JobFiles', () => {
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'gate.log' })).toBeInTheDocument();
     expect(readFactoryJobFile).toHaveBeenCalledWith('p1', '001-export-csv', '');
-    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['spec.md', 'gate.log', 'review.patch']);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['spec.md', 'gate.log', 'review.patch']);
   });
 
   test('a Markdown file is shown as safe HTML; its web links go to the browser', async () => {
@@ -101,7 +103,11 @@ describe('JobFiles', () => {
     view.rerender(<JobFiles projectId="p1" job={makeJob({ updatedAt: '2026-12-18T11:30:00.000Z' })} />);
     await waitFor(() => expect(readFactoryJobFile).toHaveBeenCalledTimes(2));
     const late: { release?: (value: unknown) => void } = {};
-    readFactoryJobFile.mockReturnValueOnce(new Promise(resolve => { late.release = resolve; }));
+    readFactoryJobFile.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late.release = resolve;
+      }),
+    );
     view.rerender(<JobFiles projectId="p2" job={makeJob()} />);
     view.unmount();
     late.release?.({ names: ['late.md'], text: null });

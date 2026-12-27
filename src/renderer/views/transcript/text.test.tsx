@@ -29,7 +29,9 @@ describe('renderJsonlText with marked', () => {
     marked.setOptions({ breaks: true, gfm: true });
     Object.assign(window, { marked: marked });
   });
-  afterAll(() => { Reflect.deleteProperty(window, 'marked'); });
+  afterAll(() => {
+    Reflect.deleteProperty(window, 'marked');
+  });
 
   for (const [name, text] of Object.entries(BENIGN)) {
     test(`benign: ${name}`, () => {

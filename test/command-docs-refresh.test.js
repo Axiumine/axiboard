@@ -21,17 +21,20 @@ function tempDir(t) {
 function pages({ slash = 90, extra = '' } = {}) {
   const required = ['clear', 'compact', 'help', 'model', 'exit'];
   const names = [...required, ...Array.from({ length: slash - required.length }, (_, i) => `cmd-${i}`)];
-  const commands = ['## All commands', '| Command | Purpose |', '| :- | :- |',
-    ...names.map((n) => `| \`/${n}\` | Does ${n}${extra}. |`)].join('\n');
-  const cli = ['## CLI commands', '| Command | Description | Example |', '| :- | :- | :- |',
+  const commands = ['## All commands', '| Command | Purpose |', '| :- | :- |', ...names.map((n) => `| \`/${n}\` | Does ${n}${extra}. |`)].join('\n');
+  const cli = [
+    '## CLI commands',
+    '| Command | Description | Example |',
+    '| :- | :- | :- |',
     '| `claude` | Start interactive session | `claude` |',
     '| `claude -p "query"` | Query via SDK, then exit | `claude -p "x"` |',
     ...Array.from({ length: 16 }, (_, i) => `| \`claude sub${i}\` | Sub ${i} | \`claude sub${i}\` |`),
-    '## CLI flags', '| Flag | Description | Example |', '| :- | :- | :- |',
-    ...['--print', '--model', '--output-format', '--permission-mode', ...Array.from({ length: 40 }, (_, i) => `--flag-${i}`)]
-      .map((f) => `| \`${f}\` | Flag ${f} | \`claude ${f}\` |`)].join('\n');
-  const keys = ['## Keyboard shortcuts', '### General controls', '| Shortcut | Description | Context |', '| :- | :- | :- |',
-    ...Array.from({ length: 12 }, (_, i) => `| \`Ctrl+${String.fromCharCode(65 + i)}\` | Key ${i} | Anywhere |`)].join('\n');
+    '## CLI flags',
+    '| Flag | Description | Example |',
+    '| :- | :- | :- |',
+    ...['--print', '--model', '--output-format', '--permission-mode', ...Array.from({ length: 40 }, (_, i) => `--flag-${i}`)].map((f) => `| \`${f}\` | Flag ${f} | \`claude ${f}\` |`),
+  ].join('\n');
+  const keys = ['## Keyboard shortcuts', '### General controls', '| Shortcut | Description | Context |', '| :- | :- | :- |', ...Array.from({ length: 12 }, (_, i) => `| \`Ctrl+${String.fromCharCode(65 + i)}\` | Key ${i} | Anywhere |`)].join('\n');
   return { commands, 'cli-reference': cli, 'interactive-mode': keys };
 }
 

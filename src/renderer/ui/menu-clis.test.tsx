@@ -6,11 +6,21 @@ import { followMenuClis, menuClis } from './utils';
 
 let changed: () => void = () => {};
 const getHarnesses = vi.fn();
-const off = (...ids: string[]) => ['claude', 'codex', 'opencode'].map(id => ({ id, label: id, enabled: !ids.includes(id) }));
-const settle = () => new Promise(resolve => { setTimeout(resolve, 0); });
+const off = (...ids: string[]) => ['claude', 'codex', 'opencode'].map((id) => ({ id, label: id, enabled: !ids.includes(id) }));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 beforeEach(() => {
-  Object.assign(window, { api: { getHarnesses, onHarnessesChanged: (cb: () => void) => { changed = cb; } } });
+  Object.assign(window, {
+    api: {
+      getHarnesses,
+      onHarnessesChanged: (cb: () => void) => {
+        changed = cb;
+      },
+    },
+  });
 });
 
 describe('menuClis', () => {

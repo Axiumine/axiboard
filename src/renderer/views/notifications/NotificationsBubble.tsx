@@ -45,8 +45,16 @@ function usePlace(bell: HTMLElement): CSSProperties {
   };
   const [place, setPlace] = useState(now);
   const latest = useRef(now);
-  useLayoutEffect(() => { latest.current = now; });
-  useEffect(() => listenOnBothWindows('window', 'resize', () => { setPlace(latest.current()); }), []);
+  useLayoutEffect(() => {
+    latest.current = now;
+  });
+  useEffect(
+    () =>
+      listenOnBothWindows('window', 'resize', () => {
+        setPlace(latest.current());
+      }),
+    [],
+  );
   return place;
 }
 
@@ -54,18 +62,31 @@ function usePlace(bell: HTMLElement): CSSProperties {
 function useDismiss(bubble: { current: HTMLElement | null }, bell: HTMLElement, store: NotificationsStore, onClose: () => void): void {
   useEffect(() => {
     const asking = (): boolean => store.state.get().question !== null;
-    const stopKeys = listenOnBothWindows('document', 'keydown', (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || asking()) return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    }, { capture: true });
-    const stopPresses = listenOnBothWindows('document', 'mousedown', (event) => {
-      const at = nodeOf(event.target);
-      // The bell closes it with its own click.
-      if (!asking() && !bubble.current?.contains(at) && !bell.contains(at)) onClose();
-    }, { capture: true });
-    return () => { stopKeys(); stopPresses(); };
+    const stopKeys = listenOnBothWindows(
+      'document',
+      'keydown',
+      (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || asking()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      },
+      { capture: true },
+    );
+    const stopPresses = listenOnBothWindows(
+      'document',
+      'mousedown',
+      (event) => {
+        const at = nodeOf(event.target);
+        // The bell closes it with its own click.
+        if (!asking() && !bubble.current?.contains(at) && !bell.contains(at)) onClose();
+      },
+      { capture: true },
+    );
+    return () => {
+      stopKeys();
+      stopPresses();
+    };
   }, [bubble, bell, store, onClose]);
 }
 
@@ -78,7 +99,10 @@ function Bubble({ bell, onClose }: Readonly<{ bell: HTMLElement; onClose: () => 
     bubble.current?.focus();
     bell.classList.add('open');
     bell.setAttribute('aria-expanded', 'true');
-    return () => { bell.classList.remove('open'); bell.setAttribute('aria-expanded', 'false'); };
+    return () => {
+      bell.classList.remove('open');
+      bell.setAttribute('aria-expanded', 'false');
+    };
   }, [bell]);
   const popOut = (): void => {
     void window.api.openToolWindow('notifications');
@@ -86,13 +110,19 @@ function Bubble({ bell, onClose }: Readonly<{ bell: HTMLElement; onClose: () => 
   };
   return createPortal(
     <div className="notif-bubble" role="dialog" aria-label="Notifications" data-react-owned="" tabIndex={-1} style={place} ref={bubble}>
-      <svg className="notif-tail" width="22" height={TAIL + 1} viewBox="0 0 22 11" aria-hidden="true"><path d="M0 11 11 1 22 11" /></svg>
+      <svg className="notif-tail" width="22" height={TAIL + 1} viewBox="0 0 22 11" aria-hidden="true">
+        <path d="M0 11 11 1 22 11" />
+      </svg>
       <div className="notif-sheet">
         <div className="notif-head">
           <h3 className="notif-heading">Notifications</h3>
           <SendButton onOpened={onClose} />
-          <button type="button" className="tool-window-btn" title="Open in a window of its own" aria-label="Open Notifications in a window of its own" onClick={popOut}><Icon svg={ICONS.popOut(14)} /></button>
-          <button type="button" className="tool-window-btn" title="Close" aria-label="Close" onClick={onClose}><Icon svg={PICONS.x(14)} /></button>
+          <button type="button" className="tool-window-btn" title="Open in a window of its own" aria-label="Open Notifications in a window of its own" onClick={popOut}>
+            <Icon svg={ICONS.popOut(14)} />
+          </button>
+          <button type="button" className="tool-window-btn" title="Close" aria-label="Close" onClick={onClose}>
+            <Icon svg={PICONS.x(14)} />
+          </button>
         </div>
         <NotificationCenter store={store} onOpened={onClose} />
       </div>
@@ -104,6 +134,8 @@ function Bubble({ bell, onClose }: Readonly<{ bell: HTMLElement; onClose: () => 
 /** The bubble while `shown` says so. */
 export function NotificationsBubble({ bell, shown }: Readonly<{ bell: HTMLElement; shown: ObservableValue<boolean> }>): ReactElement | null {
   const open = useValue(shown);
-  const [close] = useState(() => () => { shown.set(false); });
+  const [close] = useState(() => () => {
+    shown.set(false);
+  });
   return open ? <Bubble bell={bell} onClose={close} /> : null;
 }

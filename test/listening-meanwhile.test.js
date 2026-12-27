@@ -14,22 +14,54 @@ function setUp(t) {
   const states = [];
   const hardware = { isOpen: false };
   const listener = new Listener({
-    microphone: { open: () => { hardware.isOpen = true; }, close: () => { hardware.isOpen = false; } },
+    microphone: {
+      open: () => {
+        hardware.isOpen = true;
+      },
+      close: () => {
+        hardware.isOpen = false;
+      },
+    },
     open: ({ mode, onEvent }) => {
       const stream = { mode, tell: onEvent, isCancelled: false };
-      const text = new Promise((resolve) => { stream.write = resolve; });
+      const text = new Promise((resolve) => {
+        stream.write = resolve;
+      });
       streams.push(stream);
-      return { push: () => {}, close: () => text, cancel: () => { stream.isCancelled = true; } };
+      return {
+        push: () => {},
+        close: () => text,
+        cancel: () => {
+          stream.isCancelled = true;
+        },
+      };
     },
-    onCommand: (command) => { commands.push(command); },
-    onState: (state) => { states.push(state); },
+    onCommand: (command) => {
+      commands.push(command);
+    },
+    onState: (state) => {
+      states.push(state);
+    },
     onLevel: () => {},
   });
   /** What `during` gives, in order. */
   const heard = [];
   return {
-    listener, streams, commands, states, hardware, heard, engine: () => streams.at(-1), state: () => listener.state,
-    during: () => listener.during((said) => { heard.push(said); }), wait: (ms) => { t.mock.timers.tick(ms); },
+    listener,
+    streams,
+    commands,
+    states,
+    hardware,
+    heard,
+    engine: () => streams.at(-1),
+    state: () => listener.state,
+    during: () =>
+      listener.during((said) => {
+        heard.push(said);
+      }),
+    wait: (ms) => {
+      t.mock.timers.tick(ms);
+    },
   };
 }
 
@@ -42,7 +74,10 @@ test('every sentence goes to who asked for it and to nobody else, with the name 
   engine().tell({ type: 'opened' });
   engine().tell({ type: 'text', text: 'Pausa.', startedAt: 10 });
   engine().tell({ type: 'called', text: 'riprendi', startedAt: 20 });
-  assert.deepEqual(heard, [{ text: 'Pausa.', startedAt: 10 }, { text: 'riprendi', startedAt: 20 }]);
+  assert.deepEqual(heard, [
+    { text: 'Pausa.', startedAt: 10 },
+    { text: 'riprendi', startedAt: 20 },
+  ]);
   streams[0].tell({ type: 'called', text: 'apri il terminale', startedAt: 5 });
   end();
   assert.deepEqual([streams[1].isCancelled, engine().mode, state().isForStop], [true, 'calls', false]);
@@ -63,7 +98,10 @@ test('the name alone is no invitation to say a command, and what is said after i
   engine().tell({ type: 'called', text: '', startedAt: 40 });
   wait(8000);
   engine().tell({ type: 'text', text: 'Stop.', startedAt: 9000 });
-  assert.deepEqual(heard.map(({ text }) => text), ['Pausa.', 'Stop.']);
+  assert.deepEqual(
+    heard.map(({ text }) => text),
+    ['Pausa.', 'Stop.'],
+  );
 });
 
 test('it never opens the microphone: only always listening does, before or after it begins', (t) => {
@@ -101,7 +139,9 @@ test('the end of one is not the end of the next', (t) => {
   listener.setAlways(true);
   const first = during();
   const later = [];
-  const second = listener.during((said) => { later.push(said.text); });
+  const second = listener.during((said) => {
+    later.push(said.text);
+  });
   first();
   first();
   assert.deepEqual([state().isForStop, streams.length], [true, 3]);
@@ -114,7 +154,9 @@ test('the end of one is not the end of the next', (t) => {
 test('whoever hears the word may end it there and then', (t) => {
   const { listener, streams, engine, state } = setUp(t);
   listener.setAlways(true);
-  const end = listener.during(() => { end(); });
+  const end = listener.during(() => {
+    end();
+  });
   engine().tell({ type: 'text', text: 'Stop.', startedAt: 1 });
   assert.deepEqual([streams.length, engine().mode, state().isForStop, engine().isCancelled], [3, 'calls', false, false]);
 });

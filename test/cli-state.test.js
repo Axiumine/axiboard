@@ -42,7 +42,10 @@ test('a blocked report asks for attention once, and the turn stops spinning', ()
   // The record is sent again on every change elsewhere: still one notification.
   assert.deepEqual(applyStatusReport(session, { state: 'attention', message: 'Permission needs input' }), []);
   // Answered: back to work, which clears the attention.
-  assert.deepEqual(applyStatusReport(session, { state: 'busy' }), [['terminal-notification', '', 'answered'], ['cli-busy-state', true]]);
+  assert.deepEqual(applyStatusReport(session, { state: 'busy' }), [
+    ['terminal-notification', '', 'answered'],
+    ['cli-busy-state', true],
+  ]);
   assert.equal(session._needsAttention, false);
   // A later block is a new one.
   assert.equal(applyStatusReport(session, { state: 'attention', message: 'Input needs response' })[0][1], 'Input needs response');
@@ -73,7 +76,9 @@ test('a report that needs attention without words asks for input in its own', ()
 test('the sequences in the output are read in their order, and a start that never ends is carried only while it can still be a record', () => {
   const { oscSequences, unfinishedEscape } = require(srcPaths.file('cli-state'));
   assert.deepEqual(oscSequences('a\x1b]7501;busy\x07b\x1b]9;4;0;\x1b\\c\x1b]0;\x07'), [
-    { code: '7501', payload: 'busy' }, { code: '9', payload: '4;0;' }, { code: '0', payload: '' },
+    { code: '7501', payload: 'busy' },
+    { code: '9', payload: '4;0;' },
+    { code: '0', payload: '' },
   ]);
   assert.deepEqual(oscSequences('out\x1b]7501;bus'), []);
   assert.equal(unfinishedEscape('\x1b]0;whole\x1b\\out\x1b'), '\x1b', 'a finished one before it is not read again');

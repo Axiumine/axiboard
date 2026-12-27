@@ -19,22 +19,47 @@ function thinking(t, answers, settings = {}) {
   const app = createVoiceApp({
     listening: fakeListening({ workReasoningProvider: 'claude', workReasoningModel: 'opus', ...settings }).listening,
     windowOf: () => ({ isDestroyed: () => false, isVisible: () => true, isMinimized: () => false, isFocused: () => true, isAlwaysOnTop: () => false }),
-    windows: { createPageWindow: () => { throw new Error('no window'); }, toolWindowSettings: () => ({}) },
+    windows: {
+      createPageWindow: () => {
+        throw new Error('no window');
+      },
+      toolWindowSettings: () => ({}),
+    },
     reasoning: {
-      tmpDir: require('node:os').tmpdir(), getSetting: key => saved.get(key), setSetting: (key, value) => { saved.set(key, value); },
-      run: async (spec) => { asked.push(spec); return { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() }), stderr: '', timedOut: false, cancelled: false }; },
+      tmpDir: require('node:os').tmpdir(),
+      getSetting: (key) => saved.get(key),
+      setSetting: (key, value) => {
+        saved.set(key, value);
+      },
+      run: async (spec) => {
+        asked.push(spec);
+        return { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() }), stderr: '', timedOut: false, cancelled: false };
+      },
     },
   });
   const call = (channel, ...args) => app.handlers.get(channel)(appPageEvent(), ...args);
   const view = () => call('get-voice-board');
-  const exact = () => { const { id, revision, hash } = view().plan; return { id, revision, hash }; };
+  const exact = () => {
+    const { id, revision, hash } = view().plan;
+    return { id, revision, hash };
+  };
   /** The files of a run are real: they take more than a turn. */
   const until = async (holds) => {
-    for (let turn = 0; turn < 5000 && !holds(); turn++) await new Promise((resolve) => { setImmediate(resolve); });
+    for (let turn = 0; turn < 5000 && !holds(); turn++)
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
     assert.ok(holds());
   };
-  const say = async (said) => { await call('say-to-voice', said, Date.now()); await settled(); return call('get-voice-turns').at(-1); };
-  t.after(() => { app.confirmations.closeAll(); app.voice.plans.stop(); });
+  const say = async (said) => {
+    await call('say-to-voice', said, Date.now());
+    await settled();
+    return call('get-voice-turns').at(-1);
+  };
+  t.after(() => {
+    app.confirmations.closeAll();
+    app.voice.plans.stop();
+  });
   return { ...app, asked, saved, call, view, exact, until, say };
 }
 
@@ -48,7 +73,10 @@ test('a task said to the voice: a CLI thinks once the user let it, the plan is c
   await app.until(() => app.view().plan !== null);
   assert.deepEqual([app.saved.get('voiceThinkersAllowed'), app.asked.length, app.view().sent.length], [['claude'], 1, 1]);
   assert.ok(!app.asked[0].args.join(' ').includes('aggiungere i test'), 'what was said is not on the command line');
-  assert.deepEqual(app.view().plan.steps.map(({ sessions }) => sessions.length), [0, 2]);
+  assert.deepEqual(
+    app.view().plan.steps.map(({ sessions }) => sessions.length),
+    [0, 2],
+  );
   assert.equal(app.launches.length, 0, 'nothing is done before the yes');
 
   const before = app.exact();
@@ -62,8 +90,17 @@ test('a task said to the voice: a CLI thinks once the user let it, the plan is c
   app.call('voice-plan-in-sight', app.exact(), true);
   assert.equal((await app.say('fallo tu')).state, 'done');
   await settled();
-  assert.deepEqual(app.launches.map(({ spec }) => spec.initialPrompt), ['Task:\nScrivi quelli della pagina', 'Task:\nScrivi quelli del servizio']);
-  assert.deepEqual(app.view().plan.steps[0].sessions.map(({ sessionId, state }) => [sessionId, state]), [['new-1', 'working'], ['new-2', 'working']]);
+  assert.deepEqual(
+    app.launches.map(({ spec }) => spec.initialPrompt),
+    ['Task:\nScrivi quelli della pagina', 'Task:\nScrivi quelli del servizio'],
+  );
+  assert.deepEqual(
+    app.view().plan.steps[0].sessions.map(({ sessionId, state }) => [sessionId, state]),
+    [
+      ['new-1', 'working'],
+      ['new-2', 'working'],
+    ],
+  );
 });
 
 test('"stop" ends the thinking, and nothing comes of what was asked', async (t) => {
@@ -101,10 +138,19 @@ test('a session of the plan that is at something else has the board said again, 
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
   const sinks = [];
   const { listening } = fakeListening();
-  const app = createVoiceApp({ listening: { ...listening, addSink: (sink) => { sinks.push(sink); } } });
+  const app = createVoiceApp({
+    listening: {
+      ...listening,
+      addSink: (sink) => {
+        sinks.push(sink);
+      },
+    },
+  });
   const { control, plans, sessions } = app.voice;
   const shown = () => app.world.shown.filter(([channel]) => channel === 'voice-board-changed').length;
-  const tell = (channel) => { for (const sink of sinks) sink(channel, ['new-1', false]); };
+  const tell = (channel) => {
+    for (const sink of sinks) sink(channel, ['new-1', false]);
+  };
   tell('global-settings-changed');
   assert.equal(shown(), 0, 'there is no board');
   control.propose({ goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'a' }] }] }, control.startConversation());

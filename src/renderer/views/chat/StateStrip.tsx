@@ -14,7 +14,14 @@ export function elapsedLabel(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-export function StateStrip({ activity, cli, working, stopShown, onStop, onOpenTerminal }: {
+export function StateStrip({
+  activity,
+  cli,
+  working,
+  stopShown,
+  onStop,
+  onOpenTerminal,
+}: {
   activity: ChatActivity;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;
@@ -29,7 +36,9 @@ export function StateStrip({ activity, cli, working, stopShown, onStop, onOpenTe
     return (
       <div className="chat-strip chat-strip-waiting" role="status">
         <span className="chat-strip-text">{cli} is waiting for your answer</span>
-        <button type="button" className="chat-btn chat-btn-primary" onClick={onOpenTerminal}>Open terminal</button>
+        <button type="button" className="chat-btn chat-btn-primary" onClick={onOpenTerminal}>
+          Open terminal
+        </button>
       </div>
     );
   }
@@ -37,8 +46,14 @@ export function StateStrip({ activity, cli, working, stopShown, onStop, onOpenTe
   return (
     <div className="chat-strip" role="status" aria-live="polite">
       <span className="chat-dot" aria-hidden />
-      <span className="chat-strip-text">{cli} is working{working ? ` · ${working}` : ''}</span>
-      {stopShown ? null : <button type="button" className="chat-btn" onClick={onStop}>Stop</button>}
+      <span className="chat-strip-text">
+        {cli} is working{working ? ` · ${working}` : ''}
+      </span>
+      {stopShown ? null : (
+        <button type="button" className="chat-btn" onClick={onStop}>
+          Stop
+        </button>
+      )}
     </div>
   );
 }

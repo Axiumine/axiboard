@@ -37,13 +37,15 @@ test('the handshake, the tools with their annotations, ping and unknown methods 
   socket.receive(request(4, 'resources/list'));
   socket.receive({ jsonrpc: '2.0', method: 'notifications/whatever' });
   await settle();
-  const byId = Object.fromEntries(socket.sent.map(message => [message.id, message]));
+  const byId = Object.fromEntries(socket.sent.map((message) => [message.id, message]));
   assert.equal(socket.sent.length, 4, 'notifications get no answer');
   assert.deepEqual(byId[1].result.capabilities, { tools: {} });
   assert.equal(byId[1].result.protocolVersion, '2025-06-18');
-  assert.deepEqual(byId[2].result.tools.map(tool => tool.name), TOOLS.map(tool => tool.name));
-  assert.deepEqual(byId[2].result.tools.find(tool => tool.name === 'stop_session').annotations,
-    { readOnlyHint: false, destructiveHint: true, openWorldHint: false });
+  assert.deepEqual(
+    byId[2].result.tools.map((tool) => tool.name),
+    TOOLS.map((tool) => tool.name),
+  );
+  assert.deepEqual(byId[2].result.tools.find((tool) => tool.name === 'stop_session').annotations, { readOnlyHint: false, destructiveHint: true, openWorldHint: false });
   assert.deepEqual(byId.three, { jsonrpc: '2.0', id: 'three', result: {} });
   assert.equal(byId[4].error.code, -32601);
 });
@@ -57,9 +59,16 @@ test('a broken, binary or oversized frame gets an error, and the connection goes
   socket.receive([request(1, 'ping')]);
   socket.receive(request(10, 'ping'));
   await settle();
-  assert.deepEqual(socket.sent.map(message => [message.id, message.error?.code ?? 'result']), [
-    [null, -32700], [null, -32600], [null, -32600], [null, -32600], [10, 'result'],
-  ]);
+  assert.deepEqual(
+    socket.sent.map((message) => [message.id, message.error?.code ?? 'result']),
+    [
+      [null, -32700],
+      [null, -32600],
+      [null, -32600],
+      [null, -32600],
+      [10, 'result'],
+    ],
+  );
   assert.equal(socket.closedWith, null);
 });
 
@@ -69,13 +78,31 @@ test('two calls at once are answered each with its own id; the caller comes from
   socket.receive(call(1, 'list_projects', 'ses_a', { _meta: { 'ai.opencode/sessionID': 'ses_b' } }));
   socket.receive(call(2, 'list_sessions', 'ses_b'));
   await settle();
-  assert.deepEqual(made.control.calls.map(({ callerId, name }) => [callerId, name]), [['ses_a', 'list_projects'], ['ses_b', 'list_sessions']]);
-  assert.deepEqual(made.asked.map(([meta, folder]) => [meta['ai.opencode/sessionID'], folder]), [['ses_a', APP], ['ses_b', APP]]);
+  assert.deepEqual(
+    made.control.calls.map(({ callerId, name }) => [callerId, name]),
+    [
+      ['ses_a', 'list_projects'],
+      ['ses_b', 'list_sessions'],
+    ],
+  );
+  assert.deepEqual(
+    made.asked.map(([meta, folder]) => [meta['ai.opencode/sessionID'], folder]),
+    [
+      ['ses_a', APP],
+      ['ses_b', APP],
+    ],
+  );
   made.control.calls[1].finish(['second']);
   await settle();
   made.control.calls[0].finish(['first']);
   await settle();
-  assert.deepEqual(socket.sent.map(message => [message.id, message.result.content[0].text]), [[2, '["second"]'], [1, '["first"]']]);
+  assert.deepEqual(
+    socket.sent.map((message) => [message.id, message.result.content[0].text]),
+    [
+      [2, '["second"]'],
+      [1, '["first"]'],
+    ],
+  );
 });
 
 test('a refused caller and an error in a handler are answered, not thrown', async () => {
@@ -108,8 +135,10 @@ test('one connection per real folder: a link and its real path share one; a subf
   assert.equal(made.host.retain('/Users/demo/app-worktree', 'e'), '/Users/demo/app-worktree');
   assert.equal(made.host.retain('/Users/demo/gone', 'f'), null, 'a folder that is not there');
   await settle();
-  assert.deepEqual(made.WebSocket.made.map(socket => decodeURIComponent(new URL(socket.url).searchParams.get('location[directory]'))),
-    [APP, '/Users/demo/app/sub', '/Users/demo/app-worktree']);
+  assert.deepEqual(
+    made.WebSocket.made.map((socket) => decodeURIComponent(new URL(socket.url).searchParams.get('location[directory]'))),
+    [APP, '/Users/demo/app/sub', '/Users/demo/app-worktree'],
+  );
 });
 
 test('a folder closes 60 s after its last session, and not before; a session in between keeps it', async () => {
@@ -138,11 +167,15 @@ test('ready: the tools were listed, then /api/mcp answered for the folder, then 
   let isReady = null;
   let isLinkReady = null;
   made.host.retain(APP, 'launch-1');
-  made.host.ready(APP).then((value) => { isReady = value; });
+  made.host.ready(APP).then((value) => {
+    isReady = value;
+  });
   await settle();
   const socket = made.WebSocket.made.at(-1);
   socket.accept();
-  made.host.ready('/Users/demo/app-link').then((value) => { isLinkReady = value; });
+  made.host.ready('/Users/demo/app-link').then((value) => {
+    isLinkReady = value;
+  });
   await settle();
   assert.equal(isReady, null, 'not before the tools are listed');
   const before = made.service.queries.length;
@@ -157,7 +190,9 @@ test('ready: the tools were listed, then /api/mcp answered for the folder, then 
   socket.drop(1012);
   await settle();
   let again = null;
-  made.host.ready(APP).then((value) => { again = value; });
+  made.host.ready(APP).then((value) => {
+    again = value;
+  });
   await settle();
   assert.equal(again, null, 'after a reconnection, ready again only once the tools are listed again');
 });
@@ -192,7 +227,7 @@ test('the name is ours, unless a configured server in that folder has it: then <
   await settle();
   made.host.retain('/Users/demo/other', 'b');
   await settle();
-  const names = () => made.WebSocket.made.map(socket => new URL(socket.url).searchParams.get('name'));
+  const names = () => made.WebSocket.made.map((socket) => new URL(socket.url).searchParams.get('name'));
   assert.deepEqual(names(), ['axiboard_app', 'axiboard']);
   assert.equal(made.host.serverName(APP), 'axiboard_app');
   assert.equal(made.host.serverName('/Users/demo/other'), 'axiboard');
@@ -227,10 +262,13 @@ test("on a folder's first load its configuration names a project's server before
     made.host.retain(folder, 'a');
     await settle();
   }
-  const names = () => made.WebSocket.made.map(socket => new URL(socket.url).searchParams.get('name'));
+  const names = () => made.WebSocket.made.map((socket) => new URL(socket.url).searchParams.get('name'));
   // /api/mcp lists nothing yet in any of them.
   assert.deepEqual(names(), ['axiboard_app', 'axiboard_app', 'axiboard', 'axiboard']);
-  assert.deepEqual(service.queries.filter(([, apiPath]) => apiPath === '/api/config').map(([, , directory]) => directory), folders);
+  assert.deepEqual(
+    service.queries.filter(([, apiPath]) => apiPath === '/api/config').map(([, , directory]) => directory),
+    folders,
+  );
   // Either answer is enough: /api/mcp's alone too, when the configuration cannot be read or has another shape.
   const other = fakeService({
     configured: { '/Users/demo/listed': ['axiboard'] },
@@ -247,8 +285,10 @@ test("on a folder's first load its configuration names a project's server before
     second.host.retain(folder, 'a');
     await settle();
   }
-  assert.deepEqual(second.WebSocket.made.map(socket => new URL(socket.url).searchParams.get('name')),
-    ['axiboard_app', 'axiboard', 'axiboard', 'axiboard', 'axiboard']);
+  assert.deepEqual(
+    second.WebSocket.made.map((socket) => new URL(socket.url).searchParams.get('name')),
+    ['axiboard_app', 'axiboard', 'axiboard', 'axiboard', 'axiboard'],
+  );
 });
 
 // --- 7. Cancelling and reconnecting ---
@@ -261,10 +301,17 @@ test('notifications/cancelled stops the wait of that call only, which then gets 
   await settle();
   socket.receive({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 7, reason: 'AbortError' } });
   await settle();
-  assert.deepEqual(made.control.calls.map(({ signal }) => signal.aborted), [true, false], 'only the call with that id, as a number');
+  assert.deepEqual(
+    made.control.calls.map(({ signal }) => signal.aborted),
+    [true, false],
+    'only the call with that id, as a number',
+  );
   made.control.calls[1].finish({ done: [] });
   await settle();
-  assert.deepEqual(socket.sent.map(message => message.id), ['7']);
+  assert.deepEqual(
+    socket.sent.map((message) => message.id),
+    ['7'],
+  );
 });
 
 test('a closed connection stops its calls, and their results never go on the next connection', async () => {

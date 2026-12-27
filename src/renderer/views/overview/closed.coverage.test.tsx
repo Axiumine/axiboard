@@ -13,7 +13,12 @@ import * as closed from './closed';
 import * as ov from './overview';
 
 const PREFS = { group: { by: 'none' } };
-const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
+const flush = async (): Promise<void> => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
 
 beforeEach(() => {
   installBrowserParts();
@@ -57,7 +62,7 @@ describe('labels', () => {
 describe('the previews kept', () => {
   const session = { sessionId: 'a', modified: 'M1' };
 
-  test('a text is kept until the session\'s `modified` changes', () => {
+  test("a text is kept until the session's `modified` changes", () => {
     const previews: Parameters<typeof closed.keepClosedPreviews>[0] = new Map();
     expect(closed.closedPreviewText(previews, session)).toBeNull();
     expect(closed.closedPreviewWanted(previews, session, 0)).toBe(true);
@@ -70,7 +75,16 @@ describe('the previews kept', () => {
 
   test('no text, or none for this id, is "none yet", asked again a minute later', () => {
     const previews: Parameters<typeof closed.keepClosedPreviews>[0] = new Map();
-    closed.keepClosedPreviews(previews, [{ id: 'a', modified: 'M1' }, { id: 'b', modified: 'M1' }, { id: 'c', modified: 'M1' }], { a: '', c: 5 }, 1000);
+    closed.keepClosedPreviews(
+      previews,
+      [
+        { id: 'a', modified: 'M1' },
+        { id: 'b', modified: 'M1' },
+        { id: 'c', modified: 'M1' },
+      ],
+      { a: '', c: 5 },
+      1000,
+    );
     expect(closed.closedPreviewText(previews, session)).toBeNull();
     expect(closed.closedPreviewWanted(previews, session, 1000 + closed.OVC_EMPTY_RETRY_MS - 1)).toBe(false);
     expect(closed.closedPreviewWanted(previews, session, 1000 + closed.OVC_EMPTY_RETRY_MS)).toBe(true);
@@ -200,7 +214,7 @@ describe('a closed card', () => {
     closed.onClosedCardsSeen([seen(el, true)]);
   });
 
-  test('a card made where nothing watches the page\'s cards is still drawn, and a card with no sort time is dated by its session', () => {
+  test("a card made where nothing watches the page's cards is still drawn, and a card with no sort time is dated by its session", () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     const card = closedCard(1);
     const el = closed.drawOverviewClosedCard({ id: card.id, session: card.session }, PREFS);
@@ -255,7 +269,7 @@ describe('a closed card', () => {
 });
 
 describe('the "+ N older" card', () => {
-  test('is one button per group, with its label, and a click shows the group\'s closed cards', () => {
+  test("is one button per group, with its label, and a click shows the group's closed cards", () => {
     const el = closed.drawOverviewClosedCard({ kind: 'older', groupKey: 'g1', count: 4 }, PREFS);
     expect(el.textContent).toBe('+ 4 older');
     expect(el.className).toBe('ov-older-card');
@@ -359,11 +373,11 @@ describe('Resume', () => {
 });
 
 describe('the menus', () => {
-  test('a closed card\'s menu is Resume, then the session\'s own items but its splits, and the search\'s leave-out', () => {
+  test("a closed card's menu is Resume, then the session's own items but its splits, and the search's leave-out", () => {
     mocks.sessionMenuItems.mockReturnValue([{ label: 'Split', splitItem: true }, { label: 'Pin session' }]);
     const el = draw(closedCard(2, { earlierIds: ['S9-0000'] }));
     expect(el.isConnected).toBe(false);
-    const labels = (session: Parameters<typeof closed.overviewClosedMenuItems>[0]): (string | undefined)[] => closed.overviewClosedMenuItems(session).map(item => item.label);
+    const labels = (session: Parameters<typeof closed.overviewClosedMenuItems>[0]): (string | undefined)[] => closed.overviewClosedMenuItems(session).map((item) => item.label);
     const session = sessionMap().get('S3-0000');
     expect(labels(session)).toEqual(['Resume', undefined, 'Pin session']);
     expect(closed.overviewClosedMenuItems(undefined)).toEqual([]);
@@ -377,7 +391,7 @@ describe('the menus', () => {
     const earlier = [makeSession(7), makeSession(8)];
     for (const session of earlier) sessionMap().set(session.sessionId, session);
     const items = closed.overviewEarlierMenuItems({ id: 'S7-0000', session: makeSession(6), earlierIds: ['S8-0000', 'gone', 'S9-0000'] });
-    expect(items.map(item => item.label)).toEqual(['Session 8', 'Session 9']);
+    expect(items.map((item) => item.label)).toEqual(['Session 8', 'Session 9']);
     expect(typeof items[0]?.hint).toBe('string');
     items[0]?.onClick?.();
     expect(closed.ovClosed.resuming.has('S8-0000')).toBe(true);

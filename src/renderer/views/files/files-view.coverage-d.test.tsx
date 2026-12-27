@@ -7,10 +7,7 @@ import { createEvent, fireEvent } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import type { FakeTabs } from '../../../../testing/page-doubles/cov12-files-page';
-import {
-  confirmOnTarget, api, page, view, file, AGENTS_TWO, NONE, fresh, rows, paths, rowFor, headerOf, labels, lastMenu,
-  item, editor, settle, setUpFilesView,
-} from '../../../../testing/page-doubles/cov12-files-view';
+import { confirmOnTarget, api, page, view, file, AGENTS_TWO, NONE, fresh, rows, paths, rowFor, headerOf, labels, lastMenu, item, editor, settle, setUpFilesView } from '../../../../testing/page-doubles/cov12-files-view';
 import { callsOf } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
@@ -69,7 +66,7 @@ describe('the "Opened files" filter', () => {
 });
 
 describe('a missing agent file that was also opened', () => {
-  test('its row in the project\'s group is not a listed one: it is taken off the opened list without the editors', async () => {
+  test("its row in the project's group is not a listed one: it is taken off the opened list without the editors", async () => {
     const gone = file('/work/demo/AGENTS.md', { exists: false });
     await fresh({ agents: { global: { files: [] }, projects: [{ folder: 'demo', projectPath: '/work/demo', shortName: 'demo', files: [gone] }] }, opened: { opened: [gone], pinned: [], pinnedProjects: [] } });
     await view.loadFiles();
@@ -98,7 +95,7 @@ describe('a pinned row moved by dragging', () => {
     drag('dragOver', rowFor('/p/b.md'), { types: [type] });
   });
 
-  test('a pinned project\'s group is moved the same way', async () => {
+  test("a pinned project's group is moved the same way", async () => {
     await fresh({ agents: AGENTS_TWO, opened: { opened: [], pinned: [], pinnedProjects: ['demo', 'other'] } });
     await view.loadFiles();
     api.movePinnedFilesProject.mockResolvedValue({ opened: [], pinned: [], pinnedProjects: ['other', 'demo'] });
@@ -115,7 +112,10 @@ describe('the corners of what main answers', () => {
     tab.dataset.tab = 'memory';
     document.body.append(tab);
     await fresh(NONE);
-    api.listDrafts.mockResolvedValue([{ filePath: '/work/dir/', updatedAt: 1, exists: true }, { filePath: '', updatedAt: 2, exists: true }]);
+    api.listDrafts.mockResolvedValue([
+      { filePath: '/work/dir/', updatedAt: 1, exists: true },
+      { filePath: '', updatedAt: 2, exists: true },
+    ]);
     view.initFilesView();
     await settle();
     expect(rowFor('/work/dir/').querySelector('.session-summary')?.textContent).toBe('/work/dir/');
@@ -154,13 +154,16 @@ describe('the corners of what main answers', () => {
 
   test('a tab that another path filled while the file was read is not filled again', async () => {
     await fresh(NONE);
-    const tabs = (unchecked<(host: HTMLElement, options: never) => FakeTabs>(page.newEditorTabs));
+    const tabs = unchecked<(host: HTMLElement, options: never) => FakeTabs>(page.newEditorTabs);
     expect(tabs).toBeDefined();
     api.readFileForPanel.mockResolvedValueOnce(ok());
     await view.openFileHere('/p/a.md');
     const first = must(editor().find('/p/a.md'));
     first.loaded = false;
-    api.readFileForPanel.mockImplementationOnce(() => { first.loaded = true; return Promise.resolve(ok('later')); });
+    api.readFileForPanel.mockImplementationOnce(() => {
+      first.loaded = true;
+      return Promise.resolve(ok('later'));
+    });
     await view.openFileHere('/p/a.md');
     expect(editor().fill).toHaveBeenCalledTimes(1);
   });

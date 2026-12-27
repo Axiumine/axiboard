@@ -60,14 +60,24 @@ const windowOfPage = (page: WebContents) => BrowserWindow.fromWebContents(page);
 function createClosing(deps: PageToolsDeps) {
   const { ipcMain, dialog, getSetting, setSetting, drafts, mainWindow, projectsRoot, toolWindowKindOf } = deps;
   const shortcuts = deps.createShortcuts({
-    getSetting, setSetting, mac: process.platform === 'darwin',
-    emit: (channel, ...args) => { for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, ...args); },
+    getSetting,
+    setSetting,
+    mac: process.platform === 'darwin',
+    emit: (channel, ...args) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, ...args);
+    },
   });
   shortcuts.register(ipcMain);
   const places = new PlaceAsker(ipcMain);
   const isPlace: UntitledDeps['isPlace'] = (page) => /^(session$|project-)/.test(String(toolWindowKindOf(page)));
   const untitled = new deps.UntitledWindows(ipcMain, {
-    files: deps.windows.viewerWindows, dialog, places, mainWindow, isFor: shortcuts.isFor, projectsRoot, isPlace,
+    files: deps.windows.viewerWindows,
+    dialog,
+    places,
+    mainWindow,
+    isFor: shortcuts.isFor,
+    projectsRoot,
+    isPlace,
   });
   const unsavedClose = new deps.UnsavedClose({ app, dialog, drafts, mainWindow, windowOf: windowOfPage, stay: deps.stay, ipcMain, untitled });
   return { places, isPlace, unsavedClose };
@@ -110,7 +120,10 @@ export function createPageTools(deps: PageToolsDeps) {
   const { commandsWindows, insertInChat } = deps.createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow: mainWindow() }));
   // The Improve prompt window, for the session it was opened for (prompt-improver-windows.ts).
   const { promptImproverWindows } = createPromptImproverWindow(ipcMain, { createPromptImproverWindows, bringForward }, () => ({
-    createPageWindow, appPaths, sessionWindows: sessionWindows(), mainWindow: mainWindow(),
+    createPageWindow,
+    appPaths,
+    sessionWindows: sessionWindows(),
+    mainWindow: mainWindow(),
   }));
   return { ...closing, ...opening, windowOfPage, webWindows, commandsWindows, insertInChat, promptImproverWindows };
 }

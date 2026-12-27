@@ -65,16 +65,26 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
   // The find bar of what is shown: another view closes it.
   const [finding, setFinding] = useState(false);
-  const showView = useCallback((next: SessionView) => { setFinding(false); setView(next); }, [setView]);
+  const showView = useCallback(
+    (next: SessionView) => {
+      setFinding(false);
+      setView(next);
+    },
+    [setView],
+  );
   const viewRef = useRef(view);
-  useEffect(() => { viewRef.current = view; }, [view]);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
   const follow = useCallback((next: string) => onSessionChange(next, viewRef.current), [onSessionChange]);
   const data = useSessionData(sessionId, follow);
   const context = useContextUsage(data.sessionId);
   const { session, state, track, working, isTerminal, running } = data;
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;
   // Asked again for a view (a resumed session opens on its terminal).
-  useEffect(() => { if (askedView) setView(askedView); }, [askedView, setView]);
+  useEffect(() => {
+    if (askedView) setView(askedView);
+  }, [askedView, setView]);
 
   // Read while on screen: the computer clears its unread and needs-you marks.
   const focused = useIsFocused();
@@ -83,13 +93,13 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
 
   const hinge = useHinge();
   const canSplit = isDuoModel() && !!hinge && !isTerminal;
-  const extra = canSplit
-    ? [{ label: 'Split screen', hint: 'chat on the left, terminal on the right', onPress: () => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', from: 'project' } }) }]
-    : [];
+  const extra = canSplit ? [{ label: 'Split screen', hint: 'chat on the left, terminal on the right', onPress: () => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', from: 'project' } }) }] : [];
   // An archived session is not in the list the sheet reads; its id is enough for the sheet.
-  const sheetSession: Session | null = actionsOpen ? session ?? { sessionId: shownId, projectPath: '', archived: 1 } : null;
+  const sheetSession: Session | null = actionsOpen ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
 
-  const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
+  const resume = async () => {
+    if (await data.launch('resume')) showView('terminal');
+  };
   const fork = async () => {
     const id = await data.launch('fork');
     if (id) onSessionChange(id, 'terminal');
@@ -106,7 +116,10 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
         plain={isTerminal}
         waiting={state === 'attention'}
         onChange={(next) => {
-          if (next === 'cards') { onShowCards(); return; }
+          if (next === 'cards') {
+            onShowCards();
+            return;
+          }
           if (!isTerminal) remember(next);
           onChooseView();
           showView(next);
@@ -114,18 +127,18 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
       >
         <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
         <ContextMeter usage={context} />
         {canFind ? (
-          <Pressable
-            onPress={() => setFinding(!finding)}
-            hitSlop={8}
-            style={({ pressed }) => [styles.find, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={finding ? 'Close find' : 'Find'}
-          >
+          <Pressable onPress={() => setFinding(!finding)} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={finding ? 'Close find' : 'Find'}>
             <Ionicons name={finding ? 'close' : 'search-outline'} size={18} color={colors.textDim} />
           </Pressable>
         ) : null}
@@ -137,12 +150,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
       </SessionsSwitchBar>
       <LaunchedBy session={session} />
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} />
-      <SessionActions
-        session={sheetSession}
-        onClose={onCloseActions}
-        extra={extra}
-        trailing={[{ label: 'Project actions…', onPress: onProjectActions }]}
-      />
+      <SessionActions session={sheetSession} onClose={onCloseActions} extra={extra} trailing={[{ label: 'Project actions…', onPress: onProjectActions }]} />
     </View>
   );
 }

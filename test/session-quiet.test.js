@@ -14,25 +14,39 @@ function world(t, { settings = {} } = {}) {
   t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: START });
   const h = { settings: { isOn: true, alertAfter: 30, ...settings }, sessions: new Map(), signs: {}, reads: [], events: [], alerts: [], takenBack: [], warned: [], rows: {} };
   let sink;
-  watchSessionQuiet((added) => { sink = added; }, {
-    sessions: () => h.sessions,
-    row: id => (id in h.rows ? h.rows[id] : { sessionId: id }),
-    signsOf: (row, since) => {
-      h.reads.push(row.sessionId);
-      const signs = h.signs[row.sessionId];
-      if (signs instanceof Error) throw signs;
-      return { lastAt: since, command: null, ...signs };
+  watchSessionQuiet(
+    (added) => {
+      sink = added;
     },
-    settings: () => h.settings,
-    emit: (...event) => h.events.push(event),
-    alert: (id, words) => h.alerts.push([id, words.body, words.plain]),
-    takeBack: id => h.takenBack.push(id),
-    log: { warn: line => h.warned.push(line) },
-  });
+    {
+      sessions: () => h.sessions,
+      row: (id) => (id in h.rows ? h.rows[id] : { sessionId: id }),
+      signsOf: (row, since) => {
+        h.reads.push(row.sessionId);
+        const signs = h.signs[row.sessionId];
+        if (signs instanceof Error) throw signs;
+        return { lastAt: since, command: null, ...signs };
+      },
+      settings: () => h.settings,
+      emit: (...event) => h.events.push(event),
+      alert: (id, words) => h.alerts.push([id, words.body, words.plain]),
+      takeBack: (id) => h.takenBack.push(id),
+      log: { warn: (line) => h.warned.push(line) },
+    },
+  );
   h.hear = (channel, ...args) => sink(channel, args);
-  h.open = (id, more = {}) => { const session = { ...more }; h.sessions.set(id, session); return session; };
-  h.busy = (id, on, key = '_cliBusy') => { h.sessions.get(id)[key] = on; h.hear(key === '_cliBusy' ? 'cli-busy-state' : 'cli-subagent-state', id, on); };
-  h.pass = (minutes) => { for (let i = 0; i < minutes; i++) t.mock.timers.tick(LOOK_EVERY_MS); };
+  h.open = (id, more = {}) => {
+    const session = { ...more };
+    h.sessions.set(id, session);
+    return session;
+  };
+  h.busy = (id, on, key = '_cliBusy') => {
+    h.sessions.get(id)[key] = on;
+    h.hear(key === '_cliBusy' ? 'cli-busy-state' : 'cli-subagent-state', id, on);
+  };
+  h.pass = (minutes) => {
+    for (let i = 0; i < minutes; i++) t.mock.timers.tick(LOOK_EVERY_MS);
+  };
   return h;
 }
 
@@ -116,7 +130,10 @@ test('a session that waits for the user, that is idle, ended or a terminal is no
   h.pass(6);
   ended.exited = true;
   h.hear('process-exited', 'a', 0);
-  assert.deepEqual(h.events.map(([, , quiet]) => !!quiet), [true, false]);
+  assert.deepEqual(
+    h.events.map(([, , quiet]) => !!quiet),
+    [true, false],
+  );
   h.hear('something-else', 'a');
 });
 
@@ -184,7 +201,10 @@ test('a session that cannot be read stops no other', (t) => {
   h.busy('bad', true);
   h.busy('good', true);
   h.pass(5);
-  assert.deepEqual(h.events.map(([, id]) => id), ['good']);
+  assert.deepEqual(
+    h.events.map(([, id]) => id),
+    ['good'],
+  );
   assert.match(h.warned[0], /session=bad not read: no such table/);
 });
 

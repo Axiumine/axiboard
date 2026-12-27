@@ -49,7 +49,10 @@ function openTab(action: Extract<Action, { op: 'open-tab' }>, run: Run): Promise
 function openRun({ repoPath, runId, service }: Extract<Action, { op: 'open-run' }>, run: Run): Promise<boolean> {
   const { project } = run;
   const onGone = rowIsOld(run);
-  if (service === 'gitlab') return showGit(run, 'gitlab-pipelines', repoPath, () => { wantedPipelines.want(project.id, repoPath, { id: runId, onGone }); });
+  if (service === 'gitlab')
+    return showGit(run, 'gitlab-pipelines', repoPath, () => {
+      wantedPipelines.want(project.id, repoPath, { id: runId, onGone });
+    });
   return showGit(run, 'actions', repoPath, () => {
     turnToPage(project, repoPath, { kind: 'run', runId, attempt: null, tab: 'summary' });
     wantedRuns.want(project.id, repoPath, { runId, onGone });
@@ -62,13 +65,13 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
   const { data, error } = await whileHere(run, own.loadProjectPlan(project));
   if (!data) throw new Error(error ?? 'Could not read the plan');
   if (file === 'todos') {
-    const todo = active(data.todos).find(one => one.id === id);
+    const todo = active(data.todos).find((one) => one.id === id);
     if (!todo) throw new Gone('This todo is no longer there.');
     own.showStartItemMenu(project, { kind: 'todos', itemText: todo.text, prompt: own.todoPrompt(data, todo) }, anchor);
     return;
   }
   for (const phase of active(data.plan?.phases)) {
-    const item = phase.items.find(one => one.id === id);
+    const item = phase.items.find((one) => one.id === id);
     if (item) own.showStartItemMenu(project, { kind: 'plan', itemText: item.text, prompt: itemPrompt(data, phase, item) }, anchor);
     else if (phase.id === id) own.showStartItemMenu(project, { kind: 'plan', itemText: phase.title, prompt: own.phasePrompt(data, phase) }, anchor);
     else continue;
@@ -81,7 +84,13 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
 async function openJob({ jobId, at }: Extract<Action, { op: 'open-job' }>, run: Run): Promise<boolean> {
   const { id } = run.project;
   const state = await whileHere(run, window.api.getFactoryState(id));
-  const gone = 'error' in state ? null : goneText(state.jobs.find(job => job.id === jobId), at);
+  const gone =
+    'error' in state
+      ? null
+      : goneText(
+          state.jobs.find((job) => job.id === jobId),
+          at,
+        );
   if (gone) throw new Gone(gone);
   return showTab(run, 'factory', () => {
     if (at) wantAsk(id, jobId, at);
@@ -94,24 +103,38 @@ export const OPENERS = {
   ...SESSION_OPENERS,
   'open-tab': openTab,
   'open-file': openFile,
-  'open-url': async ({ url }) => { await window.api.openExternal(url); },
-  'open-pull-request': ({ repoPath, number, url }, run) => (url ? window.api.openExternal(url) : showGit(run, 'pulls', repoPath, () => {
-    // What the view said of another one is over.
-    prTabState(run.project.id).notice = null;
-    wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
-  })),
-  'open-merge-request': ({ repoPath, iid, isMerged }, run) => showGit(run, 'gitlab-mrs', repoPath, () => {
-    wantedMrs.want(run.project.id, repoPath, { iid, onGone: isMerged ? null : rowIsOld(run) });
-  }),
-  'open-issue': ({ repoPath, number, service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-issues' : 'issues', repoPath, () => {
-    (service === 'gitlab' ? wantedGitlabIssues : wantedIssues).want(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
-  }),
+  'open-url': async ({ url }) => {
+    await window.api.openExternal(url);
+  },
+  'open-pull-request': ({ repoPath, number, url }, run) =>
+    url
+      ? window.api.openExternal(url)
+      : showGit(run, 'pulls', repoPath, () => {
+          // What the view said of another one is over.
+          prTabState(run.project.id).notice = null;
+          wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
+        }),
+  'open-merge-request': ({ repoPath, iid, isMerged }, run) =>
+    showGit(run, 'gitlab-mrs', repoPath, () => {
+      wantedMrs.want(run.project.id, repoPath, { iid, onGone: isMerged ? null : rowIsOld(run) });
+    }),
+  'open-issue': ({ repoPath, number, service }, run) =>
+    showGit(run, service === 'gitlab' ? 'gitlab-issues' : 'issues', repoPath, () => {
+      (service === 'gitlab' ? wantedGitlabIssues : wantedIssues).want(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
+    }),
   'open-run': openRun,
-  'open-deployments': ({ repoPath }, run) => showGit(run, 'actions', repoPath, () => { turnToPage(run.project, repoPath, { kind: 'deployments' }); }),
+  'open-deployments': ({ repoPath }, run) =>
+    showGit(run, 'actions', repoPath, () => {
+      turnToPage(run.project, repoPath, { kind: 'deployments' });
+    }),
   'open-job': openJob,
   'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
-  'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
-  'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },
+  'new-session': (_, { project, anchor }) => {
+    call.showNewSessionMenu(project, null, anchor);
+  },
+  'pick-task': (_, { project, anchor }) => {
+    call.showTaskPopover(call.taskPseudoProject(project), anchor);
+  },
   'write-file': (action, run) => (action.name === 'note.md' ? call.openProjectNote(run.project) : writeFile(action, run)),
   'start-plan-item': startPlanItem,
   // The app has no login of its own: the view says how to sign in, with the command of the service.

@@ -68,9 +68,4 @@ function genUiOf(item: ChatItem): GenUiRef | null {
   };
 }
 
-export {
-  GENUI_ID_PATTERN,
-  isShowUiName,
-  genUiIdIn,
-  genUiOf,
-};
+export { GENUI_ID_PATTERN, isShowUiName, genUiIdIn, genUiOf };

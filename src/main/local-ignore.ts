@@ -16,7 +16,7 @@ import { isHgRoot } from './vcs-detect';
 import { codeOf } from '../common/unknown-values';
 
 const EXCLUDE_FILE = 'axiboard-ignore';
-const BLOCK_START = '# axiboard:managed start (the project folder\'s local files and the repositories inside it; kept by Axiboard)';
+const BLOCK_START = "# axiboard:managed start (the project folder's local files and the repositories inside it; kept by Axiboard)";
 const BLOCK_END = '# axiboard:managed end';
 
 /** A path of the repository as a `rootglob:` pattern: its glob characters escaped. */
@@ -24,7 +24,10 @@ const rootglob = (rel: string): string => `rootglob:${rel.replace(/[\\*?[\]{}]/g
 
 /** Where `name` of `dir` is, from the root of its repository, with '/'. */
 const inRepo = (root: string, dir: string, name: string): string =>
-  path.relative(fs.realpathSync(root), path.join(fs.realpathSync(dir), name)).split(path.sep).join('/');
+  path
+    .relative(fs.realpathSync(root), path.join(fs.realpathSync(dir), name))
+    .split(path.sep)
+    .join('/');
 
 /** Whether Mercurial leaves the file out; null outside a repository and when hg cannot say. */
 async function hgIsIgnored(dir: string, name: string): Promise<boolean | null> {
@@ -48,7 +51,9 @@ async function isIgnored(dir: string, name: string): Promise<boolean | null> {
 }
 
 function textOf(file: string): string {
-  try { return fs.readFileSync(file, 'utf8'); } catch (err) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (err) {
     if (codeOf(err) !== 'ENOENT') throw err;
     return '';
   }

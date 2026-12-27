@@ -34,15 +34,41 @@ export async function placeInFront({ core, host }: VoiceToolsDeps['sources']): P
 }
 
 export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; control: VoiceControl; thinking: Thinking } {
-  const { chosenModel, env, log, ipcMain, sources: { host } } = deps;
+  const {
+    chosenModel,
+    env,
+    log,
+    ipcMain,
+    sources: { host },
+  } = deps;
   const ollama = new Ollama({ address: () => env.OLLAMA_HOST });
   const model = new LocalModel({
-    ollama, chosen: chosenModel, freeMb: () => systemMachine().freeMb, now: () => Date.now(), log,
+    ollama,
+    chosen: chosenModel,
+    freeMb: () => systemMachine().freeMb,
+    now: () => Date.now(),
+    log,
   });
   const control = new VoiceControl({ ...deps, tools: createVoiceTools({ ...deps, inFront: () => placeInFront(deps.sources) }) });
   const setup = new ModelSetup({
-    ollama, chosen: chosenModel, now: () => Date.now(), log, changed: (state) => { host.app.screen.send('local-model-changed', state); },
-    understand: said => model.step({ messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: said }], tools: control.tools() }, new AbortController().signal),
+    ollama,
+    chosen: chosenModel,
+    now: () => Date.now(),
+    log,
+    changed: (state) => {
+      host.app.screen.send('local-model-changed', state);
+    },
+    understand: (said) =>
+      model.step(
+        {
+          messages: [
+            { role: 'system', content: SYSTEM },
+            { role: 'user', content: said },
+          ],
+          tools: control.tools(),
+        },
+        new AbortController().signal,
+      ),
   });
   registerLocalModel(ipcMain, setup);
   offerLocalModels(setup);

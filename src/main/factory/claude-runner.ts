@@ -58,7 +58,9 @@ function resultOf(line: string): Dict | null {
 /** Reads the lines of a stream as it comes, in pieces of any size, and keeps the last result line. */
 function createResultReader(): { push: (chunk: string) => void; result: () => Dict | null } {
   let last: Dict | null = null;
-  const lines = createLineSplitter((line) => { last = resultOf(line) || last; });
+  const lines = createLineSplitter((line) => {
+    last = resultOf(line) || last;
+  });
   return {
     push: lines.push,
     result() {
@@ -67,7 +69,6 @@ function createResultReader(): { push: (chunk: string) => void; result: () => Di
     },
   };
 }
-
 
 /** The refused tool calls of a result, as "Tool: command" or just the tool. */
 function denialsOf(result: Dict): string[] {
@@ -80,9 +81,7 @@ function denialsOf(result: Dict): string[] {
 }
 
 /** The subtypes the CLI reports that say more in plain words than by their name. */
-const PLAIN_SUBTYPES: ReadonlyMap<string, string> = new Map([
-  ['error_max_structured_output_retries', 'The model could not give its answer in the required shape after several tries.'],
-]);
+const PLAIN_SUBTYPES: ReadonlyMap<string, string> = new Map([['error_max_structured_output_retries', 'The model could not give its answer in the required shape after several tries.']]);
 
 /** What the CLI said when it reported an error: its subtype and its text (or the plain words of a subtype that has them). */
 function reportedError(result: Dict): string {
@@ -108,8 +107,16 @@ function failure(shell: ShellResult, result: Dict | null, timeoutMs: number): st
 function shellRun(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps, onStdout: (chunk: string) => void): ShellRun {
   const { cwd, env, launch, timeoutMs, onKill } = spec;
   return {
-    cli: 'claude', binary: deps.binary, args: claudeArgs(spec), stdin: spec.prompt,
-    cwd, env, launch, timeoutMs, onStdout, ...(onKill ? { onKill } : {}),
+    cli: 'claude',
+    binary: deps.binary,
+    args: claudeArgs(spec),
+    stdin: spec.prompt,
+    cwd,
+    env,
+    launch,
+    timeoutMs,
+    onStdout,
+    ...(onKill ? { onKill } : {}),
   };
 }
 
@@ -153,11 +160,13 @@ function appendTo(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps, chunk: string):
 async function runClaudeStage(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps): Promise<ClaudeStageResult> {
   const live = createResultReader();
   const log = createLogFilter((text) => appendTo(spec, deps, text));
-  const shell = await deps.run(shellRun(spec, deps, (chunk) => {
-    live.push(chunk);
-    log(chunk);
-    spec.onOutput?.(chunk);
-  }));
+  const shell = await deps.run(
+    shellRun(spec, deps, (chunk) => {
+      live.push(chunk);
+      log(chunk);
+      spec.onOutput?.(chunk);
+    }),
+  );
   const fromStream = createResultReader();
   fromStream.push(shell.stdout);
   return summarize(shell, live.result() || fromStream.result(), { timeoutMs: spec.timeoutMs, now: (deps.now ?? Date.now)() });

@@ -11,7 +11,10 @@ const api = {
   platform: 'darwin',
   getShortcuts: vi.fn((): Promise<ShortcutChanges> => Promise.resolve({})),
   pauseShortcuts: vi.fn(() => Promise.resolve()),
-  onShortcutsChanged: (callback: typeof told) => { told = callback; return () => {}; },
+  onShortcutsChanged: (callback: typeof told) => {
+    told = callback;
+    return () => {};
+  },
 };
 const press = (key: string, code: string, over: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key, code, ...over });
 
@@ -22,7 +25,9 @@ beforeEach(() => {
   shortcutChanges.set({});
   pauseShortcuts(false);
 });
-afterEach(() => { pauseShortcuts(false); });
+afterEach(() => {
+  pauseShortcuts(false);
+});
 
 test('the first keys, on the Mac and elsewhere', () => {
   expect(commandOf(press('n', 'KeyN', { metaKey: true }))).toBe('new');
@@ -40,7 +45,7 @@ test('typing is never a shortcut', () => {
   for (const event of [press('n', 'KeyN'), press('N', 'KeyN', { shiftKey: true }), press('Shift', 'ShiftLeft', { shiftKey: true, metaKey: true })]) expect(commandOf(event)).toBeNull();
 });
 
-test('the user\'s keys, as main sends them and as they change', async () => {
+test("the user's keys, as main sends them and as they change", async () => {
   api.getShortcuts.mockResolvedValueOnce({ new: null, fork: 'F6' });
   await startShortcuts();
   expect(commandOf(press('n', 'KeyN', { metaKey: true }))).toBeNull();
@@ -65,14 +70,18 @@ test('while one is recorded no press is a shortcut, here and in the main process
   expect(commandOf(press('n', 'KeyN', { metaKey: true }))).toBe('new');
 });
 
-test('the keys beside a button\'s name follow the command\'s', () => {
+test("the keys beside a button's name follow the command's", () => {
   const shown: string[] = [];
-  followKeys('commands', (keys) => { shown.push(keys); });
+  followKeys('commands', (keys) => {
+    shown.push(keys);
+  });
   shortcutChanges.set({ commands: 'Cmd+Digit1' });
   shortcutChanges.set({ commands: null });
   expect(shown).toEqual([' (⇧⌘K)', ' (⌘1)', '']);
   api.platform = 'win32';
-  followKeys('improve-prompt', (keys) => { shown.push(keys); });
+  followKeys('improve-prompt', (keys) => {
+    shown.push(keys);
+  });
   expect(shown.at(-1)).toBe(' (Ctrl+Shift+B)');
 });
 

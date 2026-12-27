@@ -70,7 +70,9 @@ function useWtFormState(confirm: string) {
   return {
     shown: { error, label, confirmOff, busy },
     set: { setErrorText, setLabelText, setConfirmOff, setBusy },
-    busyRef, labelRef, confirmOffRef,
+    busyRef,
+    labelRef,
+    confirmOffRef,
   };
 }
 
@@ -89,12 +91,21 @@ interface WtFormUiParts {
 /** What onReady and submit are given. */
 function formUi({ dialogRef, confirmRef, state: { set, labelRef, confirmOffRef }, now }: WtFormUiParts): WtFormUi {
   return {
-    get dialog() { return present(dialogRef.current, 'dialog'); },
-    get confirmBtn() { return present(confirmRef.current, 'confirm button'); },
-    setError(text) { now(() => set.setErrorText(text || '')); },
+    get dialog() {
+      return present(dialogRef.current, 'dialog');
+    },
+    get confirmBtn() {
+      return present(confirmRef.current, 'confirm button');
+    },
+    setError(text) {
+      now(() => set.setErrorText(text || ''));
+    },
     setConfirm(next, on = true) {
       now(() => {
-        if (next) { labelRef.current = next; set.setLabelText(next); }
+        if (next) {
+          labelRef.current = next;
+          set.setLabelText(next);
+        }
         confirmOffRef.current = !on;
         set.setConfirmOff(!on);
       });
@@ -129,7 +140,11 @@ async function confirmForm<T>({ state: { busyRef, labelRef, confirmOffRef, set }
     set.setLabelText('Working…');
   });
   let result: WtSubmitResult<T>;
-  try { result = await submit(); } catch (err) { result = { error: errorOf(err) }; }
+  try {
+    result = await submit();
+  } catch (err) {
+    result = { error: errorOf(err) };
+  }
   busyRef.current = false;
   const error = result && typeof result === 'object' && 'error' in result && result.error ? String(result.error) : '';
   now(() => {
@@ -144,6 +159,30 @@ async function confirmForm<T>({ state: { busyRef, labelRef, confirmOffRef, set }
   closeWith<T>(result, finish);
 }
 
+/** Escape, captured so nothing under the dialog sees it. */
+function useEscapeCancel(cancel: () => void): void {
+  useGlobalEvent(
+    'document',
+    'keydown',
+    (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      cancel();
+    },
+    { capture: true },
+  );
+}
+
+/** Run `fn` with `committing` set, so that what it changes is not flushed inside the commit. */
+function whileCommitting(committing: RefObject<boolean>, fn: () => void): void {
+  committing.current = true;
+  try {
+    fn();
+  } finally {
+    committing.current = false;
+  }
+}
+
 /** The dialog's state and its two ways out: Cancel (and Escape) and confirm. */
 function useWtForm<T>(props: WtFormDialogProps<T>) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -152,7 +191,10 @@ function useWtForm<T>(props: WtFormDialogProps<T>) {
   const state = useWtFormState(props.confirm ?? 'Save');
   // Inside the first layout effect React is committing: no flushSync there.
   const committing = useRef(false);
-  const now: Now = (fn) => { if (committing.current) fn(); else flushSync(fn); };
+  const now: Now = (fn) => {
+    if (committing.current) fn();
+    else flushSync(fn);
+  };
   const finished = useRef(false);
   const ready = useRef(false);
   const latest = useRef(props);
@@ -163,25 +205,21 @@ function useWtForm<T>(props: WtFormDialogProps<T>) {
     finished.current = true;
     latest.current.onFinish(value);
   };
-  const cancel = (): void => { if (!state.busyRef.current) finish(null); };
+  const cancel = (): void => {
+    if (!state.busyRef.current) finish(null);
+  };
 
   const ui = formUi({ dialogRef, confirmRef, state, now });
   const uiRef = useRef(ui);
   uiRef.current = ui;
 
-  // Escape, captured so nothing under the dialog sees it.
-  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    cancel();
-  }, { capture: true });
+  useEscapeCancel(cancel);
 
   // onReady once the body is in the page, then focus the first field (or Cancel).
   useLayoutEffect(() => {
     if (ready.current) return;
     ready.current = true;
-    committing.current = true;
-    try { latest.current.onReady?.(uiRef.current); } finally { committing.current = false; }
+    whileCommitting(committing, () => latest.current.onReady?.(uiRef.current));
     const dialog = dialogRef.current;
     if (dialog && !dialog.contains(activeElementInPage())) {
       (dialog.querySelector<HTMLElement>(FIRST_FIELD) || cancelRef.current)?.focus();
@@ -202,10 +240,22 @@ export function WtFormDialog<T = unknown>(props: WtFormDialogProps<T>): ReactEle
       <div ref={dialogRef} className={`add-project-dialog ws-prompt wt-dialog${wide ? ' wt-dialog--wide' : ''}`} role="dialog" aria-modal="true">
         <h3>{title}</h3>
         {body === undefined ? <div className="wt-dialog-body" dangerouslySetInnerHTML={{ __html: html }} /> : <div className="wt-dialog-body">{body}</div>}
-        <div className="wt-dialog-error" hidden={!error}>{error}</div>
+        <div className="wt-dialog-error" hidden={!error}>
+          {error}
+        </div>
         <div className="add-project-actions">
-          <button ref={cancelRef} className="add-project-cancel-btn" type="button" disabled={busy} onClick={cancel}>Cancel</button>
-          <button ref={confirmRef} className={`add-project-add-btn${danger ? ' wt-danger' : ''}`} type="button" disabled={confirmOff} onClick={() => { void onConfirm(); }}>
+          <button ref={cancelRef} className="add-project-cancel-btn" type="button" disabled={busy} onClick={cancel}>
+            Cancel
+          </button>
+          <button
+            ref={confirmRef}
+            className={`add-project-add-btn${danger ? ' wt-danger' : ''}`}
+            type="button"
+            disabled={confirmOff}
+            onClick={() => {
+              void onConfirm();
+            }}
+          >
             {label}
           </button>
         </div>
@@ -231,7 +281,17 @@ export function wtFormDialog<T = unknown>(options: WtFormOptions<T>): Promise<T 
       resolve(value);
     };
     let ready: WtFormUi | null = null;
-    mountIsland(container, <WtFormDialog<T> {...options} onReady={(ui) => { ready = ui; }} onFinish={onFinish} />, { sync: true });
+    mountIsland(
+      container,
+      <WtFormDialog<T>
+        {...options}
+        onReady={(ui) => {
+          ready = ui;
+        }}
+        onFinish={onFinish}
+      />,
+      { sync: true },
+    );
     const ui = ready as WtFormUi | null;
     if (ui && options.onReady) flushSync(() => options.onReady?.(ui));
   });

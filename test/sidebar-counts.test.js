@@ -19,11 +19,28 @@ function setup(t, opened) {
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
   const settings = {};
-  const claudeAccounts = createClaudeAccounts({ home, env: {}, getSetting: key => settings[key] ?? null, setSetting: (key, value) => { settings[key] = value; } });
+  const claudeAccounts = createClaudeAccounts({
+    home,
+    env: {},
+    getSetting: (key) => settings[key] ?? null,
+    setSetting: (key, value) => {
+      settings[key] = value;
+    },
+  });
   claudeAccounts.add('~/.claude-work', { confirmed: true });
   const handlers = {};
-  register({ handle: (channel, fn) => { handlers[channel] = fn; } }, () => ({ claudeAccounts, readOpenedFilesState: () => ({ opened }) }));
-  const write = (file) => { fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true }); fs.writeFileSync(path.join(home, file), '# A plan'); };
+  register(
+    {
+      handle: (channel, fn) => {
+        handlers[channel] = fn;
+      },
+    },
+    () => ({ claudeAccounts, readOpenedFilesState: () => ({ opened }) }),
+  );
+  const write = (file) => {
+    fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true });
+    fs.writeFileSync(path.join(home, file), '# A plan');
+  };
   return { home, write, counts: handlers['get-sidebar-counts'] };
 }
 

@@ -36,8 +36,7 @@ function adoptTerminal(entry: TerminalEntry, cardEl: HTMLElement, id: string): v
 }
 
 /** The time a card shows: its sort's, else the session's `modified`. */
-const shownTime = (sortTime: number, session: OverviewSession): Date =>
-  new Date(sortTime || (session.modified === undefined ? '' : session.modified));
+const shownTime = (sortTime: number, session: OverviewSession): Date => new Date(sortTime || (session.modified === undefined ? '' : session.modified));
 
 export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: OverviewPrefs): HTMLElement {
   const entry = present(openTerminals().get(card.id), 'terminal of an open card');
@@ -115,20 +114,33 @@ interface Held {
 /** What the header's buttons do. */
 function headerHandlers({ idOf, sessionOf }: Held): Pick<OverviewCardHeaderProps, 'onCommands' | 'onImprove' | 'onPopOut' | 'onSplit' | 'onMaximize' | 'onStop' | 'onMore'> {
   return {
-    onCommands: button => {
-      if (outer.commandPaletteOpenAt(button)) { outer.closeCommandPalette(); return; }
+    onCommands: (button) => {
+      if (outer.commandPaletteOpenAt(button)) {
+        outer.closeCommandPalette();
+        return;
+      }
       own.selectOverviewCard(idOf());
       outer.openCommandPalette({ anchor: button });
     },
-    onImprove: button => {
+    onImprove: (button) => {
       own.selectOverviewCard(idOf());
       outer.openPromptImprover({ anchor: button });
     },
-    onPopOut: () => { outer.popOutSession(idOf()); },
-    onSplit: () => { outer.dockInOverview(idOf()); },
-    onMaximize: () => { own.toggleOverviewMaximize(idOf()); },
-    onStop: () => { void outer.confirmAndStopSession(idOf()); },
-    onMore: button => { outer.showContextMenu(own.overviewCardMenuItems(sessionOf()), { anchor: button }); },
+    onPopOut: () => {
+      outer.popOutSession(idOf());
+    },
+    onSplit: () => {
+      outer.dockInOverview(idOf());
+    },
+    onMaximize: () => {
+      own.toggleOverviewMaximize(idOf());
+    },
+    onStop: () => {
+      void outer.confirmAndStopSession(idOf());
+    },
+    onMore: (button) => {
+      outer.showContextMenu(own.overviewCardMenuItems(sessionOf()), { anchor: button });
+    },
   };
 }
 
@@ -138,17 +150,21 @@ function mountHeader(header: HTMLElement, held: Held): void {
   // The session's Commands palette (command-catalog-view.js) and the prompt improver.
   const hasCommands = outer.sessionHasCommandCatalog(session);
   const hasImprove = outer.promptImproverMade() && session.type !== 'terminal';
-  mountIsland(header, createElement(OverviewCardHeader, {
-    sessionId: held.idOf(),
-    icons: { split: OV_ICONS.split, maximize: OV_ICONS.maximize, stop: OV_ICONS.stop, more: outer.PICONS.dots(12) },
-    commandsIcon: hasCommands ? outer.ICONS.commands(12) : null,
-    improve: hasImprove ? { icon: outer.ICONS.sparkle(12), visible: outer.sessionCanImprove(session) } : null,
-    running: outer.app.activePtyIds.has(held.idOf()),
-    popOutHidden: false,
-    splitHidden: false,
-    popOutIcon: outer.ICONS.popOut(12),
-    ...headerHandlers(held),
-  }), { sync: true });
+  mountIsland(
+    header,
+    createElement(OverviewCardHeader, {
+      sessionId: held.idOf(),
+      icons: { split: OV_ICONS.split, maximize: OV_ICONS.maximize, stop: OV_ICONS.stop, more: outer.PICONS.dots(12) },
+      commandsIcon: hasCommands ? outer.ICONS.commands(12) : null,
+      improve: hasImprove ? { icon: outer.ICONS.sparkle(12), visible: outer.sessionCanImprove(session) } : null,
+      running: outer.app.activePtyIds.has(held.idOf()),
+      popOutHidden: false,
+      splitHidden: false,
+      popOutIcon: outer.ICONS.popOut(12),
+      ...headerHandlers(held),
+    }),
+    { sync: true },
+  );
 }
 
 const onButton = (e: Event): boolean => !!present(elementOf(e.target), 'press target').closest('button');
@@ -168,12 +184,14 @@ function bindCard(card: HTMLElement, header: HTMLElement, footer: HTMLElement, {
   };
   header.addEventListener('mousedown', focusOnPress);
   footer.addEventListener('mousedown', focusOnPress);
-  header.addEventListener('dblclick', e => {
+  header.addEventListener('dblclick', (e) => {
     if (!onButton(e)) own.openSessionNormally(idOf());
   });
-  header.addEventListener('contextmenu', e => { openMenu(e, sessionOf); });
+  header.addEventListener('contextmenu', (e) => {
+    openMenu(e, sessionOf);
+  });
   // Typing into a card's terminal makes it the session in focus.
-  card.addEventListener('focusin', e => {
+  card.addEventListener('focusin', (e) => {
     if (elementOf(e.target)?.classList.contains('xterm-helper-textarea') && outer.app.activeSessionId !== idOf()) {
       own.selectOverviewCard(idOf(), { focusTerminal: false });
     }
@@ -208,8 +226,20 @@ export function buildOverviewCard(entry: TerminalEntry): HTMLElement {
 }
 
 const pageItems = (id: string): OverviewMenuItem[] => [
-  { label: vars.scope ? 'Show in Split' : 'Open in project', icon: OV_ICONS.openInProject, onClick: () => { own.openSessionNormally(id); } },
-  { label: 'Maximize', icon: OV_ICONS.maximize, onClick: () => { own.toggleOverviewMaximize(id); } },
+  {
+    label: vars.scope ? 'Show in Split' : 'Open in project',
+    icon: OV_ICONS.openInProject,
+    onClick: () => {
+      own.openSessionNormally(id);
+    },
+  },
+  {
+    label: 'Maximize',
+    icon: OV_ICONS.maximize,
+    onClick: () => {
+      own.toggleOverviewMaximize(id);
+    },
+  },
 ];
 
 /**
@@ -225,13 +255,5 @@ export function overviewCardMenuItems(session: OverviewSession | null | undefine
   if (!session || !id) return [];
   const dockItems: OverviewMenuItem[] = outer.overviewDockMenuItems(session);
   const docked = dockItems.length > 0;
-  return [
-    ...pageItems(id),
-    ...outer.sessionWindowMenuItems(session),
-    ...dockItems,
-    { sep: true },
-    ...outer.overviewSplitMenuItems(session),
-    ...outer.sessionMenuItems(session).filter((item: OverviewMenuItem) => !item.splitItem),
-    ...(!docked ? outer.overviewLeaveOutItems([id]) : []),
-  ];
+  return [...pageItems(id), ...outer.sessionWindowMenuItems(session), ...dockItems, { sep: true }, ...outer.overviewSplitMenuItems(session), ...outer.sessionMenuItems(session).filter((item: OverviewMenuItem) => !item.splitItem), ...(!docked ? outer.overviewLeaveOutItems([id]) : [])];
 }

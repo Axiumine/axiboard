@@ -33,14 +33,22 @@ import { callsOf } from '../../../../testing/must';
 const api = { openTerminal: vi.fn(), stopSession: vi.fn() };
 const session = { sessionId: 't1', projectPath: '/work', type: 'terminal' };
 
-interface EntryDouble { terminal: { write: ReturnType<typeof vi.fn> }; closed: boolean }
+interface EntryDouble {
+  terminal: { write: ReturnType<typeof vi.fn> };
+  closed: boolean;
+}
 const entryOf = (id: string) => unchecked<EntryDouble>(openSessions.get(id));
 
 /** An answer of main that comes when the test says. */
 function pending() {
   let answer!: (value: unknown) => void;
   let fail!: (error: unknown) => void;
-  api.openTerminal.mockReturnValue(new Promise((resolve, reject) => { answer = resolve; fail = reject; }));
+  api.openTerminal.mockReturnValue(
+    new Promise((resolve, reject) => {
+      answer = resolve;
+      fail = reject;
+    }),
+  );
   return { answer, fail };
 }
 
@@ -98,7 +106,7 @@ describe('a raw terminal whose start throws', () => {
   it('gives no session id to the one who launched it, and the running sessions are still asked for', async () => {
     api.openTerminal.mockRejectedValue(new Error('no pty'));
     await expect(launchTerminalSession({ projectPath: '/work' })).resolves.toBeUndefined();
-    expect([...openSessions.keys()].map(id => entryOf(id).closed)).toEqual([true]);
+    expect([...openSessions.keys()].map((id) => entryOf(id).closed)).toEqual([true]);
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
   });
 });

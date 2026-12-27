@@ -13,9 +13,7 @@ const LOOK_MS = 5000;
 type LateHarness = WatchedHarness & { available(): boolean };
 
 /** What the watchers already get, and two things more. */
-type LateHarnessDeps = Pick<HarnessWatchersDeps,
-  'harnessEnabled' | 'hasPendingLaunches' | 'resolvePendingLaunches' | 'pendingLaunchTags' | 'sessionCache'
-  | 'refreshFolder' | 'refreshHarnessTitles' | 'notifyRendererProjectsChanged' | 'log' | 'setTimeout' | 'clearTimeout'> & {
+type LateHarnessDeps = Pick<HarnessWatchersDeps, 'harnessEnabled' | 'hasPendingLaunches' | 'resolvePendingLaunches' | 'pendingLaunchTags' | 'sessionCache' | 'refreshFolder' | 'refreshHarnessTitles' | 'notifyRendererProjectsChanged' | 'log' | 'setTimeout' | 'clearTimeout'> & {
   allHarnesses: () => LateHarness[];
   emit: (channel: string) => void;
 };
@@ -32,7 +30,7 @@ function catchUp(deps: LateHarnessDeps, harness: LateHarness): void {
     if (harness.watchPaths) deps.resolvePendingLaunches(deps.pendingLaunchTags(harness), harness.id);
     else {
       const { folderPrefix } = harness;
-      deps.resolvePendingLaunches(folders.flatMap(folder => harness.listTranscripts(harness.folderPath(folder.slice(String(folderPrefix).length)))));
+      deps.resolvePendingLaunches(folders.flatMap((folder) => harness.listTranscripts(harness.folderPath(folder.slice(String(folderPrefix).length)))));
     }
   }
   for (const folder of folders) deps.refreshFolder(folder);
@@ -48,14 +46,16 @@ export function watchLateHarnesses<D>(create: (get: () => D) => Watchers, get: (
     if (!missing.length) return;
     timer = get().setTimeout(() => {
       let still = missing;
-      attempt(get().log, 'harness-watch', 'the look for a new CLI', () => { still = look(missing); });
+      attempt(get().log, 'harness-watch', 'the look for a new CLI', () => {
+        still = look(missing);
+      });
       waitFor(still);
     }, LOOK_MS);
   }
 
   /** Starts to watch those that are there now; answers those that are not. */
   function look(missing: LateHarness[]): LateHarness[] {
-    const born = missing.filter(harness => harness.available());
+    const born = missing.filter((harness) => harness.available());
     if (!born.length) return missing;
     const deps = get();
     watchers.stopHarnessWatchers();
@@ -63,14 +63,14 @@ export function watchLateHarnesses<D>(create: (get: () => D) => Watchers, get: (
     for (const harness of born) catchUp(deps, harness);
     deps.notifyRendererProjectsChanged('sessions');
     deps.emit('harnesses-changed');
-    return missing.filter(harness => !born.includes(harness));
+    return missing.filter((harness) => !born.includes(harness));
   }
 
   return {
     startHarnessWatchers(): void {
       watchers.startHarnessWatchers();
       const { allHarnesses, harnessEnabled } = get();
-      waitFor(allHarnesses().filter(harness => harness.folderPrefix && harnessEnabled(harness.id) && !harness.available()));
+      waitFor(allHarnesses().filter((harness) => harness.folderPrefix && harnessEnabled(harness.id) && !harness.available()));
     },
     stopHarnessWatchers(): void {
       if (timer) get().clearTimeout(timer);

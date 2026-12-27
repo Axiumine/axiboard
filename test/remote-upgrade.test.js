@@ -29,7 +29,11 @@ async function running(t, options = {}) {
   const log = { info() {}, warn: (message) => warns.push(message), error() {} };
   const made = [];
   const original = http.createServer;
-  t.mock.method(http, 'createServer', (...args) => { const server = original(...args); made.push(server); return server; });
+  t.mock.method(http, 'createServer', (...args) => {
+    const server = original(...args);
+    made.push(server);
+    return server;
+  });
   const server = createRemoteServer({ protocol, auth, api: createRemoteApi({ getHandler: () => null }), log, appVersion: '9.9.9', desktopName: 'Test Mac', ...options });
   const { port } = await server.start(0);
   t.after(() => server.stop());

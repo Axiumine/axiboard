@@ -13,18 +13,32 @@ const SCHEDULE_PATCH_KEYS = ['name', 'trackId', 'cwd', 'prompt', 'every', 'atHou
 const orNull = <T>(value: T): NonNullable<T> | null => value || null;
 
 function scheduleFromRow(row: ScheduleRow | undefined): Schedule | null {
-  return row ? { ...row, sessionConfig: row.sessionConfig ? JSON.parse(row.sessionConfig) as Record<string, unknown> : {} } : null;
+  return row ? { ...row, sessionConfig: row.sessionConfig ? (JSON.parse(row.sessionConfig) as Record<string, unknown>) : {} } : null;
 }
 
 /** The values of a new schedule, in the order of scheduleInsert. */
 function scheduleValues(row: ScheduleInput) {
   return [
-    row.id, row.name, orNull(row.projectId), orNull(row.trackId), orNull(row.cwd),
-    row.prompt, row.every,
-    row.atHour ?? null, row.atMinute ?? null, row.weekday ?? null, orNull(row.cron),
-    orNull(row.cli), row.enabled === false ? 0 : 1, row.catchUp ? 1 : 0,
-    orNull(row.sourceFile), orNull(row.lastRunAt), orNull(row.lastSessionId), row.created,
-    JSON.stringify(row.sessionConfig || {}), orNull(row.runAt),
+    row.id,
+    row.name,
+    orNull(row.projectId),
+    orNull(row.trackId),
+    orNull(row.cwd),
+    row.prompt,
+    row.every,
+    row.atHour ?? null,
+    row.atMinute ?? null,
+    row.weekday ?? null,
+    orNull(row.cron),
+    orNull(row.cli),
+    row.enabled === false ? 0 : 1,
+    row.catchUp ? 1 : 0,
+    orNull(row.sourceFile),
+    orNull(row.lastRunAt),
+    orNull(row.lastSessionId),
+    row.created,
+    JSON.stringify(row.sessionConfig || {}),
+    orNull(row.runAt),
   ];
 }
 
@@ -46,7 +60,7 @@ export function scheduleStore(db: Database.Database, stmts: Statements) {
   }
 
   function getImportedScheduleFiles(): string[] {
-    return stmts.scheduleImportList.all().map(row => row.sourceFile);
+    return stmts.scheduleImportList.all().map((row) => row.sourceFile);
   }
 
   // Both writes commit together. A failed schedule insert leaves the file

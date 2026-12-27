@@ -20,7 +20,11 @@ type SymbolCounts = NonNullable<UsageCountsAnswer['symbols']>[number];
 type GoTo = (view: EditorView, relation: Relation) => unknown;
 
 /** What a hint says, of which symbol, and what a click lists. */
-interface Hint { text: string; name: string; relation: Relation }
+interface Hint {
+  text: string;
+  name: string;
+  relation: Relation;
+}
 
 const setHints = StateEffect.define<SymbolCounts[]>();
 
@@ -44,7 +48,10 @@ class HintWidget extends WidgetType {
     button.className = 'cm-usage-hint';
     button.textContent = this.hint.text;
     button.tabIndex = -1;
-    button.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    button.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
     button.addEventListener('click', () => {
       const line = view.state.doc.lineAt(view.posAtDOM(button));
       view.dispatch({ selection: { anchor: line.from + Math.max(0, indexOfWord(line.text, this.hint.name)) } });
@@ -82,10 +89,16 @@ class HintLoader {
   constructor(view: EditorView) {
     this.view = view;
     this.stops = [
-      onPrefChange((name) => { if (name === 'usageHints') void this.load(); }),
-      optionalApi()?.onKnowledgeChanged?.(() => { void this.load(); }) ?? (() => {}),
+      onPrefChange((name) => {
+        if (name === 'usageHints') void this.load();
+      }),
+      optionalApi()?.onKnowledgeChanged?.(() => {
+        void this.load();
+      }) ?? (() => {}),
     ];
-    queueMicrotask(() => { void this.load(); });
+    queueMicrotask(() => {
+      void this.load();
+    });
   }
 
   async load(): Promise<void> {
@@ -117,7 +130,7 @@ function usageHints(goTo: GoTo): Extension {
       for (const e of effectsOf(tr)) if (e.is(setHints)) return hintSet(tr.state, e.value, goTo);
       return value.map(tr.changes);
     },
-    provide: f => EditorView.decorations.from(f),
+    provide: (f) => EditorView.decorations.from(f),
   });
   return [field, ViewPlugin.fromClass(HintLoader), hintTheme];
 }

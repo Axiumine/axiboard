@@ -58,6 +58,7 @@ test('applyDataDir points userData at AXIBOARD_DATA_DIR, and does nothing withou
     appPaths.applyDataDir(app);
     assert.deepEqual(calls, [['userData', path.join(os.tmpdir(), 'axiboard-dev-data', 'electron')]]);
   } finally {
-    if (saved === undefined) delete process.env.AXIBOARD_DATA_DIR; else process.env.AXIBOARD_DATA_DIR = saved;
+    if (saved === undefined) delete process.env.AXIBOARD_DATA_DIR;
+    else process.env.AXIBOARD_DATA_DIR = saved;
   }
 });

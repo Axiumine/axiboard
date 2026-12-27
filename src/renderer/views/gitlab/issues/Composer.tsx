@@ -24,16 +24,23 @@ export function Composer({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const key = `composer:${ctx.number}`;
   const { drafts } = ctx.detail;
   if (!ctx.head.can.comment) {
-    return <div className="pr-muted iss-locked">{ctx.head.locked ? 'This discussion is locked: only the project\'s members can comment.' : 'Sign in to GitLab to comment.'}</div>;
+    return <div className="pr-muted iss-locked">{ctx.head.locked ? "This discussion is locked: only the project's members can comment." : 'Sign in to GitLab to comment.'}</div>;
   }
   return (
     <div className="pr-composer">
       {ctx.head.locked ? <div className="pr-muted iss-locked">This discussion is locked: only the project's members can comment.</div> : null}
       <PrEditor
-        editorKey={key} drafts={drafts} placeholder="Leave a comment" buttons={buttonsOf(ctx)} preview={previewer(ctx.target)}
+        editorKey={key}
+        drafts={drafts}
+        placeholder="Leave a comment"
+        buttons={buttonsOf(ctx)}
+        preview={previewer(ctx.target)}
         onAction={async (act, text, ui) => {
           const answer = await comment(ctx, text, THEN[act] ?? null);
-          if (!answer.ok) { ui.setError(answer.error || 'GitLab did not take the change.'); return; }
+          if (!answer.ok) {
+            ui.setError(answer.error || 'GitLab did not take the change.');
+            return;
+          }
           ui.clear();
           drafts.set(key, '');
         }}

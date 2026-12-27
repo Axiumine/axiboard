@@ -107,7 +107,7 @@ export function openJsonlViewer(session: TranscriptSession): number {
   // Viewing a transcript is another way of navigating to a session. Keep the
   // sidebar highlight and persisted selection in sync even though the action
   // button stops the session row's normal click handler.
-  queryAllInPage('.session-item.active').forEach(el => el.classList.remove('active'));
+  queryAllInPage('.session-item.active').forEach((el) => el.classList.remove('active'));
   const item = queryInPage(`.session-item[data-session-id="${session.sessionId}"]`);
   if (item) item.classList.add('active');
   setActiveSession(session.sessionId);
@@ -132,8 +132,10 @@ export function isJsonlViewCurrent(request: number, session: { sessionId: string
 /** Brings a call into view, again as the pictures of the conversation load and push it away. */
 function keepInView(found: Element): void {
   const body = el('jsonlViewerBody');
-  const { signal } = keeping = new AbortController();
-  const show = (): void => { found.scrollIntoView({ block: 'center' }); };
+  const { signal } = (keeping = new AbortController());
+  const show = (): void => {
+    found.scrollIntoView({ block: 'center' });
+  };
   body.addEventListener('load', show, { capture: true, signal });
   for (const type of ['wheel', 'pointerdown', 'keydown']) body.addEventListener(type, () => keeping?.abort(), { signal, passive: true });
   show();

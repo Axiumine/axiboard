@@ -32,19 +32,47 @@ export type EditNow = EditState & EditActions & { items: Items; scope: EditScope
 function actionsOf(open: OpenEdit): EditActions {
   const { store } = open;
   return {
-    add: (id) => { store.add(id); },
-    remove: (id) => { store.remove(id); },
-    nudge: (id, to) => { store.nudge(id, to); },
-    resize: (id, w, h) => { store.resize(id, w, h); },
-    undo: () => { store.undo(); },
-    redo: () => { store.redo(); },
-    start: (from) => { store.startFrom(from); },
-    setScope: (scope) => { store.setScope(scope); },
-    save: () => { void saveAndClose(open); },
-    cancel: () => { void leaveEdit(open).then((left) => { if (left) closeEdit(open); }); },
-    loadFound: () => { store.loadFound(); },
-    keepMine: () => { void saveAndClose(open, () => store.keepMine()); },
-    closeFound: () => { store.closeFound(); },
+    add: (id) => {
+      store.add(id);
+    },
+    remove: (id) => {
+      store.remove(id);
+    },
+    nudge: (id, to) => {
+      store.nudge(id, to);
+    },
+    resize: (id, w, h) => {
+      store.resize(id, w, h);
+    },
+    undo: () => {
+      store.undo();
+    },
+    redo: () => {
+      store.redo();
+    },
+    start: (from) => {
+      store.startFrom(from);
+    },
+    setScope: (scope) => {
+      store.setScope(scope);
+    },
+    save: () => {
+      void saveAndClose(open);
+    },
+    cancel: () => {
+      void leaveEdit(open).then((left) => {
+        if (left) closeEdit(open);
+      });
+    },
+    loadFound: () => {
+      store.loadFound();
+    },
+    keepMine: () => {
+      void saveAndClose(open, () => store.keepMine());
+    },
+    closeFound: () => {
+      store.closeFound();
+    },
   };
 }
 

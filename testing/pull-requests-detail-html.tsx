@@ -14,13 +14,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import { Checks, Commits, CheckDot, CheckIcon, LogText, When } from '../src/renderer/views/pull-requests/commits-checks';
 import type { Icons } from '../src/renderer/views/pull-requests/commits-checks-helpers';
-import {
-  PrDepsProvider, PrdCommitsGroup, PrdComposer, PrdConversation, PrdEvent, PrdEventText, PrdHunk, PrdLabel, PrdMessage,
-  PrdReviewerState, PrdSidebar, PrdStatusBox, PrdTabs, PrdThread, PrdTimeline,
-} from '../src/renderer/views/pull-requests/conversation';
-import type {
-  PrCommit, PrConversation, PrDrafts, PrEvent, PrHead, PrLabel, PrListItem, PrMessage, PrThread, PrdMessageProps,
-} from '../src/renderer/views/pull-requests/conversation';
+import { PrDepsProvider, PrdCommitsGroup, PrdComposer, PrdConversation, PrdEvent, PrdEventText, PrdHunk, PrdLabel, PrdMessage, PrdReviewerState, PrdSidebar, PrdStatusBox, PrdTabs, PrdThread, PrdTimeline } from '../src/renderer/views/pull-requests/conversation';
+import type { PrCommit, PrConversation, PrDrafts, PrEvent, PrHead, PrLabel, PrListItem, PrMessage, PrThread, PrdMessageProps } from '../src/renderer/views/pull-requests/conversation';
 import { PrReviewBody } from '../src/renderer/views/pull-requests/detail-dialogs';
 import type { CommitsEntryD, ChecksEntryD, DetailState } from '../src/renderer/views/pull-requests/detail';
 import { prdDeps } from '../src/renderer/views/pull-requests/detail';
@@ -46,14 +41,13 @@ function withDocument<T>(fn: () => T): T {
   try {
     return fn();
   } finally {
-    if (own) Object.defineProperty(globalThis, 'document', own); else Reflect.deleteProperty(globalThis, 'document');
+    if (own) Object.defineProperty(globalThis, 'document', own);
+    else Reflect.deleteProperty(globalThis, 'document');
   }
 }
 
 /** A component's markup, with the page's deps. */
-const markup = (element: ReactElement): string => withDocument(() => legacyBooleans(
-  renderToStaticMarkup(createElement(PrDepsProvider, { deps: prdDeps(), children: element })),
-));
+const markup = (element: ReactElement): string => withDocument(() => legacyBooleans(renderToStaticMarkup(createElement(PrDepsProvider, { deps: prdDeps(), children: element }))));
 
 const icons = (): Icons => unchecked<Icons>(prdDeps().icons);
 
@@ -91,16 +85,13 @@ export const prdReviewerStateHtml = (state?: string): string => markup(createEle
 
 export const prdSidebarHtml = (head: PrHead): string => markup(createElement(PrdSidebar, { head }));
 
-export const prdTimelineHtml = (conv: PrConversation, { pr, now = new Date(), d, drafts }: { pr: { author?: string }; now?: Date; d: DetailState; drafts: PrDrafts }): string =>
-  markup(createElement(PrdTimeline, { conv, pr: partly<PrListItem>(pr), now, d, drafts }));
+export const prdTimelineHtml = (conv: PrConversation, { pr, now = new Date(), d, drafts }: { pr: { author?: string }; now?: Date; d: DetailState; drafts: PrDrafts }): string => markup(createElement(PrdTimeline, { conv, pr: partly<PrListItem>(pr), now, d, drafts }));
 
-export const prdConversationHtml = (conv: PrConversation | null | undefined, { pr, now = new Date(), d, drafts }: { pr: PrListItem; now?: Date; d: DetailState; drafts: PrDrafts }): string =>
-  markup(createElement(PrdConversation, { conv, pr, now, d, drafts }));
+export const prdConversationHtml = (conv: PrConversation | null | undefined, { pr, now = new Date(), d, drafts }: { pr: PrListItem; now?: Date; d: DetailState; drafts: PrDrafts }): string => markup(createElement(PrdConversation, { conv, pr, now, d, drafts }));
 
 // --- Commits and Checks ---
 
-export const prdCommitsHtml = (entry: CommitsEntryD | null | undefined, { d, now = new Date() }: { d: Pick<DetailState, 'openCommits'>; now?: Date }): string =>
-  markup(createElement(Commits, { entry, openCommits: d.openCommits, now, icons: icons() }));
+export const prdCommitsHtml = (entry: CommitsEntryD | null | undefined, { d, now = new Date() }: { d: Pick<DetailState, 'openCommits'>; now?: Date }): string => markup(createElement(Commits, { entry, openCommits: d.openCommits, now, icons: icons() }));
 
 export const prdChecksHtml = (entry: ChecksEntryD | null | undefined, { d }: { d: Pick<DetailState, 'openLogs' | 'logs'> }): string =>
   markup(createElement(Checks, { entry, openLogs: d.openLogs, logs: d.logs, canOpenActions: typeof unchecked<{ window?: { openActionsRun?: unknown } }>(globalThis).window?.openActionsRun === 'function', icons: icons() }));
@@ -114,8 +105,7 @@ export const prdReviewDialogHtml = (_pr: unknown, { mine = false }: { mine?: boo
 export type PrEditorOptions = { key: string; text?: string; placeholder?: string; buttons?: EditorButton[]; cancel?: boolean; hint?: string };
 
 /** One editor's markup: `key` names it, `buttons` are its actions, `cancel` adds Cancel. */
-export const prEditorHtml = ({ key, text = '', placeholder = 'Leave a comment', buttons = [], cancel = false, hint = '' }: PrEditorOptions): string =>
-  markup(createElement(PrEditorMarkup, { editorKey: key, text, placeholder, buttons, cancel, hint }));
+export const prEditorHtml = ({ key, text = '', placeholder = 'Leave a comment', buttons = [], cancel = false, hint = '' }: PrEditorOptions): string => markup(createElement(PrEditorMarkup, { editorKey: key, text, placeholder, buttons, cancel, hint }));
 
 // --- Files ---
 

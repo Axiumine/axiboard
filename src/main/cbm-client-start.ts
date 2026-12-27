@@ -29,7 +29,7 @@ function spawnBinary(session: Session, path: string): CbmProcess {
 
 /** What the session ends with: why the process went, and the last lines it wrote on stderr. */
 function exitMessage(how: Exit, stderr: string[]): string {
-  const why = how.error ? how.error.message : (how.signal || `code ${how.code}`);
+  const why = how.error ? how.error.message : how.signal || `code ${how.code}`;
   const tail = stderr.join('').trim().split('\n').slice(-2).join(' ');
   const detail = tail ? `: ${tail}` : '';
   return `codebase-memory-mcp stopped (${why})${detail}`;
@@ -38,7 +38,9 @@ function exitMessage(how: Exit, stderr: string[]): string {
 /** Reads the process's output and settles the session when it goes; resolves when it has gone. */
 function watchProcess(session: Session, proc: CbmProcess): Promise<Exit> {
   const stderr: string[] = [];
-  proc.stderr?.on('data', (d: unknown) => { if (stderr.length < 50) stderr.push(String(d)); });
+  proc.stderr?.on('data', (d: unknown) => {
+    if (stderr.length < 50) stderr.push(String(d));
+  });
   proc.stdin.on('error', () => {});
   readline.createInterface({ input: proc.stdout }).on('line', (line: string) => handleLine(session, proc, line));
   const exited = new Promise<Exit>((resolve) => {
@@ -76,7 +78,9 @@ async function handshake(session: Session, proc: CbmProcess, exited: Promise<Exi
   const { clientInfo, startTimeoutMs } = session.settings;
   const init = await Promise.race<unknown>([
     rawRequest(session, proc, { method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo }, timeoutMs: startTimeoutMs }),
-    exited.then(() => { throw new CbmError(session.lastError || 'codebase-memory-mcp stopped while starting', 'cbm-exited'); }),
+    exited.then(() => {
+      throw new CbmError(session.lastError || 'codebase-memory-mcp stopped while starting', 'cbm-exited');
+    }),
   ]);
   send(session, proc, { jsonrpc: '2.0', method: 'notifications/initialized', params: {} });
   await readSchemas(session, proc);

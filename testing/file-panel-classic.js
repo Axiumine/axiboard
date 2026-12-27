@@ -26,21 +26,37 @@ let built = null;
 /** The IIFE that sets `__axFilePanelModules` to the modules' exports (built once). */
 function modulesScript() {
   if (built) return built;
-  const present = MODULES.filter(name => ['.ts', '.tsx'].some(ext => fs.existsSync(path.join(VIEWS, name + ext))));
+  const present = MODULES.filter((name) => ['.ts', '.tsx'].some((ext) => fs.existsSync(path.join(VIEWS, name + ext))));
   const lines = present.map((name, i) => `import * as m${i} from './${name}';\nObject.assign(all, m${i});`);
-  const mirrors = present.map(name => require('./page-names').mirrorOf(`views/${name}`)).filter(Boolean)
-    .map((mirror, i) => `import * as p${i} from ${JSON.stringify(path.relative(VIEWS, /** @type {string} */ (mirror)).split(path.sep).join('/'))};\npages.push(p${i});`);
+  const mirrors = present
+    .map((name) => require('./page-names').mirrorOf(`views/${name}`))
+    .filter(Boolean)
+    .map(
+      (mirror, i) =>
+        `import * as p${i} from ${JSON.stringify(
+          path
+            .relative(VIEWS, /** @type {string} */ (mirror))
+            .split(path.sep)
+            .join('/'),
+        )};\npages.push(p${i});`,
+    );
   // R23e: the panel imports what it used to read by bare name (the viewers, the session maps, the Files tab);
   // the page boundary of the tests is the double of file-panel-page (forward-globals.js REPLACED) and the
   // stand-ins of the page modules (the state, the viewers...) that reach the context's globals.
-  const result = { outputFiles: [{ text: require('./forward-globals').buildClassic({
-    // R23g: and the publishers of the modules' page globals (testing/page-names), each module's under its own name.
-    contents: `const all = {};\nconst pages = [];\n${lines.join('\n')}\n${mirrors.join('\n')}\nexport default all;\nexport { pages };`,
-    resolveDir: VIEWS,
-    globalName: GLOBAL,
-    define: { 'process.env.NODE_ENV': '"production"' },
-    tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
-  }) }] };
+  const result = {
+    outputFiles: [
+      {
+        text: require('./forward-globals').buildClassic({
+          // R23g: and the publishers of the modules' page globals (testing/page-names), each module's under its own name.
+          contents: `const all = {};\nconst pages = [];\n${lines.join('\n')}\n${mirrors.join('\n')}\nexport default all;\nexport { pages };`,
+          resolveDir: VIEWS,
+          globalName: GLOBAL,
+          define: { 'process.env.NODE_ENV': '"production"' },
+          tsconfig: path.resolve(__dirname, '../tsconfig.renderer.json'),
+        }),
+      },
+    ],
+  };
   built = result.outputFiles[0].text;
   return built;
 }

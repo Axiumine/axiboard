@@ -11,33 +11,24 @@ const { getHarness, DEFAULT_HARNESS } = require(srcPaths.file('harnesses'));
 // the exact argv it used to build, so the move stays a move.
 
 test('a new session pre-assigns its id', () => {
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'abc', isNew: true, options: {} }),
-    ['--session-id', 'abc']
-  );
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'abc', isNew: true, options: {} }), ['--session-id', 'abc']);
 });
 
 test('an existing session resumes', () => {
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'abc', isNew: false, options: {} }),
-    ['--resume', 'abc']
-  );
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'abc', isNew: false, options: {} }), ['--resume', 'abc']);
 });
 
 test('forkFrom wins over both: it forks the source and gives the fork the id chosen for it', () => {
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src' } }),
-    ['--resume', 'src', '--fork-session', '--session-id', 'new']
-  );
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src' } }), ['--resume', 'src', '--fork-session', '--session-id', 'new']);
 });
 
 test('a fork has all three options before the prompt, also after --mcp-config and --add-dir', () => {
   const args = claude.buildLaunchArgs({
-    sessionId: 'new', isNew: true,
+    sessionId: 'new',
+    isNew: true,
     options: { forkFrom: 'src', mcpConfig: '/data/cbm/mcp.json', addDirs: '/one, /two', model: 'opus', initialPrompt: 'Try it' },
   });
-  assert.deepEqual(args.slice(0, 11), ['--mcp-config', '/data/cbm/mcp.json', '--add-dir', '/one', '--add-dir', '/two',
-    '--resume', 'src', '--fork-session', '--session-id', 'new']);
+  assert.deepEqual(args.slice(0, 11), ['--mcp-config', '/data/cbm/mcp.json', '--add-dir', '/one', '--add-dir', '/two', '--resume', 'src', '--fork-session', '--session-id', 'new']);
   // The selector ends the lists of the options before it, so the prompt stays the last argument.
   assert.deepEqual(args.slice(11), ['--model', 'opus', 'Try it']);
 });
@@ -46,7 +37,8 @@ test('dangerouslySkipPermissions suppresses permissionMode', () => {
   // Both set is a real state — the dialog can carry a stale mode alongside the
   // skip toggle — and passing both to claude is an error.
   const args = claude.buildLaunchArgs({
-    sessionId: 'a', isNew: true,
+    sessionId: 'a',
+    isNew: true,
     options: { dangerouslySkipPermissions: true, permissionMode: 'plan' },
   });
   assert.ok(args.includes('--dangerously-skip-permissions'));
@@ -57,12 +49,16 @@ test('--worktree is dropped on resume, kept on a new session', () => {
   // Resuming must reuse the session's existing directory; spinning up a fresh
   // worktree makes the attach fail.
   const resumed = claude.buildLaunchArgs({
-    sessionId: 'a', isNew: false, options: { worktree: true, worktreeName: 'wt' },
+    sessionId: 'a',
+    isNew: false,
+    options: { worktree: true, worktreeName: 'wt' },
   });
   assert.ok(!resumed.includes('--worktree'));
 
   const fresh = claude.buildLaunchArgs({
-    sessionId: 'a', isNew: true, options: { worktree: true, worktreeName: 'wt' },
+    sessionId: 'a',
+    isNew: true,
+    options: { worktree: true, worktreeName: 'wt' },
   });
   assert.deepEqual(fresh, ['--worktree', 'wt', '--session-id', 'a']);
 });
@@ -71,18 +67,20 @@ test('--worktree goes before the session selector, so without a name it never ta
   // The first two are prompts as session-control.js changes them: the space it
   // adds does not keep them from being taken as a name.
   for (const initialPrompt of [' logout', ' --flag', 'Review the login form']) {
-    const argv = options => claude.buildLaunchArgs({
-      sessionId: 'a', isNew: true, options: { worktree: true, initialPrompt, ...options },
-    });
+    const argv = (options) =>
+      claude.buildLaunchArgs({
+        sessionId: 'a',
+        isNew: true,
+        options: { worktree: true, initialPrompt, ...options },
+      });
     assert.deepEqual(argv({}), ['--worktree', '--session-id', 'a', initialPrompt]);
     assert.deepEqual(argv({ worktreeName: 'wt' }), ['--worktree', 'wt', '--session-id', 'a', initialPrompt]);
-    assert.deepEqual(argv({ addDirs: '/one', permissionMode: 'plan', model: 'opus' }),
-      ['--add-dir', '/one', '--worktree', '--session-id', 'a', '--permission-mode', 'plan', '--model', 'opus', initialPrompt]);
+    assert.deepEqual(argv({ addDirs: '/one', permissionMode: 'plan', model: 'opus' }), ['--add-dir', '/one', '--worktree', '--session-id', 'a', '--permission-mode', 'plan', '--model', 'opus', initialPrompt]);
   }
 });
 
 test('a fork can have a worktree too, before its own three options', () => {
-  const fork = options => claude.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', worktree: true, ...options } });
+  const fork = (options) => claude.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', worktree: true, ...options } });
   const selector = ['--resume', 'src', '--fork-session', '--session-id', 'new'];
   assert.deepEqual(fork({}), ['--worktree', ...selector]);
   assert.deepEqual(fork({ worktreeName: 'wt', initialPrompt: 'Try it' }), ['--worktree', 'wt', ...selector, 'Try it']);
@@ -90,39 +88,30 @@ test('a fork can have a worktree too, before its own three options', () => {
 
 test('addDirs splits on commas and trims, skipping empties', () => {
   const args = claude.buildLaunchArgs({
-    sessionId: 'a', isNew: true, options: { addDirs: ' /one , , /two ' },
+    sessionId: 'a',
+    isNew: true,
+    options: { addDirs: ' /one , , /two ' },
   });
   assert.deepEqual(args, ['--add-dir', '/one', '--add-dir', '/two', '--session-id', 'a']);
 });
 
 test('model and effort pass through; empty and unknown levels are left to claude', () => {
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { model: 'opus', effort: 'xhigh' } }),
-    ['--session-id', 'a', '--model', 'opus', '--effort', 'xhigh']
-  );
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { model: '', effort: '' } }),
-    ['--session-id', 'a']
-  );
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { effort: 'ultra' } }),
-    ['--session-id', 'a'],
-    'claude has no ultra level'
-  );
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { model: 'opus', effort: 'xhigh' } }), ['--session-id', 'a', '--model', 'opus', '--effort', 'xhigh']);
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { model: '', effort: '' } }), ['--session-id', 'a']);
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { effort: 'ultra' } }), ['--session-id', 'a'], 'claude has no ultra level');
 });
 
 test('appendSystemPrompt goes last', () => {
   const args = claude.buildLaunchArgs({
-    sessionId: 'a', isNew: true, options: { chrome: true, appendSystemPrompt: 'hi' },
+    sessionId: 'a',
+    isNew: true,
+    options: { chrome: true, appendSystemPrompt: 'hi' },
   });
   assert.deepEqual(args.slice(-2), ['--append-system-prompt', 'hi']);
 });
 
 test('no options at all still produces a launchable argv', () => {
-  assert.deepEqual(
-    claude.buildLaunchArgs({ sessionId: 'a', isNew: true }),
-    ['--session-id', 'a']
-  );
+  assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true }), ['--session-id', 'a']);
 });
 
 // --- registry ---
@@ -138,20 +127,12 @@ test('an unknown or missing harness id falls back to Claude', () => {
 test('transcriptPath prefers a stored sessionFile over reconstructing one', () => {
   // Claude names its files <sessionId>.jsonl, so the reconstruction is exact —
   // but codex does not, which is why the column exists.
-  assert.equal(
-    claude.transcriptPath({ sessionId: 'a', folder: 'f', sessionFile: '/stored/x.jsonl' }),
-    '/stored/x.jsonl'
-  );
-  assert.ok(
-    claude.transcriptPath({ sessionId: 'a', folder: 'f' }).endsWith('/f/a.jsonl')
-  );
+  assert.equal(claude.transcriptPath({ sessionId: 'a', folder: 'f', sessionFile: '/stored/x.jsonl' }), '/stored/x.jsonl');
+  assert.ok(claude.transcriptPath({ sessionId: 'a', folder: 'f' }).endsWith('/f/a.jsonl'));
 });
 
 test('every registered harness implements the indexing contract', () => {
-  const required = ['id', 'label', 'binary', 'folderPrefix', 'groupsByProject',
-    'available', 'sessionsRoot', 'listFolders', 'folderPath', 'folderForProject',
-    'listTranscripts', 'sessionIdFromPath', 'transcriptPath',
-    'deriveProjectPath', 'readSessionFile'];
+  const required = ['id', 'label', 'binary', 'folderPrefix', 'groupsByProject', 'available', 'sessionsRoot', 'listFolders', 'folderPath', 'folderForProject', 'listTranscripts', 'sessionIdFromPath', 'transcriptPath', 'deriveProjectPath', 'readSessionFile'];
   for (const h of require(srcPaths.file('harnesses')).allHarnesses()) {
     for (const key of required) {
       assert.ok(h[key] !== undefined, `${h.id} is missing ${key}`);
@@ -167,8 +148,10 @@ test('Claude implements the launch contract', () => {
 });
 
 test('folder prefixes are unique and cannot shadow each other', () => {
-  const prefixes = require(srcPaths.file('harnesses')).allHarnesses()
-    .map(h => h.folderPrefix).filter(Boolean);
+  const prefixes = require(srcPaths.file('harnesses'))
+    .allHarnesses()
+    .map((h) => h.folderPrefix)
+    .filter(Boolean);
   assert.equal(new Set(prefixes).size, prefixes.length, 'duplicate folderPrefix');
   for (const a of prefixes) {
     for (const b of prefixes) {
@@ -189,7 +172,7 @@ test('encodeProjectPath never emits a character that could look like a prefix', 
     '/Users/me/proj',
     '/Users/me/proj/.claude/worktrees/wt',
     '/Users/me/a b/c.d_e',
-    '/Users/me/' + 'x'.repeat(400),   // the >200 char hash branch
+    '/Users/me/' + 'x'.repeat(400), // the >200 char hash branch
     'C:\\Users\\me\\proj',
   ];
   for (const p of paths) {
@@ -221,12 +204,7 @@ test('an ordinary Claude title is not read as idle', () => {
 });
 
 test('Claude notification wording maps to the two states', () => {
-  for (const m of [
-    'Claude Code needs your attention',
-    'Claude Code needs your approval for the plan',
-    'Claude needs your permission to use Bash',
-    'Claude Code wants to enter plan mode',
-  ]) assert.equal(claude.classifyNotification(m), 'attention', m);
+  for (const m of ['Claude Code needs your attention', 'Claude Code needs your approval for the plan', 'Claude needs your permission to use Bash', 'Claude Code wants to enter plan mode']) assert.equal(claude.classifyNotification(m), 'attention', m);
   assert.equal(claude.classifyNotification('Claude is waiting for your input'), 'idle');
   assert.equal(claude.classifyNotification('some other message'), null);
   // Since 2.1.351 with the session's title and, when nothing is asked, Claude's last message: words that mean nothing here.
@@ -311,8 +289,7 @@ test('no Claude launch needs its real id discovered, a fork included', () => {
 
 const AT = Date.parse('2026-08-28T07:00:00Z');
 function forkSignals(over = {}) {
-  return { sessionId: 'new-id', forkedFrom: 'parent-id',
-    startedAt: '2026-08-28T07:00:01Z', cwd: '/p', isSubagent: false, ...over };
+  return { sessionId: 'new-id', forkedFrom: 'parent-id', startedAt: '2026-08-28T07:00:01Z', cwd: '/p', isSubagent: false, ...over };
 }
 
 test('a fork is claimed by the parent it records', () => {
@@ -323,13 +300,11 @@ test('a fork is claimed by the parent it records', () => {
 test('an older fork of the same parent is not claimed', () => {
   // Forking the same session twice must not hand the second launch the first
   // one's transcript.
-  assert.equal(claude.matchesLaunch(
-    forkSignals({ startedAt: '2026-08-01T00:00:00Z' }), { forkFrom: 'parent-id', spawnedAt: AT }), false);
+  assert.equal(claude.matchesLaunch(forkSignals({ startedAt: '2026-08-01T00:00:00Z' }), { forkFrom: 'parent-id', spawnedAt: AT }), false);
 });
 
 test('a small clock skew still matches', () => {
-  assert.equal(claude.matchesLaunch(
-    forkSignals({ startedAt: '2026-08-28T06:59:58Z' }), { forkFrom: 'parent-id', spawnedAt: AT }), true);
+  assert.equal(claude.matchesLaunch(forkSignals({ startedAt: '2026-08-28T06:59:58Z' }), { forkFrom: 'parent-id', spawnedAt: AT }), true);
 });
 
 test('a transcript that is not a fork is never claimed', () => {
@@ -340,17 +315,21 @@ test('a transcript that is not a fork is never claimed', () => {
 });
 
 test('readLaunchSignals survives a truncated final line', () => {
-  const fs2 = require('fs'), os2 = require('os'), path2 = require('path');
+  const fs2 = require('fs'),
+    os2 = require('os'),
+    path2 = require('path');
   const dir = fs2.mkdtempSync(path2.join(os2.tmpdir(), 'claude-fork-'));
   try {
     const file = path2.join(dir, 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.jsonl');
-    fs2.writeFileSync(file, [
-      // A snapshot line first, which is what the head of a real fork looks like.
-      JSON.stringify({ type: 'file-history-snapshot', snapshot: 'x'.repeat(400) }),
-      JSON.stringify({ type: 'user', cwd: '/proj', timestamp: '2026-08-28T07:00:01Z',
-        forkedFrom: { sessionId: 'parent-id' }, message: { role: 'user', content: 'hi' } }),
-      '{"type":"assistant","mess',   // torn write, still being appended
-    ].join('\n') + '\n');
+    fs2.writeFileSync(
+      file,
+      [
+        // A snapshot line first, which is what the head of a real fork looks like.
+        JSON.stringify({ type: 'file-history-snapshot', snapshot: 'x'.repeat(400) }),
+        JSON.stringify({ type: 'user', cwd: '/proj', timestamp: '2026-08-28T07:00:01Z', forkedFrom: { sessionId: 'parent-id' }, message: { role: 'user', content: 'hi' } }),
+        '{"type":"assistant","mess', // torn write, still being appended
+      ].join('\n') + '\n',
+    );
     const sig = claude.readLaunchSignals(file);
     assert.equal(sig.forkedFrom, 'parent-id');
     assert.equal(sig.cwd, '/proj');
@@ -368,15 +347,17 @@ test('a missing file yields nothing rather than throwing', () => {
 test('a scheduled prompt is not consumed by multi-value directory or tool options', () => {
   const prompt = 'Investigate the latest alarm.\nRead the logs and summarize findings.';
   // Also with the --settings of a session that another one started (launched-settings.js), with and without Worktree.
-  const all = [undefined, SETTINGS].flatMap(settings => [false, true].map(worktree => [settings, worktree]));
-  for (const [addDirs, [settings, worktree]] of ['/attached', ' /repo one , , /repo two '].flatMap(dirs => all.map(one => [dirs, one]))) {
+  const all = [undefined, SETTINGS].flatMap((settings) => [false, true].map((worktree) => [settings, worktree]));
+  for (const [addDirs, [settings, worktree]] of ['/attached', ' /repo one , , /repo two '].flatMap((dirs) => all.map((one) => [dirs, one]))) {
     for (const allowedTools of ['', 'Read,Bash']) {
       for (const ide of [false, true]) {
         const args = claude.buildLaunchArgs({
-          sessionId: 'scheduled', isNew: true, settings,
+          sessionId: 'scheduled',
+          isNew: true,
+          settings,
           options: { addDirs, allowedTools, model: 'opus', effort: 'medium', initialPrompt: prompt, worktree },
         });
-        if (settings) assert.ok(args.includes('--settings'), 'the app\'s hooks');
+        if (settings) assert.ok(args.includes('--settings'), "the app's hooks");
         // Main can append --ide after the harness arguments.
         if (ide) args.push('--ide');
         assert.ok(args.includes(prompt), 'the first message is present');
@@ -429,19 +410,26 @@ const SETTINGS_JSON = JSON.stringify(SETTINGS);
 
 test("the app's --settings for a session that another one started come before the session selector; nothing else changes", () => {
   const options = {
-    allowedTools: 'Read', mcpConfig: '/data/session-mcp/a.json', addDirs: '/Users/demo/api', permissionMode: 'plan', model: 'opus',
-    effort: 'high', chrome: true, appendSystemPrompt: 'Be brief', initialPrompt: 'Task:\nDo it',
+    allowedTools: 'Read',
+    mcpConfig: '/data/session-mcp/a.json',
+    addDirs: '/Users/demo/api',
+    permissionMode: 'plan',
+    model: 'opus',
+    effort: 'high',
+    chrome: true,
+    appendSystemPrompt: 'Be brief',
+    initialPrompt: 'Task:\nDo it',
   };
   const argv = (settings, more = {}, isNew = true) => claude.buildLaunchArgs({ sessionId: 'a', isNew, options: { ...options, ...more }, settings });
   const without = argv(undefined);
-  assert.deepEqual(argv(SETTINGS), [
-    '--allowedTools', 'Read', '--mcp-config', '/data/session-mcp/a.json', '--add-dir', '/Users/demo/api', '--settings', SETTINGS_JSON,
-    ...without.slice(without.indexOf('--session-id')),
-  ]);
+  assert.deepEqual(argv(SETTINGS), ['--allowedTools', 'Read', '--mcp-config', '/data/session-mcp/a.json', '--add-dir', '/Users/demo/api', '--settings', SETTINGS_JSON, ...without.slice(without.indexOf('--session-id'))]);
   for (const more of [{ worktree: true }, { forkFrom: 'src' }]) {
     const args = argv(SETTINGS, more);
     assert.ok(args.indexOf('--settings') < args.indexOf('--session-id'), JSON.stringify(more));
-    assert.deepEqual(args.filter((_arg, i) => i !== args.indexOf('--settings') && i !== args.indexOf('--settings') + 1), argv(undefined, more));
+    assert.deepEqual(
+      args.filter((_arg, i) => i !== args.indexOf('--settings') && i !== args.indexOf('--settings') + 1),
+      argv(undefined, more),
+    );
   }
   assert.deepEqual(argv(SETTINGS, {}, false).slice(6, 10), ['--settings', SETTINGS_JSON, '--resume', 'a']);
   // Settings given as a file (the command guard's on Windows) go as its path.

@@ -6,9 +6,16 @@ import type { HistoryRow } from '@/git/history';
 import { badgeTexts, estimateTextWidth } from '@/git/row-width';
 
 const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
-  kind: 'commit', hash: 'a'.repeat(40), shortHash: 'aaaaaaaa', parents: [],
-  authorName: 'Ada', authorEmail: '', authorDate: '2026-11-18T10:00:00Z', commitDate: '2026-11-18T10:00:00Z',
-  subject: 'Fix it', ...over,
+  kind: 'commit',
+  hash: 'a'.repeat(40),
+  shortHash: 'aaaaaaaa',
+  parents: [],
+  authorName: 'Ada',
+  authorEmail: '',
+  authorDate: '2026-11-18T10:00:00Z',
+  commitDate: '2026-11-18T10:00:00Z',
+  subject: 'Fix it',
+  ...over,
 });
 
 describe('the width of a history row', () => {
@@ -28,10 +35,12 @@ describe('the width of a history row', () => {
 
   it('adds every badge in front of the subject', () => {
     const plain = estimateTextWidth(row({ subject: 'Merge pull request #786' }));
-    const withRefs = estimateTextWidth(row({
-      subject: 'Merge pull request #786',
-      refs: { heads: ['feat/internal-rules-registry'], remotes: [{ remote: 'origin', name: 'feat/internal-rules-registry' }], tags: [] },
-    }));
+    const withRefs = estimateTextWidth(
+      row({
+        subject: 'Merge pull request #786',
+        refs: { heads: ['feat/internal-rules-registry'], remotes: [{ remote: 'origin', name: 'feat/internal-rules-registry' }], tags: [] },
+      }),
+    );
     expect(withRefs).toBeGreaterThan(plain + 2 * 'feat/internal-rules-registry'.length * 5);
   });
 

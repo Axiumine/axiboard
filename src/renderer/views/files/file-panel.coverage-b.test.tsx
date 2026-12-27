@@ -15,7 +15,9 @@ import { unchecked } from '../../../../testing/stand-in';
 setUpFilePanel();
 
 const q = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
-const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+};
 function ready(sessionId = 's1', projectPath = '/p'): void {
   world.sessions.set(sessionId, { projectPath });
   panel.initFilePanel();
@@ -93,12 +95,12 @@ describe('what the tabs and the viewers call back', () => {
     ready();
     const { tabs, tab } = await shownFile();
     const created = tabs.options.createPanel(document.createElement('div'), tab, {});
-    await (unchecked<{ openFile(p: string, at?: object): Promise<unknown> }>(created.options)).openFile('/p/b.ts', { line: 4 });
+    await unchecked<{ openFile(p: string, at?: object): Promise<unknown> }>(created.options).openFile('/p/b.ts', { line: 4 });
     expect(api.readFileForPanel).toHaveBeenCalledWith('/p/b.ts');
     expect(tabs.find('/p/b.ts')).not.toBeNull();
   });
 
-  test('a tab picked is read and shown; the project of a tab is the page\'s; its root is the page\'s or the session\'s', async () => {
+  test("a tab picked is read and shown; the project of a tab is the page's; its root is the page's or the session's", async () => {
     ready();
     const { tabs, tab } = await shownFile();
     await tabs.options.onSelect(tab);
@@ -126,12 +128,12 @@ describe('what the tabs and the viewers call back', () => {
 
   test('revealing opens the browser at the file: its folders open, read, and the row is brought in sight', async () => {
     ready();
-    api.listProjectDirectory.mockImplementation((_root, relativePath) => Promise.resolve({
-      ok: true,
-      entries: relativePath === ''
-        ? [{ name: 'src', relativePath: 'src', type: 'directory' }]
-        : [{ name: 'a.ts', relativePath: 'src/a.ts', type: 'file', viewable: true }],
-    }));
+    api.listProjectDirectory.mockImplementation((_root, relativePath) =>
+      Promise.resolve({
+        ok: true,
+        entries: relativePath === '' ? [{ name: 'src', relativePath: 'src', type: 'directory' }] : [{ name: 'a.ts', relativePath: 'src/a.ts', type: 'file', viewable: true }],
+      }),
+    );
     const { tabs, tab } = await shownFile('/p/src/a.ts');
     const scroll = vi.fn();
     HTMLElement.prototype.scrollIntoView = scroll;
@@ -161,7 +163,7 @@ describe('what the tabs and the viewers call back', () => {
     expect(panel.getSessionState('s1').expandedPaths).toEqual(new Set(['src', 'src\\deep']));
   });
 
-  test('revealing for a session that left, or a file that sits in the project\'s root, goes no further', async () => {
+  test("revealing for a session that left, or a file that sits in the project's root, goes no further", async () => {
     ready();
     const { tabs, tab } = await shownFile('/p/a.ts');
     const reveal = must(tabs.options.treeReveal(tab));
@@ -224,7 +226,7 @@ describe('what the tabs and the viewers call back', () => {
   });
 });
 
-describe('reading a tab\'s file', () => {
+describe("reading a tab's file", () => {
   test('a tab shown is read when it was not, and activated once it is loaded', async () => {
     ready();
     panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'x' });
@@ -288,14 +290,22 @@ describe('reading a tab\'s file', () => {
     const { tabs } = await shownFile();
     const onSelect = tabs.options.onSelect;
     let late: (value: PanelFileData) => void = () => {};
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const gone = must(tabs.add('/p/closing.ts'));
     const reading = onSelect(gone);
     tabs.remove(gone);
     late({ ok: true, content: 'late' });
     await reading;
     expect(tabs.fill).not.toHaveBeenCalledWith(gone, 'late', expect.anything());
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const raced = must(tabs.add('/p/raced.ts'));
     const second = onSelect(raced);
     await settle();
@@ -310,7 +320,11 @@ describe('reading a tab\'s file', () => {
     const { tabs } = await shownFile();
     const onSelect = tabs.options.onSelect;
     let late: (value: PanelFileData) => void = () => {};
-    api.readFileForPanel.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    api.readFileForPanel.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     const slow = must(tabs.add('/p/slow.ts'));
     const reading = onSelect(slow);
     panel.getSessionState('s1').currentTab = { type: 'file', filePath: '/p/a.ts' };

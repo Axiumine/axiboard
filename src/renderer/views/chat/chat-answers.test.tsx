@@ -21,13 +21,14 @@ const plan: ChatItem = { kind: 'tool', id: 'p1', name: 'ExitPlanMode', summary: 
 const type = vi.fn();
 const openTerminal = vi.fn();
 // Not `active`: the session was looked at, so nothing marks it as waiting.
-const view = (items: ChatItem[]) => render(
-  <QuestionCardsContext.Provider value={{ running: true, openTerminal }}>
-    <SessionKeysContext.Provider value={type}>
-      <ChatView items={items} error="" busy={false} active={false} sessionId="s1" />
-    </SessionKeysContext.Provider>
-  </QuestionCardsContext.Provider>,
-);
+const view = (items: ChatItem[]) =>
+  render(
+    <QuestionCardsContext.Provider value={{ running: true, openTerminal }}>
+      <SessionKeysContext.Provider value={type}>
+        <ChatView items={items} error="" busy={false} active={false} sessionId="s1" />
+      </SessionKeysContext.Provider>
+    </QuestionCardsContext.Provider>,
+  );
 const button = (name: string) => screen.getByRole('button', { name });
 
 beforeEach(() => {

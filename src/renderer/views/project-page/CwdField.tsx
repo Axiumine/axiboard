@@ -9,15 +9,18 @@ import { mountIsland } from '../../app/mount';
 import { pathBasename } from '../projects/helpers';
 import type { ShellProject } from './shell-state';
 
-export interface CwdOption { value: string; label: string }
+export interface CwdOption {
+  value: string;
+  label: string;
+}
 
 /** The options of the select: what the legacy buildCwdField put in it, in its order. */
 export function cwdOptions(project: ShellProject, current: string | null | undefined, firstOptionLabel: string, extraOptions: CwdOption[] | null | undefined): CwdOption[] {
   const options: CwdOption[] = [{ value: '', label: firstOptionLabel }, ...(extraOptions || [])];
   for (const folder of project.folders || []) {
-    if (!options.some(o => o.value === folder.path)) options.push({ value: folder.path, label: pathBasename(folder.path) });
+    if (!options.some((o) => o.value === folder.path)) options.push({ value: folder.path, label: pathBasename(folder.path) });
   }
-  if (current && !options.some(o => o.value === current)) options.push({ value: current, label: current });
+  if (current && !options.some((o) => o.value === current)) options.push({ value: current, label: current });
   return options;
 }
 
@@ -36,8 +39,19 @@ export function CwdFieldParts({ project, current, firstOptionLabel, extraOptions
   return (
     <>
       <label className="ws-label">Sessions start in</label>
-      <select className="ws-select" value={value} onChange={e => { setValue(e.currentTarget.value); onChange(e.currentTarget.value || null); }}>
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      <select
+        className="ws-select"
+        value={value}
+        onChange={(e) => {
+          setValue(e.currentTarget.value);
+          onChange(e.currentTarget.value || null);
+        }}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
     </>
   );
@@ -45,7 +59,11 @@ export function CwdFieldParts({ project, current, firstOptionLabel, extraOptions
 
 /** The field inside a settings row. */
 export function CwdField({ className = '', ...props }: CwdFieldProps & { className?: string }): ReactElement {
-  return <div className={`ws-cwd${className ? ` ${className}` : ''}`}><CwdFieldParts {...props} /></div>;
+  return (
+    <div className={`ws-cwd${className ? ` ${className}` : ''}`}>
+      <CwdFieldParts {...props} />
+    </div>
+  );
 }
 
 /** The field as an element of its own (legacy buildCwdField): the `.ws-cwd` div is the root's container. */

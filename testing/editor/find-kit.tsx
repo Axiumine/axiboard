@@ -14,7 +14,11 @@ export function closeEditors(): void {
   document.body.innerHTML = '';
 }
 
-export interface OpenOptions { readOnly?: boolean; extensions?: Extension[]; selection?: { anchor: number; head?: number } }
+export interface OpenOptions {
+  readOnly?: boolean;
+  extensions?: Extension[];
+  selection?: { anchor: number; head?: number };
+}
 
 /** An editor in its own element, with the find support, its keys, and the keys of its frame. */
 export function openEditor(doc: string, { readOnly = false, extensions = [], selection }: OpenOptions = {}): EditorView {

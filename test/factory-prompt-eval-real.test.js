@@ -12,16 +12,18 @@ const assert = require('node:assert/strict');
 const { loadCases } = require('../testing/factory-eval-cases');
 const { CASE_TIMEOUT_MS, runCase, caseLine, report } = require('../testing/factory-eval');
 
-const SKIP = process.env.AXIBOARD_TEST_EVAL !== '1' || process.platform === 'win32'
-  ? 'opt-in: AXIBOARD_TEST_EVAL=1, not on Windows'
-  : false;
+const SKIP = process.env.AXIBOARD_TEST_EVAL !== '1' || process.platform === 'win32' ? 'opt-in: AXIBOARD_TEST_EVAL=1, not on Windows' : false;
 
 const results = [];
-after(() => { if (results.length > 0) process.stdout.write(`\n${report(results)}\n`); });
+after(() => {
+  if (results.length > 0) process.stdout.write(`\n${report(results)}\n`);
+});
 
 const run = async (one, t) => {
   const result = await runCase(one, {
-    binary: process.env.AXIBOARD_CLAUDE_BIN || 'claude', shell: process.env.SHELL || '/bin/sh', model: process.env.AXIBOARD_EVAL_MODEL || '',
+    binary: process.env.AXIBOARD_CLAUDE_BIN || 'claude',
+    shell: process.env.SHELL || '/bin/sh',
+    model: process.env.AXIBOARD_EVAL_MODEL || '',
   });
   results.push(result);
   t.diagnostic(caseLine(result));

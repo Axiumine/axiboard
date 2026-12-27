@@ -39,7 +39,10 @@ export interface Picture {
 }
 
 /** What is on one display, without Axiboard's windows. */
-export interface SeenDisplay { picture: Picture; area: Area }
+export interface SeenDisplay {
+  picture: Picture;
+  area: Area;
+}
 
 /** What the user is asked to let someone look at. 'picked': whatever they choose in the system's dialog. */
 export type Wanted = { kind: 'app'; app: string } | { kind: 'screen' | 'picked' };

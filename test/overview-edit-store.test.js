@@ -17,11 +17,12 @@ function computer({ own = null, fails = [] } = {}) {
   const saved = { all: { layout: DEFAULT_LAYOUT, revision: 3 }, own };
   const calls = [];
   const refused = (name) => (fails.includes(name) ? { error: `No ${name}.` } : null);
-  const answer = () => (saved.own
-    ? { ...saved.own, own: true, common: saved.all }
-    : { layout: saved.all.layout, revision: 0, own: false, common: saved.all });
+  const answer = () => (saved.own ? { ...saved.own, own: true, common: saved.all } : { layout: saved.all.layout, revision: 0, own: false, common: saved.all });
   const port = {
-    read: async (project) => { calls.push(['read', project]); return refused('read') ?? answer(); },
+    read: async (project) => {
+      calls.push(['read', project]);
+      return refused('read') ?? answer();
+    },
     save: async (project, layout, revision) => {
       calls.push(['save', project, revision]);
       if (refused('save')) return refused('save');
@@ -63,7 +64,9 @@ test('every step is a step to undo, said with where its widget is', () => {
 test('with nothing to undo or to do again, nothing is said and nobody is told', () => {
   const store = computer().store();
   let told = 0;
-  const stop = store.subscribe(() => { told++; });
+  const stop = store.subscribe(() => {
+    told++;
+  });
   store.undo();
   store.redo();
   store.loadFound();
@@ -204,7 +207,11 @@ test('saved for all from a project with its own Overview, that one goes', async 
   const store = open();
   store.setScope('all');
   const shown = await store.save();
-  assert.deepEqual(calls, [['read', 'shop'], ['save', null, 3], ['reset', 'shop']]);
+  assert.deepEqual(calls, [
+    ['read', 'shop'],
+    ['save', null, 3],
+    ['reset', 'shop'],
+  ]);
   assert.deepEqual(shown, answer());
   assert.equal(saved.own, null);
 });

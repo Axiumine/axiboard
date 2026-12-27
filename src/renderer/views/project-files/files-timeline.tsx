@@ -23,20 +23,23 @@ type Timeline = NonNullable<FilesState['timeline']>;
 export async function openTimeline(project: Project, root: string, entry: DirEntry): Promise<void> {
   const state = filesState(project, root);
   state.timeline = { rel: entry.relativePath, name: entry.name, isDir: entry.type === 'directory', data: null, error: null, request: 0 };
-  if (currentFilesRoot(project) !== root) { filesUi(project).root = root; env.renderOverview(); }
+  if (currentFilesRoot(project) !== root) {
+    filesUi(project).root = root;
+    env.renderOverview();
+  }
   await loadTimeline(project, state);
 }
 
 function settleTimeline(timeline: Timeline, result: TimelineData | null | undefined): void {
   timeline.loading = false;
   timeline.data = result?.ok ? result : null;
-  timeline.error = result?.ok ? null : (result?.error || 'Could not read the history.');
+  timeline.error = result?.ok ? null : result?.error || 'Could not read the history.';
 }
 
 export async function loadTimeline(project: Project, state: FilesState): Promise<void> {
   const timeline = state.timeline;
   if (!timeline) return;
-  const request = timeline.request = (timeline.request || 0) + 1;
+  const request = (timeline.request = (timeline.request || 0) + 1);
   timeline.loading = true;
   renderTimeline(project, state);
   const result = await asked(() => window.api.getFileTimeline(state.root, timeline.rel));
@@ -95,23 +98,41 @@ export function renderTimeline(project: Project, state: FilesState): void {
   if (!pane || pane.dataset.root !== state.root) return;
   const timeline = state.timeline;
   pane.hidden = !timeline;
-  if (!timeline) { unmountIsland(pane, { sync: true }); pane.replaceChildren(); return; }
+  if (!timeline) {
+    unmountIsland(pane, { sync: true });
+    pane.replaceChildren();
+    return;
+  }
   const { note, items } = timelineContent(timeline);
   const rows = items.map((item, index) => timelineRow(project, state, item, index));
-  mountIsland(pane, (
+  mountIsland(
+    pane,
     <TimelineView
-      rel={timeline.rel} name={timeline.name} refreshIcon={env.PICONS.refresh(13)} closeIcon={env.PICONS.x(12)}
-      onRefresh={() => { void loadTimeline(project, state); }}
-      onClose={() => { state.timeline = null; renderTimeline(project, state); }}
-      note={note} rows={rows}
-    />
-  ), { sync: true });
+      rel={timeline.rel}
+      name={timeline.name}
+      refreshIcon={env.PICONS.refresh(13)}
+      closeIcon={env.PICONS.x(12)}
+      onRefresh={() => {
+        void loadTimeline(project, state);
+      }}
+      onClose={() => {
+        state.timeline = null;
+        renderTimeline(project, state);
+      }}
+      note={note}
+      rows={rows}
+    />,
+    { sync: true },
+  );
 }
 
 export async function openTimelineChange(project: Project, state: FilesState, item: TimelineEntry): Promise<void> {
   const { timeline } = state;
   const result = await asked(() => window.api.getFileTimelineDiff(state.root, present(timeline, 'timeline').rel, item.hash, item.path || undefined, item.oldPath || undefined));
-  if (!result?.ok) { alertOnTarget(result?.error || 'Could not read this change.'); return; }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not read this change.');
+    return;
+  }
   const what = item.hash ? `${item.shortHash} · ${item.subject}` : 'Uncommitted changes';
   showDiffView(project, { title: present(timeline, 'timeline').name, detail: what, oldContent: result.oldContent, newContent: result.newContent, filename: present(timeline, 'timeline').name });
 }
@@ -119,7 +140,10 @@ export async function openTimelineChange(project: Project, state: FilesState, it
 export async function openTimelineVersion(project: Project, state: FilesState, item: TimelineEntry): Promise<void> {
   const { timeline } = state;
   const result = await asked(() => window.api.getFileAtCommit(state.root, present(timeline, 'timeline').rel, item.hash, item.path || undefined));
-  if (!result?.ok) { alertOnTarget(result?.error || 'Could not read this version.'); return; }
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not read this version.');
+    return;
+  }
   const { name } = present(timeline, 'timeline');
   showDiffView(project, { title: `${name} at ${item.shortHash}`, detail: item.subject, oldContent: result.content, newContent: result.content, filename: name });
   // Same text on both sides reads as "No differences"; show the version itself instead.
@@ -137,7 +161,7 @@ const folderPath = (path: string | null | undefined): string => (path || '').rep
 /** The attached folder that is this repository, for History (the Git Graph) in the Git tab. */
 export function gitGraphFolderFor(project: Project, repoRoot: string | null | undefined): FolderRef | null {
   const wanted = folderPath(repoRoot);
-  return (project.folders || []).find(f => folderPath(f?.path) === wanted || folderPath(f?.realPath) === wanted) || null;
+  return (project.folders || []).find((f) => folderPath(f?.path) === wanted || folderPath(f?.realPath) === wanted) || null;
 }
 
 /**
@@ -177,7 +201,15 @@ export function showCommitInGitGraph(project: Project, repoRoot: string | null |
 function commitItems(project: Project, item: TimelineEntry, hash: string, repoRoot: string | null | undefined): MenuItemSpec[] {
   const inGraph = !!(repoRoot && gitGraphFolderFor(project, repoRoot));
   return [
-    { label: 'Show in Git Graph', icon: env.PICONS.merge(14), disabled: !inGraph, hint: inGraph ? '' : 'attach the repository', onClick: () => { showCommitInGitGraph(project, repoRoot, hash); } },
+    {
+      label: 'Show in Git Graph',
+      icon: env.PICONS.merge(14),
+      disabled: !inGraph,
+      hint: inGraph ? '' : 'attach the repository',
+      onClick: () => {
+        showCommitInGitGraph(project, repoRoot, hash);
+      },
+    },
     { sep: true },
     { label: 'Copy Commit ID', onClick: () => window.api.writeClipboard(item.hash) },
     { label: 'Copy Commit Message', onClick: () => window.api.writeClipboard(item.subject) },

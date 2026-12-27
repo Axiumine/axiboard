@@ -27,6 +27,33 @@ const devicesText = (n: number) => `${n} device${n === 1 ? '' : 's'}`;
 type TunnelForm = { provider: string; action: 'setup' | 'remove'; values: Record<string, string> };
 export type DialogSnap = { devices: RemoteDevice[]; pairing: Pairing | null; message: string; tunnelForm: TunnelForm | null; tunnelMessage: string; tunnelBusy: boolean; focusKey: string | null; seq: number };
 
+/** What the access is doing, in words. */
+function describeAccess(c: RemoteAccessController): string {
+  if (c.isOn()) {
+    const n = c.connectedCount();
+    return `On, port ${c.status.port}${n ? `, ${devicesText(n)} connected` : ''}`;
+  }
+  if (c.failed()) {
+    return /already in use/.test(String(c.status.error)) ? `waiting: ${c.status.error}, trying again every few seconds` : `Could not start: ${c.status.error}`;
+  }
+  return 'Off';
+}
+
+/** Puts what is typed in the open tunnel form into the dialog's state, before it is drawn anew. */
+function keepTunnelValues(d: DialogSnap | null, box: HTMLElement | null): void {
+  if (!d || !d.tunnelForm || !box) return;
+  for (const input of box.querySelectorAll<HTMLInputElement>('.remote-tunnel-form input')) d.tunnelForm.values[String(input.dataset.key)] = input.value;
+}
+
+function tunnelStateOf(status: Status, provider: string): { text: string; cls: string } {
+  const t = status.tunnels?.[provider] || {};
+  if (!t.configured) return { text: 'Not set up', cls: '' };
+  if (t.error) return { text: t.error, cls: 'error' };
+  if (t.url) return { text: t.url.replace(/^wss:\/\//, ''), cls: 'on' };
+  if (t.running) return { text: 'Connecting…', cls: '' };
+  return { text: status.enabled ? 'Not running' : 'Runs while access is on', cls: '' };
+}
+
 /** The access state, the header button and dot, and the open dialog, as remote-access.js keeps them. */
 export class RemoteAccessController {
   status: Status = { enabled: false, running: false, port: null, error: null, clients: [], paired: 0 };
@@ -39,7 +66,9 @@ export class RemoteAccessController {
   private snap: { dialog: DialogSnap | null; status: Status } = { dialog: null, status: this.status };
   /** The dot's React root, an element of its own (never in the page): the dot is portalled to the end of the expand button. */
   private readonly dotRoot = document.createElement('div');
-  private readonly onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') this.close(); };
+  private readonly onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') this.close();
+  };
   box: HTMLElement | null = null;
 
   private readonly els: { switchBtn: HTMLElement | null; devicesBtn: HTMLElement; expandBtn: HTMLElement | null };
@@ -57,25 +86,24 @@ export class RemoteAccessController {
     mountIsland(this.dotRoot, createPortal(<span className={className} />, button), { sync: true });
   }
 
-  subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => {
+      this.listeners.delete(l);
+    };
+  };
   get = () => this.snap;
-  private emit() { this.snap = { dialog: this.dialog ? { ...this.dialog } : null, status: this.status }; for (const l of [...this.listeners]) l(); }
+  private emit() {
+    this.snap = { dialog: this.dialog ? { ...this.dialog } : null, status: this.status };
+    for (const l of [...this.listeners]) l();
+  }
 
   isOn = () => this.status.enabled && this.status.running;
   failed = () => this.status.enabled && !this.status.running && !!this.status.error;
-  connectedCount = () => new Set(this.status.clients.map(c => c.id)).size;
+  connectedCount = () => new Set(this.status.clients.map((c) => c.id)).size;
 
   describe(): string {
-    if (this.isOn()) {
-      const n = this.connectedCount();
-      return `On, port ${this.status.port}${n ? `, ${devicesText(n)} connected` : ''}`;
-    }
-    if (this.failed()) {
-      return /already in use/.test(String(this.status.error))
-        ? `waiting: ${this.status.error}, trying again every few seconds`
-        : `Could not start: ${this.status.error}`;
-    }
-    return 'Off';
+    return describeAccess(this);
   }
 
   /** The header button, its switch and the dot; the dialog refreshes. */
@@ -102,7 +130,11 @@ export class RemoteAccessController {
   async setEnabled(enabled: boolean): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    try { this.status = await api().setRemoteAccessEnabled(enabled); } finally { this.busy = false; }
+    try {
+      this.status = await api().setRemoteAccessEnabled(enabled);
+    } finally {
+      this.busy = false;
+    }
     this.render();
   }
 
@@ -112,31 +144,37 @@ export class RemoteAccessController {
       if (this.isOn() && !this.dialog && !(await api().listRemoteDevices()).length) this.open({ pair: true });
     });
     this.els.devicesBtn.addEventListener('click', () => this.open());
-    api().onRemoteAccessStatus((next) => { this.status = next; this.render(); });
-    void api().remoteAccessStatus().then((next) => { this.status = next; this.render(); });
+    api().onRemoteAccessStatus((next) => {
+      this.status = next;
+      this.render();
+    });
+    void api()
+      .remoteAccessStatus()
+      .then((next) => {
+        this.status = next;
+        this.render();
+      });
   }
 
   // --- The dialog ---
 
-  private secondsLeft(): number { return Math.max(0, Math.ceil((present(this.dialog?.pairing, 'pairing code').expiresAt - Date.now()) / 1000)); }
+  private secondsLeft(): number {
+    return Math.max(0, Math.ceil((present(this.dialog?.pairing, 'pairing code').expiresAt - Date.now()) / 1000));
+  }
 
-  private openDialog(): DialogSnap { return present(this.dialog, 'open dialog'); }
+  private openDialog(): DialogSnap {
+    return present(this.dialog, 'open dialog');
+  }
 
   /** Draws the dialog anew (the legacy innerHTML), keeping what is typed in the open form and its focus. */
   paint(): void {
     const d = this.dialog;
     if (!d) return;
-    this.keepTunnelValues();
+    keepTunnelValues(this.dialog, this.box);
     const active = activeElementInPage();
     d.focusKey = active?.closest?.('.remote-tunnel-form') ? active.getAttribute('data-key') : null;
     d.seq++;
     this.emit();
-  }
-
-  private keepTunnelValues(): void {
-    const d = this.dialog;
-    if (!d || !d.tunnelForm || !this.box) return;
-    for (const input of this.box.querySelectorAll<HTMLInputElement>('.remote-tunnel-form input')) d.tunnelForm.values[String(input.dataset.key)] = input.value;
   }
 
   open({ pair = false } = {}): void {
@@ -150,29 +188,47 @@ export class RemoteAccessController {
       const d = this.dialog;
       if (!d || !d.pairing) return;
       const left = this.secondsLeft();
-      if (left === 0) { d.pairing = null; d.message = 'The pairing code expired.'; this.paint(); return; }
+      if (left === 0) {
+        d.pairing = null;
+        d.message = 'The pairing code expired.';
+        this.paint();
+        return;
+      }
       const el = this.box?.querySelector('.remote-pair-expiry');
       if (el) el.textContent = clock(left);
     }, 1000);
     this.stopKeys?.();
     this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey);
-    void api().listRemoteDevices().then((list) => {
-      if (!this.dialog) return;
-      this.dialog.devices = list;
-      if (pair && this.isOn()) void this.startPairing();
-      else this.paint();
-    });
+    void api()
+      .listRemoteDevices()
+      .then((list) => {
+        if (!this.dialog) return;
+        this.dialog.devices = list;
+        if (pair && this.isOn()) void this.startPairing();
+        else this.paint();
+      });
   }
 
-  pair(): Promise<void> | void { return this.isOn() ? this.startPairing() : this.paint(); }
+  pair(): Promise<void> | void {
+    return this.isOn() ? this.startPairing() : this.paint();
+  }
 
   async startPairing(): Promise<void> {
     const d = this.openDialog();
     if (!this.status.enabled) await this.setEnabled(true);
-    if (!this.isOn()) { d.message = this.describe(); this.paint(); return; }
+    if (!this.isOn()) {
+      d.message = this.describe();
+      this.paint();
+      return;
+    }
     const result = await api().startRemotePairing();
-    if (result.error) { d.pairing = null; d.message = result.error; }
-    else { d.pairing = { ...result, knownIds: new Set(d.devices.map(x => x.id)) }; d.message = ''; }
+    if (result.error) {
+      d.pairing = null;
+      d.message = result.error;
+    } else {
+      d.pairing = { ...result, knownIds: new Set(d.devices.map((x) => x.id)) };
+      d.message = '';
+    }
     this.paint();
   }
 
@@ -189,7 +245,12 @@ export class RemoteAccessController {
     if (!shown.linkCopied) {
       const result = await api().startRemotePairing(true);
       if (this.dialog !== d || d.pairing !== shown) return;
-      if (result.error || !result.link) { d.pairing = null; d.message = result.error ?? ''; this.paint(); return; }
+      if (result.error || !result.link) {
+        d.pairing = null;
+        d.message = result.error ?? '';
+        this.paint();
+        return;
+      }
       pairing = d.pairing = { ...result, linkCopied: true, knownIds: shown.knownIds };
     }
     await api().writeClipboard(pairing.link);
@@ -202,9 +263,11 @@ export class RemoteAccessController {
     if (!this.dialog) return;
     const { pairing } = d;
     if (pairing) {
-      const added = d.devices.find(x => !pairing.knownIds.has(x.id));
-      if (added) { d.pairing = null; d.message = `Paired with ${added.name}.`; }
-      else if (!this.isOn()) d.pairing = null;
+      const added = d.devices.find((x) => !pairing.knownIds.has(x.id));
+      if (added) {
+        d.pairing = null;
+        d.message = `Paired with ${added.name}.`;
+      } else if (!this.isOn()) d.pairing = null;
     }
     this.paint();
   }
@@ -222,7 +285,7 @@ export class RemoteAccessController {
 
   async submitTunnel(): Promise<void> {
     const d = this.openDialog();
-    this.keepTunnelValues();
+    keepTunnelValues(this.dialog, this.box);
     const { provider, action, values } = present(d.tunnelForm, 'tunnel form');
     d.tunnelBusy = true;
     d.tunnelMessage = '';
@@ -230,7 +293,10 @@ export class RemoteAccessController {
     const result = action === 'remove' ? await api().removeRemoteTunnel(provider, values) : await api().setupRemoteTunnel(provider, values);
     d.tunnelBusy = false;
     if (result.error) d.tunnelMessage = result.error;
-    else { d.tunnelForm = null; this.status = { ...this.status, tunnels: result.status }; }
+    else {
+      d.tunnelForm = null;
+      this.status = { ...this.status, tunnels: result.status };
+    }
     this.paint();
   }
 
@@ -250,20 +316,29 @@ export class RemoteAccessController {
     d.focusKey = '__first__';
   }
 
-  cancelTunnel(): void { const d = this.openDialog(); d.tunnelForm = null; d.tunnelMessage = ''; this.paint(); }
+  cancelTunnel(): void {
+    const d = this.openDialog();
+    d.tunnelForm = null;
+    d.tunnelMessage = '';
+    this.paint();
+  }
 
   async savePort(): Promise<void> {
     const d = this.openDialog();
     const input = present(this.box?.querySelector<HTMLInputElement>('.remote-port-input'), 'port field');
     const result = await api().setRemoteAccessPort(Number(input.value));
     if (result.error) d.message = result.error;
-    else { this.status = result; d.message = `Port set to ${result.port}.`; d.pairing = null; }
+    else {
+      this.status = result;
+      d.message = `Port set to ${result.port}.`;
+      d.pairing = null;
+    }
     this.render();
   }
 
   async revoke(id: string): Promise<void> {
     const d = this.openDialog();
-    const device = d.devices.find(x => x.id === id);
+    const device = d.devices.find((x) => x.id === id);
     if (!device || !confirmOnTarget(`Remove ${device.name}?\n\nIt is disconnected now and must be paired again to connect.`)) return;
     d.devices = await api().revokeRemoteDevice(device.id);
     d.message = '';
@@ -271,12 +346,7 @@ export class RemoteAccessController {
   }
 
   tunnelState(provider: string): { text: string; cls: string } {
-    const t = this.status.tunnels?.[provider] || {};
-    if (!t.configured) return { text: 'Not set up', cls: '' };
-    if (t.error) return { text: t.error, cls: 'error' };
-    if (t.url) return { text: t.url.replace(/^wss:\/\//, ''), cls: 'on' };
-    if (t.running) return { text: 'Connecting…', cls: '' };
-    return { text: this.status.enabled ? 'Not running' : 'Runs while access is on', cls: '' };
+    return tunnelStateOf(this.status, provider);
   }
 }
 
@@ -297,7 +367,9 @@ export function RemoteAccessDialog({ controller }: { controller: RemoteAccessCon
     <OverlayPortal kind="dialog">
       <div className="add-project-overlay" data-react-owned="">
         <div className="add-project-dialog remote-access-dialog" ref={box}>
-          <React.Fragment key={d.seq}><DialogBody c={controller} d={present(controller.dialog, 'open dialog')} /></React.Fragment>
+          <React.Fragment key={d.seq}>
+            <DialogBody c={controller} d={present(controller.dialog, 'open dialog')} />
+          </React.Fragment>
         </div>
       </div>
     </OverlayPortal>
@@ -320,7 +392,9 @@ export function setupRemoteAccess(): RemoteAccessController | null {
 /** As one component (the golden tests). */
 export function RemoteAccess(): React.ReactElement | null {
   const [controller, setController] = React.useState<RemoteAccessController | null>(null);
-  React.useEffect(() => { setController(setupRemoteAccess()); }, []);
+  React.useEffect(() => {
+    setController(setupRemoteAccess());
+  }, []);
   return controller ? <RemoteAccessDialog controller={controller} /> : null;
 }
 

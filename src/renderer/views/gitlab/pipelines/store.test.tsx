@@ -3,19 +3,28 @@
 // store.ts: what the view keeps for a project folder: where it is, what main answered for each page, the filters,
 // the changes and their notice, and what is read again while something goes.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  PATH, detailOf, jobDetail, listOf, makeStore, pipeline, setUpApi, tearDownApi,
-} from '../../../../../testing/pipelines-kit';
+import { PATH, detailOf, jobDetail, listOf, makeStore, pipeline, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
 import { wantedPipelines } from './wanted-pipeline';
 import { AFTER_CHANGE_MS, JOB_EVERY_MS, LIST_EVERY_MS, LOG_EVERY_MS, PIPELINE_EVERY_MS, PipelinesStore, resetStores, storeFor } from './store';
 
 let api: Api;
 let store: PipelinesStore;
-beforeEach(() => { api = setUpApi(); store = makeStore(); });
-afterEach(() => { vi.useRealTimers(); tearDownApi(); });
+beforeEach(() => {
+  api = setUpApi();
+  store = makeStore();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tearDownApi();
+});
 
-const settle = async (): Promise<void> => { await vi.waitFor(() => { /* let the reads end */ }); await new Promise(r => setTimeout(r, 0)); };
+const settle = async (): Promise<void> => {
+  await vi.waitFor(() => {
+    /* let the reads end */
+  });
+  await new Promise((r) => setTimeout(r, 0));
+};
 
 describe('calls to main', () => {
   test('a call names the project, the folder and the remote, and keeps what the caller sends', async () => {
@@ -63,7 +72,12 @@ describe('reads', () => {
 
   test('an answer that comes after a newer read is dropped', async () => {
     let first: (value: unknown) => void = () => {};
-    api.getGitlabPipelines.mockImplementationOnce(() => new Promise((resolve) => { first = resolve; }));
+    api.getGitlabPipelines.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          first = resolve;
+        }),
+    );
     const slow = store.loadList();
     await store.loadList();
     expect(store.list.data?.items).toEqual([]);
@@ -119,7 +133,9 @@ describe('where the view is', () => {
 
   test('the pipeline asked for from elsewhere is opened in place of the page the user left, which Back goes to; who asked hears when GitLab has it no more', async () => {
     const onGone = vi.fn();
-    const want = (): void => { wantedPipelines.want('p1', PATH, { id: 5, onGone }); };
+    const want = (): void => {
+      wantedPipelines.want('p1', PATH, { id: 5, onGone });
+    };
     store.go({ kind: 'ci' });
     want();
     store.open();
@@ -153,7 +169,7 @@ describe('where the view is', () => {
     store.go({ kind: 'list' });
     await settle();
     expect(api.getGitlabPipeline).toHaveBeenCalledTimes(1);
-    expect([api.getGitlabJob, api.getGitlabJobLog, api.getGitlabCiFile, api.getGitlabPipelinesManage, api.getGitlabPipelines].map(m => m.mock.calls.length)).toEqual([1, 1, 1, 1, 1]);
+    expect([api.getGitlabJob, api.getGitlabJobLog, api.getGitlabCiFile, api.getGitlabPipelinesManage, api.getGitlabPipelines].map((m) => m.mock.calls.length)).toEqual([1, 1, 1, 1, 1]);
   });
 
   test('back goes to the page left, to the list when there is none, and reads what is not the list quietly', async () => {
@@ -218,10 +234,10 @@ describe('changes', () => {
   });
 
   test('a download tells how it went, and says nothing when the user cancelled', async () => {
-    api.saveGitlabJobLog.mockResolvedValueOnce({ ok: true, message: 'Saved the job\'s log.', path: '/x' });
+    api.saveGitlabJobLog.mockResolvedValueOnce({ ok: true, message: "Saved the job's log.", path: '/x' });
     await store.download('saveGitlabJobLog', 8, 'job-8');
     expect(api.saveGitlabJobLog).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', jobId: 8, suggestedName: 'job-8' });
-    expect(store.notice).toEqual({ text: 'Saved the job\'s log.', error: false });
+    expect(store.notice).toEqual({ text: "Saved the job's log.", error: false });
     api.saveGitlabJobArtifacts.mockResolvedValueOnce({ cancelled: true });
     store.setNotice(null);
     await store.download('saveGitlabJobArtifacts', 8, 'a');

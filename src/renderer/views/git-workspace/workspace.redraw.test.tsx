@@ -19,7 +19,9 @@ beforeEach(() => {
   id = `ws-redraw-${++projects}`;
   drawn = [];
   Object.assign(window, { api: { getProjectForges: () => Promise.resolve({ ok: true, repositories: [] }) } });
-  vi.spyOn(GitGraphData, 'renderProjectGitGraphTab').mockImplementation(({ id: project }) => { drawn.push(gitGraphState(project).pendingFocusHash); });
+  vi.spyOn(GitGraphData, 'renderProjectGitGraphTab').mockImplementation(({ id: project }) => {
+    drawn.push(gitGraphState(project).pendingFocusHash);
+  });
 });
 afterEach(() => {
   vi.useRealTimers();

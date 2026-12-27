@@ -6,11 +6,34 @@
 
 export type MrState = 'opened' | 'merged' | 'closed' | 'all';
 
-export interface Person { id: number; username: string; name: string; avatar: string | null }
-export interface Label { name: string; color: string; description: string }
-export interface Milestone { id: number; iid: number; title: string; state: string; dueDate: string | null }
-export interface Mergeability { code: string; text: string; tone: 'ok' | 'wait' | 'blocked' | 'none' }
-export interface PipelineMark { id: number; status: string; url: string | null }
+export interface Person {
+  id: number;
+  username: string;
+  name: string;
+  avatar: string | null;
+}
+export interface Label {
+  name: string;
+  color: string;
+  description: string;
+}
+export interface Milestone {
+  id: number;
+  iid: number;
+  title: string;
+  state: string;
+  dueDate: string | null;
+}
+export interface Mergeability {
+  code: string;
+  text: string;
+  tone: 'ok' | 'wait' | 'blocked' | 'none';
+}
+export interface PipelineMark {
+  id: number;
+  status: string;
+  url: string | null;
+}
 
 /** One merge request of the list, as main gives it. */
 export interface MrRow {
@@ -80,14 +103,26 @@ export interface NoteView {
   resolved: boolean;
 }
 
-export interface DiffPosition { path: string; oldLine: number | null; newLine: number | null }
+export interface DiffPosition {
+  path: string;
+  oldLine: number | null;
+  newLine: number | null;
+}
 
 export type TimelineItem =
   | { kind: 'note'; id: string; discussionId: string; note: NoteView }
   | { kind: 'event'; id: string; type: string; actor: Person; createdAt: string | null; body: string }
   | { kind: 'thread'; id: string; resolvable: boolean; resolved: boolean; resolvedBy: Person | null; resolvedAt: string | null; notes: NoteView[]; position: DiffPosition | null };
 
-export interface CommitView { sha: string; shortId: string; title: string; message: string; authorName: string; authoredAt: string | null; url: string | null }
+export interface CommitView {
+  sha: string;
+  shortId: string;
+  title: string;
+  message: string;
+  authorName: string;
+  authoredAt: string | null;
+  url: string | null;
+}
 
 export interface FileView {
   path: string;
@@ -109,7 +144,15 @@ export interface PipelineView extends PipelineMark {
   updatedAt: string | null;
 }
 
-export interface JobView { id: number; name: string; stage: string; status: string; allowFailure: boolean; duration: number | null; url: string | null }
+export interface JobView {
+  id: number;
+  name: string;
+  stage: string;
+  status: string;
+  allowFailure: boolean;
+  duration: number | null;
+  url: string | null;
+}
 
 /** What main answers, whatever the call: a result, or an error in words the view can show. */
 export interface Answer {
@@ -123,7 +166,12 @@ export interface Answer {
   [field: string]: unknown;
 }
 
-export interface Counts { opened: number | null; merged: number | null; closed: number | null; all: number | null }
+export interface Counts {
+  opened: number | null;
+  merged: number | null;
+  closed: number | null;
+  all: number | null;
+}
 
 export interface ListAnswer extends Answer {
   items?: MrRow[];
@@ -139,7 +187,10 @@ export interface OverviewAnswer extends Answer {
 }
 
 /** A line over the view: a change on its way, its result, or its refusal. */
-export interface Notice { kind: 'busy' | 'ok' | 'error'; text: string }
+export interface Notice {
+  kind: 'busy' | 'ok' | 'error';
+  text: string;
+}
 
 /** What the list is filtered by; an empty text (or list) is "any". */
 export interface Filters {
@@ -239,31 +290,91 @@ export interface MrsData {
 }
 
 /** A session that started on a merge request, as get-project-plan lists it. */
-export interface PlanLink { file: string; itemText: string; sessionId: string; kind: string; at: string }
+export interface PlanLink {
+  file: string;
+  itemText: string;
+  sessionId: string;
+  kind: string;
+  at: string;
+}
 
 export const DEFAULT_SORT = 'created-desc';
 
 export const emptyFilters = (state: MrState = 'opened'): Filters => ({
-  state, author: '', assignee: '', reviewer: '', labels: [], milestone: '', draft: '', target: '', search: '', sort: DEFAULT_SORT,
+  state,
+  author: '',
+  assignee: '',
+  reviewer: '',
+  labels: [],
+  milestone: '',
+  draft: '',
+  target: '',
+  search: '',
+  sort: DEFAULT_SORT,
 });
 
 const emptyPart = <T>(): Part<T> => ({ data: null, loading: false, error: null, request: 0, truncated: false });
 
 export const emptyDetail = (): MrDetail => ({
-  head: null, items: [], timelineError: null, truncated: false, approvals: null, me: null, loading: false, error: null, request: 0, tab: 'overview',
-  commits: emptyPart(), changes: emptyPart(), pipelines: emptyPart(), jobs: new Map(), editing: null, open: new Set(), openPipelines: new Set(), shown: new Set(), drafts: new Map(),
+  head: null,
+  items: [],
+  timelineError: null,
+  truncated: false,
+  approvals: null,
+  me: null,
+  loading: false,
+  error: null,
+  request: 0,
+  tab: 'overview',
+  commits: emptyPart(),
+  changes: emptyPart(),
+  pipelines: emptyPart(),
+  jobs: new Map(),
+  editing: null,
+  open: new Set(),
+  openPipelines: new Set(),
+  shown: new Set(),
+  drafts: new Map(),
 });
 
 export const emptyPartOf = emptyPart;
 
 export const emptyDraft = (defaultBranch = ''): NewMrDraft => ({
-  templates: null, templateVersion: 0, templatesRef: '', defaultBranch, source: '', target: defaultBranch, title: '', description: '', draft: false, squash: false, removeSourceBranch: false,
-  labels: [], assignees: [], reviewers: [], milestone: null,
+  templates: null,
+  templateVersion: 0,
+  templatesRef: '',
+  defaultBranch,
+  source: '',
+  target: defaultBranch,
+  title: '',
+  description: '',
+  draft: false,
+  squash: false,
+  removeSourceBranch: false,
+  labels: [],
+  assignees: [],
+  reviewers: [],
+  milestone: null,
 });
 
 export const emptyData = (key: string): MrsData => ({
-  key, remotes: [], filters: emptyFilters(), page: 1, items: [], counts: { opened: null, merged: null, closed: null, all: null }, nextPage: null, decorated: false,
-  loading: false, loadedAt: 0, error: null, request: 0, view: { kind: 'list' }, details: new Map(), draft: null, notice: null, links: [],
+  key,
+  remotes: [],
+  filters: emptyFilters(),
+  page: 1,
+  items: [],
+  counts: { opened: null, merged: null, closed: null, all: null },
+  nextPage: null,
+  decorated: false,
+  loading: false,
+  loadedAt: 0,
+  error: null,
+  request: 0,
+  view: { kind: 'list' },
+  details: new Map(),
+  draft: null,
+  notice: null,
+  links: [],
 });
 
 /** The name a merge request's sessions are filed under (plan_links, file 'gitlab-mrs'): `group/project!12`. */
@@ -271,7 +382,11 @@ export const mrKey = (fullPath: string, iid: number): string => `${fullPath}!${i
 
 export const MR_FILE = 'gitlab-mrs';
 
-const oneLine = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, 200);
+const oneLine = (text: string): string =>
+  text
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .slice(0, 200);
 
 /**
  * The first prompt of a session started on a merge request. The text of the merge request is not pasted in: other

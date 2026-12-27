@@ -12,28 +12,36 @@ const { makeFakeDb, setup } = require('../testing/projects-fixture');
 
 const projects = require(srcPaths.file('projects'));
 
-test('adoptPlan turns a plan-mode plan into phases with their items, added after the plan\'s own', async () => {
+test("adoptPlan turns a plan-mode plan into phases with their items, added after the plan's own", async () => {
   const t = setup();
   const plans = tmpDir('axiboard-plans-');
   try {
     projects.init({ db: t.db, log: { info() {}, error() {} }, buildProjectsFromCache: () => [], notifyRendererProjectsChanged() {}, plansDir: plans });
-    fs.writeFileSync(path.join(plans, 'big-idea.md'), [
-      '# Big idea', '', 'Why we do it.', '', '- a loose step', '',
-      '## Context', 'Some text, no list.', '',
-      '## Step 1: Build', '1. Tables', '2. Store', '   - [x] a sub-step done', '',
-      '```sh', '- not a step', '```', '',
-      '### [x] Step 2: Ship', '* Release', '',
-    ].join('\n'));
+    fs.writeFileSync(
+      path.join(plans, 'big-idea.md'),
+      ['# Big idea', '', 'Why we do it.', '', '- a loose step', '', '## Context', 'Some text, no list.', '', '## Step 1: Build', '1. Tables', '2. Store', '   - [x] a sub-step done', '', '```sh', '- not a step', '```', '', '### [x] Step 2: Ship', '* Release', ''].join('\n'),
+    );
     const { project } = await projects.createProject({ name: 'Adopter' });
     projects.applyPlanOps(project.id, [{ op: 'add_phase', text: 'Own phase' }]);
     assert.match(projects.adoptPlan(project.id, 'missing.md').error, /no longer exists/);
     assert.deepEqual(projects.adoptPlan(project.id, '../big-idea.md'), { ok: true, phases: 3 }, 'basename only');
-    assert.deepEqual(projects.readProjectPlan(project.id).plan.phases.map(p => [p.title, p.headingDone, p.items.map(i => [i.text, i.done])]), [
-      ['Own phase', null, []],
-      ['Big idea', null, [['a loose step', false]]],
-      ['Step 1: Build', null, [['Tables', false], ['Store', false], ['a sub-step done', true]]],
-      ['Step 2: Ship', true, [['Release', false]]],
-    ]);
+    assert.deepEqual(
+      projects.readProjectPlan(project.id).plan.phases.map((p) => [p.title, p.headingDone, p.items.map((i) => [i.text, i.done])]),
+      [
+        ['Own phase', null, []],
+        ['Big idea', null, [['a loose step', false]]],
+        [
+          'Step 1: Build',
+          null,
+          [
+            ['Tables', false],
+            ['Store', false],
+            ['a sub-step done', true],
+          ],
+        ],
+        ['Step 2: Ship', true, [['Release', false]]],
+      ],
+    );
     assert.equal(fs.existsSync(path.join(project.root, 'plan.md')), false, 'no file');
     fs.writeFileSync(path.join(plans, 'prose.md'), '# Prose\n\nOnly words.\n');
     assert.match(projects.adoptPlan(project.id, 'prose.md').error, /no steps/);
@@ -48,20 +56,37 @@ test('templates: listed from the bundled folder, applied with tokens, tracks cre
   const bundled = path.join(__dirname, '..', 'templates');
   try {
     projects.init({
-      db: t.db, log: { info() {}, error() {} }, buildProjectsFromCache: () => [],
-      notifyRendererProjectsChanged() {}, templatesDir: bundled, isHarnessId: (id) => id === 'claude' || id === 'codex',
+      db: t.db,
+      log: { info() {}, error() {} },
+      buildProjectsFromCache: () => [],
+      notifyRendererProjectsChanged() {},
+      templatesDir: bundled,
+      isHarnessId: (id) => id === 'claude' || id === 'codex',
     });
     const listed = projects.listTemplates();
     assert.equal(listed.dir, bundled);
-    assert.deepEqual(listed.templates.map(x => x.kind), ['customer', 'feature', 'research']);
-    assert.deepEqual(listed.templates.find(x => x.kind === 'feature').tracks.map(x => x.name), ['Plan', 'Build', 'Review']);
+    assert.deepEqual(
+      listed.templates.map((x) => x.kind),
+      ['customer', 'feature', 'research'],
+    );
+    assert.deepEqual(
+      listed.templates.find((x) => x.kind === 'feature').tracks.map((x) => x.name),
+      ['Plan', 'Build', 'Review'],
+    );
 
     assert.match((await projects.createProject({ name: 'x', template: 'nope' })).error, /Unknown template/);
     assert.match((await projects.createProject({ name: 'x', template: '../etc' })).error, /Unknown template/);
 
     const { project } = await projects.createProject({ name: 'Onboarding flow', template: 'customer' });
-    assert.deepEqual(project.tracks.map(x => x.name), ['Discovery', 'Proposal', 'Build']);
-    assert.deepEqual(project.tracks.map(x => x.cwd), [null, null, null], 'template tracks start in the project folder');
+    assert.deepEqual(
+      project.tracks.map((x) => x.name),
+      ['Discovery', 'Proposal', 'Build'],
+    );
+    assert.deepEqual(
+      project.tracks.map((x) => x.cwd),
+      [null, null, null],
+      'template tracks start in the project folder',
+    );
     const brief = fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8');
     assert.ok(brief.startsWith('<!-- axiboard:managed -->'), 'the managed block leads');
     assert.ok(brief.includes('\n# Onboarding flow\n'), 'title from the project name');
@@ -75,7 +100,9 @@ test('templates: listed from the bundled folder, applied with tokens, tracks cre
     assert.ok(fs.existsSync(path.join(project.root, 'proposals', 'README.md')));
     assert.ok(!fs.existsSync(path.join(project.root, 'template.json')), 'metadata not copied');
     assert.ok(!fs.existsSync(path.join(project.root, 'plan.md')), 'still no plan until a session writes one');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('templates are seeded once into a missing folder and never overwritten', () => {
@@ -90,9 +117,13 @@ test('templates are seeded once into a missing folder and never overwritten', ()
     fs.mkdirSync(path.join(dir, 'broken'));
     fs.writeFileSync(path.join(dir, 'broken', 'template.json'), '{ not json');
     const second = projects.listTemplates();
-    assert.deepEqual(second.templates.map(x => x.name), ['Customer', 'Feature', 'Mine', 'Research'], 'user template listed, broken one skipped');
+    assert.deepEqual(
+      second.templates.map((x) => x.name),
+      ['Customer', 'Feature', 'Mine', 'Research'],
+      'user template listed, broken one skipped',
+    );
     assert.ok(fs.readFileSync(path.join(dir, 'feature', 'CLAUDE.md'), 'utf8').includes('Mine now.'), 'edit kept');
-    assert.deepEqual(second.templates.find(x => x.kind === 'mine').tracks, [{ name: 'Only', cli: 'codex' }]);
+    assert.deepEqual(second.templates.find((x) => x.kind === 'mine').tracks, [{ name: 'Only', cli: 'codex' }]);
   } finally {
     rm(path.dirname(dir));
   }
@@ -115,7 +146,10 @@ test('folderGitStatus reads the live branch of an in-place repo and skips plain 
   try {
     const created = await projects.createProject({
       name: 'Live branch',
-      folders: [{ path: repo, mode: 'in-place' }, { path: plain, mode: 'in-place' }],
+      folders: [
+        { path: repo, mode: 'in-place' },
+        { path: plain, mode: 'in-place' },
+      ],
     });
     assert.equal(created.ok, true);
 
@@ -179,7 +213,10 @@ test('the project folder is a Git repository only with a .git of its own, and th
     // Not a repository yet: only the attached folder, and the project folder is refused.
     assert.equal(projects.projectFolderGit(project.id).git, false);
     let info = await projects.projectGitInfo(project.id);
-    assert.deepEqual(info.repositories.map(r => r.path), [repo]);
+    assert.deepEqual(
+      info.repositories.map((r) => r.path),
+      [repo],
+    );
     assert.deepEqual(info.projectFolder, { path: project.root, git: false }, 'the History offers git init from this');
     assert.throws(() => projects.requireGitFolder(project.id, project.root), /not attached/);
     assert.equal(fs.existsSync(path.join(project.root, '.gitignore')), false, 'nothing is written while it is not a repository');
@@ -190,7 +227,11 @@ test('the project folder is a Git repository only with a .git of its own, and th
     assert.match((await projects.initProjectGit(project.id)).error, /already a Git repository/);
 
     info = await projects.projectGitInfo(project.id);
-    assert.deepEqual(info.repositories.map(r => r.path), [project.root, repo], 'the project folder first, then the attached ones');
+    assert.deepEqual(
+      info.repositories.map((r) => r.path),
+      [project.root, repo],
+      'the project folder first, then the attached ones',
+    );
     assert.deepEqual(info.projectFolder, { path: project.root, git: true });
     assert.equal(info.repositories[0].project, true);
     assert.equal(info.repositories[0].label, 'project');
@@ -248,7 +289,7 @@ test('initProjectGit keeps a .gitignore block for local.sh, repos/ and the attac
   }
 });
 
-test('a project folder inside another repository is not one of the Git tab\'s repositories', { skip: !haveGit && 'git not installed' }, async () => {
+test("a project folder inside another repository is not one of the Git tab's repositories", { skip: !haveGit && 'git not installed' }, async () => {
   const t = setup();
   try {
     gitIn(t.root, 'init', '-q');
@@ -259,7 +300,10 @@ test('a project folder inside another repository is not one of the Git tab\'s re
     await assert.rejects(projects.projectGitDiff(project.id, project.root, 'CLAUDE.md'), /not attached/);
     // Put under Git of its own, it is one.
     assert.equal((await projects.initProjectGit(project.id)).ok, true);
-    assert.deepEqual((await projects.projectGitInfo(project.id)).repositories.map(r => r.path), [project.root]);
+    assert.deepEqual(
+      (await projects.projectGitInfo(project.id)).repositories.map((r) => r.path),
+      [project.root],
+    );
   } finally {
     t.cleanup();
   }
@@ -272,7 +316,10 @@ test('a project folder also attached is listed once, as the attached folder', { 
     gitIn(project.root, 'init', '-q');
     t.db.upsertProjectFolder({ projectId: project.id, path: project.root, mode: 'in-place', sortOrder: 0 });
     const info = await projects.projectGitInfo(project.id);
-    assert.deepEqual(info.repositories.map(r => [r.path, r.label]), [[project.root, 'project']]);
+    assert.deepEqual(
+      info.repositories.map((r) => [r.path, r.label]),
+      [[project.root, 'project']],
+    );
   } finally {
     t.cleanup();
   }
@@ -294,7 +341,14 @@ test('editPlanItem rewrites a todo and keeps its tick and its place', async () =
     assert.equal(edited.text, 'Call the client back');
     assert.equal(edited.previous, 'Call back');
     read = projects.readProjectPlan(project.id);
-    assert.deepEqual(read.todos.map(x => [x.text, x.done]), [['Call the client back', true], ['Send invoice', false]], 'text changes, tick and order stay');
+    assert.deepEqual(
+      read.todos.map((x) => [x.text, x.done]),
+      [
+        ['Call the client back', true],
+        ['Send invoice', false],
+      ],
+      'text changes, tick and order stay',
+    );
 
     assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: first.line }, '   ').error, /Nothing/);
     assert.match(projects.editPlanItem(project.id, { kind: 'notes', lineNo: 0 }, 'x').error, /Unknown file/);
@@ -314,12 +368,12 @@ test('listEnvFiles finds .env and .env.*, sorted, samples excluded from the defa
     fs.writeFileSync(path.join(dir, '.environment'), 'not one either\n');
     fs.mkdirSync(path.join(dir, '.env.d'));
 
-    assert.deepEqual(projects.listEnvFiles(dir), ['.env', '.env.example', '.env.local'],
-      'files only, sorted, nothing that merely starts with .env');
-    assert.deepEqual(projects.defaultEnvSelection(dir), ['.env', '.env.local'],
-      'a sample is listed but not ticked');
+    assert.deepEqual(projects.listEnvFiles(dir), ['.env', '.env.example', '.env.local'], 'files only, sorted, nothing that merely starts with .env');
+    assert.deepEqual(projects.defaultEnvSelection(dir), ['.env', '.env.local'], 'a sample is listed but not ticked');
     assert.deepEqual(projects.listEnvFiles(path.join(dir, 'nope')), [], 'a missing folder has none');
-  } finally { rm(dir); }
+  } finally {
+    rm(dir);
+  }
 });
 
 test('copyEnvFiles copies only the named files, never overwrites, ignores names the source lacks', () => {
@@ -338,7 +392,10 @@ test('copyEnvFiles copies only the named files, never overwrites, ignores names 
     assert.equal(fs.readFileSync(path.join(target, '.env.local'), 'utf8'), 'KEEP=me\n', 'an existing file is left alone');
     assert.equal(fs.existsSync(path.join(target, '.env.test')), false, 'a file that was not asked for is not copied');
     assert.deepEqual(projects.copyEnvFiles(source, target, []), { copied: [], skipped: [] });
-  } finally { rm(source); rm(target); }
+  } finally {
+    rm(source);
+    rm(target);
+  }
 });
 
 test('recursive env discovery and copying preserve paths and skip hidden directories, dependencies and symlinks', () => {
@@ -371,7 +428,12 @@ test('recursive env discovery and copying preserve paths and skip hidden directo
     assert.deepEqual(projects.copyEnvFiles(source, target, [nested]), { copied: [], skipped: [nested] });
     assert.equal(fs.existsSync(path.join(outside, 'web')), false);
     assert.equal(fs.readFileSync(path.join(outside, '.env'), 'utf8'), 'KEEP=me\n');
-  } finally { rm(source); rm(target); rm(outside); t.cleanup(); }
+  } finally {
+    rm(source);
+    rm(target);
+    rm(outside);
+    t.cleanup();
+  }
 });
 
 test('a new worktree gets the .env files the caller picked', { skip: !haveGit && 'git not installed' }, async () => {
@@ -403,11 +465,16 @@ test('a new worktree gets the .env files the caller picked', { skip: !haveGit &&
       fs.writeFileSync(path.join(other, '.env'), 'X=1\n');
       const attached = await projects.attachFolder(created.project.id, { path: other, mode: 'worktree' });
       assert.equal(attached.ok, true);
-      const wt2 = attached.project.folders.find(f => f.sourcePath === path.resolve(other));
+      const wt2 = attached.project.folders.find((f) => f.sourcePath === path.resolve(other));
       assert.equal(fs.existsSync(path.join(wt2.path, '.env')), false, 'nothing is copied unless it was asked for');
       gitIn(other, 'worktree', 'remove', '--force', wt2.path);
-    } finally { rm(other); }
+    } finally {
+      rm(other);
+    }
 
     gitIn(repo, 'worktree', 'remove', '--force', wt.path);
-  } finally { rm(repo); t.cleanup(); }
+  } finally {
+    rm(repo);
+    t.cleanup();
+  }
 });

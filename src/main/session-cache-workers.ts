@@ -24,10 +24,7 @@ interface ScanResult {
   indexMtimeMs: number;
 }
 
-type ScanWorkerMessage =
-  | { type: 'progress'; text: string; ok?: undefined }
-  | { ok: true; results: ScanResult[]; type?: undefined }
-  | { ok: false; error: string; type?: undefined };
+type ScanWorkerMessage = { type: 'progress'; text: string; ok?: undefined } | { ok: true; results: ScanResult[]; type?: undefined } | { ok: false; error: string; type?: undefined };
 
 let backgroundRead: Promise<void> | null = null; // resolves when the worker has reported every folder
 export const backgroundFolders = new Set<string>(); // folders the worker owns until it reports them
@@ -51,7 +48,9 @@ function endBackgroundRead(total: number, error: string | null | undefined): voi
   } else {
     sendStatus(`Read ${total} sessions`, 'done');
     // A timer of a test's has no unref.
-    const timer: { unref?: () => void } = setTimeout(() => { sendStatus(''); }, 5000);
+    const timer: { unref?: () => void } = setTimeout(() => {
+      sendStatus('');
+    }, 5000);
     timer.unref?.();
   }
   notifyRendererProjectsChanged('sessions');
@@ -66,7 +65,7 @@ function applyRead(plan: FolderPlan, msg: ReadWorkerMessage): void {
       // A transcript written to after the worker read it is left for the
       // next pass: its cached mtime stays stale, so it is read again.
       const h = harnesses.getHarness(plan.harnessId);
-      const sessions = msg.sessions.filter(s => currentSessionStamp(h, s, s.sessionFile) === s.fileMtime);
+      const sessions = msg.sessions.filter((s) => currentSessionStamp(h, s, s.sessionFile) === s.fileMtime);
       applyFolderRefresh(plan, sessions);
       refreshHarnessTitles(harnesses.getHarness(plan.harnessId));
     } catch (err) {
@@ -85,10 +84,12 @@ function readInBackground(plans: FolderPlan[]): Promise<void> {
   for (const plan of plans) backgroundFolders.add(plan.folder);
   sendStatus(`Reading ${total} sessions…`, 'active');
 
-  return new Promise<void>(resolve => {
+  return new Promise<void>((resolve) => {
     const worker = startWorker('read-transcripts', {
-      plans: plans.map(plan => ({
-        folder: plan.folder, harnessId: plan.harnessId, folderProject: plan.folderProject,
+      plans: plans.map((plan) => ({
+        folder: plan.folder,
+        harnessId: plan.harnessId,
+        folderProject: plan.folderProject,
         files: plan.toRead.map(({ filePath, sessionId }) => ({ filePath, prev: cache.db.getCachedSession(sessionId) })),
       })),
     });
@@ -102,11 +103,18 @@ function readInBackground(plans: FolderPlan[]): Promise<void> {
     }
 
     worker.on('message', (msg: ReadWorkerMessage) => {
-      if (msg.type === 'done') { finish(); return; }
+      if (msg.type === 'done') {
+        finish();
+        return;
+      }
       if (msg.type === 'folder') applyRead(present(plans[msg.index], 'the plan the worker read'), msg);
     });
-    worker.on('error', (err: Error) => { finish(err.message); });
-    worker.on('exit', (code: number) => { finish(code === 0 ? null : `worker exited with code ${code}`); });
+    worker.on('error', (err: Error) => {
+      finish(err.message);
+    });
+    worker.on('exit', (code: number) => {
+      finish(code === 0 ? null : `worker exited with code ${code}`);
+    });
   });
 }
 
@@ -115,7 +123,7 @@ export function startBackgroundRead(plans: FolderPlan[]): boolean {
   const bytesToRead = plans.reduce((sum, plan) => sum + plan.toRead.reduce((n, f) => n + f.size, 0), 0);
   const inBackground = bytesToRead > cache.inlineReadLimitBytes && !backgroundReadFailed;
   if (inBackground && !backgroundRead) {
-    backgroundRead = readInBackground(plans.filter(plan => plan.toRead.length));
+    backgroundRead = readInBackground(plans.filter((plan) => plan.toRead.length));
   }
   return inBackground;
 }
@@ -164,7 +172,9 @@ function onScanMessage(msg: ScanWorkerMessage): void {
   populatingCache = false;
   sendStatus(`Indexed ${sessionCount} sessions across ${msg.results.length} projects`, 'done');
   // Clear status after a few seconds
-  setTimeout(() => { sendStatus(''); }, 5000);
+  setTimeout(() => {
+    sendStatus('');
+  }, 5000);
   notifyRendererProjectsChanged();
 }
 

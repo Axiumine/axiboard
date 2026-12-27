@@ -130,7 +130,15 @@ describe('the buttons of a file kind', () => {
     const preview = must(panel.toolbar.previewBtn);
     const shown = (): boolean => preview.style.display !== 'none';
     expect(shown()).toBe(false);
-    for (const [name, expected] of [['a.md', true], ['a.mdx', true], ['a.markdown', true], ['a.json', true], ['a.jsonc', true], ['a.html', true], ['a.js', false]] as const) {
+    for (const [name, expected] of [
+      ['a.md', true],
+      ['a.mdx', true],
+      ['a.markdown', true],
+      ['a.json', true],
+      ['a.jsonc', true],
+      ['a.html', true],
+      ['a.js', false],
+    ] as const) {
       panel.open(name, `/${name}`, '{}');
       expect([name, shown()]).toEqual([name, expected]);
     }

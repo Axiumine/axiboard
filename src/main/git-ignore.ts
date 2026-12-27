@@ -22,7 +22,10 @@ const COUNT_TIMEOUT_MS = 15_000;
 type FolderRefusal = { ok: false; code: 'FOLDER'; error: string; folders: IgnoredFolder[] };
 
 /** A picked path: as the caller sent it (a row of one folder ends in a slash), and relative to `top`. */
-interface Row { sent: string; relative: string }
+interface Row {
+  sent: string;
+  relative: string;
+}
 
 interface Asked {
   top: string;
@@ -37,7 +40,11 @@ const onDisk = (top: string, relative: string): Promise<fs.Stats> => fs.promises
 
 /** Whether the path is a folder; one that is not on disk is when the list has changes under it. */
 async function isFolder({ top, list }: Asked, relative: string): Promise<boolean> {
-  try { return (await onDisk(top, relative)).isDirectory(); } catch { return list.changes.some(change => change.path.startsWith(`${relative}/`)); }
+  try {
+    return (await onDisk(top, relative)).isDirectory();
+  } catch {
+    return list.changes.some((change) => change.path.startsWith(`${relative}/`));
+  }
 }
 
 /**
@@ -48,7 +55,7 @@ async function isFolder({ top, list }: Asked, relative: string): Promise<boolean
  */
 async function standsForFolder(asked: Asked, { sent, relative }: Row): Promise<boolean> {
   const entry = `${relative}/`;
-  if (asked.list.changes.some(change => change.status === 'untracked' && change.path === entry)) return !asked.list.whole;
+  if (asked.list.changes.some((change) => change.status === 'untracked' && change.path === entry)) return !asked.list.whole;
   return sent.endsWith('/') && isFolder(asked, relative);
 }
 
@@ -56,9 +63,14 @@ async function standsForFolder(asked: Asked, { sent, relative }: Row): Promise<b
 async function filesIn(top: string, relative: string): Promise<number | null> {
   const seen = { files: 0, nested: 0 };
   try {
-    await runEachRecord(['--literal-pathspecs', 'ls-files', '-z', '--others', '--exclude-standard', '--', relative], top, (record) => {
-      seen[record.endsWith('/') ? 'nested' : 'files'] += 1;
-    }, COUNT_TIMEOUT_MS);
+    await runEachRecord(
+      ['--literal-pathspecs', 'ls-files', '-z', '--others', '--exclude-standard', '--', relative],
+      top,
+      (record) => {
+        seen[record.endsWith('/') ? 'nested' : 'files'] += 1;
+      },
+      COUNT_TIMEOUT_MS,
+    );
   } catch {
     return null;
   }
@@ -67,10 +79,10 @@ async function filesIn(top: string, relative: string): Promise<number | null> {
 
 /** The folders shown as one entry that were not agreed to. */
 async function unagreedFolders(asked: Asked): Promise<IgnoredFolder[]> {
-  const agreed = new Set((isList(asked.agreed) ? asked.agreed : []).map(entry => String(entry).replace(/\/$/, '')));
+  const agreed = new Set((isList(asked.agreed) ? asked.agreed : []).map((entry) => String(entry).replace(/\/$/, '')));
   const folders: IgnoredFolder[] = [];
   for (const row of asked.rows) {
-    if (agreed.has(row.relative) || !await standsForFolder(asked, row)) continue;
+    if (agreed.has(row.relative) || !(await standsForFolder(asked, row))) continue;
     folders.push({ path: `${row.relative}/`, files: await filesIn(asked.top, row.relative) });
   }
   return folders;

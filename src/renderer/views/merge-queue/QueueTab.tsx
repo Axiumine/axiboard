@@ -19,7 +19,10 @@ export function QueueTab({ project, body }: Readonly<{ project: PProject; body: 
   if (error !== null) {
     content = (
       <div className="fx-note fx-error" role="alert">
-        {error} <button type="button" className="fx-link-btn" onClick={reload}>Try again</button>
+        {error}{' '}
+        <button type="button" className="fx-link-btn" onClick={reload}>
+          Try again
+        </button>
       </div>
     );
   } else if (state === null) {

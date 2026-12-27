@@ -13,9 +13,9 @@ const { ago, factoryOf, HOUR, jobOf, NOW, rowsOf, SHOP, viewIn, without, wrongSt
 const FACTORY = { op: 'open-tab', tab: 'factory' };
 const openJob = (jobId, at) => ({ op: 'open-job', jobId, ...(at && { at }) });
 const inFactory = (id, jobs, rest) => viewIn(id, { factory: factoryOf(jobs, rest) });
-const column = (key, count, ...first) => ({ key, label: key, count, first: first.map(id => ({ id, title: `Job ${id}` })) });
+const column = (key, count, ...first) => ({ key, label: key, count, first: first.map((id) => ({ id, title: `Job ${id}` })) });
 const ready = (id, rest = {}) => jobOf(id, { stage: 'pr-ready', prNumber: 12, ...rest });
-const branch = id => ready(id, { prNumber: undefined });
+const branch = (id) => ready(id, { prNumber: undefined });
 const asks = (id, rest = {}) => jobOf(id, { stage: 'needs-info', ...rest });
 const stopped = (id, humanReason, rest = {}) => jobOf(id, { stage: 'needs-human', ...(humanReason && { humanReason }), ...rest });
 
@@ -26,7 +26,13 @@ test('all of them say when they are being read, off or failed', () => {
 });
 
 test('with no jobs each says so', () => {
-  for (const [id, text] of [['factory', 'No jobs'], ['board', 'No jobs yet'], ['fneeds', 'The factory needs nothing'], ['fjobs', 'No jobs running'], ['freport', 'Nothing new since your last look']]) {
+  for (const [id, text] of [
+    ['factory', 'No jobs'],
+    ['board', 'No jobs yet'],
+    ['fneeds', 'The factory needs nothing'],
+    ['fjobs', 'No jobs running'],
+    ['freport', 'Nothing new since your last look'],
+  ]) {
     assert.deepEqual(inFactory(id, [], { board: [column('queued', 0)] }), { state: 'empty', text });
   }
 });
@@ -46,26 +52,54 @@ test('the factory in one line says who needs the user and what is ready', () => 
     [[branch('a')], {}, { text: '1 branch ready', tone: 'good' }],
     [[branch('a'), branch('b')], {}, { text: '2 branches ready', tone: 'good' }],
     [[branch('a'), ready('b')], {}, { text: '2 ready for you', tone: 'good' }],
-  ]) assert.deepEqual(lineOf(jobs, rest), row);
+  ])
+    assert.deepEqual(lineOf(jobs, rest), row);
 });
 
 test('the board counts the jobs of each column with the first of them; those that wait for the user are apart', () => {
   const view = inFactory('board', [asks('x')], { running: 2, board: [column('intake', 0), column('build', 12, 'a', 'b')] });
-  assert.deepEqual(view, { state: 'ready', count: '2 running · 1 needs you', body: { kind: 'figures', figures: [
-    { key: 'intake', value: '0', label: 'intake', open: FACTORY },
-    { key: 'build', value: '12', label: 'build', open: FACTORY, items: [{ key: 'a', text: 'Job a', open: openJob('a') }, { key: 'b', text: 'Job b', open: openJob('b') }] },
-  ] } });
+  assert.deepEqual(view, {
+    state: 'ready',
+    count: '2 running · 1 needs you',
+    body: {
+      kind: 'figures',
+      figures: [
+        { key: 'intake', value: '0', label: 'intake', open: FACTORY },
+        {
+          key: 'build',
+          value: '12',
+          label: 'build',
+          open: FACTORY,
+          items: [
+            { key: 'a', text: 'Job a', open: openJob('a') },
+            { key: 'b', text: 'Job b', open: openJob('b') },
+          ],
+        },
+      ],
+    },
+  });
   assert.equal(inFactory('board', [asks('x'), asks('y')]).count, '0 running · 2 need you');
   assert.equal(inFactory('board', [], { board: [column('build', 1)] }).count, '0 running');
 });
 
 test('every reason a job stops for has its words and its button', () => {
-  const needOf = (job) => { const [{ icon, tone, detail, buttons: [button], lines }] = rowsOf(inFactory('fneeds', [job])); return [icon, tone, detail, button.label, button.action, lines]; };
+  const needOf = (job) => {
+    const [
+      {
+        icon,
+        tone,
+        detail,
+        buttons: [button],
+        lines,
+      },
+    ] = rowsOf(inFactory('fneeds', [job]));
+    return [icon, tone, detail, button.label, button.action, lines];
+  };
   const open = openJob('a');
   assert.deepEqual(needOf(asks('a', { asks: 'Which tax?' })), ['question', 'warn', 'Which tax?', 'Answer', openJob('a', 'answer'), 3]);
   assert.deepEqual(needOf(asks('a')), ['question', 'warn', 'It has a question for you', 'Answer', openJob('a', 'answer'), 3]);
   assert.deepEqual(needOf(stopped('a', 'spec-review')), ['note', 'warn', 'The spec waits for your approval', 'Read spec', openJob('a', 'spec'), undefined]);
-  for (const reason of Object.keys(REASON_LABELS).filter(one => one !== 'spec-review')) {
+  for (const reason of Object.keys(REASON_LABELS).filter((one) => one !== 'spec-review')) {
     assert.deepEqual(needOf(stopped('a', reason)), ['cross', 'bad', REASON_LABELS[reason], 'Open', open, 3], reason);
   }
   assert.equal(needOf(stopped('a', 'gate', { asks: '2 tests fail' }))[2], 'The checks still fail: 2 tests fail');
@@ -79,7 +113,14 @@ test('every reason a job stops for has its words and its button', () => {
 
 test('what the factory needs stands with the questions first, then what is ready, the oldest first', () => {
   const view = inFactory('fneeds', [ready('r'), jobOf('runs'), asks('new'), stopped('old', 'gate', { updatedAt: ago(9 * HOUR), since: null })]);
-  assert.deepEqual(rowsOf(view).map(({ key, meta, open }) => [key, meta, open.jobId]), [['old', undefined, 'old'], ['new', '1h', 'new'], ['r', '1h', 'r']]);
+  assert.deepEqual(
+    rowsOf(view).map(({ key, meta, open }) => [key, meta, open.jobId]),
+    [
+      ['old', undefined, 'old'],
+      ['new', '1h', 'new'],
+      ['r', '1h', 'r'],
+    ],
+  );
   assert.equal(view.count, '3');
 });
 
@@ -94,7 +135,7 @@ test('a job that runs says its stage, since when and what it cost; one that wait
 });
 
 test('how the factory goes on: what holds it, what it did today, and how far it goes alone', () => {
-  const rowsWith = rest => rowsOf(inFactory('fmode', [], rest));
+  const rowsWith = (rest) => rowsOf(inFactory('fmode', [], rest));
   const { code, name, description } = autonomyInfo('assisted');
   const pause = { label: 'Pause', action: { op: 'factory', do: 'pause' } };
   assert.deepEqual(rowsWith({}), [
@@ -104,7 +145,12 @@ test('how the factory goes on: what holds it, what it did today, and how far it 
   ]);
   assert.deepEqual(rowsWith({ running: 2 })[0], { key: 'state', icon: 'play', tone: 'busy', text: 'Running 2 of 3', buttons: [pause] });
   assert.deepEqual(rowsWith({ paused: true, pausedWhy: 'Three stages failed in a row' })[0], {
-    key: 'state', icon: 'pause', tone: 'warn', text: 'Paused', detail: 'Three stages failed in a row', buttons: [{ label: 'Resume', action: { op: 'factory', do: 'resume' } }],
+    key: 'state',
+    icon: 'pause',
+    tone: 'warn',
+    text: 'Paused',
+    detail: 'Three stages failed in a row',
+    buttons: [{ label: 'Resume', action: { op: 'factory', do: 'resume' } }],
   });
   const quota = { sessionPercent: 99, weekPercent: 10, resetsAt: null, pausedBy: 'quota' };
   assert.deepEqual([rowsWith({ quota })[0].text, rowsWith({ quota })[0].detail, rowsWith({ quota })[0].buttons], ['Paused: quota', undefined, [pause]]);
@@ -124,18 +170,30 @@ test('the money of today is told against its cap, and none of it after midnight'
 test('what the factory did is told by what happened, one job alone opens, and nothing is marked as seen', () => {
   const entry = (jobId, rest = {}) => ({ jobId, title: `Job ${jobId}`, ...rest });
   const report = {
-    since: ago(3 * HOUR), merged: [entry('a'), entry('b')], prReady: [entry('r')], needsYou: [entry('n'), entry('m')], stopped: [entry('s', { why: 'no quota' })],
-    decided: [entry('d', { decision: 'kept the old name' })], recovered: [entry('e', { why: 'tried again' })], measures: { jobs: 9, rounds: 1, interventions: 0 },
+    since: ago(3 * HOUR),
+    merged: [entry('a'), entry('b')],
+    prReady: [entry('r')],
+    needsYou: [entry('n'), entry('m')],
+    stopped: [entry('s', { why: 'no quota' })],
+    decided: [entry('d', { decision: 'kept the old name' })],
+    recovered: [entry('e', { why: 'tried again' })],
+    measures: { jobs: 9, rounds: 1, interventions: 0 },
   };
   const view = inFactory('freport', [ready('r', { prNumber: 40 }), asks('n'), asks('m')], { report });
-  assert.deepEqual(rowsOf(view).map(({ icon, tone, text, meta, open }) => [icon, tone, text, meta, open]), [
-    ['merge', 'good', '2 merged · Job a, Job b', undefined, FACTORY], ['pull', 'info', '1 pull request ready · Job r', '#40', openJob('r')], ['question', 'warn', '2 need you · Job n, Job m', undefined, FACTORY],
-    ['cross', 'bad', '1 stopped · Job s: no quota', undefined, openJob('s')], ['check', 'neutral', '1 decided alone · Job d: kept the old name', undefined, openJob('d')],
-    ['play', 'neutral', '1 went on alone · Job e: tried again', undefined, openJob('e')],
-  ]);
+  assert.deepEqual(
+    rowsOf(view).map(({ icon, tone, text, meta, open }) => [icon, tone, text, meta, open]),
+    [
+      ['merge', 'good', '2 merged · Job a, Job b', undefined, FACTORY],
+      ['pull', 'info', '1 pull request ready · Job r', '#40', openJob('r')],
+      ['question', 'warn', '2 need you · Job n, Job m', undefined, FACTORY],
+      ['cross', 'bad', '1 stopped · Job s: no quota', undefined, openJob('s')],
+      ['check', 'neutral', '1 decided alone · Job d: kept the old name', undefined, openJob('d')],
+      ['play', 'neutral', '1 went on alone · Job e: tried again', undefined, openJob('e')],
+    ],
+  );
   assert.equal(view.count, 'since 11:05');
   assert.doesNotMatch(JSON.stringify(view), /seen/);
-  const only = rest => inFactory('freport', [asks('n'), branch('l'), ready('r')], { report: { ...report, merged: [], prReady: [], needsYou: [], stopped: [], decided: [], recovered: [], ...rest } });
+  const only = (rest) => inFactory('freport', [asks('n'), branch('l'), ready('r')], { report: { ...report, merged: [], prReady: [], needsYou: [], stopped: [], decided: [], recovered: [], ...rest } });
   assert.deepEqual(only({}), { state: 'empty', text: 'Nothing new since your last look' }, 'the measures of the month are no news');
   assert.equal(rowsOf(only({ needsYou: [entry('n')] }))[0].text, '1 needs you · Job n');
   assert.deepEqual([rowsOf(only({ prReady: [entry('l'), entry('r')] }))[0].text, rowsOf(only({ prReady: [entry('l')] }))[0].meta], ['2 ready for you · Job l, Job r', undefined]);

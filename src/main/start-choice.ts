@@ -24,7 +24,11 @@ export const MODEL_OPTIONS: Record<Cli, { model: string; effort: string; efforts
 };
 
 /** What the caller names. */
-interface Named { cli?: Cli; model?: string; effort?: string }
+interface Named {
+  cli?: Cli;
+  model?: string;
+  effort?: string;
+}
 
 /** The CLI, and the folder's settings with the user's choice over them. */
 interface StartChoice<S> {

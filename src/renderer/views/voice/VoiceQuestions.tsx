@@ -11,7 +11,9 @@ export function VoiceQuestions(): ReactElement {
   const settled = useSettled(own.map(({ id }) => id).join());
   return (
     <div className="voice-questions" aria-live="polite">
-      {own.map(question => <QuestionCard key={question.id} question={question} full settled={settled} />)}
+      {own.map((question) => (
+        <QuestionCard key={question.id} question={question} full settled={settled} />
+      ))}
     </div>
   );
 }

@@ -36,7 +36,9 @@ export function Tool({ label, icon, iconOnly = false, isMain = false, isOff = fa
   const color = isMain ? chrome.button.text : colors.text;
   return (
     <Pressable
-      onPress={() => { if (!isOff && !isBusy) onPress(); }}
+      onPress={() => {
+        if (!isOff && !isBusy) onPress();
+      }}
       style={({ pressed }) => [styles.tool, iconOnly && styles.square, isMain && styles.main, pressed && !isOff && styles.pressed, isOff && styles.off]}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -46,7 +48,11 @@ export function Tool({ label, icon, iconOnly = false, isMain = false, isOff = fa
     >
       {isBusy ? <ActivityIndicator size="small" color={color} /> : null}
       {icon && !isBusy ? <Ionicons name={icon} size={18} color={color} /> : null}
-      {iconOnly ? null : <Text style={[styles.toolText, { color }]} numberOfLines={1}>{label}</Text>}
+      {iconOnly ? null : (
+        <Text style={[styles.toolText, { color }]} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
       {after ? <Ionicons name={after} size={14} color={colors.textFaint} /> : null}
     </Pressable>
   );
@@ -55,13 +61,7 @@ export function Tool({ label, icon, iconOnly = false, isMain = false, isOff = fa
 /** One of a few choices, of which one is on. */
 export function Choice({ label, name = label, isOn, onPress }: { label: string; name?: string; isOn: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.choice, isOn && styles.choiceOn, pressed && styles.pressed]}
-      accessibilityRole="radio"
-      accessibilityLabel={name}
-      aria-checked={isOn}
-    >
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.choice, isOn && styles.choiceOn, pressed && styles.pressed]} accessibilityRole="radio" accessibilityLabel={name} aria-checked={isOn}>
       <Text style={[styles.choiceText, isOn && styles.choiceTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -76,7 +76,9 @@ export function StartRow({ store }: { store: EditStore }) {
     <View style={styles.start} role="group" aria-label="Start from">
       <Text style={styles.startText}>Start from</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.startChoices}>
-        {START_NAMES.map(([from, name]) => <Tool key={from} label={name} hint="Replaces the widgets of this Overview" onPress={() => store.startFrom(from)} />)}
+        {START_NAMES.map(([from, name]) => (
+          <Tool key={from} label={name} hint="Replaces the widgets of this Overview" onPress={() => store.startFrom(from)} />
+        ))}
       </ScrollView>
     </View>
   );

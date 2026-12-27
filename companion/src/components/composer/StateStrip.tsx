@@ -25,7 +25,14 @@ function PulsingDot() {
  * stop it; while it waits for an answer, a way to the terminal, where
  * permission and choice prompts are answered.
  */
-export function StateStrip({ state, cli, working, stopShown, onStop, onOpenTerminal }: {
+export function StateStrip({
+  state,
+  cli,
+  working,
+  stopShown,
+  onStop,
+  onOpenTerminal,
+}: {
   state: SessionState;
   /** The CLI's name: "Claude", "Codex" or "OpenCode". */
   cli: string;
@@ -39,7 +46,9 @@ export function StateStrip({ state, cli, working, stopShown, onStop, onOpenTermi
     return (
       <View style={[styles.strip, styles.waiting]}>
         <Ionicons name="notifications-outline" size={17} color={colors.attention} />
-        <Text style={[styles.text, styles.waitingText]} numberOfLines={2}>{cli} is waiting for your answer</Text>
+        <Text style={[styles.text, styles.waitingText]} numberOfLines={2}>
+          {cli} is waiting for your answer
+        </Text>
         <Pressable onPress={onOpenTerminal} hitSlop={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.action, styles.open, pressed && styles.pressed]} accessibilityRole="button">
           <Text style={styles.openText}>Open terminal</Text>
         </Pressable>
@@ -50,8 +59,14 @@ export function StateStrip({ state, cli, working, stopShown, onStop, onOpenTermi
   return (
     <View style={styles.strip} accessibilityLiveRegion="polite">
       <PulsingDot />
-      <Text style={styles.text} numberOfLines={1}>{cli} is working{working ? ` · ${working}` : ''}</Text>
-      {stopShown ? <Text style={styles.hint} numberOfLines={1}>Tap ✕ to interrupt</Text> : (
+      <Text style={styles.text} numberOfLines={1}>
+        {cli} is working{working ? ` · ${working}` : ''}
+      </Text>
+      {stopShown ? (
+        <Text style={styles.hint} numberOfLines={1}>
+          Tap ✕ to interrupt
+        </Text>
+      ) : (
         <Pressable onPress={onStop} hitSlop={{ top: 4, bottom: 4 }} style={({ pressed }) => [styles.action, styles.stop, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint="Interrupts the session, like Esc">
           <Ionicons name="close" size={15} color={colors.text} />
           <Text style={styles.stopText}>Stop</Text>

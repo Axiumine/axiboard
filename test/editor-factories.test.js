@@ -26,6 +26,9 @@ test("the editor's facade and wrappers bundle no CodeMirror and none of the edit
     logLevel: 'silent',
   });
   const inputs = Object.keys(result.metafile.inputs);
-  assert.deepEqual(inputs.filter(file => /node_modules\/(@codemirror|@lezer)\//.test(file)), []);
-  assert.deepEqual(inputs.filter(file => file.startsWith('src/renderer/editor/')).sort(), entries.slice().sort());
+  assert.deepEqual(
+    inputs.filter((file) => /node_modules\/(@codemirror|@lezer)\//.test(file)),
+    [],
+  );
+  assert.deepEqual(inputs.filter((file) => file.startsWith('src/renderer/editor/')).sort(), entries.slice().sort());
 });

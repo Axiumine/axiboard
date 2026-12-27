@@ -15,7 +15,11 @@ function PopOutButton({ className, label, onClick }: { className: string; label:
     e.stopPropagation();
     onClick();
   };
-  return <button type="button" className={`${className} tile-resume-btn`} onClick={click}>{label}</button>;
+  return (
+    <button type="button" className={`${className} tile-resume-btn`} onClick={click}>
+      {label}
+    </button>
+  );
 }
 
 export function PopOutPlaceholder({ onBringBack, onShowWindow }: PopOutPlaceholderProps) {

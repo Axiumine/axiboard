@@ -15,13 +15,20 @@ const cancelButton = () => screen.getByRole('button', { name: 'Cancel' });
 
 /** Runs `fn` and lets the promises it started finish. */
 async function settled(fn: () => void): Promise<void> {
-  await act(async () => { fn(); await Promise.resolve(); });
+  await act(async () => {
+    fn();
+    await Promise.resolve();
+  });
 }
 
 describe('<FormDialog>', () => {
   test('Cancel and Escape cancel it once, and a dialog already cancelled hears nothing more', () => {
     const onCancel = vi.fn();
-    render(<FormDialog title="T" onCancel={onCancel}><input /></FormDialog>);
+    render(
+      <FormDialog title="T" onCancel={onCancel}>
+        <input />
+      </FormDialog>,
+    );
     fireEvent.click(cancelButton());
     expect(onCancel).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -33,7 +40,19 @@ describe('<FormDialog>', () => {
   test('while the action runs Escape and Cancel do nothing, unless there is a busy cancel', async () => {
     let finish!: () => void;
     const onCancel = vi.fn();
-    render(<FormDialog title="T" onCancel={onCancel} onSubmit={() => new Promise<void>(resolve => { finish = resolve; })}><input /></FormDialog>);
+    render(
+      <FormDialog
+        title="T"
+        onCancel={onCancel}
+        onSubmit={() =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          })
+        }
+      >
+        <input />
+      </FormDialog>,
+    );
     await settled(() => fireEvent.click(primary()));
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-busy', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -48,7 +67,20 @@ describe('<FormDialog>', () => {
   test('a busy cancel keeps the Cancel button on and answers Escape and a click', async () => {
     let finish!: () => void;
     const onBusyCancel = vi.fn();
-    render(<FormDialog title="T" onCancel={() => {}} onBusyCancel={onBusyCancel} onSubmit={() => new Promise<void>(resolve => { finish = resolve; })}><input /></FormDialog>);
+    render(
+      <FormDialog
+        title="T"
+        onCancel={() => {}}
+        onBusyCancel={onBusyCancel}
+        onSubmit={() =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          })
+        }
+      >
+        <input />
+      </FormDialog>,
+    );
     await settled(() => fireEvent.click(primary()));
     expect(cancelButton()).not.toBeDisabled();
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -64,9 +96,15 @@ describe('<FormDialog>', () => {
     ['nothing', null, 'null'],
   ])('a submit that throws %s shows %s and enables the dialog again', async (_name, thrown, shown) => {
     const onIdle = vi.fn();
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the dialog must cope with whatever a caller throws
-    const onSubmit = () => { throw thrown; };
-    render(<FormDialog title="T" onCancel={() => {}} onSubmit={onSubmit} onIdle={onIdle}><input /></FormDialog>);
+    const onSubmit = () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- the dialog must cope with whatever a caller throws
+      throw thrown;
+    };
+    render(
+      <FormDialog title="T" onCancel={() => {}} onSubmit={onSubmit} onIdle={onIdle}>
+        <input />
+      </FormDialog>,
+    );
     await settled(() => fireEvent.click(primary()));
     expect(screen.getByRole('alert')).toHaveTextContent(shown);
     expect(screen.getByRole('alert')).not.toHaveAttribute('hidden');
@@ -77,7 +115,20 @@ describe('<FormDialog>', () => {
   test('a dialog closed while its action runs shows no error and does not go idle', async () => {
     let fail!: (error: Error) => void;
     const onIdle = vi.fn();
-    const view = render(<FormDialog title="T" onCancel={() => {}} onIdle={onIdle} onSubmit={() => new Promise<void>((_resolve, reject) => { fail = reject; })}><input /></FormDialog>);
+    const view = render(
+      <FormDialog
+        title="T"
+        onCancel={() => {}}
+        onIdle={onIdle}
+        onSubmit={() =>
+          new Promise<void>((_resolve, reject) => {
+            fail = reject;
+          })
+        }
+      >
+        <input />
+      </FormDialog>,
+    );
     await settled(() => fireEvent.click(primary()));
     view.unmount();
     await settled(() => fail(new Error('late')));
@@ -87,7 +138,11 @@ describe('<FormDialog>', () => {
   test('Enter submits, and canSubmit or a missing onSubmit stops it; a modifier is needed when asked', async () => {
     const onSubmit = vi.fn();
     let allowed = false;
-    const view = render(<FormDialog title="T" onCancel={() => {}} onSubmit={onSubmit} canSubmit={() => allowed} modifierEnterOnly><input /></FormDialog>);
+    const view = render(
+      <FormDialog title="T" onCancel={() => {}} onSubmit={onSubmit} canSubmit={() => allowed} modifierEnterOnly>
+        <input />
+      </FormDialog>,
+    );
     await settled(() => fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true }));
     expect(onSubmit).not.toHaveBeenCalled();
     allowed = true;
@@ -96,7 +151,11 @@ describe('<FormDialog>', () => {
     await settled(() => fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     view.unmount();
-    render(<FormDialog title="T" onCancel={() => {}}><input /></FormDialog>);
+    render(
+      <FormDialog title="T" onCancel={() => {}}>
+        <input />
+      </FormDialog>,
+    );
     await settled(() => fireEvent.click(primary()));
     expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-busy');
   });
@@ -110,12 +169,21 @@ describe('<FormDialog>', () => {
   });
 
   test('takes the focus on what the selector names', () => {
-    render(<FormDialog title="T" onCancel={() => {}} focusSelector="#second"><input id="first" /><input id="second" defaultValue="abc" /></FormDialog>);
+    render(
+      <FormDialog title="T" onCancel={() => {}} focusSelector="#second">
+        <input id="first" />
+        <input id="second" defaultValue="abc" />
+      </FormDialog>,
+    );
     expect(document.activeElement).toBe(document.getElementById('second'));
   });
 
   test('a body with nothing to focus takes no focus', () => {
-    render(<FormDialog title="T" onCancel={() => {}} focusSelector="#nothing"><span>text</span></FormDialog>);
+    render(
+      <FormDialog title="T" onCancel={() => {}} focusSelector="#nothing">
+        <span>text</span>
+      </FormDialog>,
+    );
     expect(document.activeElement).toBe(document.body);
   });
 });

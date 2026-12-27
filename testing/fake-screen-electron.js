@@ -23,10 +23,19 @@ function fakeImage(size, pixels = Buffer.alloc(size.width * size.height * 4, 0x8
     isEmpty: () => size.width === 0,
     getSize: () => size,
     toBitmap: () => pixels,
-    crop: (/** @type {Area} */ area) => { done.push(['crop', area]); return image; },
-    resize: (/** @type {object} */ options) => { done.push(['resize', options]); return image; },
+    crop: (/** @type {Area} */ area) => {
+      done.push(['crop', area]);
+      return image;
+    },
+    resize: (/** @type {object} */ options) => {
+      done.push(['resize', options]);
+      return image;
+    },
     toPNG: () => Buffer.alloc(pngBytes, 1),
-    toJPEG: (/** @type {number} */ quality) => { done.push(['jpeg', quality]); return Buffer.alloc(9, 2); },
+    toJPEG: (/** @type {number} */ quality) => {
+      done.push(['jpeg', quality]);
+      return Buffer.alloc(9, 2);
+    },
   };
   return image;
 }

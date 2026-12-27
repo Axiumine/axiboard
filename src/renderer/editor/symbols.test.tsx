@@ -30,26 +30,20 @@ function fileState(name: string, doc: string): EditorState {
 }
 
 /** `[name, kind]` of every symbol, to compare. */
-const brief = (symbols: DocumentSymbol[]) => symbols.map(s => [s.name, s.kind]);
+const brief = (symbols: DocumentSymbol[]) => symbols.map((s) => [s.name, s.kind]);
 
 describe('the symbols of code', () => {
   test('JavaScript: classes, functions, methods and the variables that hold a function or a class', () => {
-    const doc = [
-      'class Shape {',
-      '  area() { return 1; }',
-      '  handler = () => 2;',
-      '}',
-      'function draw() {}',
-      'const make = () => {};',
-      'const Maker = class {};',
-      'const plain = 1;',
-      'let a = 1, b = function () {};',
-      'var skipped;',
-    ].join('\n');
+    const doc = ['class Shape {', '  area() { return 1; }', '  handler = () => 2;', '}', 'function draw() {}', 'const make = () => {};', 'const Maker = class {};', 'const plain = 1;', 'let a = 1, b = function () {};', 'var skipped;'].join('\n');
     const symbols = documentSymbols(fileState('a.js', doc));
     expect(brief(symbols)).toEqual([
-      ['Shape', 'class'], ['area', 'method'], ['handler', 'function'], ['draw', 'function'],
-      ['make', 'function'], ['Maker', 'class'], ['b', 'function'],
+      ['Shape', 'class'],
+      ['area', 'method'],
+      ['handler', 'function'],
+      ['draw', 'function'],
+      ['make', 'function'],
+      ['Maker', 'class'],
+      ['b', 'function'],
     ]);
     expect(symbols[1]).toMatchObject({ container: 'Shape', depth: 1 });
     expect(symbols[3]).toMatchObject({ container: '', depth: 0 });
@@ -59,7 +53,13 @@ describe('the symbols of code', () => {
   test('TypeScript: interfaces, types and enums, and what is nested inside a function', () => {
     const doc = 'interface Point { x: number }\ntype Id = string;\nenum Color { Red }\nfunction outer() {\n  function inner() {}\n}\n';
     const symbols = documentSymbols(fileState('a.ts', doc));
-    expect(brief(symbols)).toEqual([['Point', 'interface'], ['Id', 'type'], ['Color', 'enum'], ['outer', 'function'], ['inner', 'function']]);
+    expect(brief(symbols)).toEqual([
+      ['Point', 'interface'],
+      ['Id', 'type'],
+      ['Color', 'enum'],
+      ['outer', 'function'],
+      ['inner', 'function'],
+    ]);
     expect(symbols[4]).toMatchObject({ container: 'outer', depth: 1 });
   });
 
@@ -70,28 +70,44 @@ describe('the symbols of code', () => {
 
   test('Python: classes and functions', () => {
     const symbols = documentSymbols(fileState('a.py', 'class A:\n    def run(self):\n        pass\n\ndef main():\n    pass\n'));
-    expect(brief(symbols)).toEqual([['A', 'class'], ['run', 'function'], ['main', 'function']]);
+    expect(brief(symbols)).toEqual([
+      ['A', 'class'],
+      ['run', 'function'],
+      ['main', 'function'],
+    ]);
     expect(nth(symbols, 1).container).toBe('A');
   });
 
   test('Rust: structs, enums, traits, impls, functions and modules', () => {
     const doc = 'struct S;\nenum E { A }\ntrait T {}\nimpl S { fn go(&self) {} }\nfn main() {}\nmod m {}\n';
     const symbols = documentSymbols(fileState('a.rs', doc));
-    expect(brief(symbols)).toEqual([['S', 'struct'], ['E', 'enum'], ['T', 'interface'], ['S', 'class'], ['go', 'function'], ['main', 'function'], ['m', 'module']]);
+    expect(brief(symbols)).toEqual([
+      ['S', 'struct'],
+      ['E', 'enum'],
+      ['T', 'interface'],
+      ['S', 'class'],
+      ['go', 'function'],
+      ['main', 'function'],
+      ['m', 'module'],
+    ]);
   });
 
   test('Go: functions, methods and types', () => {
     const symbols = documentSymbols(fileState('a.go', 'package p\n\ntype T struct{}\n\nfunc (t T) Run() {}\n\nfunc main() {}\n'));
-    expect(brief(symbols)).toEqual([['T', 'type'], ['Run', 'method'], ['main', 'function']]);
+    expect(brief(symbols)).toEqual([
+      ['T', 'type'],
+      ['Run', 'method'],
+      ['main', 'function'],
+    ]);
   });
 
   test('C++: classes, structs, namespaces and functions, looked into their declarators', () => {
     const doc = 'namespace ns {\nclass K { public: void run(); };\nstruct P {};\n}\nint main() { return 0; }\nint ns::K::run2() { return 1; }\n';
     const symbols = documentSymbols(fileState('a.cpp', doc));
-    const names = symbols.map(s => s.name);
+    const names = symbols.map((s) => s.name);
     expect(names).toEqual(expect.arrayContaining(['ns', 'K', 'P', 'main']));
-    expect(symbols.find(s => s.name === 'main')?.kind).toBe('function');
-    expect(symbols.find(s => s.name === 'ns')?.kind).toBe('module');
+    expect(symbols.find((s) => s.name === 'main')?.kind).toBe('function');
+    expect(symbols.find((s) => s.name === 'ns')?.kind).toBe('module');
   });
 
   test('C++: a function whose name is not in its declarator is no symbol', () => {
@@ -104,55 +120,92 @@ describe('the symbols of text and data', () => {
   test('Markdown: the headings, at their level, ATX or underlined, without their hashes', () => {
     const doc = '# One\n\n## Two ##\n\nThree\n=====\n\nFour\n-----\n\n#\n\n### Deep\n';
     const symbols = documentSymbols(fileState('a.md', doc));
-    expect(symbols.map(s => [s.name, s.depth])).toEqual([['One', 0], ['Two', 1], ['Three', 0], ['Four', 1], ['Deep', 2]]);
-    expect(symbols.every(s => s.kind === 'heading')).toBe(true);
+    expect(symbols.map((s) => [s.name, s.depth])).toEqual([
+      ['One', 0],
+      ['Two', 1],
+      ['Three', 0],
+      ['Four', 1],
+      ['Deep', 2],
+    ]);
+    expect(symbols.every((s) => s.kind === 'heading')).toBe(true);
   });
 
   test('JSON: the keys of the top object only', () => {
     const symbols = documentSymbols(fileState('a.json', '{"name": "x", "nested": {"inner": 1}, "list": [{"deep": 2}]}'));
-    expect(brief(symbols)).toEqual([['name', 'key'], ['nested', 'key'], ['list', 'key']]);
+    expect(brief(symbols)).toEqual([
+      ['name', 'key'],
+      ['nested', 'key'],
+      ['list', 'key'],
+    ]);
     expect(documentSymbols(fileState('a.json', '[{"a": 1}]'))).toEqual([]);
-    expect(brief(documentSymbols(fileState('a.json', '{ : 1, "b": 2 }')))).toEqual([['', 'key'], ['b', 'key']]);
+    expect(brief(documentSymbols(fileState('a.json', '{ : 1, "b": 2 }')))).toEqual([
+      ['', 'key'],
+      ['b', 'key'],
+    ]);
   });
 
   test('YAML: the keys of the top mapping only', () => {
     const symbols = documentSymbols(fileState('a.yaml', 'name: x\nnested:\n  inner: 1\nlist:\n  - a: 1\n'));
-    expect(brief(symbols)).toEqual([['name', 'key'], ['nested', 'key'], ['list', 'key']]);
+    expect(brief(symbols)).toEqual([
+      ['name', 'key'],
+      ['nested', 'key'],
+      ['list', 'key'],
+    ]);
     expect(brief(documentSymbols(fileState('a.yaml', ': value\na: 1\n')))).toEqual([['a', 'key']]);
   });
 
   test('CSS: the rules by their selectors, a rule inside a rule inside its container', () => {
     const doc = 'a  >  b,\n.c {\n  color: red;\n}\n@media print {\n  .d { margin: 0 }\n}\n{ color: blue }\n';
     const symbols = documentSymbols(fileState('a.css', doc));
-    expect(symbols.map(s => [s.name, s.kind])).toEqual(expect.arrayContaining([['a > b, .c', 'selector'], ['.d', 'selector']]));
-    expect(symbols.some(s => s.name === '')).toBe(false);
+    expect(symbols.map((s) => [s.name, s.kind])).toEqual(
+      expect.arrayContaining([
+        ['a > b, .c', 'selector'],
+        ['.d', 'selector'],
+      ]),
+    );
+    expect(symbols.some((s) => s.name === '')).toBe(false);
   });
 
   test('a rule at the end of a nest is a sibling, not a child, of the one before', () => {
     const symbols = documentSymbols(fileState('a.css', '.a { .b { x: 1 } }\n.c { y: 2 }\n'));
-    expect(symbols.find(s => s.name === '.c')).toMatchObject({ container: '', depth: 0 });
+    expect(symbols.find((s) => s.name === '.c')).toMatchObject({ container: '', depth: 0 });
   });
 });
 
 describe('the symbols of languages read by lines', () => {
   test('Shell: functions, with or without the keyword', () => {
     const symbols = documentSymbols(fileState('run.sh', 'build() {\n  echo\n}\nfunction deploy {\n  echo\n}\nfunction clean() {\n}\necho done\n'));
-    expect(brief(symbols)).toEqual([['build', 'function'], ['deploy', 'function'], ['clean', 'function']]);
+    expect(brief(symbols)).toEqual([
+      ['build', 'function'],
+      ['deploy', 'function'],
+      ['clean', 'function'],
+    ]);
   });
 
   test('TOML: tables and arrays of tables', () => {
     const symbols = documentSymbols(fileState('a.toml', '[package]\nname = "x"\n[[bin]]\n[ deps.dev ]\n'));
-    expect(brief(symbols)).toEqual([['package', 'module'], ['bin', 'module'], ['deps.dev', 'module']]);
+    expect(brief(symbols)).toEqual([
+      ['package', 'module'],
+      ['bin', 'module'],
+      ['deps.dev', 'module'],
+    ]);
   });
 
   test('Dockerfile: the stages, by their name or by their whole line', () => {
     const symbols = documentSymbols(fileState('Dockerfile', 'FROM node:20 AS build\nRUN x\nFROM nginx\nfrom alpine as final\n'));
-    expect(brief(symbols)).toEqual([['build', 'module'], ['FROM nginx', 'module'], ['final', 'module']]);
+    expect(brief(symbols)).toEqual([
+      ['build', 'module'],
+      ['FROM nginx', 'module'],
+      ['final', 'module'],
+    ]);
   });
 
   test('Diff: the files', () => {
     const symbols = documentSymbols(fileState('a.diff', '--- a/x.js\n+++ b/x.js\n@@ -1 +1 @@\n-a\n+b\n+++ c/y.js\n'));
-    expect(brief(symbols)).toEqual([['x.js', 'file'], ['c/y.js', 'file']]);
+    expect(brief(symbols)).toEqual([
+      ['x.js', 'file'],
+      ['c/y.js', 'file'],
+    ]);
   });
 
   test('a language with no rule has no symbols, and neither does an editor that does not know its language', () => {
@@ -189,15 +242,15 @@ describe('matchScore and filterSymbols', () => {
 
   const symbols = (...names: string[]): DocumentSymbol[] => names.map((name, i) => ({ name, kind: 'function', from: i * 10, depth: 0, container: '' }));
 
-  test('an empty query keeps every symbol in the document\'s order', () => {
+  test("an empty query keeps every symbol in the document's order", () => {
     const all = symbols('b', 'a');
     expect(filterSymbols(all, '')).toBe(all);
   });
 
-  test('a query keeps the ones it matches, best first, the document\'s order among equals', () => {
+  test("a query keeps the ones it matches, best first, the document's order among equals", () => {
     const found = filterSymbols(symbols('xrender', 'render', 'other', 'readEnvironment', 'renderAll', 'again render'), 'ren');
-    expect(found.map(s => s.name)).toEqual(['render', 'renderAll', 'xrender', 'again render', 'readEnvironment']);
-    expect(filterSymbols(symbols('same', 'same'), 'sam').map(s => s.from)).toEqual([0, 10]);
+    expect(found.map((s) => s.name)).toEqual(['render', 'renderAll', 'xrender', 'again render', 'readEnvironment']);
+    expect(filterSymbols(symbols('same', 'same'), 'sam').map((s) => s.from)).toEqual([0, 10]);
   });
 });
 
@@ -230,8 +283,8 @@ describe('the list of symbols', () => {
   const picker = (view: EditorView) => view.dom.parentElement?.querySelector<HTMLElement>('.cm-symbol-picker');
   const input = (view: EditorView) => picker(view)?.querySelector<HTMLInputElement>('input');
   const rows = (view: EditorView) => [...(picker(view)?.querySelectorAll<HTMLElement>('.cm-symbol-row') ?? [])];
-  const names = (view: EditorView) => rows(view).map(row => row.querySelector('.cm-symbol-name')?.textContent);
-  const activeRow = (view: EditorView) => rows(view).findIndex(row => row.classList.contains('active'));
+  const names = (view: EditorView) => rows(view).map((row) => row.querySelector('.cm-symbol-name')?.textContent);
+  const activeRow = (view: EditorView) => rows(view).findIndex((row) => row.classList.contains('active'));
   const key = (view: EditorView, name: string) => {
     const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
     input(view)?.dispatchEvent(event);

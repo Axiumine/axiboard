@@ -28,15 +28,7 @@ export function CursorBar({ cursors, onAction }: { cursors: number; onAction: (a
       {CURSOR_BUTTONS.map(({ action, label, hint }) => {
         const disabled = action === 'one' && cursors < 2;
         return (
-          <Pressable
-            key={action}
-            onPress={() => onAction(action)}
-            disabled={disabled}
-            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={action === 'one' && cursors > 1 ? `${hint}, ${cursors} now` : hint}
-            accessibilityState={{ disabled }}
-          >
+          <Pressable key={action} onPress={() => onAction(action)} disabled={disabled} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={action === 'one' && cursors > 1 ? `${hint}, ${cursors} now` : hint} accessibilityState={{ disabled }}>
             <Text style={[styles.label, disabled && styles.off]} numberOfLines={1}>
               {action === 'one' && cursors > 1 ? `${label} (${cursors})` : label}
             </Text>

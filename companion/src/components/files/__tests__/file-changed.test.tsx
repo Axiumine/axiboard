@@ -20,7 +20,12 @@ jest.mock('@/components/files/CodeEditor', () => ({
   CodeEditor: ({ ref, text, onState }: { ref: Ref<unknown>; text: string; onState: (state: unknown) => void }) => {
     jest.requireActual<typeof import('react')>('react').useImperativeHandle(ref, () => ({ getText: async () => 'mine', revert: () => {} }));
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <><Text>{`shows ${text}`}</Text><Text onPress={() => onState({ dirty: true, canUndo: true, canRedo: false, cursors: 1 })}>type</Text></>;
+    return (
+      <>
+        <Text>{`shows ${text}`}</Text>
+        <Text onPress={() => onState({ dirty: true, canUndo: true, canRedo: false, cursors: 1 })}>type</Text>
+      </>
+    );
   },
 }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
@@ -35,7 +40,9 @@ jest.mock('@/components/HeaderButton', () => {
 jest.mock('@/files/download', () => ({ downloadSupported: () => false }));
 jest.mock('@/files/markdown-mode', () => ({ initialRaw: () => false, rememberRaw: () => {} }));
 jest.mock('@/files/file-source', () => ({
-  sourceKey: () => ['local-file', 'content://a/1'], sourceName: () => 'a.txt', sourcePlace: () => ({ root: '', path: 'a.txt' }),
+  sourceKey: () => ['local-file', 'content://a/1'],
+  sourceName: () => 'a.txt',
+  sourcePlace: () => ({ root: '', path: 'a.txt' }),
   readSource: async () => ({ ok: true, previewType: 'text', content: mockText, version: mockText }),
   saveSource: (source: unknown, text: string, version?: string) => mockSave(source, text, version),
 }));
@@ -52,16 +59,28 @@ beforeEach(() => {
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 afterEach(async () => {
-  for (const renderer of mounted.splice(0)) await act(async () => { renderer.unmount(); });
+  for (const renderer of mounted.splice(0))
+    await act(async () => {
+      renderer.unmount();
+    });
   queryClient.clear();
 });
 
-const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 
 async function open() {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}><FileView source={source} /></QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(
+      <QueryClientProvider client={queryClient}>
+        <FileView source={source} />
+      </QueryClientProvider>,
+    );
+  });
   await settle();
   return renderer;
 }
@@ -78,7 +97,9 @@ const changed = () => Object.assign(new Error('Another app changed it.'), { code
 
 async function choose(choice: string) {
   const button = alert.mock.lastCall![2]!.find((b) => b.text === choice)!;
-  await act(async () => { button.onPress!(); });
+  await act(async () => {
+    button.onPress!();
+  });
   await settle();
 }
 
@@ -94,7 +115,7 @@ describe('saving a file of this phone that another app changed', () => {
     expect(mockSave).toHaveBeenLastCalledWith(source, 'mine', undefined);
   });
 
-  it('shows the other app\'s text on Reload, and drops the edit without writing', async () => {
+  it("shows the other app's text on Reload, and drops the edit without writing", async () => {
     mockSave.mockRejectedValueOnce(changed());
     const renderer = await editAndSave();
     mockText = 'theirs';
@@ -108,12 +129,20 @@ describe('saving a file of this phone that another app changed', () => {
 describe('opening a file of this phone again', () => {
   it('reads it again, and shows nothing of the old text meanwhile', async () => {
     const first = await open();
-    await act(async () => { first.unmount(); });
+    await act(async () => {
+      first.unmount();
+    });
     mounted.length = 0;
     mockText = 'theirs';
     const renderer = createRoot();
     mounted.push(renderer);
-    act(() => { renderer.render(<QueryClientProvider client={queryClient}><FileView source={source} /></QueryClientProvider>); });
+    act(() => {
+      renderer.render(
+        <QueryClientProvider client={queryClient}>
+          <FileView source={source} />
+        </QueryClientProvider>,
+      );
+    });
     expect(textsOf(renderer)).not.toContain('shows read');
     await settle();
     expect(textsOf(renderer)).toContain('shows theirs');

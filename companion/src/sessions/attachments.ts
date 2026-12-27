@@ -104,9 +104,7 @@ export async function pickAttachments(source: AttachmentSource, limit: number = 
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      throw new Error(permission.canAskAgain
-        ? 'Axiboard needs the camera to take a photo.'
-        : 'Camera access is off for Axiboard. Turn it on in Settings to take a photo.');
+      throw new Error(permission.canAskAgain ? 'Axiboard needs the camera to take a photo.' : 'Camera access is off for Axiboard. Turn it on in Settings to take a photo.');
     }
     const result = await whilePicking(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }));
     if (result.canceled) return [];
@@ -153,11 +151,7 @@ export async function uploadAttachment(sessionId: string, attachment: PendingAtt
   // The size can be unknown up front (0): check what was read.
   if (bytes > MAX_ATTACHMENT_BYTES) throw new Error(TOO_LARGE);
   if (bytes <= 0) throw new Error('The file is empty');
-  const answer = await io.request(
-    'save-session-attachment',
-    [sessionId, attachmentName(attachment.name), base64],
-    { timeoutMs: UPLOAD_TIMEOUT_MS },
-  );
+  const answer = await io.request('save-session-attachment', [sessionId, attachmentName(attachment.name), base64], { timeoutMs: UPLOAD_TIMEOUT_MS });
   if (!answer?.ok || !answer.path) throw new Error(answer?.error || 'The computer did not save the file');
   return answer.path;
 }
@@ -173,9 +167,7 @@ export function uploadHint(items: { state: 'uploading' | 'done' | 'failed'; retr
   const failed = items.filter((item) => item.state === 'failed');
   if (failed.length) {
     const what = failed.some((item) => item.retryable !== false) ? 'Retry or remove' : 'Remove';
-    return failed.length === 1
-      ? `1 attachment did not upload. ${what} it to send.`
-      : `${failed.length} attachments did not upload. ${what} them to send.`;
+    return failed.length === 1 ? `1 attachment did not upload. ${what} it to send.` : `${failed.length} attachments did not upload. ${what} them to send.`;
   }
   const uploading = items.filter((item) => item.state === 'uploading').length;
   if (!uploading) return '';

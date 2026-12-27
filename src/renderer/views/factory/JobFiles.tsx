@@ -12,20 +12,32 @@ import type { FileAnswer } from './use-job-file';
 
 function FileView({ name, answer }: Readonly<{ name: string; answer: FileAnswer | null }>): ReactElement {
   if (answer === null) return <div className="fx-file-note">{FILE_NOTES.loading}</div>;
-  if ('error' in answer) return <div className="fx-file-note fx-error" role="alert">{answer.error}</div>;
+  if ('error' in answer)
+    return (
+      <div className="fx-file-note fx-error" role="alert">
+        {answer.error}
+      </div>
+    );
   if (answer.text === null) return <div className="fx-file-note">{FILE_NOTES.missing}</div>;
   return name.endsWith('.md') ? <Markdown text={answer.text} /> : <pre className="fx-file-text">{answer.text}</pre>;
 }
 
 function FileNames({ answer, selected, onPick }: Readonly<{ answer: FileAnswer | null; selected: string | null; onPick: (name: string) => void }>): ReactElement {
   if (answer === null) return <div className="fx-file-note">{FILE_NOTES.loading}</div>;
-  if ('error' in answer) return <div className="fx-file-note fx-error" role="alert">{answer.error}</div>;
+  if ('error' in answer)
+    return (
+      <div className="fx-file-note fx-error" role="alert">
+        {answer.error}
+      </div>
+    );
   if (answer.names.length === 0) return <div className="fx-file-note">{FILE_NOTES.empty}</div>;
   return (
     <ul className="fx-file-list">
-      {answer.names.map(name => (
+      {answer.names.map((name) => (
         <li key={name}>
-          <button type="button" className={`fx-file-name${name === selected ? ' fx-file-selected' : ''}`} aria-pressed={name === selected} onClick={() => onPick(name)}>{name}</button>
+          <button type="button" className={`fx-file-name${name === selected ? ' fx-file-selected' : ''}`} aria-pressed={name === selected} onClick={() => onPick(name)}>
+            {name}
+          </button>
         </li>
       ))}
     </ul>

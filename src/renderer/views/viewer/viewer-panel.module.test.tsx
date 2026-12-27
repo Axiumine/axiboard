@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const alerts = vi.hoisted(() => [] as string[]);
 
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => { alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: string) => {
+    alerts.push(message);
+  },
+}));
 
 import { must, nth } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
@@ -17,7 +21,9 @@ type PanelModule = typeof import('./viewer-panel');
 
 let world: PanelWorld;
 
-const setPlatform = (platform: string): void => { Object.defineProperty(navigator, 'platform', { configurable: true, value: platform }); };
+const setPlatform = (platform: string): void => {
+  Object.defineProperty(navigator, 'platform', { configurable: true, value: platform });
+};
 
 /** The module as a page of that platform loads it (the Mac decides some keys when it loads). */
 async function load(platform: string): Promise<PanelModule> {
@@ -45,15 +51,16 @@ afterEach(() => {
 describe('the text size', () => {
   test('is a whole number of steps between the bounds, and none for what is not a number', async () => {
     const { clampViewerFontStep } = await load('Linux x86_64');
-    expect([clampViewerFontStep(3.6), clampViewerFontStep('2'), clampViewerFontStep(-99), clampViewerFontStep(99), clampViewerFontStep('x'), clampViewerFontStep(undefined)])
-      .toEqual([4, 2, -4, 12, 0, 0]);
+    expect([clampViewerFontStep(3.6), clampViewerFontStep('2'), clampViewerFontStep(-99), clampViewerFontStep(99), clampViewerFontStep('x'), clampViewerFontStep(undefined)]).toEqual([4, 2, -4, 12, 0, 0]);
   });
 
   test('is read from the window storage and remembered, and told to every editor', async () => {
     const { readViewerFontStep, setViewerFontStep, VIEWER_FONT_STEP_EVENT } = await load('Linux x86_64');
     expect(readViewerFontStep()).toBe(0);
     const heard: number[] = [];
-    window.addEventListener(VIEWER_FONT_STEP_EVENT, (event) => { heard.push((unchecked<CustomEvent<number>>(event)).detail); });
+    window.addEventListener(VIEWER_FONT_STEP_EVENT, (event) => {
+      heard.push(unchecked<CustomEvent<number>>(event).detail);
+    });
     setViewerFontStep(40);
     expect(localStorage.getItem('viewerFontStep')).toBe('12');
     expect(readViewerFontStep()).toBe(12);
@@ -62,8 +69,12 @@ describe('the text size', () => {
 
   test('is zero when the storage cannot be read, and is still told when it cannot be written', async () => {
     const { readViewerFontStep, setViewerFontStep } = await load('Linux x86_64');
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     expect(readViewerFontStep()).toBe(0);
     const heard = vi.fn();
     window.addEventListener('viewer-font-step', heard);
@@ -76,14 +87,21 @@ describe('viewerFindKey', () => {
   test('knows the keys of the find bar off the Mac', async () => {
     const { viewerFindKey, IS_MAC_VIEWER } = await load('Linux x86_64');
     expect(IS_MAC_VIEWER).toBe(false);
+    expect([viewerFindKey(key({ key: 'h', ctrlKey: true })), viewerFindKey(key({ key: 'F', ctrlKey: true })), viewerFindKey(key({ key: 'F3' })), viewerFindKey(key({ key: 'F3', shiftKey: true })), viewerFindKey(key({ key: 'g', ctrlKey: true })), viewerFindKey(key({ key: 'O', ctrlKey: true, shiftKey: true }))]).toEqual([
+      'replace',
+      'find',
+      'next',
+      'previous',
+      'gotoLine',
+      'symbol',
+    ]);
     expect([
-      viewerFindKey(key({ key: 'h', ctrlKey: true })), viewerFindKey(key({ key: 'F', ctrlKey: true })), viewerFindKey(key({ key: 'F3' })),
-      viewerFindKey(key({ key: 'F3', shiftKey: true })), viewerFindKey(key({ key: 'g', ctrlKey: true })), viewerFindKey(key({ key: 'O', ctrlKey: true, shiftKey: true })),
-    ]).toEqual(['replace', 'find', 'next', 'previous', 'gotoLine', 'symbol']);
-    expect([
-      viewerFindKey(key({ key: 'h', ctrlKey: true, altKey: true })), viewerFindKey(key({ key: 'f', ctrlKey: true, shiftKey: true })),
-      viewerFindKey(key({ key: 'g', ctrlKey: true, metaKey: true })), viewerFindKey(key({ key: 'o', ctrlKey: true, altKey: true, shiftKey: true })),
-      viewerFindKey(key({ key: 'x' })), viewerFindKey(key({})),
+      viewerFindKey(key({ key: 'h', ctrlKey: true, altKey: true })),
+      viewerFindKey(key({ key: 'f', ctrlKey: true, shiftKey: true })),
+      viewerFindKey(key({ key: 'g', ctrlKey: true, metaKey: true })),
+      viewerFindKey(key({ key: 'o', ctrlKey: true, altKey: true, shiftKey: true })),
+      viewerFindKey(key({ key: 'x' })),
+      viewerFindKey(key({})),
     ]).toEqual([null, null, null, null, null, null]);
   });
 
@@ -91,12 +109,15 @@ describe('viewerFindKey', () => {
     const { viewerFindKey, IS_MAC_VIEWER } = await load('MacIntel');
     expect(IS_MAC_VIEWER).toBe(true);
     expect([
-      viewerFindKey(key({ key: 'ƒ', metaKey: true, altKey: true, code: 'KeyF' })), viewerFindKey(key({ key: 'f', metaKey: true })),
-      viewerFindKey(key({ key: 'g', metaKey: true, code: 'KeyG' })), viewerFindKey(key({ key: 'g', metaKey: true, shiftKey: true, code: 'KeyG' })),
-      viewerFindKey(key({ key: 'F3' })), viewerFindKey(key({ key: 'g', ctrlKey: true })), viewerFindKey(key({ key: 'o', metaKey: true, shiftKey: true })),
+      viewerFindKey(key({ key: 'ƒ', metaKey: true, altKey: true, code: 'KeyF' })),
+      viewerFindKey(key({ key: 'f', metaKey: true })),
+      viewerFindKey(key({ key: 'g', metaKey: true, code: 'KeyG' })),
+      viewerFindKey(key({ key: 'g', metaKey: true, shiftKey: true, code: 'KeyG' })),
+      viewerFindKey(key({ key: 'F3' })),
+      viewerFindKey(key({ key: 'g', ctrlKey: true })),
+      viewerFindKey(key({ key: 'o', metaKey: true, shiftKey: true })),
     ]).toEqual(['replace', 'find', 'next', 'previous', 'next', 'gotoLine', 'symbol']);
-    expect([viewerFindKey(key({ key: 'h', ctrlKey: true })), viewerFindKey(key({ key: 'f', ctrlKey: true })), viewerFindKey(key({ key: 'g', metaKey: true, altKey: true, code: 'KeyG' }))])
-      .toEqual([null, null, null]);
+    expect([viewerFindKey(key({ key: 'h', ctrlKey: true })), viewerFindKey(key({ key: 'f', ctrlKey: true })), viewerFindKey(key({ key: 'g', metaKey: true, altKey: true, code: 'KeyG' }))]).toEqual([null, null, null]);
   });
 
   test('is not the Mac without a navigator', async () => {
@@ -112,10 +133,16 @@ describe('isTypingTarget', () => {
     const { isTypingTarget } = await load('Linux x86_64');
     const editable = document.createElement('div');
     Object.defineProperty(editable, 'isContentEditable', { value: true });
-    expect([
-      isTypingTarget(document.createElement('input')), isTypingTarget(document.createElement('TEXTAREA')), isTypingTarget(document.createElement('select')),
-      isTypingTarget(editable), isTypingTarget(document.createElement('div')), isTypingTarget(null), isTypingTarget(undefined), isTypingTarget({}),
-    ]).toEqual([true, true, true, true, false, false, false, false]);
+    expect([isTypingTarget(document.createElement('input')), isTypingTarget(document.createElement('TEXTAREA')), isTypingTarget(document.createElement('select')), isTypingTarget(editable), isTypingTarget(document.createElement('div')), isTypingTarget(null), isTypingTarget(undefined), isTypingTarget({})]).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });
 
@@ -160,7 +187,9 @@ describe('what main tells the panels', () => {
     nth(world.fileChanged, 0)('/other.md');
     expect(world.api.readFileForPanel).not.toHaveBeenCalled();
     nth(world.fileChanged, 0)('/a.md');
-    await vi.waitFor(() => { expect(editorOf(panel).text).toBe('from disk'); });
+    await vi.waitFor(() => {
+      expect(editorOf(panel).text).toBe('from disk');
+    });
     const heard = vi.fn();
     window.addEventListener('viewer-drafts-changed', heard);
     nth(world.draftChanged, 0)({ filePath: '/a.md', state: 'dirty', content: 'elsewhere', base: 'from disk' });
@@ -174,10 +203,14 @@ describe('what main tells the panels', () => {
     const hidden = makePanel({}, false, mod.ViewerPanel);
     shown.open('a.md', '/a.md', 'a');
     hidden.open('b.md', '/b.md', 'b');
-    await vi.waitFor(() => { expect(world.api.getFileChangeBase).toHaveBeenCalledTimes(2); });
+    await vi.waitFor(() => {
+      expect(world.api.getFileChangeBase).toHaveBeenCalledTimes(2);
+    });
     world.api.getFileChangeBase.mockClear();
     window.dispatchEvent(new Event('focus'));
-    await vi.waitFor(() => { expect(world.api.getFileChangeBase).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(world.api.getFileChangeBase).toHaveBeenCalledTimes(1);
+    });
     expect(world.api.getFileChangeBase).toHaveBeenCalledWith('/a.md');
   });
 
@@ -195,7 +228,7 @@ describe('what main tells the panels', () => {
     world.api.setDraft.mockReturnValue({ ok: false });
     const held = closing();
     expect(held.defaultPrevented).toBe(true);
-    expect((unchecked<{ returnValue: unknown }>(held)).returnValue).toBe(false);
+    expect(unchecked<{ returnValue: unknown }>(held).returnValue).toBe(false);
   });
 
   test('binds once, and works in a window that cannot hear main', async () => {
@@ -222,9 +255,19 @@ describe('installViewerPanelEvents', () => {
     const first = makePanel({}, true, mod.ViewerPanel);
     const second = makePanel({}, true, mod.ViewerPanel);
     const hidden = makePanel({}, false, mod.ViewerPanel);
-    for (const [panel, name] of [[first, 'a'], [second, 'b'], [hidden, 'c']] as const) panel.open(`${name}.txt`, `/${name}.txt`, name);
+    for (const [panel, name] of [
+      [first, 'a'],
+      [second, 'b'],
+      [hidden, 'c'],
+    ] as const)
+      panel.open(`${name}.txt`, `/${name}.txt`, name);
     const opened: string[] = [];
-    Object.assign(window, { cmOpenSearch: (view: { text: string }) => { opened.push(view.text); return true; } });
+    Object.assign(window, {
+      cmOpenSearch: (view: { text: string }) => {
+        opened.push(view.text);
+        return true;
+      },
+    });
     expect(press({ key: 'x', ctrlKey: true }).defaultPrevented).toBe(false);
     expect(press({ key: 'f', ctrlKey: true }).defaultPrevented).toBe(true);
     expect(opened).toEqual(['b']);
@@ -276,7 +319,9 @@ describe('the keys of the toolbar on a Mac', () => {
     const event = new KeyboardEvent('keydown', { key: 's', metaKey: true, bubbles: true, cancelable: true });
     button.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    await vi.waitFor(() => { expect(onSave).toHaveBeenCalledTimes(1); });
+    await vi.waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('a key with no name is no key', async () => {

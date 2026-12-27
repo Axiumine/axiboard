@@ -13,49 +13,83 @@ const { loadThemeScripts } = require('./helpers/theme-scripts');
 
 // The pages, out of public/ (src/renderer/legacy) since R24: src/renderer/<page>.html.
 const PAGES = srcPaths.file('src/renderer');
-const read = name => fs.readFileSync(srcPaths.file('public/' + name), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file('public/' + name), 'utf8');
 const KEY = 'axiboard.appTheme';
 
 /** A window of the app, with a localStorage shared by the windows of one test. */
 function openWindow(storage = new Map()) {
-  const dom = new JSDOM('<!DOCTYPE html><html><head>'
-    + '<link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="style.css">'
-    + '<link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css"><link rel="stylesheet" href="app-theme.css">'
-    + '</head><body></body></html>', { url: 'http://app.test/index.html', runScripts: 'outside-only' });
+  const dom = new JSDOM('<!DOCTYPE html><html><head>' + '<link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="style.css">' + '<link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css"><link rel="stylesheet" href="app-theme.css">' + '</head><body></body></html>', {
+    url: 'http://app.test/index.html',
+    runScripts: 'outside-only',
+  });
   const { window } = dom;
   const { document } = window;
   for (const [k, v] of storage) window.localStorage.setItem(k, v);
   const reads = [];
-  window.XMLHttpRequest = class { open(method, url) { reads.push(url); } send() {} };
+  window.XMLHttpRequest = class {
+    open(method, url) {
+      reads.push(url);
+    }
+    send() {}
+  };
   const observers = [];
   const Base = window.MutationObserver;
   window.MutationObserver = class extends Base {
-    constructor(fn) { super(fn); this.on = false; observers.push(this); }
-    observe(...args) { this.on = true; return super.observe(...args); }
-    disconnect() { this.on = false; return super.disconnect(); }
+    constructor(fn) {
+      super(fn);
+      this.on = false;
+      observers.push(this);
+    }
+    observe(...args) {
+      this.on = true;
+      return super.observe(...args);
+    }
+    disconnect() {
+      this.on = false;
+      return super.disconnect();
+    }
   };
   const events = [];
-  for (const type of ['app-theme-changed', 'accent-color-changed', 'app-font-changed']) window.addEventListener(type, e => events.push(e.type));
+  for (const type of ['app-theme-changed', 'accent-color-changed', 'app-font-changed']) window.addEventListener(type, (e) => events.push(e.type));
   loadThemeScripts(window);
   // The page's copy of localStorage stands for the windows' shared one.
-  const sync = () => { storage.clear(); for (let i = 0; i < window.localStorage.length; i++) { const k = window.localStorage.key(i); storage.set(k, window.localStorage.getItem(k)); } };
+  const sync = () => {
+    storage.clear();
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      storage.set(k, window.localStorage.getItem(k));
+    }
+  };
   const root = document.documentElement;
   const props = {
-    get: name => root.style.getPropertyValue(name) || undefined,
-    get size() { return root.style.length; },
+    get: (name) => root.style.getPropertyValue(name) || undefined,
+    get size() {
+      return root.style.length;
+    },
   };
   return {
-    window, document, head: document.head, links: [...document.querySelectorAll('link')], props, root, reads, events, observers,
-    get storage() { sync(); return storage; },
+    window,
+    document,
+    head: document.head,
+    links: [...document.querySelectorAll('link')],
+    props,
+    root,
+    reads,
+    events,
+    observers,
+    get storage() {
+      sync();
+      return storage;
+    },
     theme: window.AppTheme,
     dataset: () => ({ ...root.dataset }),
     variables: () => document.head.querySelector('style[data-app-theme-vars]'),
     storageEvent: (key, newValue) => window.dispatchEvent(new window.StorageEvent('storage', { key, newValue })),
-    flush: () => new Promise(resolve => setTimeout(resolve, 0)),
+    flush: () => new Promise((resolve) => setTimeout(resolve, 0)),
   };
 }
 
-test('the app\'s own look changes nothing and watches nothing', () => {
+test("the app's own look changes nothing and watches nothing", () => {
   const w = openWindow();
   assert.equal(w.theme.current(), null);
   assert.equal(w.head.children.length, 4);
@@ -63,7 +97,10 @@ test('the app\'s own look changes nothing and watches nothing', () => {
   assert.deepEqual(w.observers, []);
   assert.deepEqual(w.dataset(), {});
   assert.equal(w.props.size, 0);
-  assert.equal(w.links.some(l => l.sheet && l.sheet.disabled), false);
+  assert.equal(
+    w.links.some((l) => l.sheet && l.sheet.disabled),
+    false,
+  );
   assert.equal(w.theme.terminalPalette(), null);
   assert.equal(w.theme.editorPalette(), null);
   assert.equal(w.theme.color('#111118'), '#111118');
@@ -73,7 +110,7 @@ test('the app\'s own look changes nothing and watches nothing', () => {
   assert.equal(w.storage.size, 0);
 });
 
-test('a theme gives the sheets\' variables and its own in one style, and reads no file', () => {
+test("a theme gives the sheets' variables and its own in one style, and reads no file", () => {
   const w = openWindow();
   w.theme.apply('light-modern');
   assert.deepEqual(w.reads, [], 'no style sheet is read again');
@@ -81,9 +118,9 @@ test('a theme gives the sheets\' variables and its own in one style, and reads n
   assert.equal(w.head.lastElementChild, w.variables());
   assert.deepEqual(w.dataset(), { appTheme: 'light-modern', appThemeType: 'light', appThemeBands: '' });
   assert.equal(w.props.get('color-scheme'), 'light');
-  assert.equal(w.props.get('--accent'), '#005fb8', 'the default accent is the theme\'s');
+  assert.equal(w.props.get('--accent'), '#005fb8', "the default accent is the theme's");
   const css = w.variables().textContent;
-  assert.match(css, /^:root\[data-app-theme] \{\n--axc-/, 'the sheets\' variables, at (0,2,0) over palette.css');
+  assert.match(css, /^:root\[data-app-theme] \{\n--axc-/, "the sheets' variables, at (0,2,0) over palette.css");
   assert.match(css, /--vs-sidebar-background: #f8f8f8;/);
   assert.match(css, /--cm-minimap-bg: #ffffff;/);
   for (const mark of ['added', 'changed', 'deleted']) assert.match(css, new RegExp(`--cm-change-${mark}: #[0-9a-f]{6};`), mark);
@@ -93,7 +130,7 @@ test('a theme gives the sheets\' variables and its own in one style, and reads n
   assert.ok(w.events.includes('app-theme-changed'));
   assert.equal(w.theme.terminalPalette().background.startsWith('#'), true);
   // Nothing on the page is watched since R23: the views paint the colours they set (theme/paint.ts).
-  assert.equal(w.observers.filter(o => o.on).length, 0);
+  assert.equal(w.observers.filter((o) => o.on).length, 0);
 });
 
 test('another theme rewrites the same style, and the default one takes everything away', () => {
@@ -110,7 +147,7 @@ test('another theme rewrites the same style, and the default one takes everythin
   assert.deepEqual(w.dataset(), {});
   assert.equal(w.props.size, 0);
   assert.equal(w.storage.size, 0);
-  assert.equal(w.observers.filter(o => o.on).length, 0);
+  assert.equal(w.observers.filter((o) => o.on).length, 0);
 });
 
 test('the bars coloured against the theme are named (Light+: both)', () => {
@@ -119,7 +156,7 @@ test('the bars coloured against the theme are named (Light+: both)', () => {
   assert.equal(w.root.dataset.appThemeBands, 'activity status');
 });
 
-test('the chosen accent is the app\'s own look\'s: a theme shows its own, and the choice comes back', () => {
+test("the chosen accent is the app's own look's: a theme shows its own, and the choice comes back", () => {
   const w = openWindow();
   w.window.AccentColor.apply('#2fc4b2');
   assert.equal(w.props.get('--accent'), '#2fc4b2');
@@ -129,7 +166,7 @@ test('the chosen accent is the app\'s own look\'s: a theme shows its own, and th
   assert.match(w.variables().textContent, /--vs-accent: #ff79c6;/);
   assert.equal(w.window.AccentColor.chosen(), '#2fc4b2');
   // Picked elsewhere while a theme shows: kept, and nothing is painted again.
-  const shown = () => w.events.filter(type => type === 'app-theme-changed').length;
+  const shown = () => w.events.filter((type) => type === 'app-theme-changed').length;
   const before = shown();
   w.window.AccentColor.apply('#f06464');
   assert.equal(w.props.get('--accent'), '#ff79c6');
@@ -206,7 +243,7 @@ test('previews that were closed are forgotten when another opens', () => {
   const w = openWindow();
   const preview = () => {
     const sent = [];
-    return { sent, isConnected: true, contentWindow: { postMessage: message => sent.push(message) } };
+    return { sent, isConnected: true, contentWindow: { postMessage: (message) => sent.push(message) } };
   };
   const closed = preview();
   w.theme.frame(closed, 'style.css');
@@ -218,14 +255,17 @@ test('previews that were closed are forgotten when another opens', () => {
   assert.deepEqual([closed.sent.length, open.sent.length], [1, 2]);
 });
 
-test('a sandboxed preview is sent the theme\'s values of the sheets\' variables, and nothing with the default', () => {
+test("a sandboxed preview is sent the theme's values of the sheets' variables, and nothing with the default", () => {
   const w = openWindow();
   const sent = [];
-  const frame = { isConnected: true, contentWindow: { postMessage: message => sent.push(message) } };
+  const frame = { isConnected: true, contentWindow: { postMessage: (message) => sent.push(message) } };
   w.theme.frame(frame, 'pptx-preview.css');
   w.theme.apply('light-modern');
   w.theme.apply('axiboard');
-  assert.deepEqual(sent.map(m => m.type), ['axiboard-theme', 'axiboard-theme', 'axiboard-theme']);
+  assert.deepEqual(
+    sent.map((m) => m.type),
+    ['axiboard-theme', 'axiboard-theme', 'axiboard-theme'],
+  );
   assert.equal(sent[0].vars, '');
   assert.match(sent[1].vars, /^--axc-plain-111118: #ffffff;$/m);
   assert.equal(sent[2].vars, '');
@@ -233,14 +273,22 @@ test('a sandboxed preview is sent the theme\'s values of the sheets\' variables,
 });
 
 test('every page of the app paints the theme before it draws: in its head, after its sheets', () => {
-  const pages = fs.readdirSync(PAGES).filter(name => name.endsWith('.html') && read(name).includes('href="style.css"'));
+  const pages = fs.readdirSync(PAGES).filter((name) => name.endsWith('.html') && read(name).includes('href="style.css"'));
   assert.ok(pages.length >= 7);
   for (const page of pages) {
     const html = read(page);
     const head = html.slice(0, html.indexOf('</head>'));
-    const at = text => { const i = head.indexOf(text); assert.ok(i >= 0, `${page}: ${text} is not in the head`); return i; };
+    const at = (text) => {
+      const i = head.indexOf(text);
+      assert.ok(i >= 0, `${page}: ${text} is not in the head`);
+      return i;
+    };
     const order = ['href="palette.css"', 'href="style.css"', 'href="app-theme.css"', 'src="theme-boot.js"'].map(at);
-    assert.deepEqual(order, [...order].sort((a, b) => a - b), page);
+    assert.deepEqual(
+      order,
+      [...order].sort((a, b) => a - b),
+      page,
+    );
     assert.ok(head.lastIndexOf('.css">') < order[3], `${page}: a style sheet after the script`);
     assert.equal(html.split('src="theme-boot.js"').length, 2, `${page}: loaded once`);
     for (const old of ['accent.js', 'app-theme-data.js', 'app-themes.js', 'palette-manifest.js', 'app-theme.js', 'app-font.js']) {
@@ -249,15 +297,14 @@ test('every page of the app paints the theme before it draws: in its head, after
   }
 });
 
-test('the themes\' own rules match nothing with the app\'s own look', () => {
+test("the themes' own rules match nothing with the app's own look", () => {
   const css = read('app-theme.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*}/g)]
-    .flatMap(m => m[1].trim().split(/,\s*(?=:root)/));
+  const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*}/g)].flatMap((m) => m[1].trim().split(/,\s*(?=:root)/));
   assert.ok(selectors.length > 20);
   for (const selector of selectors) assert.match(selector.trim(), /^:root\[data-app-theme/, selector);
 });
 
-test('the terminals take the theme\'s colours', () => {
+test("the terminals take the theme's colours", () => {
   const w = openWindow();
   // The bundle carries React (the terminals' find bar), which reads the page's document as it loads.
   const context = vm.createContext({ window: w.window, document: w.window.document });

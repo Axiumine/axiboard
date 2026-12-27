@@ -23,10 +23,20 @@ export interface ThinkerDeps {
 }
 
 /** One question to whoever thinks. `sent`: hears of each text before it goes, to show it to the user. */
-export interface Asking { who: WorkChoice; signal: AbortSignal; sent: (message: string) => void }
+export interface Asking {
+  who: WorkChoice;
+  signal: AbortSignal;
+  sent: (message: string) => void;
+}
 
 /** `images`: PNG or JPEG, in memory alone. */
-export interface OneQuestion { system: string; user: string; schema: object | null; images?: readonly Buffer[]; maxTokens?: number }
+export interface OneQuestion {
+  system: string;
+  user: string;
+  schema: object | null;
+  images?: readonly Buffer[];
+  maxTokens?: number;
+}
 
 export interface Thought {
   content: PlanContent;
@@ -41,9 +51,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 /** Without what the schema makes a model say even when it chose nothing. */
 const withoutBlanks = (value: unknown): unknown => {
-  if (isList(value)) return value.filter(each => each !== '').map(withoutBlanks);
+  if (isList(value)) return value.filter((each) => each !== '').map(withoutBlanks);
   if (!isRecord(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([, each]) => each !== '' && each !== null).map(([key, each]) => [key, withoutBlanks(each)]));
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, each]) => each !== '' && each !== null)
+      .map(([key, each]) => [key, withoutBlanks(each)]),
+  );
 };
 
 const wordsOf = ({ goal, steps, risks, questions }: PlanContent): string => [goal, ...steps.map(({ text }) => text), ...risks, ...questions].join('\n');
@@ -88,7 +102,7 @@ export class Thinker {
     sent(user);
     if (isWorkCli(provider)) return this.#deps.cli.ask({ cli: provider, model, effort, system, user, schema, images }, signal);
     try {
-      const seen = images.map(image => image.toString('base64'));
+      const seen = images.map((image) => image.toString('base64'));
       return await this.#deps.local.answer({ system, user, maxTokens, ...(seen.length && { images: seen }), ...(schema && { format: schema }) }, signal);
     } catch (err) {
       if (err instanceof ModelProblem) throw new ReasoningProblem(err.forUser, err);

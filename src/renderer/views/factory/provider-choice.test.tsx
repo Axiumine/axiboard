@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import {
-  CLAUDE_MODELS, OPENROUTER_PREFIX, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices, withStage,
-} from '../../../../shared/src/factory-provider-choice';
+import { CLAUDE_MODELS, OPENROUTER_PREFIX, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices, withStage } from '../../../../shared/src/factory-provider-choice';
 import { settingsOf } from './panels.scenarios';
 import { consentedSettings, statusOf } from './provider.scenarios';
 
-const reasons = (stage: Parameters<typeof providerChoices>[0], settings = consentedSettings(), status: ReturnType<typeof statusOf> | 'unknown' = statusOf()) =>
-  Object.fromEntries(providerChoices(stage, settings, status === 'unknown' ? undefined : status).map(choice => [choice.provider, choice.reason]));
+const reasons = (stage: Parameters<typeof providerChoices>[0], settings = consentedSettings(), status: ReturnType<typeof statusOf> | 'unknown' = statusOf()) => Object.fromEntries(providerChoices(stage, settings, status === 'unknown' ? undefined : status).map((choice) => [choice.provider, choice.reason]));
 
 describe('the providers a stage may be set to', () => {
   test('Claude Code is always offered, and so are Codex and OpenCode once they are here and the project agreed', () => {
@@ -55,7 +52,7 @@ describe('the providers a stage may be set to', () => {
 
   test('the build may be set to OpenCode, with a note on free models and the shell; no other stage has one', () => {
     expect(reasons('build')).toEqual({ claude: undefined, codex: undefined, opencode: undefined });
-    const notes = (stage: Parameters<typeof providerChoices>[0], settings = consentedSettings()) => providerChoices(stage, settings, statusOf()).map(choice => choice.note);
+    const notes = (stage: Parameters<typeof providerChoices>[0], settings = consentedSettings()) => providerChoices(stage, settings, statusOf()).map((choice) => choice.note);
     expect(notes('build')).toEqual([undefined, undefined, expect.stringMatching(/A free model does not reach the end of a job.*outside the worktree/)]);
     expect(notes('build', settingsOf({ opencodeOffered: true }))[2]).toBeDefined();
     expect(notes('spec')).toEqual([undefined, undefined, undefined]);

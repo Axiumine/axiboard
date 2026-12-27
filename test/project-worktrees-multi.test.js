@@ -17,7 +17,7 @@ const { PICONS } = require(srcPaths.file('src/renderer/views/worktrees/worktrees
 const cliTable = require('../testing/page-helpers').cliTableScript();
 
 function loadContext(extra = {}) {
-  const icon = name => () => `<svg data-icon="${name}"></svg>`;
+  const icon = (name) => () => `<svg data-icon="${name}"></svg>`;
   const menus = [];
   const context = vm.createContext({
     window: { api: { platform: 'darwin' } },
@@ -33,14 +33,29 @@ function loadContext(extra = {}) {
   return context;
 }
 
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 function wt(p, extra = {}) {
   return {
-    path: p, head: 'abcdef1234567890', branch: '', detached: false, bare: false,
-    locked: false, lockReason: '', prunable: false, prunableReason: '', isMain: false,
-    exists: true, kind: 'classic', attached: false, dirty: false, ahead: null, behind: null,
-    lastCommit: null, created: null, ...extra,
+    path: p,
+    head: 'abcdef1234567890',
+    branch: '',
+    detached: false,
+    bare: false,
+    locked: false,
+    lockReason: '',
+    prunable: false,
+    prunableReason: '',
+    isMain: false,
+    exists: true,
+    kind: 'classic',
+    attached: false,
+    dirty: false,
+    ahead: null,
+    behind: null,
+    lastCommit: null,
+    created: null,
+    ...extra,
   };
 }
 
@@ -48,8 +63,14 @@ function wt(p, extra = {}) {
 function group(name, extra = {}) {
   const main = wt(`/code/${name}`, { isMain: true, branch: 'main', kind: 'main' });
   return {
-    id: `/code/${name}/.git`, commonDir: `/code/${name}/.git`, name, mainPath: `/code/${name}`, nested: false,
-    attachedFolders: [`/code/${name}`], worktrees: [main, wt(`/code/${name}.worktrees/feat`, { branch: `${name}-feat` })], ...extra,
+    id: `/code/${name}/.git`,
+    commonDir: `/code/${name}/.git`,
+    name,
+    mainPath: `/code/${name}`,
+    nested: false,
+    attachedFolders: [`/code/${name}`],
+    worktrees: [main, wt(`/code/${name}.worktrees/feat`, { branch: `${name}-feat` })],
+    ...extra,
   };
 }
 
@@ -67,8 +88,8 @@ function stateOf(ctx, repositories, selection = {}) {
   return state;
 }
 
-const names = (groups) => plain(groups.map(g => g.name));
-const rowsIn = (html) => [...html.matchAll(/<span class="wt-row-label[^"]*">([^<]+)<\/span>/g)].map(m => m[1]);
+const names = (groups) => plain(groups.map((g) => g.name));
+const rowsIn = (html) => [...html.matchAll(/<span class="wt-row-label[^"]*">([^<]+)<\/span>/g)].map((m) => m[1]);
 
 test('a tab is a repository, keyed by the folder it is attached as, or its git directory when it was found inside a folder', () => {
   const ctx = loadContext();
@@ -115,13 +136,16 @@ test('the list shows only the repository selected, the first one when the select
   assert.doesNotMatch(html, /web-feat/);
 });
 
-test('the checkbox widens the filter: several repositories are listed, in the tabs\' order', () => {
+test("the checkbox widens the filter: several repositories are listed, in the tabs' order", () => {
   const ctx = loadContext();
   const state = stateOf(ctx, [API, WEB, DOCS], { primary: '/code/docs', paths: ['/code/docs', '/code/api'] });
   assert.deepEqual(names(ctx.wtShownGroups(state)), ['api', 'docs']);
   const html = ctx.wtListHtml(project, state);
-  assert.deepEqual([...html.matchAll(/<span class="wt-repo-name">([^<]+)</g)].map(m => m[1]), ['api', 'docs']);
-  assert.deepEqual(names(ctx.wtGroups(state).map(g => g.repo)), ['api', 'docs']);
+  assert.deepEqual(
+    [...html.matchAll(/<span class="wt-repo-name">([^<]+)</g)].map((m) => m[1]),
+    ['api', 'docs'],
+  );
+  assert.deepEqual(names(ctx.wtGroups(state).map((g) => g.repo)), ['api', 'docs']);
 });
 
 test('the filter and the search work inside the repositories shown', () => {
@@ -133,13 +157,16 @@ test('the filter and the search work inside the repositories shown', () => {
   assert.match(ctx.wtListHtml(project, state), /Nothing matches “web-feat”/, 'a worktree of a repository not shown is not found');
 });
 
-test('with several shown each group\'s header takes its repository color, the same as in History; one alone has none', () => {
+test("with several shown each group's header takes its repository color, the same as in History; one alone has none", () => {
   const ctx = loadContext();
   const state = stateOf(ctx, [API, WEB], { primary: '/code/api', paths: ['/code/api', '/code/web'] });
   const html = ctx.wtListHtml(project, state);
   const colors = ctx.gitRepoColors(project, ctx.wtTabRepos([API, WEB]));
   const sections = [...html.matchAll(/<section class="git-section wt-repo is-colored" data-repo="(\d)" style="--repo-color:([^"]+)"/g)];
-  assert.deepEqual(sections.map(m => m[2]), [colors['/code/api'], colors['/code/web']]);
+  assert.deepEqual(
+    sections.map((m) => m[2]),
+    [colors['/code/api'], colors['/code/web']],
+  );
   assert.notEqual(sections[0][2], sections[1][2]);
   // One repository: the header is what it was.
   state.selectedRepos = ['/code/api'];
@@ -148,7 +175,7 @@ test('with several shown each group\'s header takes its repository color, the sa
   assert.doesNotMatch(single, /--repo-color/);
 });
 
-test('a repository found inside a folder gets a color after the project\'s folders', () => {
+test("a repository found inside a folder gets a color after the project's folders", () => {
   const ctx = loadContext();
   const nested = group('lib', { nested: true, attachedFolders: ['/code/mono'] });
   const state = stateOf(ctx, [API, nested], { primary: '/code/api', paths: ['/code/api', '/code/lib/.git'] });
@@ -174,7 +201,7 @@ test('the tabs show the selection as keys, and the state is brought to keys once
   assert.equal(ctx.wtTabsHtml(project, stateOf(ctx, [API], { primary: '/code/api', paths: ['/code/api'] })), '');
 });
 
-test('a tab\'s name and checkbox change the selection as in the other views', () => {
+test("a tab's name and checkbox change the selection as in the other views", () => {
   const ctx = loadContext();
   const state = stateOf(ctx, [API, WEB, DOCS], { primary: '/code/api', paths: ['/code/api'] });
   const repos = ctx.wtTabRepos([API, WEB, DOCS]);
@@ -193,20 +220,20 @@ test('Remove merged and Prune offer only the repositories shown; one shown goes 
   const ctx = loadContext();
   const state = stateOf(ctx, [API, WEB, DOCS], { primary: '/code/web', paths: ['/code/web'] });
   const picked = [];
-  ctx.wtPickRepository(project, null, repo => picked.push(repo.name));
+  ctx.wtPickRepository(project, null, (repo) => picked.push(repo.name));
   assert.deepEqual(plain(picked), ['web']);
   assert.equal(ctx.menus.length, 0);
   state.selectedRepos = ['/code/web', '/code/docs'];
-  ctx.wtPickRepository(project, null, repo => picked.push(repo.name));
+  ctx.wtPickRepository(project, null, (repo) => picked.push(repo.name));
   const items = ctx.menus[0];
-  assert.deepEqual(plain(items.filter(i => i.label).map(i => i.label)), ['web', 'docs']);
+  assert.deepEqual(plain(items.filter((i) => i.label).map((i) => i.label)), ['web', 'docs']);
   items[2].onClick();
   assert.deepEqual(plain(picked), ['web', 'docs']);
   // A repository that failed is not offered.
   state.repositories = [API, { ...WEB, error: 'bad' }, DOCS];
   state.selectedRepos = ['/code/web', '/code/docs'];
   ctx.menus.length = 0;
-  ctx.wtPickRepository(project, null, repo => picked.push(repo.name));
+  ctx.wtPickRepository(project, null, (repo) => picked.push(repo.name));
   assert.equal(ctx.menus.length, 0);
   assert.equal(picked.at(-1), 'docs');
 });
@@ -216,9 +243,9 @@ test('"Open in the file manager" has its own icon, on the row and in both menus'
   const row = ctx.wtRowHtml(wt('/code/api.worktrees/feat', { branch: 'feat' }), 'w0', [], API);
   assert.match(row, /data-act="open" title="Open in Finder"><svg data-icon="ICONS.folderOpen">/);
   const rowMenu = ctx.wtRowMenuItems({ id: 'p', folders: [] }, API, wt('/code/api.worktrees/feat', { branch: 'feat' }));
-  assert.match(rowMenu.find(i => i.label === 'Open in Finder').icon, /ICONS\.folderOpen/);
+  assert.match(rowMenu.find((i) => i.label === 'Open in Finder').icon, /ICONS\.folderOpen/);
   const repoMenu = ctx.wtRepoMenuItems({ id: 'p', folders: [] }, API);
-  assert.match(repoMenu.find(i => i.label === 'Open in Finder').icon, /ICONS\.folderOpen/);
+  assert.match(repoMenu.find((i) => i.label === 'Open in Finder').icon, /ICONS\.folderOpen/);
 });
 
 test('without the new icon the folder icon stays', () => {
@@ -226,7 +253,11 @@ test('without the new icon the folder icon stays', () => {
   const row = ctx.wtRowHtml(wt('/code/api.worktrees/feat', { branch: 'feat' }), 'w0', [], API);
   // The icon is the real PICONS.folder now (the legacy test's stub drew `<svg data-icon="folder">`),
   // serialized by the DOM (`<path></path>` for `<path/>`) as the row's markup is.
-  const serialized = (html) => { const el = ctx.document.createElement('template'); el.innerHTML = html; return el.innerHTML; };
+  const serialized = (html) => {
+    const el = ctx.document.createElement('template');
+    el.innerHTML = html;
+    return el.innerHTML;
+  };
   assert.ok(row.includes(`data-act="open" title="Open in Finder">${serialized(PICONS.folder(13))}`), 'the plain folder icon');
   assert.doesNotMatch(row, /ICONS\./);
 });

@@ -44,10 +44,12 @@ export const CODEX_MODELS = [
 /** Numbers the uid of the field ids by first appearance, so a run of any module age compares equal. */
 export function normalizeIds(...texts: string[]): string[] {
   const seen = new Map<string, number>();
-  return texts.map(text => text.replace(/session-config-(\d+)-/g, (_all, uid: string) => {
-    if (!seen.has(uid)) seen.set(uid, seen.size + 1);
-    return `session-config-#${seen.get(uid)}-`;
-  }));
+  return texts.map((text) =>
+    text.replace(/session-config-(\d+)-/g, (_all, uid: string) => {
+      if (!seen.has(uid)) seen.set(uid, seen.size + 1);
+      return `session-config-#${seen.get(uid)}-`;
+    }),
+  );
 }
 
 /** What mount returns. */
@@ -57,7 +59,11 @@ export interface FormHandle {
 }
 
 const attempt = (fn: () => unknown): unknown => {
-  try { return fn(); } catch (error) { return { threw: fieldOf(error, 'message') }; }
+  try {
+    return fn();
+  } catch (error) {
+    return { threw: fieldOf(error, 'message') };
+  }
 };
 
 /** Collects what a scenario records: the same shape on the legacy form and on the React twin. */
@@ -70,7 +76,7 @@ export class FormRecorder {
   /** The onChange of the form that will be mounted next. */
   nextOnChange(): (saved: unknown) => void {
     const form = this.handles.length + 1;
-    return saved => {
+    return (saved) => {
       const copy: unknown = JSON.parse(JSON.stringify(saved));
       this.changes.push({ form, saved: copy });
     };
@@ -78,7 +84,9 @@ export class FormRecorder {
 
   /** Add the outcome of a mount: the handle, or what mount threw. */
   mounted(run: () => FormHandle): void {
-    try { this.handles.push(run()); } catch (error) {
+    try {
+      this.handles.push(run());
+    } catch (error) {
       this.handles.push(null);
       this.mountErrors.push(saidBy(error));
     }
@@ -90,7 +98,7 @@ export class FormRecorder {
       label,
       html,
       ...(secondHtml === undefined ? {} : { secondHtml }),
-      forms: this.handles.map(h => h && { overrides: attempt(() => h.getOverrides()), options: attempt(() => h.getOptions()) }),
+      forms: this.handles.map((h) => h && { overrides: attempt(() => h.getOverrides()), options: attempt(() => h.getOptions()) }),
       changes: this.changes.splice(0),
       mountErrors: this.mountErrors.splice(0),
       calls,
@@ -299,7 +307,7 @@ export const SCENARIOS: Record<string, FormScenario> = {
       d.snap('open');
     },
   },
-  'opencode': {
+  opencode: {
     async run(d) {
       await d.mount({ runtime: 'opencode', defaults: { opencodeModel: 'demo/model' } });
       d.snap('open');

@@ -16,12 +16,11 @@ import { Page } from './Page';
 import type { Snapshot } from './controller';
 import type { OwnerRef, SessionInfo, TaskManagerHost } from './types';
 
-const sliceAt = (node: EventTarget | null): HTMLElement | null =>
-  elementOf(node)?.closest<HTMLElement>('[data-slice]') || null;
+const sliceAt = (node: EventTarget | null): HTMLElement | null => elementOf(node)?.closest<HTMLElement>('[data-slice]') || null;
 
 /** From a session's slice to its row in the list: scroll to it and flash it. */
 function showOwnerRow(root: HTMLElement, key: string) {
-  const row = [...root.querySelectorAll<HTMLElement>('.pm-owner')].find(el => el.dataset.key === key);
+  const row = [...root.querySelectorAll<HTMLElement>('.pm-owner')].find((el) => el.dataset.key === key);
   if (!row) return;
   row.scrollIntoView({ block: 'center', behavior: 'smooth' });
   row.classList.remove('pm-flash');
@@ -32,7 +31,10 @@ function showOwnerRow(root: HTMLElement, key: string) {
 
 /** A session's row, in the table under the cards: the table is shown first when it is not there. */
 function showOwner(controller: TaskManagerController, root: HTMLElement, key: string) {
-  if (controller.layout.toRam()) setTimeout(() => { showOwnerRow(root, key); }, 0);
+  if (controller.layout.toRam())
+    setTimeout(() => {
+      showOwnerRow(root, key);
+    }, 0);
   else showOwnerRow(root, key);
 }
 
@@ -41,11 +43,21 @@ function runAction(controller: TaskManagerController, action: HTMLElement) {
   const owner = controller.findOwner(action.dataset.key);
   if (owner) {
     switch (action.dataset.action) {
-      case 'toggle': controller.toggle(owner); break;
-      case 'open': controller.openOwner(owner); break;
-      case 'stop': void controller.stopOwner(owner); break;
-      case 'force': void controller.forceStopOwner(owner); break;
-      case 'kill': void controller.killProcess(owner, Number(action.dataset.pid)); break;
+      case 'toggle':
+        controller.toggle(owner);
+        break;
+      case 'open':
+        controller.openOwner(owner);
+        break;
+      case 'stop':
+        void controller.stopOwner(owner);
+        break;
+      case 'force':
+        void controller.forceStopOwner(owner);
+        break;
+      case 'kill':
+        void controller.killProcess(owner, Number(action.dataset.pid));
+        break;
     }
   }
 }
@@ -61,19 +73,32 @@ function clickIn(controller: TaskManagerController, root: HTMLElement | null, ev
   const target = present(elementOf(event.target), 'element clicked');
   const action = inside(root, target, '[data-action]');
   if (action) runAction(controller, action);
-  if (target.closest('[data-disk-action="measure"]')) { void controller.measureDisks(); return; }
+  if (target.closest('[data-disk-action="measure"]')) {
+    void controller.measureDisks();
+    return;
+  }
   const expand = inside(root, target, '[data-expand]');
-  if (expand) { controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
+  if (expand) {
+    controller.toggleLegend(present(expand.dataset.expand, 'data-expand'));
+    return;
+  }
   const el = inside(root, target, '[data-owner]');
   if (el && root) showOwner(controller, root, present(el.dataset.owner, 'data-owner'));
 }
 
 function keyDownIn(controller: TaskManagerController, wrap: React.RefObject<HTMLDivElement | null>, event: React.KeyboardEvent) {
-  if (event.key === 'Escape' && controller.layout.back()) { event.stopPropagation(); return; }
+  if (event.key === 'Escape' && controller.layout.back()) {
+    event.stopPropagation();
+    return;
+  }
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const target = elementOf(event.target);
   const expand = target?.closest<HTMLElement>('[data-expand]');
-  if (expand) { event.preventDefault(); controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
+  if (expand) {
+    event.preventDefault();
+    controller.toggleLegend(present(expand.dataset.expand, 'data-expand'));
+    return;
+  }
   const el = target?.closest<HTMLElement>('[data-owner]');
   if (!el || !wrap.current) return;
   event.preventDefault();
@@ -85,14 +110,22 @@ function bodyHandlers(controller: TaskManagerController, wrap: React.RefObject<H
   return {
     onClick: (event: React.MouseEvent) => clickIn(controller, wrap.current, event),
     onKeyDown: (event: React.KeyboardEvent) => keyDownIn(controller, wrap, event),
-    onMouseOver: (event: React.MouseEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(present(el.dataset.slice, 'data-slice')); },
+    onMouseOver: (event: React.MouseEvent) => {
+      const el = sliceAt(event.target);
+      if (el) controller.pointAt(present(el.dataset.slice, 'data-slice'));
+    },
     onMouseOut: (event: React.MouseEvent) => {
       if (!sliceAt(event.target)) return;
       const next = sliceAt(event.relatedTarget);
       controller.pointAt(next ? present(next.dataset.slice, 'data-slice') : null);
     },
-    onFocus: (event: React.FocusEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(present(el.dataset.slice, 'data-slice')); },
-    onBlur: (event: React.FocusEvent) => { if (sliceAt(event.target) && !sliceAt(event.relatedTarget)) controller.pointAt(null); },
+    onFocus: (event: React.FocusEvent) => {
+      const el = sliceAt(event.target);
+      if (el) controller.pointAt(present(el.dataset.slice, 'data-slice'));
+    },
+    onBlur: (event: React.FocusEvent) => {
+      if (sliceAt(event.target) && !sliceAt(event.relatedTarget)) controller.pointAt(null);
+    },
   };
 }
 
@@ -105,10 +138,18 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
   const { data, error } = snap;
   if (!snap.drawn) return <></>;
   if (error && !data) {
-    return <div className="pm-wrap" ref={wrap} {...handlers}><div className="pm-empty">{`Could not read the process list: ${error}`}</div></div>;
+    return (
+      <div className="pm-wrap" ref={wrap} {...handlers}>
+        <div className="pm-empty">{`Could not read the process list: ${error}`}</div>
+      </div>
+    );
   }
   if (!data) {
-    return <div className="pm-wrap" ref={wrap} {...handlers}><div className="pm-empty">Measuring…</div></div>;
+    return (
+      <div className="pm-wrap" ref={wrap} {...handlers}>
+        <div className="pm-empty">Measuring…</div>
+      </div>
+    );
   }
   return (
     <div className="pm-wrap" ref={wrap} {...handlers}>
@@ -136,15 +177,21 @@ export function standaloneHost(): { host: TaskManagerHost; dispose(): void } {
       for (const folder of folders || []) {
         for (const session of folder.sessions || []) sessions.set(session.sessionId, session);
       }
-    } catch { /* names stay as they were */ }
+    } catch {
+      /* names stay as they were */
+    }
   }
   void loadSessions();
-  const every = setInterval(() => { void loadSessions(); }, 20000);
+  const every = setInterval(() => {
+    void loadSessions();
+  }, 20000);
   return {
     host: {
       standalone: true,
       sessionFor: (id) => sessions.get(id) || null,
-      openOwner: (owner) => { windowApi().openInMainWindow(owner); },
+      openOwner: (owner) => {
+        windowApi().openInMainWindow(owner);
+      },
       stopRequested: () => {},
       stopped: () => {},
       forceStopped: () => {},
@@ -163,22 +210,30 @@ export function TaskManagerWindow(): React.ReactElement | null {
       refresh: document.getElementById('process-viewer-refresh'),
     });
     setController(made);
-    return () => { made.dispose(); dispose(); };
+    return () => {
+      made.dispose();
+      dispose();
+    };
   }, []);
   return controller ? <Started controller={controller} /> : null;
 }
 
 /** Starts the loop once the body is subscribed, as the legacy view draws before it asks. */
 function Started({ controller }: { controller: TaskManagerController }): React.ReactElement {
-  React.useEffect(() => { controller.start(); }, [controller]);
+  React.useEffect(() => {
+    controller.start();
+  }, [controller]);
   return <TaskManagerBody controller={controller} />;
 }
 
 /** The harness of the golden tests: the legacy helpers the view reads, then TaskManagerWindow in task-manager.html. */
-export async function renderTaskManagerWindow<V>(golden: {
-  loadLegacy: (opts: Record<string, unknown>) => Promise<{ window: { document: Document } }>;
-  renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
-}, opts: Record<string, unknown>): Promise<V> {
+export async function renderTaskManagerWindow<V>(
+  golden: {
+    loadLegacy: (opts: Record<string, unknown>) => Promise<{ window: { document: Document } }>;
+    renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
+  },
+  opts: Record<string, unknown>,
+): Promise<V> {
   const env = await golden.loadLegacy({
     ...opts,
     page: 'task-manager',

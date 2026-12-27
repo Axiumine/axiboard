@@ -20,28 +20,37 @@ import { relativeTime, type Session } from '@/sessions/model';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import {
-  FILTERS, folderFor, groupKey, groupSelection, plural, prunedText, rowPath, runningSessionChoices, shortPath, SORT_ORDERS, summaryText, toggleGroup,
-  visibleRepositories, worktreeBadges, worktreeLabel, worktreeTime,
-  type Badge, type PrunePreview, type SortOrder, type Worktree, type WorktreeFilter, type WorktreeRepository,
+  FILTERS,
+  folderFor,
+  groupKey,
+  groupSelection,
+  plural,
+  prunedText,
+  rowPath,
+  runningSessionChoices,
+  shortPath,
+  SORT_ORDERS,
+  summaryText,
+  toggleGroup,
+  visibleRepositories,
+  worktreeBadges,
+  worktreeLabel,
+  worktreeTime,
+  type Badge,
+  type PrunePreview,
+  type SortOrder,
+  type Worktree,
+  type WorktreeFilter,
+  type WorktreeRepository,
 } from '@/worktrees/model';
-import {
-  ask, patchCachedSettings, runAction, setNotice, SLOW_TIMEOUT_MS, startInWorktree, useNotice, useProjectWorktrees, useRunningByWorktree, type Notice,
-} from '@/worktrees/queries';
+import { ask, patchCachedSettings, runAction, setNotice, SLOW_TIMEOUT_MS, startInWorktree, useNotice, useProjectWorktrees, useRunningByWorktree, type Notice } from '@/worktrees/queries';
 import { canShowChanges, hasPendingWork } from '@/worktrees/changes';
 import { pickable, pickedRows, setPicked, togglePicked, usePicked } from '@/worktrees/selection';
 import { DEVICE } from '@/shell/words';
 import { useTabScroll } from '../useTabScroll';
 
-
 /** Which sheet is open: a worktree's, a new session's, its running sessions', a repository's, which repository, the order or the filter. */
-type Menu =
-  | { kind: 'row'; repo: WorktreeRepository; wt: Worktree }
-  | { kind: 'session'; wt: Worktree }
-  | { kind: 'running'; wt: Worktree }
-  | { kind: 'repo'; repo: WorktreeRepository }
-  | { kind: 'pick'; then: 'merged' | 'prune' }
-  | { kind: 'sort' }
-  | { kind: 'filter' };
+type Menu = { kind: 'row'; repo: WorktreeRepository; wt: Worktree } | { kind: 'session'; wt: Worktree } | { kind: 'running'; wt: Worktree } | { kind: 'repo'; repo: WorktreeRepository } | { kind: 'pick'; then: 'merged' | 'prune' } | { kind: 'sort' } | { kind: 'filter' };
 
 const MONO = 'Menlo';
 
@@ -86,7 +95,11 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   // from a screen (a session, the Git Graph) where worktrees may have changed.
   // A read already under way is joined, not started over.
   const { refetch } = listing;
-  useFocusEffect(useCallback(() => { if (active && online && supported) refetch({ cancelRefetch: false }); }, [active, online, supported, refetch]));
+  useFocusEffect(
+    useCallback(() => {
+      if (active && online && supported) refetch({ cancelRefetch: false });
+    }, [active, online, supported, refetch]),
+  );
   const pull = usePullRefresh(() => (online ? refetch({ cancelRefetch: false }) : undefined));
 
   const repositories = listing.data?.repositories;
@@ -143,7 +156,10 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   const detach = (repo: WorktreeRepository, wt: Worktree) => {
     const go = () => runAction(pid, `Detaching ${worktreeLabel(wt)}…`, () => ask('worktree-detach', [pid, wt.path]), `Detached ${worktreeLabel(wt)}; the folder stays`);
     // The repository was found through this folder: once detached it may leave the tab.
-    if (!wt.isMain || repo.nested) { go(); return; }
+    if (!wt.isMain || repo.nested) {
+      go();
+      return;
+    }
     Alert.alert(`Detach ${repo.name} from the project?`, 'The folder and its worktrees stay on disk. They stop showing here unless another attached folder holds the repository.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Detach', onPress: go },
@@ -154,37 +170,34 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
 
   const lock = (wt: Worktree, reason: string) => runAction(pid, `Locking ${worktreeLabel(wt)}…`, () => ask('worktree-lock', [pid, wt.path, reason]), `Locked ${worktreeLabel(wt)}`);
 
-  const repair = (repo: WorktreeRepository, paths: string[]) => runAction(
-    pid,
-    `Repairing ${paths.length ? worktreeLabel({ path: paths[0] }) : repo.name}…`,
-    () => ask('worktree-repair', [pid, repo.mainPath, paths], SLOW_TIMEOUT_MS),
-    (result) => (result.output ? 'Repaired' : 'Nothing to repair'),
-  );
+  const repair = (repo: WorktreeRepository, paths: string[]) =>
+    runAction(
+      pid,
+      `Repairing ${paths.length ? worktreeLabel({ path: paths[0] }) : repo.name}…`,
+      () => ask('worktree-repair', [pid, repo.mainPath, paths], SLOW_TIMEOUT_MS),
+      (result) => (result.output ? 'Repaired' : 'Nothing to repair'),
+    );
 
   const prune = async (repo: WorktreeRepository) => {
     setNotice(pid, { kind: 'busy', text: `Checking what to prune in ${repo.name}…` });
     const preview = await ask<PrunePreview & { error?: string }>('worktree-prune-preview', [pid, repo.mainPath]);
-    if (!preview.ok) { setNotice(pid, { kind: 'error', text: preview.error || 'Could not check what to prune.' }); return; }
+    if (!preview.ok) {
+      setNotice(pid, { kind: 'error', text: preview.error || 'Could not check what to prune.' });
+      return;
+    }
     const stale = preview.staleFolders || [];
-    if (!preview.worktrees.length && !stale.length) { setNotice(pid, { kind: 'ok', text: `Nothing to prune in ${repo.name}` }); return; }
+    if (!preview.worktrees.length && !stale.length) {
+      setNotice(pid, { kind: 'ok', text: `Nothing to prune in ${repo.name}` });
+      return;
+    }
     setNotice(pid, null);
     const lines = preview.worktrees.map((item) => `• ${shortPath(item.path, homeDir)}${item.branch ? ` · ${item.branch}` : ''}${item.reason ? ` · ${item.reason}` : ''}`);
     const message = [
-      lines.length
-        ? `Git still has a record of ${lines.length === 1 ? 'this worktree' : 'these worktrees'}, but the folder is gone. Pruning drops the record; branches stay.\n\n${lines.join('\n')}`
-        : 'Git has nothing to prune.',
+      lines.length ? `Git still has a record of ${lines.length === 1 ? 'this worktree' : 'these worktrees'}, but the folder is gone. Pruning drops the record; branches stay.\n\n${lines.join('\n')}` : 'Git has nothing to prune.',
       stale.length ? `\n${plural(stale.length, 'project folder')} no longer ${stale.length === 1 ? 'exists' : 'exist'}: ${stale.map((f) => shortPath(f.path, homeDir)).join(', ')}` : '',
     ].join('');
-    const go = (detachStale: boolean) => runAction(
-      pid, `Pruning ${repo.name}…`,
-      () => ask<{ ok?: boolean; error?: string; pruned: number; detached: number }>('worktree-prune', [pid, repo.mainPath, { detachStale }], SLOW_TIMEOUT_MS),
-      prunedText,
-    );
-    Alert.alert(`Prune ${repo.name}?`, message, [
-      { text: 'Cancel', style: 'cancel' },
-      ...(stale.length ? [{ text: `Prune and detach ${stale.length === 1 ? 'it' : 'them'}`, onPress: () => go(true) }] : []),
-      { text: stale.length ? 'Only prune' : 'Prune', onPress: () => go(false) },
-    ]);
+    const go = (detachStale: boolean) => runAction(pid, `Pruning ${repo.name}…`, () => ask<{ ok?: boolean; error?: string; pruned: number; detached: number }>('worktree-prune', [pid, repo.mainPath, { detachStale }], SLOW_TIMEOUT_MS), prunedText);
+    Alert.alert(`Prune ${repo.name}?`, message, [{ text: 'Cancel', style: 'cancel' }, ...(stale.length ? [{ text: `Prune and detach ${stale.length === 1 ? 'it' : 'them'}`, onPress: () => go(true) }] : []), { text: stale.length ? 'Only prune' : 'Prune', onPress: () => go(false) }]);
   };
 
   /** One repository: go; several: ask which first. */
@@ -215,8 +228,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   const openChanges = (wt: Worktree) => router.push({ pathname: '/worktrees/changes', params: { projectId: pid, path: wt.path } });
 
   /** The sessions running in a worktree, from its "N running": a tap opens one. */
-  const runningOptions = (wt: Worktree): SheetOption[] => runningSessionChoices(running.get(wt.path) || [], liveStates)
-    .map((choice) => ({ label: choice.title, hint: choice.hint, onPress: () => openSession(choice.session) }));
+  const runningOptions = (wt: Worktree): SheetOption[] => runningSessionChoices(running.get(wt.path) || [], liveStates).map((choice) => ({ label: choice.title, hint: choice.hint, onPress: () => openSession(choice.session) }));
 
   const rowOptions = (repo: WorktreeRepository, wt: Worktree): SheetOption[] => {
     const options: SheetOption[] = [];
@@ -227,49 +239,56 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     if (canChanges && canShowChanges(wt)) options.push({ label: 'Uncommitted and unpushed…', hint: 'what removing it would lose', onPress: () => openChanges(wt) });
     options.push({ label: 'Copy path', hint: shortPath(wt.path, homeDir), onPress: () => copyPath(wt.path) });
     const folder = folderFor(project.folders, wt);
-    options.push(folder
-      ? { label: `Show in ${tool}`, onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) }
-      : { label: `Show in ${tool}`, hint: 'attach it first', onPress: notAttached(tool) });
-    options.push(folder
-      ? { label: `Show in ${history}`, onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) }
-      : { label: `Show in ${history}`, hint: 'attach it first', onPress: notAttached(hg ? 'History' : 'The Git Graph') });
+    options.push(folder ? { label: `Show in ${tool}`, onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) } : { label: `Show in ${tool}`, hint: 'attach it first', onPress: notAttached(tool) });
+    options.push(folder ? { label: `Show in ${history}`, onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) } : { label: `Show in ${history}`, hint: 'attach it first', onPress: notAttached(hg ? 'History' : 'The Git Graph') });
     if (wt.attached) options.push({ label: 'Detach from project', hint: 'keeps the folder', onPress: () => detach(repo, wt) });
     else if (wt.exists) options.push({ label: 'Attach to project', hint: 'listed with its folders, added to its new sessions', onPress: () => attach(wt) });
     if (wt.isMain) return options;
-    options.push(wt.locked
-      ? { label: 'Unlock', hint: wt.lockReason ? `Locked: ${wt.lockReason}` : undefined, onPress: () => unlock(wt) }
-      : { label: 'Lock…', hint: 'not pruned, moved or removed until unlocked', onPress: () => setLocking(wt) });
+    options.push(wt.locked ? { label: 'Unlock', hint: wt.lockReason ? `Locked: ${wt.lockReason}` : undefined, onPress: () => unlock(wt) } : { label: 'Lock…', hint: 'not pruned, moved or removed until unlocked', onPress: () => setLocking(wt) });
     if (wt.exists) {
-      options.push(wt.locked
-        ? { label: 'Move…', hint: 'unlock it first', onPress: () => Alert.alert('Unlock it first', hg ? 'A locked worktree is not moved.' : 'Git does not move a locked worktree.') }
-        : { label: 'Move…', onPress: () => router.push({ pathname: '/worktrees/folder', params: { projectId: pid, action: 'move', path: wt.path } }) });
+      options.push(
+        wt.locked
+          ? { label: 'Move…', hint: 'unlock it first', onPress: () => Alert.alert('Unlock it first', hg ? 'A locked worktree is not moved.' : 'Git does not move a locked worktree.') }
+          : { label: 'Move…', onPress: () => router.push({ pathname: '/worktrees/folder', params: { projectId: pid, action: 'move', path: wt.path } }) },
+      );
     }
     options.push({ label: 'Repair', hint: 'reconnect it with its repository', onPress: () => repair(repo, [wt.path]) });
     options.push({
-      label: wt.exists ? 'Remove…' : 'Remove record…', destructive: true,
+      label: wt.exists ? 'Remove…' : 'Remove record…',
+      destructive: true,
       onPress: () => router.push({ pathname: '/worktrees/remove', params: { projectId: pid, path: wt.path } }),
     });
     return options;
   };
 
   const repoOptions = (repo: WorktreeRepository): SheetOption[] => [
-    ...(repo.error ? [] : [
-      { label: 'New worktree…', onPress: () => create(repo) },
-      { label: 'Remove merged…', hint: 'the worktrees whose branch is merged', onPress: () => doForRepository('merged', repo) },
-      { label: 'Prune…', hint: 'drop the records of worktrees whose folder is gone', onPress: () => prune(repo) },
-      { label: 'Repair all', onPress: () => repair(repo, []) },
-      { label: 'Repair a moved folder…', onPress: () => router.push({ pathname: '/worktrees/folder', params: { projectId: pid, action: 'repair', repo: repo.mainPath } }) },
-    ]),
+    ...(repo.error
+      ? []
+      : [
+          { label: 'New worktree…', onPress: () => create(repo) },
+          { label: 'Remove merged…', hint: 'the worktrees whose branch is merged', onPress: () => doForRepository('merged', repo) },
+          { label: 'Prune…', hint: 'drop the records of worktrees whose folder is gone', onPress: () => prune(repo) },
+          { label: 'Repair all', onPress: () => repair(repo, []) },
+          { label: 'Repair a moved folder…', onPress: () => router.push({ pathname: '/worktrees/folder', params: { projectId: pid, action: 'repair', repo: repo.mainPath } }) },
+        ]),
     { label: 'Copy path', hint: shortPath(repo.mainPath, homeDir), onPress: () => copyPath(repo.mainPath) },
   ];
 
-  const menuTitle = !menu ? '' : menu.kind === 'row' ? worktreeLabel(menu.wt)
-    : menu.kind === 'session' ? `New session in ${worktreeLabel(menu.wt)}`
-    : menu.kind === 'running' ? `Open a session running in ${worktreeLabel(menu.wt)}`
-    : menu.kind === 'repo' ? menu.repo.name
-    : menu.kind === 'pick' ? 'Repository'
-    : menu.kind === 'filter' ? 'Show worktrees'
-    : 'Sort worktrees';
+  const menuTitle = !menu
+    ? ''
+    : menu.kind === 'row'
+      ? worktreeLabel(menu.wt)
+      : menu.kind === 'session'
+        ? `New session in ${worktreeLabel(menu.wt)}`
+        : menu.kind === 'running'
+          ? `Open a session running in ${worktreeLabel(menu.wt)}`
+          : menu.kind === 'repo'
+            ? menu.repo.name
+            : menu.kind === 'pick'
+              ? 'Repository'
+              : menu.kind === 'filter'
+                ? 'Show worktrees'
+                : 'Sort worktrees';
   const menuOptions = (): SheetOption[] => {
     if (!menu) return [];
     if (menu.kind === 'row') return rowOptions(menu.repo, menu.wt);
@@ -302,7 +321,9 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       <View style={styles.toolbar}>
         <View style={styles.flex}>
           <Text style={styles.toolbarTitle}>Worktrees</Text>
-          <Text style={styles.summary} numberOfLines={1}>{repositories ? summaryText(shown) : ' '}</Text>
+          <Text style={styles.summary} numberOfLines={1}>
+            {repositories ? summaryText(shown) : ' '}
+          </Text>
         </View>
         <ToolButton icon="add" label="New worktree" onPress={() => create(usable.length === 1 && (repositories?.length ?? 0) > 1 ? usable[0] : null)} disabled={!usable.length} primary />
         <ToolButton icon="git-merge-outline" label="Remove merged" onPress={() => pickRepository('merged')} disabled={!usable.length} />
@@ -313,47 +334,34 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       <View style={styles.searchRow}>
         <View style={styles.search}>
           <Ionicons name="search" size={15} color={colors.textFaint} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Filter by branch, folder or kind"
-            placeholderTextColor={colors.textFaint}
-            autoCapitalize="none"
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            style={styles.searchInput}
-          />
+          <TextInput value={query} onChangeText={setQuery} placeholder="Filter by branch, folder or kind" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" style={styles.searchInput} />
         </View>
         <Pressable onPress={() => setMenu({ kind: 'sort' })} style={({ pressed }) => [styles.sort, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Sort: ${sortChoice.label}`}>
           <Ionicons name="swap-vertical" size={15} color={colors.textDim} />
-          <Text style={styles.sortText} numberOfLines={1}>{sortChoice.short}</Text>
+          <Text style={styles.sortText} numberOfLines={1}>
+            {sortChoice.short}
+          </Text>
         </Pressable>
-        <Pressable
-          onPress={() => setMenu({ kind: 'filter' })}
-          style={({ pressed }) => [styles.sort, filter !== 'all' && styles.filterOn, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Show: ${filterChoice.label}`}
-        >
+        <Pressable onPress={() => setMenu({ kind: 'filter' })} style={({ pressed }) => [styles.sort, filter !== 'all' && styles.filterOn, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Show: ${filterChoice.label}`}>
           <Ionicons name={filter === 'all' ? 'funnel-outline' : 'funnel'} size={14} color={filter === 'all' ? colors.textDim : colors.accent} />
-          <Text style={[styles.sortText, filter !== 'all' && styles.filterOnText]} numberOfLines={1}>{filterChoice.short}</Text>
+          <Text style={[styles.sortText, filter !== 'all' && styles.filterOnText]} numberOfLines={1}>
+            {filterChoice.short}
+          </Text>
         </Pressable>
       </View>
-      {picked ? (
-        <SelectionBar
-          count={pickedRows(repositories, picked).length}
-          onAll={pickShown}
-          onClear={() => setPicked(pid, [])}
-          onRemove={() => router.push({ pathname: '/worktrees/remove-many', params: { projectId: pid } })}
-          onCancel={() => setPicked(pid, null)}
-        />
-      ) : null}
+      {picked ? <SelectionBar count={pickedRows(repositories, picked).length} onAll={pickShown} onClear={() => setPicked(pid, [])} onRemove={() => router.push({ pathname: '/worktrees/remove-many', params: { projectId: pid } })} onCancel={() => setPicked(pid, null)} /> : null}
       {notice ? <NoticeBar key={`${notice.kind}:${notice.text}`} notice={notice} onClose={() => setNotice(pid, null)} /> : null}
     </View>
   );
 
   let body;
   if (listing.isLoading || (!listing.data && !listing.error && online)) {
-    body = <View style={styles.loading}><ActivityIndicator color={colors.accent} /><Text style={styles.emptyText}>Reading worktrees…</Text></View>;
+    body = (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={styles.emptyText}>Reading worktrees…</Text>
+      </View>
+    );
   } else if (!repositories) {
     body = (
       <View style={styles.emptyBox}>
@@ -372,11 +380,17 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       </View>
     );
   } else if (!groups.length) {
-    body = filter === 'all'
-      ? <View style={styles.emptyBox}><Text style={styles.emptyTitle}>Nothing matches “{query}”</Text></View>
-      : (
+    body =
+      filter === 'all' ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyTitle}>{filterChoice.empty}{query ? ` matching “${query}”` : ''}</Text>
+          <Text style={styles.emptyTitle}>Nothing matches “{query}”</Text>
+        </View>
+      ) : (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyTitle}>
+            {filterChoice.empty}
+            {query ? ` matching “${query}”` : ''}
+          </Text>
           <Pressable onPress={() => setFilter('all')} accessibilityRole="button">
             <Text style={styles.link}>Show all worktrees</Text>
           </Pressable>
@@ -388,39 +402,41 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       return (
         <View key={repo.id} style={styles.repo}>
           <View style={styles.repoHead}>
-            <Pressable
-              onPress={() => saveSettings({ collapsedGroups: toggleGroup(collapsed, repo.id) })}
-              style={styles.repoToggle}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: !closed }}
-              accessibilityLabel={`${repo.name}, ${closed ? 'show' : 'hide'} its worktrees`}
-            >
+            <Pressable onPress={() => saveSettings({ collapsedGroups: toggleGroup(collapsed, repo.id) })} style={styles.repoToggle} accessibilityRole="button" accessibilityState={{ expanded: !closed }} accessibilityLabel={`${repo.name}, ${closed ? 'show' : 'hide'} its worktrees`}>
               <Ionicons name={closed ? 'chevron-forward' : 'chevron-down'} size={13} color={colors.textFaint} />
               <View style={styles.flex}>
-                <Text style={[styles.repoName, multi && colorOf[groupKey(repo)] ? { color: colorOf[groupKey(repo)] } : null]} numberOfLines={1}>{repo.name}</Text>
-                <Text style={styles.repoPath} numberOfLines={1}>{shortPath(repo.mainPath, homeDir)} · {plural((repo.worktrees || []).length, 'worktree')}</Text>
+                <Text style={[styles.repoName, multi && colorOf[groupKey(repo)] ? { color: colorOf[groupKey(repo)] } : null]} numberOfLines={1}>
+                  {repo.name}
+                </Text>
+                <Text style={styles.repoPath} numberOfLines={1}>
+                  {shortPath(repo.mainPath, homeDir)} · {plural((repo.worktrees || []).length, 'worktree')}
+                </Text>
               </View>
             </Pressable>
             {repo.error ? null : <ToolButton icon="add" label={`New worktree in ${repo.name}`} onPress={() => create(repo)} />}
             <ToolButton icon="ellipsis-horizontal" label={`More for ${repo.name}`} onPress={() => setMenu({ kind: 'repo', repo })} />
           </View>
-          {closed ? null : repo.error ? <Text style={styles.repoError}>{repo.error}</Text> : worktrees.map((wt) => (
-            <WorktreeRow
-              key={wt.path}
-              wt={wt}
-              order={order}
-              path={rowPath(wt, repo, homeDir)}
-              live={running.get(wt.path) || []}
-              ticked={picked && pickable(wt) ? picked.includes(wt.path) : null}
-              onPress={() => {
-                if (!picked) setMenu({ kind: 'row', repo, wt });
-                else if (pickable(wt)) setPicked(pid, togglePicked(picked, wt.path));
-              }}
-              onSession={() => setMenu({ kind: 'session', wt })}
-              onRunning={() => setMenu({ kind: 'running', wt })}
-              onChanges={canChanges && canShowChanges(wt) ? () => openChanges(wt) : undefined}
-            />
-          ))}
+          {closed ? null : repo.error ? (
+            <Text style={styles.repoError}>{repo.error}</Text>
+          ) : (
+            worktrees.map((wt) => (
+              <WorktreeRow
+                key={wt.path}
+                wt={wt}
+                order={order}
+                path={rowPath(wt, repo, homeDir)}
+                live={running.get(wt.path) || []}
+                ticked={picked && pickable(wt) ? picked.includes(wt.path) : null}
+                onPress={() => {
+                  if (!picked) setMenu({ kind: 'row', repo, wt });
+                  else if (pickable(wt)) setPicked(pid, togglePicked(picked, wt.path));
+                }}
+                onSession={() => setMenu({ kind: 'session', wt })}
+                onRunning={() => setMenu({ kind: 'running', wt })}
+                onChanges={canChanges && canShowChanges(wt) ? () => openChanges(wt) : undefined}
+              />
+            ))
+          )}
         </View>
       );
     });
@@ -429,11 +445,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   return (
     <View style={styles.screen}>
       {header}
-      <ScrollView
-        {...scroll}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={pull}
-      >
+      <ScrollView {...scroll} keyboardShouldPersistTaps="handled" refreshControl={pull}>
         {body}
         {repositories?.length ? <Text style={styles.footer}>Tap a worktree for its actions; “running” lists its sessions to open one, the git button shows what is not committed or pushed, + starts a session in it. Pull down to read them again.</Text> : null}
       </ScrollView>
@@ -446,14 +458,31 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
         placeholder="on the USB drive"
         confirm="Lock"
         onClose={() => setLocking(null)}
-        onSubmit={(reason) => { if (locking) lock(locking, reason.slice(0, 200)); }}
+        onSubmit={(reason) => {
+          if (locking) lock(locking, reason.slice(0, 200));
+        }}
       />
     </View>
   );
 }
 
-function WorktreeRow({ wt, order, path, live, ticked, onPress, onSession, onRunning, onChanges }: {
-  wt: Worktree; order: SortOrder; path: string; live: Session[]; onPress: () => void; onSession: () => void;
+function WorktreeRow({
+  wt,
+  order,
+  path,
+  live,
+  ticked,
+  onPress,
+  onSession,
+  onRunning,
+  onChanges,
+}: {
+  wt: Worktree;
+  order: SortOrder;
+  path: string;
+  live: Session[];
+  onPress: () => void;
+  onSession: () => void;
   /** Whether it is ticked, while picking; null for a row with no box. */
   ticked: boolean | null;
   /** Lists the sessions running here, to open one. */
@@ -485,12 +514,16 @@ function WorktreeRow({ wt, order, path, live, ticked, onPress, onSession, onRunn
       accessibilityState={ticked === null ? undefined : { checked: ticked }}
       accessibilityLabel={[label, ...badges.map((b) => b.label), ...status.map((s) => s.text), live.length ? `${live.length} running` : ''].filter(Boolean).join(', ')}
     >
-      {ticked === null
-        ? <Ionicons name={wt.isMain ? 'folder-outline' : 'git-branch-outline'} size={16} color={wt.isMain ? colors.accent : colors.textDim} style={styles.rowIcon} />
-        : <Ionicons name={ticked ? 'checkbox' : 'square-outline'} size={16} color={ticked ? colors.accent : colors.textDim} style={styles.rowIcon} />}
+      {ticked === null ? (
+        <Ionicons name={wt.isMain ? 'folder-outline' : 'git-branch-outline'} size={16} color={wt.isMain ? colors.accent : colors.textDim} style={styles.rowIcon} />
+      ) : (
+        <Ionicons name={ticked ? 'checkbox' : 'square-outline'} size={16} color={ticked ? colors.accent : colors.textDim} style={styles.rowIcon} />
+      )}
       <View style={styles.flex}>
         <View style={styles.rowLine}>
-          <Text style={[styles.rowLabel, wt.detached && styles.mono]} numberOfLines={1}>{label}</Text>
+          <Text style={[styles.rowLabel, wt.detached && styles.mono]} numberOfLines={1}>
+            {label}
+          </Text>
           {badges.map((badge) => (
             <View key={badge.label} style={[styles.badge, { backgroundColor: BADGE_COLORS[badge.tone].background }]}>
               {badge.tone === 'locked' ? <Ionicons name="lock-closed" size={9} color={BADGE_COLORS.locked.color} /> : null}
@@ -498,34 +531,32 @@ function WorktreeRow({ wt, order, path, live, ticked, onPress, onSession, onRunn
             </View>
           ))}
         </View>
-        <Text style={styles.rowPath} numberOfLines={1} ellipsizeMode="head">{path}</Text>
+        <Text style={styles.rowPath} numberOfLines={1} ellipsizeMode="head">
+          {path}
+        </Text>
         {status.length || live.length ? (
           <View style={styles.rowStatus}>
-            {status.map((s) => <Text key={s.text} style={[styles.statusText, { color: s.color }]}>{s.text}</Text>)}
+            {status.map((s) => (
+              <Text key={s.text} style={[styles.statusText, { color: s.color }]}>
+                {s.text}
+              </Text>
+            ))}
             {live.length ? (
-              <Pressable
-                onPress={onRunning}
-                hitSlop={8}
-                style={({ pressed }) => [styles.live, pressed && styles.livePressed]}
-                accessibilityRole="button"
-                accessibilityLabel={`${live.length} running, open one`}
-              >
+              <Pressable onPress={onRunning} hitSlop={8} style={({ pressed }) => [styles.live, pressed && styles.livePressed]} accessibilityRole="button" accessibilityLabel={`${live.length} running, open one`}>
                 <Text style={styles.liveText}>{live.length} running</Text>
                 <Ionicons name="chevron-down" size={11} color={colors.running} />
               </Pressable>
             ) : null}
           </View>
         ) : null}
-        {wt.locked && wt.lockReason ? <Text style={styles.lockReason} numberOfLines={1}>Locked: {wt.lockReason}</Text> : null}
+        {wt.locked && wt.lockReason ? (
+          <Text style={styles.lockReason} numberOfLines={1}>
+            Locked: {wt.lockReason}
+          </Text>
+        ) : null}
       </View>
       {onChanges ? (
-        <Pressable
-          onPress={onChanges}
-          hitSlop={6}
-          style={({ pressed }) => [styles.rowButton, pressed && styles.pressedButton]}
-          accessibilityRole="button"
-          accessibilityLabel={`Uncommitted files and unpushed commits of ${label}`}
-        >
+        <Pressable onPress={onChanges} hitSlop={6} style={({ pressed }) => [styles.rowButton, pressed && styles.pressedButton]} accessibilityRole="button" accessibilityLabel={`Uncommitted files and unpushed commits of ${label}`}>
           <Ionicons name="git-network-outline" size={18} color={hasPendingWork(wt) ? colors.attention : colors.textDim} />
         </Pressable>
       ) : null}
@@ -557,7 +588,13 @@ function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void })
           <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
             <Text style={styles.outputToggle}>{open ? 'Hide output' : 'Output'}</Text>
           </Pressable>
-          {open ? <ScrollView horizontal style={styles.output}><Text style={styles.outputText} selectable>{notice.output}</Text></ScrollView> : null}
+          {open ? (
+            <ScrollView horizontal style={styles.output}>
+              <Text style={styles.outputText} selectable>
+                {notice.output}
+              </Text>
+            </ScrollView>
+          ) : null}
         </>
       ) : null}
     </View>
@@ -566,15 +603,7 @@ function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void })
 
 function ToolButton({ icon, label, onPress, disabled, primary }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean; primary?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={4}
-      style={({ pressed }) => [styles.tool, primary && styles.toolPrimary, pressed && styles.pressedButton, disabled && { opacity: 0.4 }]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-    >
+    <Pressable onPress={onPress} disabled={disabled} hitSlop={4} style={({ pressed }) => [styles.tool, primary && styles.toolPrimary, pressed && styles.pressedButton, disabled && { opacity: 0.4 }]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }}>
       <Ionicons name={icon} size={18} color={primary ? colors.accent : colors.textDim} />
     </Pressable>
   );

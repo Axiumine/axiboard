@@ -18,10 +18,7 @@ const { withMainActivity } = require('expo/config-plugins');
 
 const BEGIN = '// @generated begin axiboard-display-metrics';
 const END = '// @generated end axiboard-display-metrics';
-const IMPORTS = [
-  'import android.content.res.Configuration',
-  'import com.facebook.react.uimanager.DisplayMetricsHolder',
-];
+const IMPORTS = ['import android.content.res.Configuration', 'import com.facebook.react.uimanager.DisplayMetricsHolder'];
 
 /** `lines` between the plugin's begin and end markers, at `indent`. */
 function block(indent, lines) {
@@ -42,27 +39,14 @@ function patchMainActivity(src) {
 
   const indent = superOnCreate[1];
   const afterSuper = superOnCreate.index + superOnCreate[0].length;
-  let out =
-    src.slice(0, afterSuper) +
-    '\n' +
-    block(indent, [
-      '// Sizes in pixels for the display this activity is on (DeX, a monitor), not the phone\'s screen.',
-      'DisplayMetricsHolder.initDisplayMetrics(this)',
-    ]) +
-    src.slice(afterSuper);
+  let out = src.slice(0, afterSuper) + '\n' + block(indent, ["// Sizes in pixels for the display this activity is on (DeX, a monitor), not the phone's screen.", 'DisplayMetricsHolder.initDisplayMetrics(this)']) + src.slice(afterSuper);
 
   // The class's last brace: the template's members are indented by two spaces.
   const classEnd = out.lastIndexOf('}');
   out =
     out.slice(0, classEnd).trimEnd() +
     '\n\n' +
-    block('  ', [
-      'override fun onConfigurationChanged(newConfig: Configuration) {',
-      '  super.onConfigurationChanged(newConfig)',
-      '  // React Native has just read the phone screen\'s metrics again: back to this display\'s.',
-      '  DisplayMetricsHolder.initDisplayMetrics(this)',
-      '}',
-    ]) +
+    block('  ', ['override fun onConfigurationChanged(newConfig: Configuration) {', '  super.onConfigurationChanged(newConfig)', "  // React Native has just read the phone screen's metrics again: back to this display's.", '  DisplayMetricsHolder.initDisplayMetrics(this)', '}']) +
     '\n' +
     out.slice(classEnd);
 

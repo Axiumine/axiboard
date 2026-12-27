@@ -33,7 +33,11 @@ let anchor: HTMLButtonElement;
 
 const popover = () => document.querySelector('.new-session-popover');
 const labels = () => Array.from(document.querySelectorAll('.new-session-popover .popover-option')).map((el) => el.textContent.replace(/\s+/g, ' ').trim());
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
 beforeEach(() => {
   getHarnesses = vi.fn().mockResolvedValue([{ id: 'claude', label: 'Claude', enabled: true }]);
@@ -48,7 +52,9 @@ beforeEach(() => {
 afterEach(async () => {
   // Taking the open popover down: a click outside it, once its listener is on.
   vi.useRealTimers();
-  await new Promise((resolve) => { setTimeout(resolve, 1); });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1);
+  });
   document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
   cleanup();
   claudeAccounts.set([]);
@@ -79,7 +85,7 @@ describe('the rows', () => {
     expect(launchNewSession).toHaveBeenCalledWith(PROJECT, { model: 'm', runtime: 'claude', claudeConfigDir: '/home/me/.claude-work' });
   });
 
-  test('the plain row starts the CLI with the folder\'s defaults, and no account', async () => {
+  test("the plain row starts the CLI with the folder's defaults, and no account", async () => {
     showNewSessionPopover(PROJECT, anchor);
     fireEvent.click(screen.getByRole('button', { name: 'Claude' }));
     await waitFor(() => expect(launchNewSession).toHaveBeenCalledWith(PROJECT, { model: 'm', runtime: 'claude' }));
@@ -109,7 +115,11 @@ describe('the rows', () => {
 
 describe('the CLIs main reports', () => {
   test('every switched-on CLI is offered, in the order main gives', async () => {
-    getHarnesses.mockResolvedValue([{ id: 'codex', label: 'Codex', enabled: true }, { id: 'opencode', label: 'OpenCode', enabled: false }, { id: 'claude', label: 'Claude', enabled: true }]);
+    getHarnesses.mockResolvedValue([
+      { id: 'codex', label: 'Codex', enabled: true },
+      { id: 'opencode', label: 'OpenCode', enabled: false },
+      { id: 'claude', label: 'Claude', enabled: true },
+    ]);
     showNewSessionPopover(PROJECT, anchor);
     await flush();
     expect(labels()).toEqual(['Codex', 'Codex (Configure...)', 'Claude', 'Claude (Configure...)', 'Terminal']);
@@ -132,7 +142,11 @@ describe('the CLIs main reports', () => {
 
   test('an answer that comes after the popover closed or was replaced is dropped', async () => {
     let late: (list: unknown) => void = () => {};
-    getHarnesses.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    getHarnesses.mockReturnValueOnce(
+      new Promise((resolve) => {
+        late = resolve;
+      }),
+    );
     showNewSessionPopover(PROJECT, anchor);
     fireEvent.click(screen.getByRole('button', { name: 'Terminal' }));
     late([{ id: 'codex', label: 'Codex', enabled: true }]);
@@ -147,7 +161,7 @@ describe('the CLIs main reports', () => {
 });
 
 describe('where it sits and how it closes', () => {
-  test('under the button, its left edge on the button\'s; above it when there is no room below', () => {
+  test("under the button, its left edge on the button's; above it when there is no room below", () => {
     vi.stubGlobal('innerHeight', 800);
     vi.stubGlobal('innerWidth', 1000);
     showNewSessionPopover(PROJECT, anchor);

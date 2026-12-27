@@ -9,22 +9,44 @@ const h = vi.hoisted(() => ({
   sessionWindow: false,
   selected: [] as unknown[][],
   shown: [] as string[],
-  projects: [{ id: 'p1', name: 'Shop' }, { id: 'p2', name: 'Api' }],
+  projects: [
+    { id: 'p1', name: 'Shop' },
+    { id: 'p2', name: 'Api' },
+  ],
   open: new Map<string, unknown>(),
   sessions: new Map<string, Record<string, unknown>>(),
 }));
-vi.mock('../../app/shell/state', () => ({ app: { get cachedProjectTree() { return { projects: h.projects }; } }, openSessions: h.open, sessionMap: () => h.sessions }));
+vi.mock('../../app/shell/state', () => ({
+  app: {
+    get cachedProjectTree() {
+      return { projects: h.projects };
+    },
+  },
+  openSessions: h.open,
+  sessionMap: () => h.sessions,
+}));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => h.projectWindow, sessionWindow: () => h.sessionWindow }));
-vi.mock('../../terminal/terminal-manager', () => ({ showSession: (id: string) => { h.shown.push(id); } }));
+vi.mock('../../terminal/terminal-manager', () => ({
+  showSession: (id: string) => {
+    h.shown.push(id);
+  },
+}));
 vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer }));
-vi.mock('../projects/drawers-render', () => ({ selectProject: (...args: unknown[]) => { h.selected.push(args); } }));
+vi.mock('../projects/drawers-render', () => ({
+  selectProject: (...args: unknown[]) => {
+    h.selected.push(args);
+  },
+}));
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
 import { pick } from '../../../../testing/dom-query';
 import { paletteJumps, sessionsByName } from './palette-jumps';
 
-const labels = () => paletteJumps().map(jump => jump.label);
-const run = (label: string) => paletteJumps().find(jump => jump.label === label)?.run();
+const labels = () => paletteJumps().map((jump) => jump.label);
+const run = (label: string) =>
+  paletteJumps()
+    .find((jump) => jump.label === label)
+    ?.run();
 
 beforeEach(() => {
   Object.assign(h, { viewer: null, projectWindow: false, sessionWindow: false, selected: [], shown: [] });
@@ -45,7 +67,7 @@ describe('the places', () => {
     h.open.set('s1', {}).set('s2', {}).set('s3', {});
     h.sessions.set('s1', { name: 'Fix login' }).set('s2', { name: '', aiTitle: 'Plan the release' });
     expect(labels()).toEqual(['Go to tab Git', 'Go to project Shop', 'Go to project Api', 'Go to session Fix login', 'Go to session Plan the release']);
-    expect(paletteJumps().map(jump => jump.group)).toEqual(['Project', 'Projects', 'Projects', 'Sessions', 'Sessions']);
+    expect(paletteJumps().map((jump) => jump.group)).toEqual(['Project', 'Projects', 'Projects', 'Sessions', 'Sessions']);
     run('Go to tab Git');
     run('Go to project Api');
     run('Go to session Plan the release');
@@ -53,7 +75,10 @@ describe('the places', () => {
     expect(h.selected).toEqual([['p2', {}]]);
     expect(h.shown).toEqual(['s2']);
     // On their own (>!), by the name alone and with the same id, so that either one is remembered as the same.
-    expect(sessionsByName().map(({ id, label }) => [id, label])).toEqual([['session:s1', 'Fix login'], ['session:s2', 'Plan the release']]);
+    expect(sessionsByName().map(({ id, label }) => [id, label])).toEqual([
+      ['session:s1', 'Fix login'],
+      ['session:s2', 'Plan the release'],
+    ]);
   });
 
   test('a window of a project or of a session lists no project; no page on screen, no tab; a summary names a session too', () => {

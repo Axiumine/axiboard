@@ -31,20 +31,33 @@ const FAILED = 0xffffffff;
 const IN = { type: 0, dx: 8, dy: 12, data: 16, mouseFlags: 20, mouseMark: 32, key: 8, scan: 10, keyFlags: 12, keyMark: 24 };
 const INPUT_BYTES = 40;
 /** @type {Map<number, { bytes: number, mark: number }>} */
-const RAW = new Map([[MOUSE, { bytes: 48, mark: 44 }], [KEYBOARD, { bytes: 40, mark: 36 }]]);
+const RAW = new Map([
+  [MOUSE, { bytes: 48, mark: 44 }],
+  [KEYBOARD, { bytes: 40, mark: 36 }],
+]);
 /** The flags of the mouse: which button by the key it has among those that are down, and whether it goes down. @type {[number, number, boolean][]} */
-const BUTTONS = [[0x2, 1, true], [0x4, 1, false], [0x8, 2, true], [0x10, 2, false]];
+const BUTTONS = [
+  [0x2, 1, true],
+  [0x4, 1, false],
+  [0x8, 2, true],
+  [0x10, 2, false],
+];
 const VIRTUAL = { left: 76, top: 77, width: 78, height: 79 };
 const SWAPPED = 23;
 /** @param {number} vk */
-const nameOf = vk => ({ 0xa0: 'shift', 0xa2: 'ctrl', 0xa4: 'alt', 0x0d: 'enter', 0x1b: 'escape', 0x26: 'up' })[vk] ?? String.fromCharCode(vk).toLowerCase();
+const nameOf = (vk) => ({ 0xa0: 'shift', 0xa2: 'ctrl', 0xa4: 'alt', 0x0d: 'enter', 0x1b: 'escape', 0x26: 'up' })[vk] ?? String.fromCharCode(vk).toLowerCase();
 /** The keys that stand for the left and the right one. @type {Record<number, number[]>} */
 const EITHER = { 0x10: [0xa0, 0xa1], 0x11: [0xa2, 0xa3], 0x12: [0xa4, 0xa5] };
 /**
  * @param {string} text
  * @param {Uint16Array} buffer
  */
-const put = (text, buffer) => { [...text].forEach((letter, at) => { buffer[at] = letter.charCodeAt(0); }); return text.length; };
+const put = (text, buffer) => {
+  [...text].forEach((letter, at) => {
+    buffer[at] = letter.charCodeAt(0);
+  });
+  return text.length;
+};
 const MEDIUM = 0x2000;
 /** How a function is called, and a word that names no type of ours. @type {Set<unknown>} */
 const OF_C = new Set(['__stdcall', 'int']);
@@ -59,47 +72,70 @@ function koffiOver(calls) {
   /** @param {unknown[]} given */
   const type = (...given) => {
     // A type is named first, or in the words of C; how a function is called comes before its name.
-    const name = given.find(each => typeof each === 'string' && !OF_C.has(each));
+    const name = given.find((each) => typeof each === 'string' && !OF_C.has(each));
     if (named.has(name)) throw new Error(`Duplicate type name '${name}'`);
     if (name) named.add(name);
     return 'type';
   };
   /** @param {unknown} of */
-  const same = of => of;
+  const same = (of) => of;
   return {
     load: () => ({
       func: (/** @type {string} */ _convention, /** @type {string} */ name, /** @type {unknown} */ result, /** @type {unknown[]} */ taken) => {
         assert.ok(calls[name], `no ${name} in this Windows`);
         assert.ok(![result, ...taken].includes('bool'), `${name} has a BOOL, which is an int`);
-        return (/** @type {unknown[]} */ ...args) => { const given = calls[name]?.(...args); return typeof given === 'boolean' ? Number(given) : given; };
+        return (/** @type {unknown[]} */ ...args) => {
+          const given = calls[name]?.(...args);
+          return typeof given === 'boolean' ? Number(given) : given;
+        };
       },
     }),
-    out: same, inout: same, pointer: same, proto: type, struct: type, register: same, decode: same,
+    out: same,
+    inout: same,
+    pointer: same,
+    proto: type,
+    struct: type,
+    register: same,
+    decode: same,
   };
 }
 
 /** @param {FakeWindows} [options] */
 function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasInput = true, layouts = {} } = {}) {
   const world = {
-    windows, programs, threads, front, layouts,
+    windows,
+    programs,
+    threads,
+    front,
+    layouts,
     /** @type {string[]} */
-    log: [], typed: '', pointer: { x: 0, y: 0 }, screen: { left: -1920, top: 0, width: 4480, height: 1440 },
+    log: [],
+    typed: '',
+    pointer: { x: 0, y: 0 },
+    screen: { left: -1920, top: 0, width: 4480, height: 1440 },
     /** The keys and the buttons that are down. */
-    down: /** @type {Set<number>} */ (new Set()), isSwapped: false,
+    down: /** @type {Set<number>} */ (new Set()),
+    isSwapped: false,
     /** The desktop that has the mouse and the keyboard: 'Default' is the user's, one that may not be opened is null, and of 'nameless' nothing more is told. */
     desktop: /** @type {string | null} */ ('Default'),
-    routing: /** @type {number | null} */ (2), copies: 7, awareness: 0,
+    routing: /** @type {number | null} */ (2),
+    copies: 7,
+    awareness: 0,
     /** What has happened and was not read yet. @type {{ type: number, mark: number }[]} */
     queue: [],
     asked: /** @type {{ page: number, usage: number, flags: number, window: number }[]} */ ([]),
     /** The handles that are open: each is closed once. */
-    open: 0, restored: /** @type {number[]} */ ([]), dispatched: 0,
+    open: 0,
+    restored: /** @type {number[]} */ ([]),
+    dispatched: 0,
   };
   let read = { type: OTHER, mark: 0 };
   /** Somebody touches something. @param {'mouse' | 'keyboard' | 'touch'} what @param {number} [mark] */
-  const happens = (what, mark = 0) => { world.queue.push({ type: { mouse: MOUSE, keyboard: KEYBOARD, touch: OTHER }[what], mark }); };
+  const happens = (what, mark = 0) => {
+    world.queue.push({ type: { mouse: MOUSE, keyboard: KEYBOARD, touch: OTHER }[what], mark });
+  };
   /** @param {number | bigint} id */
-  const of = id => world.windows[Number(id)] ?? {};
+  const of = (id) => world.windows[Number(id)] ?? {};
   /** @param {number} id @returns {number} */
   const rootOf = (id) => {
     const parent = of(id).in;
@@ -120,7 +156,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     const [x, y] = [event.getInt32(IN.dx, true), event.getInt32(IN.dy, true)];
     if ((flags & 0x1) !== 0) {
       if ((flags & 0xc000) !== 0xc000) throw new Error('not over all the displays');
-      world.pointer = { x: left + Math.floor(x * width / 65536), y: top + Math.floor(y * height / 65536) };
+      world.pointer = { x: left + Math.floor((x * width) / 65536), y: top + Math.floor((y * height) / 65536) };
       world.log.push(`to ${world.pointer.x},${world.pointer.y}`);
     }
     for (const [, vk, isDown] of BUTTONS.filter(([flag]) => flags & flag)) {
@@ -149,7 +185,10 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
   };
   /** @type {Record<string, (...args: any[]) => unknown>} */
   const calls = {
-    SetThreadDpiAwarenessContext: (/** @type {number} */ context) => { world.awareness = context; return 1; },
+    SetThreadDpiAwarenessContext: (/** @type {number} */ context) => {
+      world.awareness = context;
+      return 1;
+    },
     SendInput: (/** @type {number} */ count, /** @type {Uint8Array} */ bytes, /** @type {number} */ size) => {
       if (size !== INPUT_BYTES || bytes.length !== count * size) throw new Error('not the size of an input');
       if (world.desktop !== 'Default') return 0;
@@ -161,45 +200,71 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
       return count;
     },
     GetSystemMetrics: (/** @type {number} */ what) => ({ [VIRTUAL.left]: world.screen.left, [VIRTUAL.top]: world.screen.top, [VIRTUAL.width]: world.screen.width, [VIRTUAL.height]: world.screen.height, [SWAPPED]: world.isSwapped ? 1 : 0 })[what],
-    SystemParametersInfoW: (/** @type {number} */ _what, /** @type {number} */ _size, /** @type {Out} */ out) => { out[0] = world.routing ?? 0; return world.routing !== null; },
-    GetCursorPos: (/** @type {Int32Array} */ out) => { out.set([world.pointer.x, world.pointer.y]); return true; },
+    SystemParametersInfoW: (/** @type {number} */ _what, /** @type {number} */ _size, /** @type {Out} */ out) => {
+      out[0] = world.routing ?? 0;
+      return world.routing !== null;
+    },
+    GetCursorPos: (/** @type {Int32Array} */ out) => {
+      out.set([world.pointer.x, world.pointer.y]);
+      return true;
+    },
     // Of what goes on elsewhere it says that nothing is down.
-    GetAsyncKeyState: (/** @type {number} */ vk) => (world.desktop === 'Default' && !isDeaf() && [vk, ...EITHER[vk] ?? []].some(each => world.down.has(each)) ? -0x8000 : 0),
+    GetAsyncKeyState: (/** @type {number} */ vk) => (world.desktop === 'Default' && !isDeaf() && [vk, ...(EITHER[vk] ?? [])].some((each) => world.down.has(each)) ? -0x8000 : 0),
     GetClipboardSequenceNumber: () => world.copies,
     // The last in the list is the one in front.
-    WindowFromPoint: (/** @type {Point} */ at) => Number(Object.keys(world.windows).findLast(id => isIn(at, of(Number(id)))) ?? 0),
+    WindowFromPoint: (/** @type {Point} */ at) => Number(Object.keys(world.windows).findLast((id) => isIn(at, of(Number(id)))) ?? 0),
     GetForegroundWindow: () => world.front,
-    SetForegroundWindow: (/** @type {bigint} */ id) => { world.front = Number(id); return true; },
+    SetForegroundWindow: (/** @type {bigint} */ id) => {
+      world.front = Number(id);
+      return true;
+    },
     ShowWindowAsync: (/** @type {bigint} */ id, /** @type {number} */ how) => {
       if (how === 9) world.restored.push(Number(id));
       return true;
     },
     IsIconic: (/** @type {bigint} */ id) => Boolean(of(id).isMinimised),
-    GetAncestor: (/** @type {number} */ id, /** @type {number} */ which) => (which === 1 ? of(id).in ?? 1 : rootOf(id)),
-    GetWindow: (/** @type {number} */ id, /** @type {number} */ which) => (which === 4 ? of(id).of ?? 0 : -1),
-    FindWindowExW: (/** @type {number} */ parent, /** @type {number} */ _after, /** @type {string} */ kind) => Number(Object.keys(world.windows).find(id => of(Number(id)).in === Number(parent) && of(Number(id)).kind === kind) ?? 0),
+    GetAncestor: (/** @type {number} */ id, /** @type {number} */ which) => (which === 1 ? (of(id).in ?? 1) : rootOf(id)),
+    GetWindow: (/** @type {number} */ id, /** @type {number} */ which) => (which === 4 ? (of(id).of ?? 0) : -1),
+    FindWindowExW: (/** @type {number} */ parent, /** @type {number} */ _after, /** @type {string} */ kind) => Number(Object.keys(world.windows).find((id) => of(Number(id)).in === Number(parent) && of(Number(id)).kind === kind) ?? 0),
     GetClassNameW: (/** @type {number} */ id, /** @type {Uint16Array} */ text) => put(of(id).kind ?? 'Window', text),
     GetWindowTextW: (/** @type {number} */ id, /** @type {Uint16Array} */ text) => put(of(id).title ?? '', text),
     GetWindowLongW: (/** @type {number} */ id, /** @type {number} */ what) => (what === -16 ? of(id).style : of(id).more) ?? 0,
-    GetWindowThreadProcessId: (/** @type {number} */ id, /** @type {Out} */ out) => { out[0] = of(id).pid ?? 0; return of(id).thread ?? of(id).pid ?? 0; },
+    GetWindowThreadProcessId: (/** @type {number} */ id, /** @type {Out} */ out) => {
+      out[0] = of(id).pid ?? 0;
+      return of(id).thread ?? of(id).pid ?? 0;
+    },
     GetGUIThreadInfo: (/** @type {number} */ thread, /** @type {Uint8Array} */ bytes) => {
       const info = world.threads[thread];
       const fields = new DataView(bytes.buffer);
       if (fields.getUint32(0, true) !== 72) throw new Error('not the size of what a thread tells');
       if (!info) return false;
-      for (const [at, id] of [[8, info.active], [16, info.focus], [32, info.menuOwner]]) fields.setBigInt64(at ?? 0, BigInt(id ?? 0), true);
+      for (const [at, id] of [
+        [8, info.active],
+        [16, info.focus],
+        [32, info.menuOwner],
+      ])
+        fields.setBigInt64(at ?? 0, BigInt(id ?? 0), true);
       return true;
     },
     GetKeyboardLayout: (/** @type {number} */ thread) => thread,
     // A keyboard that is not listed has every key.
-    MapVirtualKeyExW: (/** @type {number} */ vk, /** @type {number} */ _what, /** @type {number} */ layout) => (world.layouts[layout]?.includes(vk) ?? true ? vk + 1 : 0),
+    MapVirtualKeyExW: (/** @type {number} */ vk, /** @type {number} */ _what, /** @type {number} */ layout) => ((world.layouts[layout]?.includes(vk) ?? true) ? vk + 1 : 0),
     GetCurrentThreadId: () => 1,
     GetThreadDesktop: () => 'Default',
     OpenInputDesktop: () => opened(world.desktop ?? 0),
-    GetUserObjectInformationW: (/** @type {string} */ desktop, /** @type {number} */ _what, /** @type {Uint16Array} */ text) => { put(`${desktop}\0`, text); return desktop !== 'nameless'; },
-    CloseDesktop: () => { world.open -= 1; return true; },
+    GetUserObjectInformationW: (/** @type {string} */ desktop, /** @type {number} */ _what, /** @type {Uint16Array} */ text) => {
+      put(`${desktop}\0`, text);
+      return desktop !== 'nameless';
+    },
+    CloseDesktop: () => {
+      world.open -= 1;
+      return true;
+    },
     OpenProcess: (/** @type {number} */ _access, /** @type {boolean} */ _inherit, /** @type {number} */ pid) => opened(world.programs[pid]?.exe === undefined ? 0 : pid),
-    QueryFullProcessImageNameW: (/** @type {number} */ pid, /** @type {number} */ _flags, /** @type {Uint16Array} */ text, /** @type {Out} */ length) => { length[0] = put(world.programs[pid]?.exe ?? '', text); return !world.programs[pid]?.isEnding; },
+    QueryFullProcessImageNameW: (/** @type {number} */ pid, /** @type {number} */ _flags, /** @type {Uint16Array} */ text, /** @type {Out} */ length) => {
+      length[0] = put(world.programs[pid]?.exe ?? '', text);
+      return !world.programs[pid]?.isEnding;
+    },
     OpenProcessToken: (/** @type {number} */ pid, /** @type {number} */ _access, /** @type {Out} */ out) => {
       out[0] = world.programs[pid]?.level ?? MEDIUM;
       return out[0] >= 0 && opened(true);
@@ -212,11 +277,14 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
       length[0] = 28;
       return level !== 0;
     },
-    CloseHandle: () => { world.open -= 1; return true; },
+    CloseHandle: () => {
+      world.open -= 1;
+      return true;
+    },
     CreateWindowExW: (/** @type {unknown[]} */ ...args) => (args[8] === -3 ? 500 : 0),
     RegisterRawInputDevices: (/** @type {Uint8Array} */ bytes, /** @type {number} */ count, /** @type {number} */ size) => {
       const fields = new DataView(bytes.buffer);
-      world.asked = [...Array(count).keys()].map(at => ({ page: fields.getUint16(at * size, true), usage: fields.getUint16(at * size + 2, true), flags: fields.getUint32(at * size + 4, true), window: Number(fields.getBigInt64(at * size + 8, true)) }));
+      world.asked = [...Array(count).keys()].map((at) => ({ page: fields.getUint16(at * size, true), usage: fields.getUint16(at * size + 2, true), flags: fields.getUint32(at * size + 4, true), window: Number(fields.getBigInt64(at * size + 8, true)) }));
       return hasInput;
     },
     PeekMessageW: (/** @type {Uint8Array} */ message) => {
@@ -237,7 +305,10 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
       fields.setUint32(raw.mark, read.mark, true);
       return raw.bytes;
     },
-    DispatchMessageW: () => { world.dispatched += 1; return 0; },
+    DispatchMessageW: () => {
+      world.dispatched += 1;
+      return 0;
+    },
   };
   return { koffi: koffiOver(calls), calls, world, happens };
 }

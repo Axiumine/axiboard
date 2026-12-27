@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { bubblePlace } from '../bubble-place';
 
-describe('the notification center\'s bubble on a computer', () => {
+describe("the notification center's bubble on a computer", () => {
   const strip = { x: 0, y: 0, width: 344, height: 50 };
 
   it('hangs from the bell, as wide as the sidebar, no lower than its bottom', () => {

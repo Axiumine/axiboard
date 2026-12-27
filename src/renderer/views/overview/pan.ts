@@ -57,7 +57,8 @@ interface PanState {
 // ---- Constants and state ----
 
 export const OV_PAN_MIN_VISIBLE = 80; // px of the cards area a drag always leaves in view
-export const OV_PAN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+export const OV_PAN_ICON =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
 
 export const ovPan: PanState = {
   button: null,
@@ -132,9 +133,7 @@ export function unmountOverviewPan(): void {
 export function paintOverviewPanButton(): void {
   const button = present(ovPan.button, 'hand button');
   const on = own.isOverviewPanOn();
-  button.title = on
-    ? 'Hand tool on: drag to move the sessions, double click to put them back. Click to turn it off'
-    : 'Move the sessions with the mouse (hand tool)';
+  button.title = on ? 'Hand tool on: drag to move the sessions, double click to put them back. Click to turn it off' : 'Move the sessions with the mouse (hand tool)';
   button.setAttribute('aria-label', 'Hand tool');
   button.setAttribute('aria-pressed', String(on));
   button.classList.toggle('active', on);
@@ -150,7 +149,7 @@ export function setOverviewPan(on: boolean): void {
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) shield.addEventListener(type, own.endOverviewPanDrag);
     shield.addEventListener('wheel', own.onOverviewPanWheel, { passive: false });
     shield.addEventListener('dblclick', () => own.resetOverviewPan());
-    shield.addEventListener('contextmenu', e => e.preventDefault());
+    shield.addEventListener('contextmenu', (e) => e.preventDefault());
     present(ovPan.body, 'page body').appendChild(shield);
     ovPan.shield = shield;
   } else {
@@ -231,9 +230,20 @@ export function resetOverviewPan(): void {
 
 /** Every function the classic script declared, as the page global it was. */
 const functions = {
-  overviewPanAxis, clampOverviewPan, isOverviewPanOn, mountOverviewPan, unmountOverviewPan, paintOverviewPanButton,
-  setOverviewPan, overviewCarouselAt, onOverviewPanDown, onOverviewPanMove, endOverviewPanDrag, onOverviewPanWheel,
-  paintOverviewPan, resetOverviewPan,
+  overviewPanAxis,
+  clampOverviewPan,
+  isOverviewPanOn,
+  mountOverviewPan,
+  unmountOverviewPan,
+  paintOverviewPanButton,
+  setOverviewPan,
+  overviewCarouselAt,
+  onOverviewPanDown,
+  onOverviewPanMove,
+  endOverviewPanDrag,
+  onOverviewPanWheel,
+  paintOverviewPan,
+  resetOverviewPan,
 };
 
 type PanPage = typeof functions;

@@ -10,7 +10,7 @@ import { afterTrash, downloadItems, trashPicked } from '../selection';
 describe('trashPicked', () => {
   it('sends the shallowest ticks in one call to a computer that can take them', async () => {
     const calls: unknown[][] = [];
-    const call = async <T,>(method: string, params: unknown[], options?: { timeoutMs?: number }) => {
+    const call = async <T>(method: string, params: unknown[], options?: { timeoutMs?: number }) => {
       calls.push([method, params, options?.timeoutMs]);
       return { ok: true, removed: ['docs', 'b.md'], failed: [] } as T;
     };
@@ -21,7 +21,7 @@ describe('trashPicked', () => {
 
   it('trashes one entry at a time on an older computer, keeping what failed', async () => {
     const calls: string[] = [];
-    const call = async <T,>(method: string, params: unknown[]) => {
+    const call = async <T>(method: string, params: unknown[]) => {
       const rel = (params as string[])[1];
       calls.push(`${method} ${rel}`);
       if (rel === 'c.md') throw new Error('No longer exists');
@@ -33,7 +33,14 @@ describe('trashPicked', () => {
   });
 
   it('asks nothing of the computer when nothing is ticked', async () => {
-    const outcome = await trashPicked({ root: '/r', picked: [], canTrashMany: true, call: async () => { throw new Error('called'); } });
+    const outcome = await trashPicked({
+      root: '/r',
+      picked: [],
+      canTrashMany: true,
+      call: async () => {
+        throw new Error('called');
+      },
+    });
     expect(outcome).toEqual({ removed: [], failed: [] });
   });
 });
@@ -50,23 +57,28 @@ describe('the shared selection helpers on the phone', () => {
     const visible = ['docs', 'docs/a.md', 'b.md'];
     expect([...selectAll(visible)]).toEqual(visible);
     expect([...invertSelection(visible, new Set(['docs']))]).toEqual(['docs/a.md', 'b.md']);
-    expect(trashQuestion([{ rel: 'docs', isDir: true }, { rel: 'b.md', isDir: false }]).title).toBe('Move 2 items to the Trash?');
+    expect(
+      trashQuestion([
+        { rel: 'docs', isDir: true },
+        { rel: 'b.md', isDir: false },
+      ]).title,
+    ).toBe('Move 2 items to the Trash?');
   });
 });
 
 describe('downloadItems', () => {
-  const entry = (relativePath: string, type: FileEntry['type'], size = 1): FileEntry => (
-    { name: relativePath.split('/').pop()!, relativePath, type, size, viewable: false, previewType: null }
-  );
+  const entry = (relativePath: string, type: FileEntry['type'], size = 1): FileEntry => ({ name: relativePath.split('/').pop()!, relativePath, type, size, viewable: false, previewType: null });
   const tree: Record<string, FileEntry[]> = {
     docs: [entry('docs/img', 'directory'), entry('docs/a.md', 'file', 10), entry('docs/link', 'other')],
     'docs/img': [entry('docs/img/logo.png', 'file', 20)],
     empty: [],
   };
-  const known = new Map([entry('docs', 'directory'), entry('readme.md', 'file', 5), entry('empty', 'directory'), entry('docs/a.md', 'file', 10)]
-    .map((e) => [e.relativePath, e] as const));
+  const known = new Map([entry('docs', 'directory'), entry('readme.md', 'file', 5), entry('empty', 'directory'), entry('docs/a.md', 'file', 10)].map((e) => [e.relativePath, e] as const));
   const listed: string[] = [];
-  const list = async (rel: string) => { listed.push(rel); return tree[rel] ?? []; };
+  const list = async (rel: string) => {
+    listed.push(rel);
+    return tree[rel] ?? [];
+  };
 
   it('takes a ticked file, and everything in a ticked folder into a folder of its name', async () => {
     const items = await downloadItems(['readme.md', 'docs', 'docs/a.md', 'empty'], known, list);

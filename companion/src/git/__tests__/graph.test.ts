@@ -20,10 +20,7 @@ test('each row gets its node and the lines that cross it', () => {
   expect(lanes).toBe(2);
   expect(rows.map((r) => r.node.x)).toEqual([x(0), x(0), x(1), x(0)]);
   // A: down its own lane to B, and a curve out to lane 1 towards C.
-  expect(rows[0].segments.map((s) => s.d)).toEqual([
-    `M${x(0)} ${mid} L${x(0)} ${ROW_HEIGHT}`,
-    `M${x(0)} ${mid} C${x(0)} ${ROW_HEIGHT} ${x(1)} ${mid} ${x(1)} ${ROW_HEIGHT}`,
-  ]);
+  expect(rows[0].segments.map((s) => s.d)).toEqual([`M${x(0)} ${mid} L${x(0)} ${ROW_HEIGHT}`, `M${x(0)} ${mid} C${x(0)} ${ROW_HEIGHT} ${x(1)} ${mid} ${x(1)} ${ROW_HEIGHT}`]);
   // B: lane 1 passes by; B's own line goes on down to D.
   expect(rows[1].segments.map((s) => s.d)).toContain(`M${x(1)} 0 L${x(1)} ${ROW_HEIGHT}`);
   // D: both lines arrive at its node.
@@ -31,7 +28,12 @@ test('each row gets its node and the lines that cross it', () => {
 });
 
 test('a parent outside the loaded commits runs to the bottom of the list', () => {
-  const { rows } = graphRows([{ hash: 'A', parents: ['old'] }, { hash: 'B', parents: ['A'] }].reverse());
+  const { rows } = graphRows(
+    [
+      { hash: 'A', parents: ['old'] },
+      { hash: 'B', parents: ['A'] },
+    ].reverse(),
+  );
   // A: B's line arrives from above, A's own leaves at the bottom towards a parent not loaded.
   expect(rows[1].segments.map((s) => s.d)).toEqual([`M${x(0)} 0 L${x(0)} ${mid}`, `M${x(0)} ${mid} L${x(0)} ${ROW_HEIGHT}`]);
   expect(rows).toHaveLength(2);
@@ -52,7 +54,10 @@ test('each row knows the lines that leave its bottom, for a panel opened under i
 });
 
 test('a line to a parent not loaded yet runs on to the last row', () => {
-  const { rows } = graphRows([{ hash: 'A', parents: ['B'] }, { hash: 'X', parents: [] }]);
+  const { rows } = graphRows([
+    { hash: 'A', parents: ['B'] },
+    { hash: 'X', parents: [] },
+  ]);
   expect(rows[1].below.length).toBeGreaterThan(0);
 });
 
@@ -74,14 +79,23 @@ test('the Uncommitted Changes node and its line down to the checked-out commit a
 
 test('the panel under a row starts after the lines beside it, not after the whole graph', () => {
   // Three lines pass beside the row; the graph further on does not count.
-  const place = detailsPanel([{ x: x(0), colorIndex: 0 }, { x: x(2), colorIndex: 1 }, { x: x(1), colorIndex: 2 }], 8, 8, 400);
+  const place = detailsPanel(
+    [
+      { x: x(0), colorIndex: 0 },
+      { x: x(2), colorIndex: 1 },
+      { x: x(1), colorIndex: 2 },
+    ],
+    8,
+    8,
+    400,
+  );
   expect(place.left).toBe(8 + 3 * LANE_WIDTH + 8);
   // Room enough beside them: it fills it, and the list need not scroll to show it.
   expect(place.width).toBe(400 - place.left - PANEL_EDGE);
   expect(place.stick).toBe(place.left - PANEL_EDGE);
 });
 
-test('a panel with little room beside the lines takes the screen\'s width, and the list scrolls to it', () => {
+test("a panel with little room beside the lines takes the screen's width, and the list scrolls to it", () => {
   const below = Array.from({ length: 12 }, (_, lane) => ({ x: x(lane), colorIndex: lane }));
   const place = detailsPanel(below, 8, 8, 360);
   expect(place.width).toBe(360 - 2 * PANEL_EDGE);

@@ -95,9 +95,7 @@ export function startOptions(request: LaunchRequest, windowOptions: Options): St
  * session, which has no row yet.
  */
 export function chooseCli({ deps }: LaunchRequest, { isPlainTerminal, cachedSession, sessionOptions }: StartOptions): ChosenCli {
-  const runtimeId = isPlainTerminal
-    ? null
-    : (cachedSession?.runtime || sessionOptions?.runtime || deps.DEFAULT_HARNESS);
+  const runtimeId = isPlainTerminal ? null : cachedSession?.runtime || sessionOptions?.runtime || deps.DEFAULT_HARNESS;
   // Null only for a plain terminal, where it is read through `harness &&` and `harness?.`.
   const harness = runtimeId ? deps.getHarness(runtimeId) : null;
   return { runtimeId, harness, isClaudeSession: runtimeId === deps.DEFAULT_HARNESS };

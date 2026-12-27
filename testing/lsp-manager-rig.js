@@ -25,7 +25,11 @@ function fakeChild() {
   const stdout = new PassThrough();
   /** @type {FakeChild} */
   const child = Object.assign(emitter, {
-    stdin: new PassThrough(), stdout, stderr: new PassThrough(), received, killed,
+    stdin: new PassThrough(),
+    stdout,
+    stderr: new PassThrough(),
+    received,
+    killed,
     reply: (/** @type {unknown} */ message) => stdout.write(encodeMessage(message)),
     kill: (/** @type {string | number} */ signal = 'SIGTERM') => {
       killed.push(signal);
@@ -51,9 +55,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
  * `over` replaces the manager's options (spawn, platform, isOn…); `located`
  * is what the locator finds. `clock.now` is the time the manager sees.
  */
-function makeManager(
-  /** @type {import('./lsp-fakes').ManagerOverrides} */ { enabled = true, located = { bin: 'gopls', path: '/bin/gopls', args: [] }, ...over } = {},
-) {
+function makeManager(/** @type {import('./lsp-fakes').ManagerOverrides} */ { enabled = true, located = { bin: 'gopls', path: '/bin/gopls', args: [] }, ...over } = {}) {
   /** @type {FakeChild[]} */
   const children = [];
   /** @type {[string, string[], unknown][]} */
@@ -88,17 +90,22 @@ function makeManager(
       timers.push(timer);
       return timer;
     },
-    clearTimer: (timer) => { timer.cleared = true; },
+    clearTimer: (timer) => {
+      timer.cleared = true;
+    },
     ...over,
   });
   return { manager, children, spawned, sent, timers, logs, clock };
 }
 
 /** The lsp-state events sent so far, as { state, message }. */
-const states = (/** @type {unknown[][]} */ sent) => sent.filter(([, channel]) => channel === 'lsp-state').map(([, , , state]) => {
-  if (!isFields(state)) throw new TypeError('an lsp-state event carries no state');
-  return { state: state.state, message: state.message };
-});
+const states = (/** @type {unknown[][]} */ sent) =>
+  sent
+    .filter(([, channel]) => channel === 'lsp-state')
+    .map(([, , , state]) => {
+      if (!isFields(state)) throw new TypeError('an lsp-state event carries no state');
+      return { state: state.state, message: state.message };
+    });
 /** @returns {value is Record<string, unknown>} */
 const isFields = (/** @type {unknown} */ value) => !!value && typeof value === 'object';
 

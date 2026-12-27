@@ -12,7 +12,12 @@ const asked = (callId, at = 10, text = 'Which one?') => ({ callId, text, more: 0
 
 function world(live) {
   const w = {
-    live: new Map(Object.entries(live)), rows: {}, meta: {}, saved: {}, reads: [], answers: {},
+    live: new Map(Object.entries(live)),
+    rows: {},
+    meta: {},
+    saved: {},
+    reads: [],
+    answers: {},
     settings: { showOpenQuestions: true, agentTextComputer: true },
   };
   w.questions = createOpenQuestions({
@@ -27,7 +32,12 @@ function world(live) {
     },
     about: (id) => ({ session: id === 'nameless' ? '' : `Session ${id}`, project: 'Shop' }),
     settings: () => w.settings,
-    store: { getSetting: (key) => w.saved[key] ?? null, setSetting: (key, value) => { w.saved[key] = value; } },
+    store: {
+      getSetting: (key) => w.saved[key] ?? null,
+      setSetting: (key, value) => {
+        w.saved[key] = value;
+      },
+    },
   });
   w.ids = async () => (await w.questions.list()).map((one) => one.sessionId);
   w.read = () => w.reads.splice(0).map(([id]) => id);
@@ -42,7 +52,10 @@ test('the open questions of the live sessions, the newest first, with their sess
     { sessionId: 'nameless', callId: 'q2', session: 'A session', project: 'Shop', text: 'Which one?', more: 3, at: 20 },
     { sessionId: 'a', callId: 'q1', session: 'Session a', project: 'Shop', text: 'Which one?', more: 0, at: 10 },
   ]);
-  assert.deepEqual(w.reads, [['a', 5, ''], ['nameless', 0, '']]);
+  assert.deepEqual(w.reads, [
+    ['a', 5, ''],
+    ['nameless', 0, ''],
+  ]);
 });
 
 test('only a CLI that may ask, that runs, is not archived and is in the cache is read', async () => {
@@ -74,7 +87,10 @@ test('a file is asked about with the stamp of the last read, and what was found 
   await w.ids();
   w.answers.a = { stamp: '1' };
   assert.deepEqual(await w.ids(), ['a']);
-  assert.deepEqual(w.reads.map(([, , stamp]) => stamp), ['', '0', '1']);
+  assert.deepEqual(
+    w.reads.map(([, , stamp]) => stamp),
+    ['', '0', '1'],
+  );
 });
 
 test('a stopped session is asked about every time, so a question with no signal is found', async () => {
@@ -83,7 +99,10 @@ test('a stopped session is asked about every time, so a question with no signal 
   assert.deepEqual(await w.ids(), []);
   w.answers.a = { stamp: '2:2', question: asked('q1') };
   assert.deepEqual(await w.ids(), ['a']);
-  assert.deepEqual(w.reads.map(([, , stamp]) => stamp), ['', '1:1']);
+  assert.deepEqual(
+    w.reads.map(([, , stamp]) => stamp),
+    ['', '1:1'],
+  );
 });
 
 test('a session that is closed is read afresh if it comes back', async () => {
@@ -93,7 +112,10 @@ test('a session that is closed is read afresh if it comes back', async () => {
   await w.ids();
   w.live.set('a', {});
   await w.ids();
-  assert.deepEqual(w.reads.map(([, , stamp]) => stamp), ['', '']);
+  assert.deepEqual(
+    w.reads.map(([, , stamp]) => stamp),
+    ['', ''],
+  );
 });
 
 test('a session that cannot be read does not take the others away', async () => {
@@ -111,7 +133,7 @@ test('turned off, nothing is read and nothing is listed', async () => {
   assert.deepEqual(w.reads, []);
 });
 
-test('the words are masked, and left out when the agent\'s words are off', async () => {
+test("the words are masked, and left out when the agent's words are off", async () => {
   const w = world({ a: {} });
   w.answers.a = { stamp: '1', question: asked('q1', 10, 'Use token=hunter2secret?') };
   assert.equal((await w.questions.list())[0].text, 'Use token=***');
@@ -137,14 +159,21 @@ test('the windows list, dismiss and open', async () => {
   const handlers = new Map();
   const did = [];
   const questions = { list: () => 'the list', dismiss: (id) => did.push(['dismiss', id]) };
-  registerOpenQuestions({ handle: (channel, fn) => handlers.set(channel, fn) }, questions, (id) => { did.push(['open', id]); return id === 'a'; });
+  registerOpenQuestions({ handle: (channel, fn) => handlers.set(channel, fn) }, questions, (id) => {
+    did.push(['open', id]);
+    return id === 'a';
+  });
   const ask = (channel, ...args) => handlers.get(channel)({}, ...args);
   assert.equal(ask('get-open-questions'), 'the list');
   ask('dismiss-open-question', 'q1');
   assert.deepEqual(ask('open-question-session', 'a'), { opened: true });
   assert.deepEqual(ask('open-question-session', 'b'), { opened: false });
   assert.deepEqual(ask('open-question-session', 7), { opened: false });
-  assert.deepEqual(did, [['dismiss', 'q1'], ['open', 'a'], ['open', 'b']]);
+  assert.deepEqual(did, [
+    ['dismiss', 'q1'],
+    ['open', 'a'],
+    ['open', 'b'],
+  ]);
 });
 
 test('who asks for the dismissed ones too gets them, marked', async () => {
@@ -152,9 +181,21 @@ test('who asks for the dismissed ones too gets them, marked', async () => {
   w.answers.a = { stamp: '1', question: asked('q1', 10) };
   w.answers.b = { stamp: '1', question: asked('q2', 20) };
   w.questions.dismiss('q1');
-  assert.deepEqual((await w.questions.list(true)).map(({ callId, isDismissed }) => [callId, isDismissed]), [['q2', undefined], ['q1', true]]);
-  assert.deepEqual((await w.questions.list()).map(({ callId }) => callId), ['q2']);
+  assert.deepEqual(
+    (await w.questions.list(true)).map(({ callId, isDismissed }) => [callId, isDismissed]),
+    [
+      ['q2', undefined],
+      ['q1', true],
+    ],
+  );
+  assert.deepEqual(
+    (await w.questions.list()).map(({ callId }) => callId),
+    ['q2'],
+  );
   const handlers = new Map();
-  registerOpenQuestions({ handle: (channel, fn) => handlers.set(channel, fn) }, { list: with_ => with_, dismiss() {} }, () => true);
-  assert.deepEqual([true, undefined, 'yes'].map(value => handlers.get('get-open-questions')({}, value)), [true, false, false]);
+  registerOpenQuestions({ handle: (channel, fn) => handlers.set(channel, fn) }, { list: (with_) => with_, dismiss() {} }, () => true);
+  assert.deepEqual(
+    [true, undefined, 'yes'].map((value) => handlers.get('get-open-questions')({}, value)),
+    [true, false, false],
+  );
 });

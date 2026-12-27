@@ -54,8 +54,7 @@ export function prepareSessionDefaults(db: Database.Database, freshInstall: bool
   // A new install starts Claude in bypass mode. It is saved as the user's own
   // choice, not as the app's default: an install from before keeps its mode.
   if (freshInstall) {
-    db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
-      .run('global', JSON.stringify({ permissionMode: 'bypassPermissions' }));
+    db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run('global', JSON.stringify({ permissionMode: 'bypassPermissions' }));
   }
 
   // Index for fast folder lookups
@@ -65,7 +64,11 @@ export function prepareSessionDefaults(db: Database.Database, freshInstall: bool
 
 /** A step of an old migration: what it changes may not be there. */
 function quietly(db: Database.Database, sql: string): void {
-  try { db.exec(sql); } catch { /* an older database has not got it */ }
+  try {
+    db.exec(sql);
+  } catch {
+    /* an older database has not got it */
+  }
 }
 
 /** Each migration runs once, in order. Add new migrations to the end. `searchDropped` is told when the search index goes. */
@@ -101,14 +104,23 @@ const migrationsOf = (searchDropped: () => void): Array<(db: Database.Database) 
 function currentVersion(db: Database.Database): number {
   try {
     const row = db.prepare<[], { value: string }>("SELECT value FROM settings WHERE key = 'db_version'").get();
-    return row ? JSON.parse(row.value) as number : 0;
-  } catch { return 0; }
+    return row ? (JSON.parse(row.value) as number) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Returns whether the search index was dropped, so it has to be filled again. */
 export function runMigrations(db: Database.Database, dbPath: string): boolean {
   let searchFtsRecreated = false;
-  migrate(db, dbPath, migrationsOf(() => { searchFtsRecreated = true; }), currentVersion(db));
+  migrate(
+    db,
+    dbPath,
+    migrationsOf(() => {
+      searchFtsRecreated = true;
+    }),
+    currentVersion(db),
+  );
   return searchFtsRecreated;
 }
 
@@ -122,7 +134,12 @@ export function runMigrations(db: Database.Database, dbPath: string): boolean {
 // deliberately NOT swallowed: a transient failure (e.g. SQLITE_BUSY) must not
 // be recorded as migrated — the next launch simply retries.
 export function reconcileSessionCache(db: Database.Database): void {
-  const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(session_cache)').all().map(c => c.name));
+  const cols = new Set(
+    db
+      .prepare<[], { name: string }>('PRAGMA table_info(session_cache)')
+      .all()
+      .map((c) => c.name),
+  );
   if (!cols.has('aiTitle')) db.exec('ALTER TABLE session_cache ADD COLUMN aiTitle TEXT');
   if (!cols.has('fileMtime')) {
     db.exec('ALTER TABLE session_cache ADD COLUMN fileMtime TEXT');
@@ -161,11 +178,7 @@ export function reconcileSessionCache(db: Database.Database): void {
   // to file times must not become an accumulator value on a later append.
   // headTexts/tailTexts: the first and last texts of the conversation, as JSON
   // (message-windows.js), for the overview's search in messages.
-  for (const col of [
-    'customTitle TEXT', 'textContent TEXT', 'headHash TEXT',
-    'indexedBytes INTEGER DEFAULT 0', 'firstTimestamp TEXT', 'lastTimestamp TEXT',
-    'headTexts TEXT', 'tailTexts TEXT',
-  ]) {
+  for (const col of ['customTitle TEXT', 'textContent TEXT', 'headHash TEXT', 'indexedBytes INTEGER DEFAULT 0', 'firstTimestamp TEXT', 'lastTimestamp TEXT', 'headTexts TEXT', 'tailTexts TEXT']) {
     if (!cols.has(col.slice(0, col.indexOf(' ')))) db.exec(`ALTER TABLE session_cache ADD COLUMN ${col}`);
   }
 }

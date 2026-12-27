@@ -1,0 +1,23 @@
+# What Prettier leaves as it is. It formats the JavaScript, TypeScript, JSON and CSS of the desktop, shared/ and companion/.
+# It skips what .gitignore lists as well.
+
+# Written by a script or a tool, its own way.
+*.generated.*
+package-lock.json
+testing/classic/
+.qodana-baseline.sarif.json
+scripts/git-mq/crates.json
+
+# What the tests compare byte for byte.
+test/fixtures/
+testing/golden/**/__goldens__/
+
+# Not reformatted.
+src/renderer/legacy/
+templates/
+
+# Not formatted: Markdown, YAML and HTML.
+*.md
+*.yml
+*.yaml
+*.html

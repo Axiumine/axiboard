@@ -64,7 +64,12 @@ describe('the controller: reading the workflows', () => {
   test('an answer that came after a newer request is dropped, and one for a repository that is no longer shown is not painted', async () => {
     const ctl = started([{ path: REPO }, { path: OTHER }]);
     let first: (value: unknown) => void = () => {};
-    h.api.getActionsWorkflows.mockImplementationOnce(() => new Promise((resolve) => { first = resolve; }));
+    h.api.getActionsWorkflows.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          first = resolve;
+        }),
+    );
     const late = ctl.loadWorkflows(REPO);
     await ctl.loadWorkflows(REPO);
     const data = ctl.repoData(REPO);
@@ -138,13 +143,21 @@ describe('the controller: reading the runs', () => {
     const ctl = started();
     const data = ctl.repoData(REPO);
     let first: (value: unknown) => void = () => {};
-    h.api.getActionsRuns.mockImplementationOnce(() => new Promise((resolve) => { first = resolve; }));
+    h.api.getActionsRuns.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          first = resolve;
+        }),
+    );
     const late = ctl.loadRuns();
     await ctl.loadRuns();
     first({ ok: true, total: 99, runs: [] });
     await late;
     expect(data.runs.get('||1')?.data?.total).toBe(0);
-    for (let i = 2; i < 50; i++) { data.pageNo = i; await ctl.loadRuns({ quiet: true }); }
+    for (let i = 2; i < 50; i++) {
+      data.pageNo = i;
+      await ctl.loadRuns({ quiet: true });
+    }
     expect(data.runs.size).toBe(40);
     expect(data.runs.has('||1')).toBe(false);
   });
@@ -153,7 +166,12 @@ describe('the controller: reading the runs', () => {
     const ctl = started();
     const data = ctl.repoData(REPO);
     let release: (value: unknown) => void = () => {};
-    h.api.getActionsRuns.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    h.api.getActionsRuns.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
     const pending = ctl.loadRuns();
     data.pageNo = 2;
     const epoch = ctl.epoch;
@@ -259,4 +277,3 @@ describe('the controller: the dispatch form and the file', () => {
     expect(h.api.getActionsWorkflowFile).toHaveBeenCalledTimes(2);
   });
 });
-

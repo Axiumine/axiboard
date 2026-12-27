@@ -39,7 +39,7 @@ export function promptDialogHtml({ title, label, value = '', placeholder = '', c
 
 /** A small modal with one text field. Resolves the trimmed value, or null on cancel. */
 export function showPromptDialog(options: PromptOptions): Promise<string | null> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.className = 'add-project-overlay';
     const dialog = document.createElement('div');
@@ -48,8 +48,15 @@ export function showPromptDialog(options: PromptOptions): Promise<string | null>
     overlay.appendChild(dialog);
     placeOverlay(overlay, 'dialog');
     const input = present(dialog.querySelector<HTMLInputElement>('#ws-prompt-input'), 'field of the dialog');
-    const finish = (result: string | null) => { overlay.remove(); stopKeys(); resolve(result); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(null); if (e.key === 'Enter') finish(input.value.trim() || null); };
+    const finish = (result: string | null) => {
+      overlay.remove();
+      stopKeys();
+      resolve(result);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') finish(null);
+      if (e.key === 'Enter') finish(input.value.trim() || null);
+    };
     const stopKeys = listenOnBothWindows('document', 'keydown', onKey);
     present(dialog.querySelector<HTMLButtonElement>('.add-project-cancel-btn'), 'Cancel').onclick = () => finish(null);
     present(dialog.querySelector<HTMLButtonElement>('.add-project-add-btn'), 'primary button').onclick = () => finish(input.value.trim() || null);

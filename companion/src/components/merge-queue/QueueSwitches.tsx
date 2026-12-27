@@ -15,14 +15,17 @@ const OLD_COMPUTER = 'To turn the queue off or change its automatic fixer from h
 export function QueueSwitches({ state, busy, onAutoFixer, onTurnOff }: { state: MergeQueueStateDto; busy: boolean; onAutoFixer: (on: boolean) => void; onTurnOff: () => void }) {
   const canSwitch = useQueueSwitchSupported();
   if (!canSwitch) return <Text style={styles.note}>{OLD_COMPUTER}</Text>;
-  const ask = () => Alert.alert('Turn off', turnOffQuestion(state), [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Turn off', style: 'destructive', onPress: onTurnOff },
-  ]);
+  const ask = () =>
+    Alert.alert('Turn off', turnOffQuestion(state), [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Turn off', style: 'destructive', onPress: onTurnOff },
+    ]);
   return (
     <>
       <SwitchRow label={AUTO_FIXER} value={state.autoFixer} onChange={onAutoFixer} disabled={busy} />
-      <View style={styles.actions}><FactoryButton label="Turn off" danger disabled={busy} onPress={ask} /></View>
+      <View style={styles.actions}>
+        <FactoryButton label="Turn off" danger disabled={busy} onPress={ask} />
+      </View>
     </>
   );
 }

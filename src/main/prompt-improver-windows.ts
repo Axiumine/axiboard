@@ -55,7 +55,10 @@ export interface PromptImproverWindowsDeps {
 }
 
 /** What Insert, Replace and a dictation ask for, and what comes back. */
-export interface ApplyResult { ok: boolean; error?: string }
+export interface ApplyResult {
+  ok: boolean;
+  error?: string;
+}
 
 interface PendingApply {
   resolve: (result: ApplyResult) => void;
@@ -69,7 +72,11 @@ const HOW = new Set(['insert', 'replace', 'dictate', LOOKS]);
 
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');
 const isCli = (value: unknown): value is Cli => value === 'claude' || value === 'codex' || value === 'opencode';
-const line = (value: unknown, max: number): string => text(value, max * 4).replace(/\s+/g, ' ').trim().slice(0, max);
+const line = (value: unknown, max: number): string =>
+  text(value, max * 4)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
 
 /** The state a window starts with, keeping only known fields of the right kind and size. */
 export function cleanState(state?: unknown): ImproverState {
@@ -99,8 +106,12 @@ function applyRequest(request: unknown): { sessionId: string; body: Record<strin
   return {
     sessionId,
     body: {
-      how, sessionId, cli: isCli(r.cli) ? r.cli : 'claude',
-      readText: text(r.readText, MAX_PROMPT), readConfident: r.readConfident === true, text: value,
+      how,
+      sessionId,
+      cli: isCli(r.cli) ? r.cli : 'claude',
+      readText: text(r.readText, MAX_PROMPT),
+      readConfident: r.readConfident === true,
+      text: value,
     },
   };
 }
@@ -172,10 +183,7 @@ function createOpenWindows({ openWindow, bringForward, randomId }: { openWindow:
  *   randomId()                              ids for tokens and requests
  */
 export function createPromptImproverWindows(deps: PromptImproverWindowsDeps) {
-  const {
-    openWindow, bringForward = () => {}, mainWindow, randomId = () => crypto.randomBytes(12).toString('hex'),
-    timeoutMs = APPLY_TIMEOUT_MS,
-  } = deps;
+  const { openWindow, bringForward = () => {}, mainWindow, randomId = () => crypto.randomBytes(12).toString('hex'), timeoutMs = APPLY_TIMEOUT_MS } = deps;
   const { open, take, isOpen } = createOpenWindows({ openWindow, bringForward, randomId });
   const pending = new Map<string, PendingApply>();
 

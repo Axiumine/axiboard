@@ -100,7 +100,7 @@ function lineMarks(base: Text, doc: Text, chunks: readonly Chunk[]): Map<number,
   const marks = new Map<number, LineMark>();
   const mark = (line: number): LineMark => {
     let value = marks.get(line);
-    if (!value) marks.set(line, value = { kind: null, deletedAbove: false, deletedBelow: false });
+    if (!value) marks.set(line, (value = { kind: null, deletedAbove: false, deletedBelow: false }));
     return value;
   };
   // Lines removed before line `line`; past the last line, below it.
@@ -164,22 +164,25 @@ class ChangeMarker extends GutterMarker {
   declare deletedAbove: boolean;
   declare deletedBelow: boolean;
 
-  constructor(
-    { kind = null, start = false, end = false, deletedAbove = false, deletedBelow = false }: Partial<{
-      kind: LineKind | null;
-      start: boolean;
-      end: boolean;
-      deletedAbove: boolean;
-      deletedBelow: boolean;
-    }> = {},
-  ) {
+  constructor({
+    kind = null,
+    start = false,
+    end = false,
+    deletedAbove = false,
+    deletedBelow = false,
+  }: Partial<{
+    kind: LineKind | null;
+    start: boolean;
+    end: boolean;
+    deletedAbove: boolean;
+    deletedBelow: boolean;
+  }> = {}) {
     super();
     Object.assign(this, { kind, start, end, deletedAbove, deletedBelow });
   }
 
   override eq(other: ChangeMarker): boolean {
-    return this.kind === other.kind && this.start === other.start && this.end === other.end
-      && this.deletedAbove === other.deletedAbove && this.deletedBelow === other.deletedBelow;
+    return this.kind === other.kind && this.start === other.start && this.end === other.end && this.deletedAbove === other.deletedAbove && this.deletedBelow === other.deletedBelow;
   }
 
   override toDOM(): HTMLElement {

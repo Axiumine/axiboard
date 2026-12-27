@@ -37,7 +37,11 @@ describe('the row of repositories on top of the Git tab', () => {
 
   it('is the repositories Worktrees found, in the order of the other views, one inside a folder last', () => {
     const worktrees = row('worktrees', { gitRepo: '/w/hub-2' });
-    expect(worktrees.repos).toEqual([{ path: '/w/hub', label: 'hub' }, { path: '/w/both', label: 'both' }, { path: '/w/hub/vendor/.git', label: 'vendor' }]);
+    expect(worktrees.repos).toEqual([
+      { path: '/w/hub', label: 'hub' },
+      { path: '/w/both', label: 'both' },
+      { path: '/w/hub/vendor/.git', label: 'vendor' },
+    ]);
     expect(worktrees.selection).toEqual({ primary: '/w/hub', paths: ['/w/hub'] });
     expect(worktrees.toggled?.('/w/hub/vendor/.git').paths).toEqual(['/w/hub', '/w/hub/vendor/.git']);
     expect(worktrees.toggled?.('/w/unknown')).toEqual({ primary: '/w/hub', paths: ['/w/hub'] });

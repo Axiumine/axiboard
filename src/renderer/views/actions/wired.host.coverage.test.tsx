@@ -20,12 +20,21 @@ import { PROJECT, SCENARIOS } from './wired-scenarios';
 // The run page, as far as the tab is concerned: it keeps the props it was given.
 const shown: { props: RunViewProps | null } = { props: null };
 vi.mock('./run/RunView', () => ({
-  RunView: (props: RunViewProps) => { shown.props = props; return <div data-testid="run-view" />; },
+  RunView: (props: RunViewProps) => {
+    shown.props = props;
+    return <div data-testid="run-view" />;
+  },
 }));
 
 let kit: Kit;
 let controller: ActionsTabController;
-const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 8; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 const data = (): RepoData => must(controller.current(), 'the repository').data;
 const host = (): RunHost => must(shown.props, 'the run page').host;
 const RUN = { id: 900, number: 42, title: 'Fix', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success', sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', url: 'https://github.com/acme/widgets/actions/runs/900' };
@@ -38,11 +47,16 @@ async function openRun(tab = 'summary') {
   render(<WiredActionsTab project={PROJECT} body={document.body} controllerRef={ref} />);
   await settle();
   controller = must(ref.current, 'the controller');
-  act(() => { controller.go({ kind: 'run', runId: 900, attempt: null, tab }); });
+  act(() => {
+    controller.go({ kind: 'run', runId: 900, attempt: null, tab });
+  });
   await settle();
 }
 
-beforeEach(() => { resetActionsTabState(); shown.props = null; });
+beforeEach(() => {
+  resetActionsTabState();
+  shown.props = null;
+});
 afterEach(() => {
   cleanup();
   resetActionsTabState();
@@ -54,52 +68,74 @@ describe('the host of the run page', () => {
   test('a tab of the run changes the page in place, anything else goes through the tab', async () => {
     await openRun();
     expect(shown.props?.page).toMatchObject({ kind: 'run', runId: 900 });
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'usage' }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: null, tab: 'usage' });
+    });
     expect(data().page).toMatchObject({ kind: 'run', tab: 'usage' });
     const stack = data().stack.length;
-    act(() => { host().go({ kind: 'job', runId: 900, jobId: 7, attempt: null }); });
+    act(() => {
+      host().go({ kind: 'job', runId: 900, jobId: 7, attempt: null });
+    });
     expect(data().page).toMatchObject({ kind: 'job', jobId: 7 });
     expect(data().stack).toHaveLength(stack + 1);
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: 2, tab: 'summary' }, { replace: true }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: 2, tab: 'summary' }, { replace: true });
+    });
     expect(data().page).toMatchObject({ kind: 'run', attempt: 2 });
     expect(data().stack).toHaveLength(stack + 1);
-    act(() => { host().back(); });
+    act(() => {
+      host().back();
+    });
     expect(data().stack).toHaveLength(stack);
   });
 
   test('a tab of a run asked for after the page moved on changes nothing', async () => {
     await openRun();
     const stale = host();
-    act(() => { controller.go({ kind: 'caches' }); });
-    act(() => { stale.go({ kind: 'run', runId: 900, attempt: null, tab: 'usage' }); });
+    act(() => {
+      controller.go({ kind: 'caches' });
+    });
+    act(() => {
+      stale.go({ kind: 'run', runId: 900, attempt: null, tab: 'usage' });
+    });
     expect(data().page.kind).toBe('caches');
   });
 
-  test('the workflow tab reads the file at the run\'s commit, unless GitHub runs the workflow or it was read', async () => {
+  test("the workflow tab reads the file at the run's commit, unless GitHub runs the workflow or it was read", async () => {
     await openRun();
     const entry = (extra: Partial<RunAnswer>) => ({ data: answer(extra), error: null, errorCode: null, loading: false, request: 1 });
     data().extra.set('run:900@', entry({}));
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' });
+    });
     await settle();
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
     expect(callArg(kit.api.getActionsWorkflowFile, 0, 2)).toMatchObject({ path: RUN.path, ref: RUN.sha });
     // Read once: asking again does not read again.
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' });
+    });
     await settle();
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
     data().files.clear();
     data().extra.set('run:900@', entry({ workflow: { jobs: [], dynamic: true } }));
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' });
+    });
     await settle();
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
     // A file being read is not asked for again.
     data().extra.set('run:900@', entry({}));
     data().files.set(`${RUN.path}@${RUN.sha}`, { data: null, error: null, errorCode: null, loading: true, loadedAt: 0, request: 0 });
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' });
+    });
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
     // The page is not asked about a run it has no entry for.
     data().extra.delete('run:900@');
-    act(() => { host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' }); });
+    act(() => {
+      host().go({ kind: 'run', runId: 900, attempt: null, tab: 'workflow' });
+    });
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
   });
 
@@ -125,17 +161,21 @@ describe('the host of the run page', () => {
     expect(controller.getVersion()).toBe(version + 1);
   });
 
-  test('re-running opens the tab\'s dialog, trying again reads again, and an edit is read again soon', async () => {
+  test("re-running opens the tab's dialog, trying again reads again, and an edit is read again soon", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await openRun();
-    act(() => { host().rerunDialog?.(RUN, { failedOnly: true }); });
+    act(() => {
+      host().rerunDialog?.(RUN, { failedOnly: true });
+    });
     expect(document.querySelector('.gg-dialog-overlay')).not.toBeNull();
     const before = callsOf(kit.api.getActionsWorkflows).length;
     host().retry?.();
     expect(callsOf(kit.api.getActionsWorkflows)).toHaveLength(before + 1);
     const runs = callsOf(kit.api.getActionsRuns).length;
     host().refreshSoon?.();
-    await act(async () => { await vi.advanceTimersByTimeAsync(2600); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2600);
+    });
     expect(callsOf(kit.api.getActionsRuns).length).toBeGreaterThanOrEqual(runs);
   });
 
@@ -149,10 +189,14 @@ describe('the host of the run page', () => {
     host().loaded?.('run', answer());
     await settle();
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
-    act(() => { controller.go({ kind: 'run', runId: 900, attempt: null, tab: 'summary' }); });
+    act(() => {
+      controller.go({ kind: 'run', runId: 900, attempt: null, tab: 'summary' });
+    });
     host().loaded?.('run', answer());
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
-    act(() => { controller.go({ kind: 'job', runId: 900, jobId: 7, attempt: null }); });
+    act(() => {
+      controller.go({ kind: 'job', runId: 900, jobId: 7, attempt: null });
+    });
     host().loaded?.('run', answer());
     expect(kit.api.getActionsWorkflowFile).toHaveBeenCalledTimes(1);
   });
@@ -203,7 +247,9 @@ describe('the pages without the tab around them', () => {
     click('77');
     expect(data().page).toMatchObject({ kind: 'job', jobId: 77 });
     // A page with no run of its own takes the run of the job.
-    act(() => { controller.go({ kind: 'run', runId: 0, attempt: null, tab: 'summary' }); });
+    act(() => {
+      controller.go({ kind: 'run', runId: 0, attempt: null, tab: 'summary' });
+    });
     click('8');
     expect(data().page).toMatchObject({ kind: 'job', runId: 900, jobId: 8 });
   });

@@ -12,7 +12,11 @@ import type { IssuesRepoData } from './model';
 import { Icon, Svg } from './parts';
 
 const BUTTONS: readonly [key: FilterKey, label: string][] = [
-  ['author', 'Author'], ['label', 'Labels'], ['milestone', 'Milestones'], ['assignee', 'Assignees'], ['sort', 'Sort'],
+  ['author', 'Author'],
+  ['label', 'Labels'],
+  ['milestone', 'Milestones'],
+  ['assignee', 'Assignees'],
+  ['sort', 'Sort'],
 ];
 
 function SearchBox({ ctl, path, query }: Readonly<{ ctl: IssuesController; path: string; query: string }>): ReactElement {
@@ -21,8 +25,20 @@ function SearchBox({ ctl, path, query }: Readonly<{ ctl: IssuesController; path:
       <Icon name="search" size={12} />
       <input
         // A query that a menu changed is a new box, with the new text.
-        key={query} type="search" id="iss-search" defaultValue={query} placeholder="Search issues" autoComplete="off" spellCheck={false} aria-label="Search issues"
-        onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); ctl.setQuery(path, event.currentTarget.value.trim()); } }}
+        key={query}
+        type="search"
+        id="iss-search"
+        defaultValue={query}
+        placeholder="Search issues"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label="Search issues"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            ctl.setQuery(path, event.currentTarget.value.trim());
+          }
+        }}
       />
     </label>
   );
@@ -33,7 +49,8 @@ export function FilterBar({ ctl, path, data }: Readonly<{ ctl: IssuesController;
   const tab = stateTab(query);
   const stateButton = (state: 'open' | 'closed', count: number): ReactElement => (
     <button type="button" className={`iss-state-tab${tab === state ? ' on' : ''}`} id={`iss-tab-${state}`} onClick={() => ctl.setQuery(path, withState(query, state))}>
-      <Svg className="iss-icon" html={PICONS.check(12)} />{`${count} ${state === 'open' ? 'Open' : 'Closed'}`}
+      <Svg className="iss-icon" html={PICONS.check(12)} />
+      {`${count} ${state === 'open' ? 'Open' : 'Closed'}`}
     </button>
   );
   return (
@@ -41,13 +58,21 @@ export function FilterBar({ ctl, path, data }: Readonly<{ ctl: IssuesController;
       <div className="iss-filters">
         <SearchBox ctl={ctl} path={path} query={query} />
         {BUTTONS.map(([key, label]) => (
-          <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${filterValues(query, key).length ? ' is-on' : ''}`} id={`iss-filter-${key}`} aria-haspopup="menu" onClick={event => openFilter(ctl, path, key, event.currentTarget)}>
-            <span>{label}</span><Icon name="chevronDown" size={10} />
+          <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${filterValues(query, key).length ? ' is-on' : ''}`} id={`iss-filter-${key}`} aria-haspopup="menu" onClick={(event) => openFilter(ctl, path, key, event.currentTarget)}>
+            <span>{label}</span>
+            <Icon name="chevronDown" size={10} />
           </button>
         ))}
-        {isDefaultQuery(query) ? null : <button type="button" className="pr-link-btn" id="iss-clear" onClick={() => ctl.setQuery(path, DEFAULT_QUERY)}>Clear filter</button>}
+        {isDefaultQuery(query) ? null : (
+          <button type="button" className="pr-link-btn" id="iss-clear" onClick={() => ctl.setQuery(path, DEFAULT_QUERY)}>
+            Clear filter
+          </button>
+        )}
       </div>
-      <div className="iss-state-tabs">{stateButton('open', data.openCount)}{stateButton('closed', data.closedCount)}</div>
+      <div className="iss-state-tabs">
+        {stateButton('open', data.openCount)}
+        {stateButton('closed', data.closedCount)}
+      </div>
     </>
   );
 }

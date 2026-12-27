@@ -35,15 +35,15 @@ function present(value) {
   return value;
 }
 /** The world keeps no schedules: a test of them brings its own app. */
-const noSchedules = () => { throw new TypeError('this app keeps no schedules'); };
-process.on('exit', () => { for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true }); });
+const noSchedules = () => {
+  throw new TypeError('this app keeps no schedules');
+};
+process.on('exit', () => {
+  for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 /** A session of the app: its row, what is known of its conversation, and, unless `live` is null, its live state. */
-function addSession(
-  /** @type {World} */ world,
-  /** @type {string} */ id,
-  /** @type {import('./manage-world').SessionSpec} */ { project = 'app', title = `Title of ${id}`, live = {}, folder, ...meta } = {},
-) {
+function addSession(/** @type {World} */ world, /** @type {string} */ id, /** @type {import('./manage-world').SessionSpec} */ { project = 'app', title = `Title of ${id}`, live = {}, folder, ...meta } = {}) {
   const projectPath = folder ?? (project === 'shop' ? SHOP : APP);
   world.rows.set(id, { sessionId: id, projectId: project, ...meta });
   world.cached.set(id, { sessionId: id, aiTitle: title, runtime: 'claude', projectPath, modified: '2026-01-02T03:04:05.000Z' });
@@ -55,15 +55,38 @@ function createWorld(/** @type {Partial<World['settings']>} */ settings = {}) {
   /** @type {World} */
   const world = {
     settings: { ...SETTINGS, ...settings },
-    rows: new Map(), cached: new Map(), live: new Map(),
-    projects: [{ id: 'app', name: 'App', root: APP, status: 'active' }, { id: 'shop', name: 'Shop', root: SHOP, status: 'active' }, { id: 'old', name: 'Old', root: '/Users/demo/old', status: 'done' }],
+    rows: new Map(),
+    cached: new Map(),
+    live: new Map(),
+    projects: [
+      { id: 'app', name: 'App', root: APP, status: 'active' },
+      { id: 'shop', name: 'Shop', root: SHOP, status: 'active' },
+      { id: 'old', name: 'Old', root: '/Users/demo/old', status: 'done' },
+    ],
     folders: { app: [{ path: '/Users/demo/app-api', mode: 'in-place' }] },
     tracks: { app: [{ id: 't1', name: 'Parser' }] },
-    plans: {}, messages: {}, asked: [], errors: [],
+    plans: {},
+    messages: {},
+    asked: [],
+    errors: [],
     /** The answers of the app's own handlers, by channel. */
-    handlers: {}, unread: [], alerts: [], place: null, tasks: [], schedules: [], notifications: [], found: () => [],
-    looking: null, ownWindows: [], pendingDiffs: [], shown: [], questions: [], taskFiles: {}, marked: [],
-    devices: [{ id: 'p1', name: 'Phone', online: true, ready: true }], sends: [],
+    handlers: {},
+    unread: [],
+    alerts: [],
+    place: null,
+    tasks: [],
+    schedules: [],
+    notifications: [],
+    found: () => [],
+    looking: null,
+    ownWindows: [],
+    pendingDiffs: [],
+    shown: [],
+    questions: [],
+    taskFiles: {},
+    marked: [],
+    devices: [{ id: 'p1', name: 'Phone', online: true, ready: true }],
+    sends: [],
   };
   addSession(world, 'lead', { squadId: 'squad', squadName: 'lead', trackId: 't1' });
   addSession(world, 'child', { squadId: 'squad', squadName: 'dev', launchedBy: 'lead' });
@@ -75,11 +98,13 @@ function createWorld(/** @type {Partial<World['settings']>} */ settings = {}) {
 /** @returns {Deps['db']} */
 function dbOf(/** @type {World} */ world) {
   return {
-    getMeta: id => world.rows.get(id) ?? null,
-    getCachedSessionInfo: id => world.cached.get(id) ?? null,
-    setSessionLaunch: (id, link) => { world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...link }); },
-    countLaunchedBy: id => [...world.rows.values()].filter(row => row.launchedBy === id).length,
-    squadMembers: squadId => [...world.rows.values()].filter(row => row.squadId === squadId).map(({ sessionId, squadName }) => ({ sessionId, squadName: squadName ?? '' })),
+    getMeta: (id) => world.rows.get(id) ?? null,
+    getCachedSessionInfo: (id) => world.cached.get(id) ?? null,
+    setSessionLaunch: (id, link) => {
+      world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...link });
+    },
+    countLaunchedBy: (id) => [...world.rows.values()].filter((row) => row.launchedBy === id).length,
+    squadMembers: (squadId) => [...world.rows.values()].filter((row) => row.squadId === squadId).map(({ sessionId, squadName }) => ({ sessionId, squadName: squadName ?? '' })),
   };
 }
 
@@ -90,12 +115,11 @@ function projectsOf(/** @type {World} */ world) {
     listSchedules: noSchedules,
     createSchedule: noSchedules,
     listProjects: () => world.projects,
-    listProjectFolders: id => world.folders[id] ?? [],
-    listTracks: id => world.tracks[id] ?? [],
-    resolveScheduleContext: ({ projectId, cwd }) => ({ target: { projectPath: projectId ? present(world.projects.find(row => row.id === projectId)).root : String(cwd) } }),
+    listProjectFolders: (id) => world.folders[id] ?? [],
+    listTracks: (id) => world.tracks[id] ?? [],
+    resolveScheduleContext: ({ projectId, cwd }) => ({ target: { projectPath: projectId ? present(world.projects.find((row) => row.id === projectId)).root : String(cwd) } }),
     isInside: inside,
-    listProjectSessions: (id, archived) => [...world.rows.values()]
-      .filter(row => row.projectId === id && (archived || !row.archived)).map(row => ({ ...world.cached.get(row.sessionId), ...row })),
+    listProjectSessions: (id, archived) => [...world.rows.values()].filter((row) => row.projectId === id && (archived || !row.archived)).map((row) => ({ ...world.cached.get(row.sessionId), ...row })),
     hasSessions: () => false,
   };
 }
@@ -105,10 +129,13 @@ function projectsOf(/** @type {World} */ world) {
 function activityOf(/** @type {World} */ world) {
   /** @type {ConstructorParameters<typeof ActivityService>[0]['db']} */
   const db = {
-    listProjects: () => world.projects, getAllMeta: () => world.rows, getMeta: id => world.rows.get(id) ?? null, getCachedSessionInfo: id => world.cached.get(id) ?? null,
+    listProjects: () => world.projects,
+    getAllMeta: () => world.rows,
+    getMeta: (id) => world.rows.get(id) ?? null,
+    getCachedSessionInfo: (id) => world.cached.get(id) ?? null,
   };
-  const service = new ActivityService({ database: memoryDatabase(), db, todosOf: id => present(world.plans)[id]?.todos ?? [], progress: () => null });
-  return { service, readText: async action => world.actionTexts?.[action.callId] ?? { input: null, output: null } };
+  const service = new ActivityService({ database: memoryDatabase(), db, todosOf: (id) => present(world.plans)[id]?.todos ?? [], progress: () => null });
+  return { service, readText: async (action) => world.actionTexts?.[action.callId] ?? { input: null, output: null } };
 }
 
 /** A log of changes of its own, made when it is first asked for. */
@@ -122,8 +149,8 @@ function lazyChanges() {
 function confirmationsOf(/** @type {World} */ world) {
   const seen = /** @type {Set<string>} */ (new Set());
   const confirmations = new Confirmations({
-    changed: open => {
-      for (const question of open.filter(one => !seen.has(one.id))) {
+    changed: (open) => {
+      for (const question of open.filter((one) => !seen.has(one.id))) {
         seen.add(question.id);
         world.questions.push(question);
         queueMicrotask(() => {
@@ -147,20 +174,37 @@ function sourcesOf(/** @type {World} */ world) {
       const answer = world.handlers[channel];
       return isFn(answer) ? answer(...args) : answer;
     },
-    unread: () => world.unread, alerts: () => world.alerts, place: async () => world.place, runningTasks: () => world.tasks,
+    unread: () => world.unread,
+    alerts: () => world.alerts,
+    place: async () => world.place,
+    runningTasks: () => world.tasks,
     activity: () => (world.activity ??= activityOf(world)),
-    schedules: () => world.schedules, notifications: () => world.notifications, findText: query => world.found(query),
+    schedules: () => world.schedules,
+    notifications: () => world.notifications,
+    findText: (query) => world.found(query),
     now: () => Date.UTC(2026, 0, 5, 10, 0), // a Monday
     changes: () => (world.changes ??= lazyChanges()()),
-    offerUndo: undo => { world.userUndo = undo; },
-    tasksIn: folder => world.taskFiles[folder] ?? [],
-    killTask: pid => { world.asked.push(['kill', pid]); },
+    offerUndo: (undo) => {
+      world.userUndo = undo;
+    },
+    tasksIn: (folder) => world.taskFiles[folder] ?? [],
+    killTask: (pid) => {
+      world.asked.push(['kill', pid]);
+    },
     confirmations: () => (world.confirmations ??= confirmationsOf(world)),
-    markAgentPrompt: (id, prompt) => { world.marked.push([id, prompt]); },
-    restoreStar: (id, place) => { world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...place }); },
+    markAgentPrompt: (id, prompt) => {
+      world.marked.push([id, prompt]);
+    },
+    restoreStar: (id, place) => {
+      world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...place });
+    },
     screen: {
-      isLooking: id => world.looking === id, inOwnWindow: id => world.ownWindows.includes(id), hasPendingDiff: id => world.pendingDiffs.includes(id),
-      send: (channel, ...args) => { world.shown.push([channel, ...args]); },
+      isLooking: (id) => world.looking === id,
+      inOwnWindow: (id) => world.ownWindows.includes(id),
+      hasPendingDiff: (id) => world.pendingDiffs.includes(id),
+      send: (channel, ...args) => {
+        world.shown.push([channel, ...args]);
+      },
     },
     devices: {
       targets: () => world.devices,
@@ -174,7 +218,7 @@ function sourcesOf(/** @type {World} */ world) {
 }
 
 /** A project or a track of the world by its id. */
-const byId = (/** @type {{ id: string }[]} */ rows, /** @type {unknown} */ id) => present(rows.find(row => row.id === id));
+const byId = (/** @type {{ id: string }[]} */ rows, /** @type {unknown} */ id) => present(rows.find((row) => row.id === id));
 
 /** The handlers that change sessions, as the app's own do, over the world's rows. */
 function sessionChannels(/** @type {World} */ world) {
@@ -200,15 +244,21 @@ function projectChannels(/** @type {World} */ world) {
   const tracksOf = (/** @type {unknown} */ projectId) => (world.tracks[String(projectId)] ??= []);
   const allTracks = () => Object.values(world.tracks).flat();
   return {
-    'update-project': (/** @type {unknown} */ id, /** @type {object} */ patch) => { Object.assign(byId(world.projects, id), patch); return { ok: true }; },
+    'update-project': (/** @type {unknown} */ id, /** @type {object} */ patch) => {
+      Object.assign(byId(world.projects, id), patch);
+      return { ok: true };
+    },
     'create-track': (/** @type {unknown} */ projectId, /** @type {{ name: string }} */ { name }) => {
       const track = { id: `track-${allTracks().length + 1}`, name, status: 'active' };
       tracksOf(projectId).push(track);
       return { ok: true, track };
     },
-    'update-track': (/** @type {unknown} */ id, /** @type {object} */ patch) => { Object.assign(byId(allTracks(), id), patch); return { ok: true }; },
+    'update-track': (/** @type {unknown} */ id, /** @type {object} */ patch) => {
+      Object.assign(byId(allTracks(), id), patch);
+      return { ok: true };
+    },
     'delete-track': (/** @type {unknown} */ id) => {
-      for (const [projectId, tracks] of Object.entries(world.tracks)) world.tracks[projectId] = tracks.filter(track => track.id !== id);
+      for (const [projectId, tracks] of Object.entries(world.tracks)) world.tracks[projectId] = tracks.filter((track) => track.id !== id);
       return { ok: true };
     },
   };
@@ -227,13 +277,27 @@ function createManageApp(/** @type {World} */ world = createWorld(), /** @type {
   /** @type {Deps & { app: import('./manage-world').ManageSources }} */
   const host = {
     launcher: { launch: async () => ({ error: 'This app starts no sessions.', sessionId: '' }) },
-    db: dbOf(world), projects: projectsOf(world), app: sourcesOf(world),
-    liveState: id => world.live.get(id) ?? null, liveStates: () => [...world.live.values()],
+    db: dbOf(world),
+    projects: projectsOf(world),
+    app: sourcesOf(world),
+    liveState: (id) => world.live.get(id) ?? null,
+    liveStates: () => [...world.live.values()],
     readTail: async (id, count) => ({ messages: (world.messages[id] ?? []).slice(-count) }),
-    stopSession: async () => ({ ok: true }), settingsFor: () => world.settings, isCliEnabled: () => true, newId: () => 'new-squad',
-    log: { error: (...args) => { world.errors.push(args); } },
-    squads: createSquadStore({ dir }), wake() {}, hasTools: () => true, notify: () => ({ id: 1 }), createWorktree: async () => ({ error: 'none', worktree: { path: '' } }),
-    plans: world.plans && { read: id => ({ ok: true, phases: [], todos: [], ...present(world.plans)[id] }), applyOps: () => ({ ok: true, changed: false, ids: {}, created: [], previous: {} }) },
+    stopSession: async () => ({ ok: true }),
+    settingsFor: () => world.settings,
+    isCliEnabled: () => true,
+    newId: () => 'new-squad',
+    log: {
+      error: (...args) => {
+        world.errors.push(args);
+      },
+    },
+    squads: createSquadStore({ dir }),
+    wake() {},
+    hasTools: () => true,
+    notify: () => ({ id: 1 }),
+    createWorktree: async () => ({ error: 'none', worktree: { path: '' } }),
+    plans: world.plans && { read: (id) => ({ ok: true, phases: [], todos: [], ...present(world.plans)[id] }), applyOps: () => ({ ok: true, changed: false, ids: {}, created: [], previous: {} }) },
     ...given,
   };
   const control = createSessionControl(host);
@@ -245,7 +309,9 @@ function createManageApp(/** @type {World} */ world = createWorld(), /** @type {
     return /** @type {Record<string, unknown>} */ (JSON.parse(JSON.stringify('value' in result ? result.value : undefined)));
   }
   return {
-    world, control, host,
+    world,
+    control,
+    host,
     use,
     async refused(/** @type {string} */ name, /** @type {object | undefined} */ args, /** @type {string | undefined} */ caller) {
       const result = await call(name, args, caller);
@@ -253,7 +319,9 @@ function createManageApp(/** @type {World} */ world = createWorld(), /** @type {
       return result.error;
     },
     /** One part of read_axiboard. */
-    async part(/** @type {string} */ name, /** @type {string | undefined} */ caller) { return (await use('read_axiboard', { parts: [name] }, caller))[name]; },
+    async part(/** @type {string} */ name, /** @type {string | undefined} */ caller) {
+      return (await use('read_axiboard', { parts: [name] }, caller))[name];
+    },
   };
 }
 

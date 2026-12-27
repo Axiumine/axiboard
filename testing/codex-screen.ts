@@ -9,7 +9,13 @@ export const PROMPT = ['› Write tests for @filename', '', '  gpt-5 · ~/shop']
 /** A terminal with these rows on its screen; `›` is inverse in a menu, as Codex draws the row chosen. */
 export function codexScreen(rows: string[], inMenu = false) {
   const cell = (char: string) => ({
-    getWidth: () => 1, getChars: () => char, isDim: () => false, isBold: () => char === '›', isInverse: () => inMenu && char === '›', isFgDefault: () => true, getFgColor: () => 0,
+    getWidth: () => 1,
+    getChars: () => char,
+    isDim: () => false,
+    isBold: () => char === '›',
+    isInverse: () => inMenu && char === '›',
+    isFgDefault: () => true,
+    getFgColor: () => 0,
   });
   return { focus: vi.fn(), cols: 80, rows: rows.length, buffer: { active: { baseY: 0, getLine: (y: number) => ({ length: rows[y]?.length ?? 0, getCell: (x: number) => cell(rows[y]?.[x] ?? ' ') }) } } };
 }

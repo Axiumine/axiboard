@@ -45,25 +45,37 @@ function fakeDatabase({ pragmaFails = null, readFails = null, closeFails = false
     calls,
     pragma: (text) => {
       calls.push(text);
-      if (pragmaFails && text.startsWith(pragmaFails.on)) { throw pragmaFails.error; }
+      if (pragmaFails && text.startsWith(pragmaFails.on)) {
+        throw pragmaFails.error;
+      }
     },
     prepare: (sql) => ({
       get: () => {
         calls.push(sql);
-        if (readFails) { throw readFails; }
+        if (readFails) {
+          throw readFails;
+        }
         return {};
       },
     }),
     close: () => {
       calls.push('close');
-      if (closeFails) { throw new Error('already closed'); }
+      if (closeFails) {
+        throw new Error('already closed');
+      }
     },
   };
 }
 
 test('a database is opened with its busy timeout first, then WAL, then a read through the schema', () => {
   const db = fakeDatabase();
-  assert.equal(openDatabase(FILE, (file) => { assert.equal(file, FILE); return db; }), db);
+  assert.equal(
+    openDatabase(FILE, (file) => {
+      assert.equal(file, FILE);
+      return db;
+    }),
+    db,
+  );
   assert.deepEqual(db.calls, ['busy_timeout = 5000', 'journal_mode = WAL', 'SELECT count(*) FROM sqlite_master']);
 });
 
@@ -74,19 +86,28 @@ test('a refusal at any step is a problem written for the user, and the connectio
     [fakeDatabase({ readFails: sqliteError('SQLITE_CORRUPT', 'database disk image is malformed'), closeFails: true }), /looks damaged/],
   ];
   for (const [db, advice] of cases) {
-    assert.throws(() => openDatabase(FILE, () => db), (err) => {
-      assert.ok(err instanceof StartupProblem);
-      assert.match(err.plain, advice);
-      assert.match(err.plain, /^Axiboard could not open its database\./);
-      assert.ok(err.cause instanceof Error);
-      return true;
-    });
+    assert.throws(
+      () => openDatabase(FILE, () => db),
+      (err) => {
+        assert.ok(err instanceof StartupProblem);
+        assert.match(err.plain, advice);
+        assert.match(err.plain, /^Axiboard could not open its database\./);
+        assert.ok(err.cause instanceof Error);
+        return true;
+      },
+    );
     assert.ok(db.calls.includes('close'));
   }
 });
 
 test('a file that cannot be opened at all has no connection to close', () => {
-  assert.throws(() => openDatabase(FILE, () => { throw sqliteError('SQLITE_CANTOPEN', 'unable to open database file'); }), /unable to open database file/);
+  assert.throws(
+    () =>
+      openDatabase(FILE, () => {
+        throw sqliteError('SQLITE_CANTOPEN', 'unable to open database file');
+      }),
+    /unable to open database file/,
+  );
 });
 
 const electronBin = require('electron');
@@ -103,7 +124,9 @@ function inElectron(t, code) {
 }
 
 test('a file that is no database is refused with the message, and is left exactly as it was', (t) => {
-  inElectron(t, `
+  inElectron(
+    t,
+    `
     const file = path.join(dir, 'axiboard.db');
     const junk = Buffer.from('this is not a database, and it is long enough for SQLite to read a header from it'.repeat(80));
     fs.writeFileSync(file, junk);
@@ -116,11 +139,14 @@ test('a file that is no database is refused with the message, and is left exactl
     assert.match(problem.plain, /looks damaged/);
     assert.deepEqual(fs.readFileSync(file), junk);
     assert.deepEqual(fs.readdirSync(dir), ['axiboard.db']);
-  `);
+  `,
+  );
 });
 
 test('a good file opens in WAL mode, and a migration that fails is undone with its version, FTS tables too', (t) => {
-  inElectron(t, `
+  inElectron(
+    t,
+    `
     const file = path.join(dir, 'axiboard.db');
     const db = openDatabase(file);
     assert.equal(db.pragma('journal_mode', { simple: true }), 'wal');
@@ -155,5 +181,6 @@ test('a good file opens in WAL mode, and a migration that fails is undone with i
     assert.deepEqual(ran, []);
     assert.equal(version(), '4');
     db.close();
-  `);
+  `,
+  );
 });

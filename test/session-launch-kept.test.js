@@ -16,7 +16,7 @@ let cached;
 let launches;
 const written = new Set();
 /** The cache of the transcripts, as main.js gives it: a row, or none. */
-const row = id => (cached.has(id) ? { id } : null);
+const row = (id) => (cached.has(id) ? { id } : null);
 
 beforeEach(() => {
   cached = new Set();
@@ -99,8 +99,14 @@ test('past the cap the launches of sessions with a transcript go first, and only
   // With none that has a transcript, the oldest goes, as before.
   const all = createSessionLaunches();
   for (let i = 0; i <= SESSION_LAUNCHES_MAX; i++) all.remember(`s${i}`, { i }, () => null);
-  assert.equal(all.of('s0', () => null), null);
-  assert.notEqual(all.of('s1', () => null), null);
+  assert.equal(
+    all.of('s0', () => null),
+    null,
+  );
+  assert.notEqual(
+    all.of('s1', () => null),
+    null,
+  );
 });
 
 test('a new session that spawned is kept as its window asked for it, not as a plain terminal or a resume', () => {
@@ -115,14 +121,18 @@ test('a new session that spawned is kept as its window asked for it, not as a pl
   recordLaunchLink('kept-resumed-1', { startFresh: false, isPlainTerminal: false, sessionOptions: asked, asked });
   assert.equal(shared.of('kept-term-1', none), null);
   assert.equal(shared.of('kept-resumed-1', none), null);
-  assert.equal(shared.of('kept-new-1', () => ({ row: true })), null, 'it wrote a transcript');
+  assert.equal(
+    shared.of('kept-new-1', () => ({ row: true })),
+    null,
+    'it wrote a transcript',
+  );
 });
 
 test('open-terminal hands the options as the window gave them, before the folders of the project and a fork are added', async () => {
   const seen = [];
   const options = { model: 'opus', initialPrompt: 'go', forkFrom: 'src' };
   const { launch } = fixture({
-    deps: { recordLaunchLink: (id, link) => seen.push([id, link]), withForkProject: given => ({ ...given, projectId: 'fork-project', trackId: null }) },
+    deps: { recordLaunchLink: (id, link) => seen.push([id, link]), withForkProject: (given) => ({ ...given, projectId: 'fork-project', trackId: null }) },
   });
   assert.equal((await launch('new-1', true, options)).ok, true);
   assert.equal(seen.length, 1);
@@ -148,7 +158,7 @@ test('the launch is kept with the engine its process runs in: only one in herdr-
   assert.equal(shared.of('engine-unknown', none), null);
 });
 
-test('open-terminal hands over the engine of the process: herdr-core\'s can be relabelled, node-pty\'s cannot', async () => {
+test("open-terminal hands over the engine of the process: herdr-core's can be relabelled, node-pty's cannot", async () => {
   const seen = [];
   let spawned = { pid: 1 };
   const { launch } = fixture({
@@ -157,22 +167,37 @@ test('open-terminal hands over the engine of the process: herdr-core\'s can be r
   assert.equal((await launch('engine-1', true, { initialPrompt: 'go' })).ok, true);
   spawned = { pid: 2, relabel() {} };
   assert.equal((await launch('engine-2', true, { initialPrompt: 'go' })).ok, true);
-  assert.deepEqual(seen, [['engine-1', 'inside'], ['engine-2', 'hc']]);
+  assert.deepEqual(seen, [
+    ['engine-1', 'inside'],
+    ['engine-2', 'hc'],
+  ]);
 });
 
 test('what main asks of its cache of the transcripts decides which launches the cap lets go', () => {
   const written = new Set();
   const { recordLaunchLink } = createLaunchHelpers(() => ({
-    projects: { recordSessionLaunch: () => true }, log: { error: () => {} }, getCachedSession: id => (written.has(id) ? { id } : null),
+    projects: { recordSessionLaunch: () => true },
+    log: { error: () => {} },
+    getCachedSession: (id) => (written.has(id) ? { id } : null),
   }));
   recordLaunchLink('cap-died-at-once', { startFresh: true, isPlainTerminal: false, asked: { initialPrompt: 'go' } });
   for (let i = 0; i <= SESSION_LAUNCHES_MAX; i++) {
     written.add(`cap-written${i}`);
     recordLaunchLink(`cap-written${i}`, { startFresh: true, isPlainTerminal: false, asked: { i } });
   }
-  assert.deepEqual(shared.of('cap-died-at-once', () => null), { options: { initialPrompt: 'go' } });
-  assert.equal(shared.of('cap-written0', () => null), null, 'older than the next, and written: it went');
-  assert.notEqual(shared.of(`cap-written${SESSION_LAUNCHES_MAX}`, () => null), null);
+  assert.deepEqual(
+    shared.of('cap-died-at-once', () => null),
+    { options: { initialPrompt: 'go' } },
+  );
+  assert.equal(
+    shared.of('cap-written0', () => null),
+    null,
+    'older than the next, and written: it went',
+  );
+  assert.notEqual(
+    shared.of(`cap-written${SESSION_LAUNCHES_MAX}`, () => null),
+    null,
+  );
 });
 
 // --- After a restart of the app ---
@@ -202,7 +227,11 @@ test('the launches survive a restart of the app: the first prompt and the option
 
 test('a launch is let go in the database as soon as it is not asked for: a transcript, a dismissed row, a newer start', () => {
   const db = memoryDatabase();
-  const ids = () => db.prepare('SELECT sessionId FROM session_launches ORDER BY rowid').all().map(r => r.sessionId);
+  const ids = () =>
+    db
+      .prepare('SELECT sessionId FROM session_launches ORDER BY rowid')
+      .all()
+      .map((r) => r.sessionId);
   const first = run(db);
   for (const id of ['a', 'b', 'c', 'd']) first.remember(id, { initialPrompt: id });
   assert.deepEqual(ids(), ['a', 'b', 'c', 'd']);
@@ -243,9 +272,9 @@ test('the newest SESSION_LAUNCHES_MAX stay in the database too, also when an old
 
 test('a start of a session that never wrote a transcript, with no options, takes the launch kept: a window brought it back after its CLI ended', async () => {
   const options = { initialPrompt: 'write the report', model: 'opus', forkFrom: 'src', worktree: true, projectId: 'p1', planItem: { itemText: 'x', file: 'f' }, scheduleId: 's1' };
-  const helpers = createLaunchHelpers(() => ({ projects: { recordSessionLaunch: () => true }, log: { error: () => {} }, getCachedSession: id => (written.has(id) ? { id } : null) }));
+  const helpers = createLaunchHelpers(() => ({ projects: { recordSessionLaunch: () => true }, log: { error: () => {} }, getCachedSession: (id) => (written.has(id) ? { id } : null) }));
   const { launch, calls, sessions } = fixture({
-    deps: { recordLaunchLink: helpers.recordLaunchLink, getCachedSession: id => (written.has(id) ? { runtime: 'claude' } : null) },
+    deps: { recordLaunchLink: helpers.recordLaunchLink, getCachedSession: (id) => (written.has(id) ? { runtime: 'claude' } : null) },
     projects: { recordLaunchAssignment: () => ({ projectId: 'p1', trackId: null }) },
   });
   // What the harness was last given, read through a function: the assignments to null below are not what a read here sees.
@@ -265,7 +294,11 @@ test('a start of a session that never wrote a transcript, with no options, takes
   assert.equal(launched().isNew, true, 'a new session again: --session-id');
   assert.equal(calls.link.length, 1, 'no plan link twice');
   assert.equal(calls.schedule.length, 1, 'no schedule run twice');
-  assert.deepEqual(shared.of('race-1', () => null), { options }, 'the launch kept stays whole');
+  assert.deepEqual(
+    shared.of('race-1', () => null),
+    { options },
+    'the launch kept stays whole',
+  );
   // With a transcript by now it is a resume, which no launch is kept for.
   written.add('race-1');
   sessions.delete('race-1');
@@ -273,7 +306,11 @@ test('a start of a session that never wrote a transcript, with no options, takes
   await launch('race-1', false, null);
   assert.equal(launched().isNew, false);
   assert.equal(launched().options, null);
-  assert.equal(shared.of('race-1', id => ({ id })), null, 'and the launch is let go');
+  assert.equal(
+    shared.of('race-1', (id) => ({ id })),
+    null,
+    'and the launch is let go',
+  );
 });
 
 test('a start that gives options, a plain terminal or a new session does not take the launch kept, nor does a session with none', async () => {

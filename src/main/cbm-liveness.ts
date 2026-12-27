@@ -20,7 +20,10 @@ interface Options {
 }
 
 /** A request the session owes an answer to: `limitMs` is its own time limit while it waits, null once it was given up. */
-interface Owed { sentAt: number; limitMs: number | null }
+interface Owed {
+  sentAt: number;
+  limitMs: number | null;
+}
 
 export function createLiveness({ now, hungAfterMs, jobGraceMs }: Options) {
   let heardAt = 0;

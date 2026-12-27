@@ -111,7 +111,4 @@ type HgState = {
 /** Each Mercurial repository is a part, with one item. */
 type HgSource = { parts: RepoPart<HgState>[] };
 
-export type {
-  ChangedFile, ChangeKind, ChangeSide, CommitRef, DayCount, DaysSource, GitSource, GitState, GraphCommit, GraphSource, HgChangeset, HgSource, HgState, MergedItem,
-  MergedSource, Upstream, WorktreeItem, WorktreesSource,
-};
+export type { ChangedFile, ChangeKind, ChangeSide, CommitRef, DayCount, DaysSource, GitSource, GitState, GraphCommit, GraphSource, HgChangeset, HgSource, HgState, MergedItem, MergedSource, Upstream, WorktreeItem, WorktreesSource };

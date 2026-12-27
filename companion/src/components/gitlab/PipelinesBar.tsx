@@ -17,14 +17,16 @@ export function PipelinesBar({ gitlabRef }: { gitlabRef: GitlabRef }) {
   if (!run && !manage && !more) return null;
   const link = (label: string, icon: keyof typeof Ionicons.glyphMap, onPress: () => void) => (
     <Pressable key={label} onPress={onPress} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
-      <Ionicons name={icon} size={14} color={colors.textDim} /><Text style={s.buttonText}>{label}</Text>
+      <Ionicons name={icon} size={14} color={colors.textDim} />
+      <Text style={s.buttonText}>{label}</Text>
     </Pressable>
   );
   return (
     <View style={[s.buttons, { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }]}>
       {run ? (
         <Pressable onPress={() => openRunPipeline(gitlabRef)} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
-          <Ionicons name="play" size={14} color={colors.accent} /><Text style={[s.buttonText, s.primaryText]}>Run pipeline</Text>
+          <Ionicons name="play" size={14} color={colors.accent} />
+          <Text style={[s.buttonText, s.primaryText]}>Run pipeline</Text>
         </Pressable>
       ) : null}
       {manage ? link('Schedules', 'time-outline', () => openSchedules(gitlabRef)) : null}

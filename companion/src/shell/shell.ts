@@ -3,7 +3,9 @@
 import type { AxiboardShell } from './contract';
 
 declare global {
-  interface Window { axiboardShell?: AxiboardShell }
+  interface Window {
+    axiboardShell?: AxiboardShell;
+  }
 }
 
 /** The Electron side, when the app runs in Axiboard Remote; null on a phone (and in a plain browser). */

@@ -60,7 +60,10 @@ test('a part file goes where it was going, on another disk too', (t) => {
   moveIntoPlace(part, target);
   assert.deepEqual(fs.readdirSync(dir), ['x']);
   fs.writeFileSync(part, 'two');
-  const fails = (code) => t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error(code), { code }); });
+  const fails = (code) =>
+    t.mock.method(fs, 'renameSync', () => {
+      throw Object.assign(new Error(code), { code });
+    });
   const other = fails('EXDEV');
   moveIntoPlace(part, target);
   assert.equal(fs.readFileSync(target, 'utf8'), 'two');

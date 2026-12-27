@@ -47,9 +47,14 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
   const touched = useViewing(sessionId, true);
 
   // The find bar of what is shown: another view closes it.
-  const showView = (next: SessionView) => { setFinding(false); setView(next); };
+  const showView = (next: SessionView) => {
+    setFinding(false);
+    setView(next);
+  };
   const shown = isTerminal ? 'terminal' : view;
-  const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
+  const resume = async () => {
+    if (await data.launch('resume')) showView('terminal');
+  };
   const fork = async () => {
     const id = await data.launch('fork');
     if (id) openSession(id, 'terminal');
@@ -65,7 +70,10 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
         onFind={shown === 'chat' || running ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={shown}
-        onTab={(next) => { remember(next); showView(next); }}
+        onTab={(next) => {
+          remember(next);
+          showView(next);
+        }}
         showTabs={!isTerminal}
         session={session}
       />

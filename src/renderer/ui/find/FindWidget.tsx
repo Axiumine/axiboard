@@ -29,7 +29,7 @@ const OPTIONS: { option: FindOption; label: string; mac: string; other: string }
 const OPTION_KEYS: Record<string, FindOption> = { KeyC: 'matchCase', KeyW: 'wholeWord', KeyR: 'isRegex' };
 
 /** Alt+C, Alt+W and Alt+R (⌥⌘C… on macOS) take this chord. */
-const isOptionChord = (e: KeyboardEvent, mac: boolean) => (mac ? (e.altKey && e.metaKey && !e.ctrlKey) : (e.altKey && !e.ctrlKey && !e.metaKey));
+const isOptionChord = (e: KeyboardEvent, mac: boolean) => (mac ? e.altKey && e.metaKey && !e.ctrlKey : e.altKey && !e.ctrlKey && !e.metaKey);
 
 /** F3, and on macOS Cmd+G: the next match, or with Shift the previous one. */
 const isStepKey = (e: KeyboardEvent, mac: boolean) => (mac && e.metaKey && !e.ctrlKey && !e.altKey && e.code === 'KeyG') || e.key === 'F3';
@@ -79,30 +79,43 @@ function OptionButtons({ controller, options, mac }: Readonly<{ controller: Find
 }
 
 /** The field of what to find. */
-function FindField({ inputRef, controller, state, label }: Readonly<{
+function FindField({
+  inputRef,
+  controller,
+  state,
+  label,
+}: Readonly<{
   inputRef: RefObject<HTMLInputElement | null>;
   controller: FindController;
   state: FindState;
   label: string;
 }>) {
+  return <input ref={inputRef} type="text" className="terminal-search-input cm-find-input" placeholder="Find" aria-label={label} aria-invalid={state.error ? true : undefined} title="Find (↑↓ for history)" spellCheck={false} autoComplete="off" value={state.query} onChange={(e) => controller.setQuery(e.target.value)} />;
+}
+
+/** Previous Match, Next Match and Close. */
+function BarButtons({ controller, mac }: Readonly<{ controller: FindController; mac: boolean }>) {
+  const hint = (m: string, o: string) => (mac ? m : o);
   return (
-    <input
-      ref={inputRef}
-      type="text"
-      className="terminal-search-input cm-find-input"
-      placeholder="Find"
-      aria-label={label}
-      aria-invalid={state.error ? true : undefined}
-      title="Find (↑↓ for history)"
-      spellCheck={false}
-      autoComplete="off"
-      value={state.query}
-      onChange={(e) => controller.setQuery(e.target.value)}
-    />
+    <>
+      <button type="button" className="terminal-search-prev" title={`Previous Match (Shift+Enter, ${hint('⇧⌘G', 'Shift+F3')})`} aria-label="Previous Match" onMouseDown={(e) => e.preventDefault()} onClick={() => controller.step(-1)}>
+        {'▲'}
+      </button>
+      <button type="button" className="terminal-search-next" title={`Next Match (Enter, ${hint('⌘G', 'F3')})`} aria-label="Next Match" onMouseDown={(e) => e.preventDefault()} onClick={() => controller.step(1)}>
+        {'▼'}
+      </button>
+      <button type="button" className="terminal-search-close" title="Close (Escape)" aria-label="Close" onClick={() => controller.close()}>
+        {'×'}
+      </button>
+    </>
   );
 }
 
-export function FindWidget({ controller, className, label = 'Find' }: {
+export function FindWidget({
+  controller,
+  className,
+  label = 'Find',
+}: {
   controller: FindController;
   /** Added to the bar's classes (where it sits). */
   className?: string;
@@ -112,7 +125,6 @@ export function FindWidget({ controller, className, label = 'Find' }: {
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   const input = useRef<HTMLInputElement>(null);
   const mac = isMacPlatform();
-  const hint = (m: string, o: string) => (mac ? m : o);
 
   // Opening the bar, or Cmd+F again, puts the focus in the field with its text selected.
   useEffect(() => {
@@ -140,10 +152,10 @@ export function FindWidget({ controller, className, label = 'Find' }: {
             <FindField inputRef={input} controller={controller} state={state} label={label} />
             <OptionButtons controller={controller} options={state.options} mac={mac} />
           </span>
-          <span className="terminal-search-count" aria-live="polite" title={state.error || undefined}>{findCountText(state)}</span>
-          <button type="button" className="terminal-search-prev" title={`Previous Match (Shift+Enter, ${hint('⇧⌘G', 'Shift+F3')})`} aria-label="Previous Match" onMouseDown={(e) => e.preventDefault()} onClick={() => controller.step(-1)}>{'▲'}</button>
-          <button type="button" className="terminal-search-next" title={`Next Match (Enter, ${hint('⌘G', 'F3')})`} aria-label="Next Match" onMouseDown={(e) => e.preventDefault()} onClick={() => controller.step(1)}>{'▼'}</button>
-          <button type="button" className="terminal-search-close" title="Close (Escape)" aria-label="Close" onClick={() => controller.close()}>{'×'}</button>
+          <span className="terminal-search-count" aria-live="polite" title={state.error || undefined}>
+            {findCountText(state)}
+          </span>
+          <BarButtons controller={controller} mac={mac} />
         </div>
       </div>
     </div>

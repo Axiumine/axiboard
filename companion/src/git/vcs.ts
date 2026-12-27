@@ -33,9 +33,13 @@ export function useProjectVcs(projectId: string | undefined): VcsTabs {
     enabled: online && supported && !!projectId,
     refetchOnMount: 'always',
   });
-  useEffect(() => onDesktopEvent((event) => {
-    if (event === 'projects-changed') queryClient.invalidateQueries({ queryKey: ['project-vcs', projectId] });
-  }), [projectId, queryClient]);
+  useEffect(
+    () =>
+      onDesktopEvent((event) => {
+        if (event === 'projects-changed') queryClient.invalidateQueries({ queryKey: ['project-vcs', projectId] });
+      }),
+    [projectId, queryClient],
+  );
   return vcsTabs(data);
 }
 

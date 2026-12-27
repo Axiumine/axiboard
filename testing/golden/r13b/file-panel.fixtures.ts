@@ -54,7 +54,9 @@ const setSession = (id: string, projectPath: string): string => `openSessions.se
 
 const entry = (relativePath: string) => ({ projectPath: '/proj', relativePath, filePath: `/proj/${relativePath}` });
 
-const init = async (h: Helpers) => { await h.call('initFilePanel'); };
+const init = async (h: Helpers) => {
+  await h.call('initFilePanel');
+};
 
 // --- The scenarios ---
 
@@ -131,7 +133,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     },
   }),
 
-  'diffs': () => ({
+  diffs: () => ({
     results: baseResults(),
     async run(h) {
       await init(h);
@@ -228,15 +230,15 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       await init(h);
       await h.call('switchPanel', 's1');
-      h.record('a file that is gone', await h.call('openFileInPanel', 's1', '/proj/nope.js') === null);
+      h.record('a file that is gone', (await h.call('openFileInPanel', 's1', '/proj/nope.js')) === null);
       h.snap('gone');
-      h.record('a read that throws', await h.call('openFileInPanel', 's1', '/proj/boom.js') === null);
+      h.record('a read that throws', (await h.call('openFileInPanel', 's1', '/proj/boom.js')) === null);
       h.snap('threw');
-      h.record('unsupported', await h.call('openFileInPanel', 's1', '/proj/binary.bin') === null);
+      h.record('unsupported', (await h.call('openFileInPanel', 's1', '/proj/binary.bin')) === null);
       h.snap('unsupported');
-      h.record('a gone file with unsaved text', await h.call('openFileInPanel', 's1', '/proj/gone.js') !== null);
+      h.record('a gone file with unsaved text', (await h.call('openFileInPanel', 's1', '/proj/gone.js')) !== null);
       h.snap('the draft is shown');
-      h.record('opening in a session not shown', await h.call('openFileInPanel', 's2', '/proj/src/main.js') === null);
+      h.record('opening in a session not shown', (await h.call('openFileInPanel', 's2', '/proj/src/main.js')) === null);
       h.snap('not shown');
     },
   }),
@@ -305,7 +307,15 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'project-browser-errors': () => ({
     results: baseResults({
       listProjectDirectory: async (root: string, rel: string) => {
-        if (rel === '') return { ok: true, entries: [{ name: 'bad', relativePath: 'bad', type: 'directory' }, { name: 'throws', relativePath: 'throws', type: 'directory' }, { name: 'f.js', relativePath: 'f.js', type: 'file', viewable: true }] };
+        if (rel === '')
+          return {
+            ok: true,
+            entries: [
+              { name: 'bad', relativePath: 'bad', type: 'directory' },
+              { name: 'throws', relativePath: 'throws', type: 'directory' },
+              { name: 'f.js', relativePath: 'f.js', type: 'file', viewable: true },
+            ],
+          };
         if (rel === 'throws') throw new Error('listing failed');
         return { ok: false, error: 'Cannot list this folder.' };
       },
@@ -342,7 +352,10 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   'file-actions-and-restore': () => ({
     results: baseResults({ readFileForPanel: async (filePath: string) => ({ ok: true, content: `read ${filePath}` }) }),
     localStorage: {
-      'filePanelTabs:s1': JSON.stringify([{ path: '/proj/src/main.js', used: 1 }, { path: '/proj/src/util.js', used: 2 }]),
+      'filePanelTabs:s1': JSON.stringify([
+        { path: '/proj/src/main.js', used: 1 },
+        { path: '/proj/src/util.js', used: 2 },
+      ]),
     },
     async run(h) {
       await init(h);
@@ -385,7 +398,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       await h.call('openFileInPanel', 's1', '/proj/README.md');
       h.snap('two sessions');
       await h.call('rekeyFilePanelState', 's1', 's9');
-      h.snap('the first one takes the other\'s id');
+      h.snap("the first one takes the other's id");
       h.record('keys after rekey', h.page('[...filePanelState.keys()]'));
       await h.call('rekeyFilePanelState', 'unknown', 'whatever');
       h.snap('an unknown id changes nothing');

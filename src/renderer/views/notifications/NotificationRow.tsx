@@ -17,7 +17,10 @@ import { kindIcon } from './icons';
 const ICON_SIZE = 22;
 
 const ACTION_ICONS: Readonly<Record<NotificationAction['to'], (size: number) => string>> = {
-  read: ICONS.markRead, unread: ICONS.markUnread, archived: ICONS.archive, deleted: PICONS.trash,
+  read: ICONS.markRead,
+  unread: ICONS.markUnread,
+  archived: ICONS.archive,
+  deleted: PICONS.trash,
 };
 
 function KindIcon({ kind, count }: Readonly<Pick<UserNotification, 'kind' | 'count'>>): ReactElement {
@@ -42,7 +45,9 @@ export function NotifLine({ title, at }: Readonly<{ title: string; at: Date }>):
   return (
     <span className="notif-line">
       <span className="notif-title">{title}</span>
-      <time className="notif-time" dateTime={at.toISOString()} title={at.toLocaleString()}>{formatDate(at)}</time>
+      <time className="notif-time" dateTime={at.toISOString()} title={at.toLocaleString()}>
+        {formatDate(at)}
+      </time>
     </span>
   );
 }
@@ -52,7 +57,14 @@ export function NotificationRow({ item, onOpen, onAction }: Readonly<Notificatio
   const raised = new Date(item.lastAt);
   return (
     <li className={`notif-row notif-row--${item.box}`}>
-      <button type="button" className="notif-open" title={item.kind === 'sent' ? 'Open it' : 'Open its session'} onClick={() => { onOpen(item); }}>
+      <button
+        type="button"
+        className="notif-open"
+        title={item.kind === 'sent' ? 'Open it' : 'Open its session'}
+        onClick={() => {
+          onOpen(item);
+        }}
+      >
         <KindIcon kind={item.kind} count={item.count} />
         <span className="notif-words">
           <NotifLine title={item.title} at={raised} />
@@ -61,8 +73,17 @@ export function NotificationRow({ item, onOpen, onAction }: Readonly<Notificatio
         </span>
       </button>
       <span className="notif-actions">
-        {actionsFor(item.box).one.map(action => (
-          <button key={action.to} type="button" className="notif-action" title={action.label} aria-label={`${action.label}: ${item.title}`} onClick={() => { onAction(action, item.id); }}>
+        {actionsFor(item.box).one.map((action) => (
+          <button
+            key={action.to}
+            type="button"
+            className="notif-action"
+            title={action.label}
+            aria-label={`${action.label}: ${item.title}`}
+            onClick={() => {
+              onAction(action, item.id);
+            }}
+          >
             <Icon svg={ACTION_ICONS[action.to](15)} />
           </button>
         ))}

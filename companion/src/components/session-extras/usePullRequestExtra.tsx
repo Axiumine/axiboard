@@ -18,11 +18,22 @@ export function usePullRequestExtra(session: Session | null) {
     const id = session.sessionId;
     const linked = bySession[id] ?? [];
     for (const pr of linked) {
-      options.push({ label: `Open ${pr.repo.slice(pr.repo.indexOf('/') + 1)}#${pr.number}`, hint: pullRequestText(pr, now), onPress: () => { void openSessionPullRequest(session, pr); } });
+      options.push({
+        label: `Open ${pr.repo.slice(pr.repo.indexOf('/') + 1)}#${pr.number}`,
+        hint: pullRequestText(pr, now),
+        onPress: () => {
+          void openSessionPullRequest(session, pr);
+        },
+      });
     }
     options.push({ label: 'Link pull request…', onPress: () => setLinking(id) });
     for (const pr of linked) {
-      options.push({ label: `Unlink ${pr.repo.slice(pr.repo.indexOf('/') + 1)}#${pr.number}`, onPress: () => { void changeLink('unlink-pull-request', id, pr.url); } });
+      options.push({
+        label: `Unlink ${pr.repo.slice(pr.repo.indexOf('/') + 1)}#${pr.number}`,
+        onPress: () => {
+          void changeLink('unlink-pull-request', id, pr.url);
+        },
+      });
     }
   }
   const dialog = linking ? (
@@ -33,7 +44,9 @@ export function usePullRequestExtra(session: Session | null) {
       placeholder="https://github.com/owner/repo/pull/12"
       confirm="Link"
       onClose={() => setLinking(null)}
-      onSubmit={(address) => { if (address) void changeLink('link-pull-request', linking, address); }}
+      onSubmit={(address) => {
+        if (address) void changeLink('link-pull-request', linking, address);
+      }}
     />
   ) : null;
   return { options, dialog };

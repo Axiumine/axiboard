@@ -76,7 +76,7 @@ describe('the keys a run takes', () => {
 });
 
 describe('the levels of a run', () => {
-  it('go up to the project\'s level', () => {
+  it("go up to the project's level", () => {
     expect(levelChoices('spec').map((choice) => choice.key)).toEqual(['spec']);
     expect(levelChoices('pr').map((choice) => choice.label)).toEqual(['Approve the spec first', 'To the pull request']);
   });
@@ -96,7 +96,7 @@ describe('the request that runs the queue', () => {
     expect(enqueueRequest(['plan:1'], 'spec', '/work/app')).toEqual({ op: 'enqueue', keys: ['plan:1'], level: 'spec', folder: '/work/app' });
   });
 
-  it('offers the default folder first, then the project\'s', () => {
+  it("offers the default folder first, then the project's", () => {
     expect(folderChoices(undefined)).toEqual([{ key: '', label: 'Default folder' }]);
     expect(folderChoices([{ path: '/a', baseBranch: 'main', baseAuto: true, checkCommand: '', checkAuto: true, submodules: false }]).map((choice) => choice.key)).toEqual(['', '/a']);
   });

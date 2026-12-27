@@ -18,8 +18,16 @@ export interface HgCtx {
 
 export type HgAction = (ctx: HgCtx, params: Params) => Promise<object>;
 
-export interface Bookmark { name: string; node: string; active: boolean }
-export interface Tag { name: string; node: string; local: boolean }
+export interface Bookmark {
+  name: string;
+  node: string;
+  active: boolean;
+}
+export interface Tag {
+  name: string;
+  node: string;
+  local: boolean;
+}
 
 /** No node: the null revision (all zeros) or Mercurial's stand-in for the working directory (all f). */
 const NO_NODE_RE = /^(0+|f+)$/;
@@ -92,7 +100,7 @@ export const workingBranch = (ctx: HgCtx): Promise<string> => hg(ctx, ['branch']
 
 /** What the History calls the checked-out branch: the active bookmark, else the named branch. */
 export async function currentName(ctx: HgCtx): Promise<string> {
-  return (await activeBookmark(ctx))?.name ?? await workingBranch(ctx);
+  return (await activeBookmark(ctx))?.name ?? (await workingBranch(ctx));
 }
 
 export async function isNamedBranch(ctx: HgCtx, name: string): Promise<boolean> {

@@ -25,7 +25,10 @@ test('1: a retry does not start a second step while the project already runs as 
   h.deps.stages.impl.build = async (job, input) => {
     running += 1;
     peak = Math.max(peak, running);
-    if (job.id === '002-job') { hold.enter(); await hold.promise; }
+    if (job.id === '002-job') {
+      hold.enter();
+      await hold.promise;
+    }
     running -= 1;
     return { outcome: { stage: 'build', status: 'READY' }, output: { status: 'READY' }, costUsd: 0, sessionId: input.sessionId };
   };
@@ -35,7 +38,11 @@ test('1: a retry does not start a second step while the project already runs as 
   await hold.entered;
   assert.deepEqual(await h.engine.act(h.P, '001-job', { op: 'retry' }), { ok: true });
   await h.engine.tick();
-  assert.deepEqual(h.names('stage:build').map((call) => call[1]), ['002-job'], 'the retried job waits for the slot');
+  assert.deepEqual(
+    h.names('stage:build').map((call) => call[1]),
+    ['002-job'],
+    'the retried job waits for the slot',
+  );
   hold.release();
   await h.settle();
   assert.equal(peak, 1);
@@ -75,7 +82,11 @@ test('5: a stopped job with nothing to wait for goes straight back to its stage,
   const h = createRig();
   h.enable();
   const block = latch(h);
-  h.deps.stages.impl.build = async (job, input) => { block.enter(); await block.promise; return { outcome: { stage: 'build', status: 'READY' }, output: { status: 'READY' }, costUsd: 0, sessionId: input.sessionId }; };
+  h.deps.stages.impl.build = async (job, input) => {
+    block.enter();
+    await block.promise;
+    return { outcome: { stage: 'build', status: 'READY' }, output: { status: 'READY' }, costUsd: 0, sessionId: input.sessionId };
+  };
   h.job({ seq: 1, stage: 'queued', resumeStage: 'build', round: 1, ...TREE });
   await h.engine.act(h.P, '001-job', { op: 'stop' });
   await h.engine.act(h.P, '001-job', { op: 'retry' });
@@ -153,7 +164,10 @@ test('17: a merge step in flight when the consent is taken back is stopped, and 
   h.deps.github.prView = async () => {
     // The first look is the tick's own check of the pull request; the second is the step's.
     looks += 1;
-    if (looks === 2) { hold.enter(); await hold.promise; }
+    if (looks === 2) {
+      hold.enter();
+      await hold.promise;
+    }
     return view;
   };
   h.job({ stage: 'merging', level: 'merge', round: 1, ...TREE, pr: { number: 7, url: 'u' } });
@@ -254,20 +268,27 @@ test('14: a tag, a branch or the base moved on the remote to a commit of the job
     h.job({ stage: 'build', round: 1, ...TREE });
     await h.settle();
     assert.equal(h.get('001-job').humanReason === 'safety', stops, JSON.stringify(after));
-    assert.deepEqual(h.names('fetch').map((call) => call[2]).filter((refs) => refs[0].startsWith('refs/')), fetched === null ? [] : [fetched]);
+    assert.deepEqual(
+      h
+        .names('fetch')
+        .map((call) => call[2])
+        .filter((refs) => refs[0].startsWith('refs/')),
+      fetched === null ? [] : [fetched],
+    );
     h.cleanup();
   }
 });
 
 test('16: a job that merges alone does so also when its diff was cut; at a pull request it is just ready', async () => {
-  for (const [diff, stage, level] of [[CUT_DIFF, 'merged', 'merge'], ['diff --git a/x b/x\n', 'merged', 'merge']]) {
+  for (const [diff, stage, level] of [
+    [CUT_DIFF, 'merged', 'merge'],
+    ['diff --git a/x b/x\n', 'merged', 'merge'],
+  ]) {
     const h = createRig();
     h.enable({ level: 'merge', mergeConsentAt: CONSENT_AT });
     h.deps.files.write(h.P, '001-job', 'round-1/diff.patch', diff);
     h.job({ ...APPROVING, level: 'merge', pr: { number: 7, url: 'u' }, gate: 'PASS' });
-    h.deps.github.prView = async () => (h.names('mergePr').length > 0
-      ? { number: 7, state: 'MERGED' }
-      : { number: 7, url: 'u', state: 'OPEN', isDraft: false, headRefOid: h.HEAD, baseRefName: 'main' });
+    h.deps.github.prView = async () => (h.names('mergePr').length > 0 ? { number: 7, state: 'MERGED' } : { number: 7, url: 'u', state: 'OPEN', isDraft: false, headRefOid: h.HEAD, baseRefName: 'main' });
     await h.settle();
     const job = h.get('001-job');
     assert.equal(job.stage, stage, diff);
@@ -323,13 +344,22 @@ test('22: a stopped job that waits for a person again is not a new failed job', 
   h.enable();
   for (let seq = 1; seq <= 3; seq += 1) h.job({ seq, stage: 'needs-human', humanReason: 'gate', question: 'q', round: 1, ...TREE });
   for (let seq = 1; seq <= 3; seq += 1) await h.engine.act(h.P, `00${seq}-job`, { op: 'stop' });
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['stopped', 'stopped', 'stopped']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.stage),
+    ['stopped', 'stopped', 'stopped'],
+  );
   for (let seq = 1; seq <= 3; seq += 1) await h.engine.act(h.P, `00${seq}-job`, { op: 'retry' });
   const settings = h.engine.state(h.P).settings;
-  assert.deepEqual(h.engine.state(h.P).jobs.map((job) => job.stage), ['needs-human', 'needs-human', 'needs-human']);
+  assert.deepEqual(
+    h.engine.state(h.P).jobs.map((job) => job.stage),
+    ['needs-human', 'needs-human', 'needs-human'],
+  );
   assert.equal(settings.failedInARow ?? 0, 0);
   assert.notEqual(settings.paused, true);
-  assert.deepEqual(h.names('notify').filter((call) => call[3] === 'paused'), []);
+  assert.deepEqual(
+    h.names('notify').filter((call) => call[3] === 'paused'),
+    [],
+  );
   h.cleanup();
 });
 

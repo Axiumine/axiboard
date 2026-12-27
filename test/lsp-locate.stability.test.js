@@ -30,12 +30,16 @@ test('the PATH of the login shell is null when a program of its rc file keeps th
   const answer = readLoginPath({ shell: '/bin/sh', run: () => {}, platform: 'linux' });
   t.mock.timers.tick(5999);
   let settled = false;
-  answer.then(() => { settled = true; });
-  return Promise.resolve().then(() => {
-    assert.equal(settled, false, 'still inside the grace');
-    t.mock.timers.tick(1);
-    return answer;
-  }).then((value) => assert.equal(value, null));
+  answer.then(() => {
+    settled = true;
+  });
+  return Promise.resolve()
+    .then(() => {
+      assert.equal(settled, false, 'still inside the grace');
+      t.mock.timers.tick(1);
+      return answer;
+    })
+    .then((value) => assert.equal(value, null));
 });
 
 test('a login shell that gave no PATH is asked again after a minute, and one that gave it is asked once', { skip: process.platform === 'win32' }, async (t) => {
@@ -48,7 +52,10 @@ test('a login shell that gave no PATH is asked again after a minute, and one tha
   });
   const original = process.env.SHELL;
   process.env.SHELL = '/bin/sh';
-  t.after(() => { if (original === undefined) delete process.env.SHELL; else process.env.SHELL = original; });
+  t.after(() => {
+    if (original === undefined) delete process.env.SHELL;
+    else process.env.SHELL = original;
+  });
   assert.equal(await loginPath(), null);
   assert.equal(await loginPath(), null);
   assert.equal(asked.length, 1, 'a failed answer is kept for a while');
@@ -72,7 +79,9 @@ test('the walk of a folder reads no more than MAX_DIRS folders, and lets the app
   let reads = 0;
   let turnedAtLastRead = false;
   let turned = false;
-  setImmediate(() => { turned = true; });
+  setImmediate(() => {
+    turned = true;
+  });
   t.mock.method(fs, 'readdirSync', (dir) => {
     reads++;
     turnedAtLastRead = turned;

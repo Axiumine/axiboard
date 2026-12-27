@@ -12,7 +12,10 @@ const { createSquadDelivery } = require(srcPaths.file('squad-delivery'));
 
 const LINE = 'axiboard: message 0007 from reviewer. Run the read_messages tool.';
 const NEWER = 'axiboard: message 0008 from lead. Run the read_messages tool.';
-const turn = () => new Promise((resolve) => { setImmediate(resolve); });
+const turn = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /** A delivery over sessions whose state a test sets, with a fake clock and an OpenCode service it scripts. */
 function makeDelivery() {
@@ -25,19 +28,41 @@ function makeDelivery() {
     finds: [],
     idleChecks: [],
     // What the service answers, in order; then the last one again.
-    confirm: [true], sends: ['sent'], found: ['found'],
+    confirm: [true],
+    sends: ['sent'],
+    found: ['found'],
     ids: 0,
   };
   const next = (list) => (list.length > 1 ? list.shift() : list[0]);
   app.delivery = createSquadDelivery({
-    stateOf: id => app.states.get(id) ?? null,
-    write: (id, data) => { app.written.push([id, data]); },
-    confirmIdle: async (id) => { app.idleChecks.push(id); await turn(); return typeof app.confirm[0] === 'function' ? app.confirm[0](id) : next(app.confirm); },
-    sendPrompt: async (id, line, messageId) => { app.prompts.push([id, line, messageId]); await turn(); return next(app.sends); },
-    findPrompt: async (id, messageId) => { app.finds.push([id, messageId]); await turn(); return next(app.found); },
+    stateOf: (id) => app.states.get(id) ?? null,
+    write: (id, data) => {
+      app.written.push([id, data]);
+    },
+    confirmIdle: async (id) => {
+      app.idleChecks.push(id);
+      await turn();
+      return typeof app.confirm[0] === 'function' ? app.confirm[0](id) : next(app.confirm);
+    },
+    sendPrompt: async (id, line, messageId) => {
+      app.prompts.push([id, line, messageId]);
+      await turn();
+      return next(app.sends);
+    },
+    findPrompt: async (id, messageId) => {
+      app.finds.push([id, messageId]);
+      await turn();
+      return next(app.found);
+    },
     newMessageId: () => `msg_${++app.ids}`,
-    setTimer: (fn, ms) => { const timer = { at: clock + ms, fn }; timers.add(timer); return timer; },
-    clearTimer: (timer) => { timers.delete(timer); },
+    setTimer: (fn, ms) => {
+      const timer = { at: clock + ms, fn };
+      timers.add(timer);
+      return timer;
+    },
+    clearTimer: (timer) => {
+      timers.delete(timer);
+    },
   });
   /** A session's state now, and the event that says it changed. */
   app.set = (id, state) => {
@@ -48,7 +73,7 @@ function makeDelivery() {
   app.wait = async (ms) => {
     const end = clock + ms;
     for (;;) {
-      const due = [...timers].filter(timer => timer.at <= end).sort((a, b) => a.at - b.at)[0];
+      const due = [...timers].filter((timer) => timer.at <= end).sort((a, b) => a.at - b.at)[0];
       if (!due) break;
       timers.delete(due);
       clock = due.at;
@@ -58,7 +83,7 @@ function makeDelivery() {
     clock = end;
     for (let i = 0; i < 10; i++) await turn();
   };
-  app.typed = id => app.written.filter(([to]) => to === id).map(([, data]) => data);
+  app.typed = (id) => app.written.filter(([to]) => to === id).map(([, data]) => data);
   return app;
 }
 
@@ -123,7 +148,7 @@ test("the user's draft holds it: text typed and not sent; Enter, Ctrl-C or Ctrl-
   }
 });
 
-test('keys that type nothing open no draft: arrows, the focus reports of a window, a paste\'s marks around nothing', async () => {
+test("keys that type nothing open no draft: arrows, the focus reports of a window, a paste's marks around nothing", async () => {
   const app = makeDelivery();
   app.set('s1', {});
   app.delivery.onUserInput('s1', '\x1b[A\x1b[B\x1bOA\x1b[I\x1b[O\x1b[200~\x1b[201~\x7f\t');
@@ -208,7 +233,10 @@ test('a session that gets another id keeps its line, its draft and its wait', as
   assert.deepEqual(app.written, [], 'the draft came along');
   app.delivery.onUserInput('real', '\r');
   await app.wait(1580);
-  assert.deepEqual(app.written, [['real', LINE], ['real', '\r']]);
+  assert.deepEqual(app.written, [
+    ['real', LINE],
+    ['real', '\r'],
+  ]);
 });
 
 // --- OpenCode: its service, never its terminal ---
@@ -271,10 +299,12 @@ test('OpenCode: not sent when the service does not say idle, when the session wa
 test('OpenCode: a question that comes while the service is asked holds the line', async () => {
   const app = makeDelivery();
   app.set('oc', OPENCODE);
-  app.confirm = [() => {
-    app.set('oc', { attention: true });
-    return true;
-  }];
+  app.confirm = [
+    () => {
+      app.set('oc', { attention: true });
+      return true;
+    },
+  ];
   app.delivery.enqueue('oc', LINE);
   await app.wait(20_000);
   assert.deepEqual(app.prompts, []);
@@ -285,7 +315,13 @@ test('OpenCode: after a lost answer the message is looked for, and sent again wi
   for (const [found, expected] of [
     ['found', [['oc', LINE, 'msg_1']]],
     ['unknown', [['oc', LINE, 'msg_1']]],
-    ['missing', [['oc', LINE, 'msg_1'], ['oc', LINE, 'msg_1']]],
+    [
+      'missing',
+      [
+        ['oc', LINE, 'msg_1'],
+        ['oc', LINE, 'msg_1'],
+      ],
+    ],
   ]) {
     const app = makeDelivery();
     app.sends = ['unknown', 'sent'];
@@ -310,8 +346,14 @@ test('OpenCode: one whose answer was lost is looked for first at the next idle; 
   lost.set('oc', { busy: true });
   lost.set('oc', { busy: false });
   await lost.wait(20_000);
-  assert.deepEqual(lost.finds, [['oc', 'msg_1'], ['oc', 'msg_1']]);
-  assert.deepEqual(lost.prompts, [['oc', LINE, 'msg_1'], ['oc', LINE, 'msg_1']]);
+  assert.deepEqual(lost.finds, [
+    ['oc', 'msg_1'],
+    ['oc', 'msg_1'],
+  ]);
+  assert.deepEqual(lost.prompts, [
+    ['oc', LINE, 'msg_1'],
+    ['oc', LINE, 'msg_1'],
+  ]);
 
   const refused = makeDelivery();
   refused.sends = ['failed', 'sent'];
@@ -323,6 +365,9 @@ test('OpenCode: one whose answer was lost is looked for first at the next idle; 
   refused.set('oc', { busy: false });
   await refused.wait(20_000);
   assert.deepEqual(refused.finds, []);
-  assert.deepEqual(refused.prompts, [['oc', LINE, 'msg_1'], ['oc', LINE, 'msg_2']]);
+  assert.deepEqual(refused.prompts, [
+    ['oc', LINE, 'msg_1'],
+    ['oc', LINE, 'msg_2'],
+  ]);
   for (const app of [lost, refused]) assert.deepEqual(app.written, []);
 });

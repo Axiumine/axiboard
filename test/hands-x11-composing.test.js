@@ -13,7 +13,7 @@ const srcPaths = require('../testing/paths');
 
 const { askProgram, isComposing, ownPrograms } = require(srcPaths.file('src/main/hands/x11-composing'));
 
-const said = text => ({ how: 'said', text });
+const said = (text) => ({ how: 'said', text });
 const FAILED = { how: 'failed', text: '' };
 /** The programs that run, and what those that are asked answer. */
 async function asking(running, answers = {}, env = {}) {
@@ -26,7 +26,7 @@ async function asking(running, answers = {}, env = {}) {
 }
 const takes = async (...given) => (await asking(...given)).takes;
 
-test('one that does not run takes nothing, and is not asked: the question alone would start it, in the place of the user\'s', async () => {
+test("one that does not run takes nothing, and is not asked: the question alone would start it, in the place of the user's", async () => {
   for (const env of [{}, { XMODIFIERS: '@im=ibus', GTK_IM_MODULE: 'fcitx', QT_IM_MODULE: 'fcitx5' }]) {
     assert.deepEqual(await asking([], { 'fcitx5-remote': said('2\n') }, env), { takes: false, asked: [] });
   }
@@ -67,13 +67,19 @@ test('so may one that is named to the programs and that nobody here knows how to
 /** A folder of its own, gone after the test. */
 function folderFor(t) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'composing-'));
-  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
   return folder;
 }
 
 test('the programs that run are those of the user, by what the system calls them', (t) => {
   const proc = folderFor(t);
-  for (const [name, comm] of [['12', 'ibus-daemon\n'], ['7', 'bash\n'], ['self', 'node\n']]) {
+  for (const [name, comm] of [
+    ['12', 'ibus-daemon\n'],
+    ['7', 'bash\n'],
+    ['self', 'node\n'],
+  ]) {
     fs.mkdirSync(path.join(proc, name));
     fs.writeFileSync(path.join(proc, name, 'comm'), comm);
   }
@@ -87,7 +93,10 @@ test('the programs that run are those of the user, by what the system calls them
 
 test('a program is asked, and how it ended is told apart', { skip: process.platform === 'win32' && 'its programs are scripts' }, async (t) => {
   const folder = folderFor(t);
-  const program = (name, script) => { fs.writeFileSync(path.join(folder, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 }); return path.join(folder, name); };
+  const program = (name, script) => {
+    fs.writeFileSync(path.join(folder, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return path.join(folder, name);
+  };
   assert.deepEqual(await askProgram(program('tells', 'echo "$1"'), ['engine']), said('engine\n'));
   assert.deepEqual(await askProgram(program('fails', 'exit 1'), []), FAILED);
   assert.deepEqual(await askProgram(path.join(folder, 'none'), []), { how: 'missing', text: '' });

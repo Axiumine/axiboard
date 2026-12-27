@@ -17,5 +17,7 @@ export function sendTerminalCommand(sessionId: string, command: TerminalCommand)
 /** Listen for commands; returns the function that stops listening. */
 export function onTerminalCommand(listener: Listener): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }

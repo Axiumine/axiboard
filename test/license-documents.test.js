@@ -13,7 +13,7 @@ const path = require('path');
 const { createLicenseDocuments, ABOUT } = require(srcPaths.file('license-documents'));
 const pkg = require('../package.json');
 
-const read = file => fs.readFileSync(srcPaths.file(file), 'utf8');
+const read = (file) => fs.readFileSync(srcPaths.file(file), 'utf8');
 
 function write(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -26,7 +26,10 @@ function documents(t, { platform = 'darwin', arch = 'x64', packaged = true, file
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const file of files) write(path.join(root, file), `text of ${file}`);
   const docs = createLicenseDocuments({
-    packaged, platform, arch, openPath,
+    packaged,
+    platform,
+    arch,
+    openPath,
     resourcesPath: path.join(root, 'resources'),
     execDir: path.join(root, 'exec'),
     appDir: path.join(root, 'repo'),
@@ -34,8 +37,8 @@ function documents(t, { platform = 'darwin', arch = 'x64', packaged = true, file
   return { docs, root };
 }
 
-const LICENSES = ['LICENSE.txt', 'THIRD-PARTY-NOTICES.txt'].map(f => `resources/licenses/${f}`);
-const HERDR = ['LICENSE', 'THIRD-PARTY-NOTICES'].map(f => `resources/licenses/herdr-core/${f}`);
+const LICENSES = ['LICENSE.txt', 'THIRD-PARTY-NOTICES.txt'].map((f) => `resources/licenses/${f}`);
+const HERDR = ['LICENSE', 'THIRD-PARTY-NOTICES'].map((f) => `resources/licenses/herdr-core/${f}`);
 const BESIDE = ['exec/LICENSE.electron.txt', 'exec/LICENSES.chromium.html'];
 const PACKED = {
   darwin: [...LICENSES, ...HERDR, 'resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', 'resources/licenses/electron/LICENSE', 'resources/licenses/electron/LICENSES.chromium.html'],
@@ -47,41 +50,57 @@ test('every document is found where the packed app of each system has it', (t) =
   for (const [platform, files] of Object.entries(PACKED)) {
     const { docs } = documents(t, { platform, files });
     const list = docs.list();
-    assert.deepEqual(list.filter(d => !d.available), [], platform);
-    assert.equal(list.filter(d => d.id !== 'speech-models').length, files.length, `${platform}: a file no document shows, or the other way round`);
-    const texts = list.filter(d => d.kind === 'text').map(d => docs.read(d.id).text);
+    assert.deepEqual(
+      list.filter((d) => !d.available),
+      [],
+      platform,
+    );
+    assert.equal(list.filter((d) => d.id !== 'speech-models').length, files.length, `${platform}: a file no document shows, or the other way round`);
+    const texts = list.filter((d) => d.kind === 'text').map((d) => docs.read(d.id).text);
     assert.equal(new Set(texts).size, texts.length, `${platform}: two documents show one file`);
   }
 });
 
-test('the bundled GitLab CLI\'s licence is listed beside the GitHub CLI\'s, and shows its own file', (t) => {
+test("the bundled GitLab CLI's licence is listed beside the GitHub CLI's, and shows its own file", (t) => {
   const { docs } = documents(t, { files: PACKED.linux });
-  const ids = docs.list().map(d => d.id);
+  const ids = docs.list().map((d) => d.id);
   assert.equal(ids.indexOf('glab'), ids.indexOf('gh') + 1);
-  assert.equal(docs.list().find(d => d.id === 'glab').title, 'GitLab CLI');
+  assert.equal(docs.list().find((d) => d.id === 'glab').title, 'GitLab CLI');
   assert.equal(docs.read('glab').text, 'text of resources/bin/glab.LICENSE');
 });
 
-test('the list starts with the app\'s own licence, and tells the window no path', (t) => {
+test("the list starts with the app's own licence, and tells the window no path", (t) => {
   const { docs, root } = documents(t, { files: PACKED.darwin });
-  assert.deepEqual(docs.list().slice(0, 2).map(d => d.id), ['product', 'third-party']);
+  assert.deepEqual(
+    docs
+      .list()
+      .slice(0, 2)
+      .map((d) => d.id),
+    ['product', 'third-party'],
+  );
   assert.equal(docs.list()[0].title, 'Axiboard');
   assert.ok(!JSON.stringify(docs.list()).includes(root));
 });
 
 test('the speech models, which the app downloads and does not carry, have their credits in the app itself', (t) => {
   const { docs } = documents(t, { packaged: false });
-  assert.deepEqual(docs.list().find(d => d.id === 'speech-models'), { id: 'speech-models', title: 'Speech models', kind: 'text', available: true });
+  assert.deepEqual(
+    docs.list().find((d) => d.id === 'speech-models'),
+    { id: 'speech-models', title: 'Speech models', kind: 'text', available: true },
+  );
   assert.match(docs.read('speech-models').text, /Parakeet Ultra\nLicense: CC-BY-4\.0/);
   const arm = documents(t, { platform: 'win32', arch: 'arm64' });
-  assert.ok(arm.docs.list().every(d => d.id !== 'speech-models'), 'Windows on Arm has no dictation');
+  assert.ok(
+    arm.docs.list().every((d) => d.id !== 'speech-models'),
+    'Windows on Arm has no dictation',
+  );
 });
 
 test('there is no herdr-core in the app for Windows on Arm, so none of its documents', (t) => {
-  const { docs } = documents(t, { platform: 'win32', arch: 'arm64', files: PACKED.win32.filter(f => !HERDR.includes(f)) });
-  assert.ok(docs.list().every(d => !d.id.startsWith('herdr-core')));
+  const { docs } = documents(t, { platform: 'win32', arch: 'arm64', files: PACKED.win32.filter((f) => !HERDR.includes(f)) });
+  assert.ok(docs.list().every((d) => !d.id.startsWith('herdr-core')));
   assert.ok(docs.read('herdr-core').error);
-  assert.ok(docs.list().every(d => d.available));
+  assert.ok(docs.list().every((d) => d.available));
 });
 
 test('from the source, the documents come from the repository, and one it does not have says so', (t) => {
@@ -91,7 +110,7 @@ test('from the source, the documents come from the repository, and one it does n
   });
   assert.equal(docs.read('product').text, 'text of repo/LICENSE');
   assert.equal(docs.read('electron').text, 'text of repo/node_modules/electron/dist/LICENSE');
-  assert.equal(docs.list().find(d => d.id === 'third-party').available, false);
+  assert.equal(docs.list().find((d) => d.id === 'third-party').available, false);
   assert.match(docs.read('third-party').error, /not in this copy of the app/);
 });
 
@@ -102,10 +121,16 @@ test('only the known ids are read: no path, no property of an object, nothing el
   }
 });
 
-test('Chromium\'s page opens outside the app, and only that one', async (t) => {
+test("Chromium's page opens outside the app, and only that one", async (t) => {
   const opened = [];
-  const { docs, root } = documents(t, { files: PACKED.darwin, openPath: async (file) => { opened.push(file); return ''; } });
-  assert.equal(docs.list().find(d => d.id === 'chromium').kind, 'page');
+  const { docs, root } = documents(t, {
+    files: PACKED.darwin,
+    openPath: async (file) => {
+      opened.push(file);
+      return '';
+    },
+  });
+  assert.equal(docs.list().find((d) => d.id === 'chromium').kind, 'page');
   assert.ok(docs.read('chromium').error, 'its 19 MB of HTML are not read into the window');
   assert.deepEqual(await docs.open('chromium'), { ok: true });
   assert.deepEqual(opened, [path.join(root, 'resources/licenses/electron/LICENSES.chromium.html')]);
@@ -120,7 +145,7 @@ test('a page that is missing or cannot be opened says why', async (t) => {
   assert.deepEqual(await failing.docs.open('chromium'), { error: 'No application' });
 });
 
-test('the About panel shows the app\'s copyright', () => {
+test("the About panel shows the app's copyright", () => {
   assert.deepEqual(ABOUT, { copyright: pkg.build.copyright });
   assert.match(read('src/main/app/app-menu.ts'), /app\.setAboutPanelOptions\(\{[^}]*\.\.\.ABOUT/);
 });
@@ -146,5 +171,5 @@ test('Settings and the app menu open the licences, and a phone cannot ask for th
     assert.ok(preload.includes(`ipcRenderer.invoke('${channel}'`), channel);
     assert.ok(!read('remote-api.js').includes(channel), channel);
   }
-  assert.ok(menu.includes('\'show-licenses\'') && preload.includes('\'show-licenses\''));
+  assert.ok(menu.includes("'show-licenses'") && preload.includes("'show-licenses'"));
 });

@@ -31,41 +31,9 @@ import type { CallOutcome, SessionControl } from './session-control';
 import { ImageAnswer, imageResult, textResult, type ToolResult } from './tool-image';
 import { INSTRUCTIONS } from './session-control-tools';
 import type { Asker } from './merge-queue/session-bridge';
+import type { Logger, RpcAnswer, RpcContext, RpcControl, RpcError, RpcMessage } from './session-control-mcp-types';
 
-/** A JSON-RPC message as far as it is read here: anything may come in. */
-type RpcMessage = Record<string, unknown>;
-
-interface RpcError {
-  code: number;
-  message: string;
-}
-
-/** Who makes a call (control.checkCaller): its current id, or the reason for the agent. */
-type Caller = { ok: true; callerId: string } | { ok: false; error: string };
-
-interface RpcContext {
-  resolveCaller: () => Caller | Promise<Caller>;
-  signal: AbortSignal;
-  /** The folder of a connection that serves a whole folder (OpenCode's). */
-  folder?: string;
-}
-
-/** What runs the tools: the sessions' core, with what it says to some callers only (merge-queue/session-bridge.ts), or that of the apps outside Axiboard (external/). */
-type RpcControl = Pick<SessionControl, 'call' | 'tools'> & {
-  toolsFor?: (asker: Asker) => Promise<unknown[]>;
-  /** What is said after INSTRUCTIONS. */
-  instructionsFor?: (asker: Asker) => Promise<string>;
-  /** What is said in place of INSTRUCTIONS, which are for a session. */
-  instructions?: (asker: Asker) => string;
-  /** Whether who calls may have an image: only a session does, never an app outside Axiboard. */
-  givesImages?: boolean;
-};
-
-export type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
-
-interface Logger {
-  error: (...args: unknown[]) => void;
-}
+export type { RpcAnswer };
 
 // The first one is the answer to a client that asks for any other.
 const PROTOCOL_VERSIONS: string[] = ['2025-06-18', '2025-03-26'];
@@ -136,7 +104,6 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
     const caller = await resolveCaller();
     return resultOf(caller.ok ? await control.call(caller.callerId, name, args, { signal }) : caller, control.givesImages ?? false);
   }
-
   /** Who asks what there is to use. */
   async function askerOf({ resolveCaller, folder }: RpcContext): Promise<Asker> {
     const caller = await resolveCaller();
@@ -144,23 +111,23 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
   }
 
   async function initialize(params: unknown, context: RpcContext) {
-    const asked = PROTOCOL_VERSIONS.find(version => version === fieldsOf(params).protocolVersion);
-    return {
-      protocolVersion: asked ?? PROTOCOL_VERSIONS[0],
-      capabilities: { tools: {} },
-      serverInfo: { name: 'axiboard', version: appVersion },
-      instructions: await instructionsOf(control, () => askerOf(context)),
-    };
+    const asked = PROTOCOL_VERSIONS.find((version) => version === fieldsOf(params).protocolVersion);
+    return { protocolVersion: asked ?? PROTOCOL_VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'axiboard', version: appVersion }, instructions: await instructionsOf(control, () => askerOf(context)) };
   }
 
   /** A request's { result } or { error }. */
   async function answerTo({ method, params }: RpcMessage, context: RpcContext): Promise<{ result?: unknown; error?: RpcError }> {
     switch (method) {
-      case 'initialize': return { result: await initialize(params, context) };
-      case 'ping': return { result: {} };
-      case 'tools/list': return { result: { tools: control.toolsFor ? await control.toolsFor(await askerOf(context)) : control.tools() } };
-      case 'tools/call': return isToolCall(params) ? { result: await callTool(params, context) } : { error: INVALID_PARAMS };
-      default: return { error: METHOD_NOT_FOUND };
+      case 'initialize':
+        return { result: await initialize(params, context) };
+      case 'ping':
+        return { result: {} };
+      case 'tools/list':
+        return { result: { tools: control.toolsFor ? await control.toolsFor(await askerOf(context)) : control.tools() } };
+      case 'tools/call':
+        return isToolCall(params) ? { result: await callTool(params, context) } : { error: INVALID_PARAMS };
+      default:
+        return { error: METHOD_NOT_FOUND };
     }
   }
 
@@ -170,7 +137,7 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
     if (!kind) return { jsonrpc: '2.0', id: isId(id) ? id : null, error: INVALID_REQUEST };
     if (kind !== 'request') return null;
     try {
-      return { jsonrpc: '2.0', id, ...await answerTo(fieldsOf(message), context) };
+      return { jsonrpc: '2.0', id, ...(await answerTo(fieldsOf(message), context)) };
     } catch (err) {
       log.error('[session-control] could not answer a request', err);
       return { jsonrpc: '2.0', id, error: INTERNAL_ERROR };
@@ -298,7 +265,7 @@ function createCalls(handleRpc: RpcHandler, control: SessionControl) {
    */
   async function run(message: unknown, { socket, token, sessionId }: Sender) {
     const cancelledId = cancelledRequest(message);
-    if (cancelledId !== undefined) abort(call => call.token === token && call.id === cancelledId);
+    if (cancelledId !== undefined) abort((call) => call.token === token && call.id === cancelledId);
 
     const call = { socket, token, id: fieldsOf(message).id, controller: new AbortController() };
     calls.add(call);
@@ -388,7 +355,9 @@ function createRequestListener(answering: Answering, log: Logger) {
 
   return function onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
     let isAccepted = false;
-    handleRequest(req, res, () => { isAccepted = true; }).catch((err: unknown) => {
+    handleRequest(req, res, () => {
+      isAccepted = true;
+    }).catch((err: unknown) => {
       // Before that, anybody may have sent it, as often as they like.
       if (isAccepted) log.error('[session-control] could not handle a request', err);
       if (res.headersSent) res.destroy();
@@ -435,13 +404,15 @@ function openServer(wantedPort: number, { onRequest, onClose, onFailed, log }: S
     // Before it listens, start rejects with it.
     if (opened.port !== null) log.error('[session-control] an error in the MCP server', err);
   });
-  opened.started = listen(server, wantedPort, opened.starting.signal).then((port) => {
-    opened.port = port;
-    return port;
-  }).catch((err: unknown) => {
-    onFailed(opened);
-    throw err;
-  });
+  opened.started = listen(server, wantedPort, opened.starting.signal)
+    .then((port) => {
+      opened.port = port;
+      return port;
+    })
+    .catch((err: unknown) => {
+      onFailed(opened);
+      throw err;
+    });
   return opened;
 }
 
@@ -462,12 +433,17 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
   let current: Opened | null = null; // from start to stop: { server, port (null until it listens), starting, started }
   let closed: Promise<void> = Promise.resolve(); // when the last one stopped is closed
 
-  const open = (wantedPort: number): Opened => openServer(wantedPort, {
-    onRequest,
-    log,
-    onClose: socket => { calls.abort(call => call.socket === socket); },
-    onFailed: (opened) => { if (current === opened) current = null; },
-  });
+  const open = (wantedPort: number): Opened =>
+    openServer(wantedPort, {
+      onRequest,
+      log,
+      onClose: (socket) => {
+        calls.abort((call) => call.socket === socket);
+      },
+      onFailed: (opened) => {
+        if (current === opened) current = null;
+      },
+    });
 
   async function start(port: number): Promise<number> {
     current ??= open(port);
@@ -479,7 +455,9 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
       const { server, starting } = current;
       current = null;
       starting.abort();
-      closed = new Promise<void>((resolve) => { server.close(() => resolve()); });
+      closed = new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      });
       server.closeAllConnections();
     }
     calls.abortAll();

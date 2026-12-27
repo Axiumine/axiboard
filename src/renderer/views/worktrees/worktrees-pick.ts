@@ -24,9 +24,7 @@ export function wtPickable(wt: Worktree): boolean {
 export function wtPickedRows(state: WtPickState): WtPickedRow[] {
   const picked = state.picked;
   if (!picked) return [];
-  return (state.repositories || []).flatMap(repo => (repo.worktrees || [])
-    .filter(wt => picked.has(wt.path) && wtPickable(wt))
-    .map(wt => ({ repo, wt })));
+  return (state.repositories || []).flatMap((repo) => (repo.worktrees || []).filter((wt) => picked.has(wt.path) && wtPickable(wt)).map((wt) => ({ repo, wt })));
 }
 
 export function wtTogglePicked(state: WtPickState, path: string): void {
@@ -38,8 +36,14 @@ export function wtTogglePicked(state: WtPickState, path: string): void {
 /** Tick every row the list shows: the filtered ones of the open repositories. */
 export function wtPickShown(project: WorktreesProject, state: WtPickState): void {
   const model = wtListModel(project, state);
-  const shown = model.kind === 'groups' ? model.groups.filter(group => !group.closed).flatMap(group => group.rows) : [];
-  state.picked = new Set([...(state.picked || []), ...shown.map(row => row.wt).filter(wtPickable).map(wt => wt.path)]);
+  const shown = model.kind === 'groups' ? model.groups.filter((group) => !group.closed).flatMap((group) => group.rows) : [];
+  state.picked = new Set([
+    ...(state.picked || []),
+    ...shown
+      .map((row) => row.wt)
+      .filter(wtPickable)
+      .map((wt) => wt.path),
+  ]);
 }
 
 /** The rows ticked to remove together, while the tab is picking them; null otherwise. */

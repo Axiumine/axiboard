@@ -138,10 +138,7 @@ DuoStack.Protected = JSStack.Protected;
 function AppStackSwitch({ children, ...props }: StackProps) {
   const twoPanes = useTwoPanes();
   if (twoPanes) return <DuoStack {...props}>{children}</DuoStack>;
-  const screens = Children.map(children, (child) =>
-    isValidElement(child) && child.type === JSStack.Screen
-      ? createElement(Stack.Screen, { ...(child.props as ComponentProps<typeof Stack.Screen>), key: child.key ?? undefined })
-      : child);
+  const screens = Children.map(children, (child) => (isValidElement(child) && child.type === JSStack.Screen ? createElement(Stack.Screen, { ...(child.props as ComponentProps<typeof Stack.Screen>), key: child.key ?? undefined }) : child));
   return <Stack {...props}>{screens}</Stack>;
 }
 AppStackSwitch.Screen = JSStack.Screen;

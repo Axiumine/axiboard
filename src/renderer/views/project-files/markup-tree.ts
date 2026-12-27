@@ -3,8 +3,14 @@
 // The reader of icon markup (HtmlNodes.tsx): a string into a tree of elements and text.
 import { present } from '../../../common/present';
 
-interface TextNode { text: string }
-export interface ElementNode { tag: string; attrs: [string, string][]; children: Tree[] }
+interface TextNode {
+  text: string;
+}
+export interface ElementNode {
+  tag: string;
+  attrs: [string, string][];
+  children: Tree[];
+}
 export type Tree = TextNode | ElementNode;
 
 export const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
@@ -21,7 +27,11 @@ function decode(text: string): string {
 const NAME = /[^\s=/>]+/y;
 
 /** Where the reading is: the text, the next character and the elements still open. */
-interface Reader { html: string; at: number; stack: ElementNode[] }
+interface Reader {
+  html: string;
+  at: number;
+  stack: ElementNode[];
+}
 
 const top = (reader: Reader): ElementNode => present(reader.stack.at(-1), 'open element');
 
@@ -64,7 +74,10 @@ function readValue(reader: Reader): string {
 function readAttribute(reader: Reader, element: ElementNode): void {
   NAME.lastIndex = reader.at;
   const attr = NAME.exec(reader.html);
-  if (!attr) { reader.at += 1; return; }
+  if (!attr) {
+    reader.at += 1;
+    return;
+  }
   reader.at = NAME.lastIndex;
   element.attrs.push([attr[0], decode(readValue(reader))]);
 }
@@ -75,8 +88,14 @@ function readAttributes(reader: Reader, element: ElementNode): boolean {
   for (;;) {
     while (reader.at < html.length && /\s/.test(html.charAt(reader.at))) reader.at += 1;
     if (reader.at >= html.length) return false;
-    if (html[reader.at] === '>') { reader.at += 1; return false; }
-    if (html[reader.at] === '/' && html[reader.at + 1] === '>') { reader.at += 2; return true; }
+    if (html[reader.at] === '>') {
+      reader.at += 1;
+      return false;
+    }
+    if (html[reader.at] === '/' && html[reader.at + 1] === '>') {
+      reader.at += 2;
+      return true;
+    }
     if (html[reader.at] === '/') reader.at += 1;
     else readAttribute(reader, element);
   }
@@ -85,7 +104,11 @@ function readAttributes(reader: Reader, element: ElementNode): boolean {
 function readElement(reader: Reader): void {
   NAME.lastIndex = reader.at + 1;
   const named = NAME.exec(reader.html);
-  if (!named) { top(reader).children.push({ text: '<' }); reader.at += 1; return; }
+  if (!named) {
+    top(reader).children.push({ text: '<' });
+    reader.at += 1;
+    return;
+  }
   const element: ElementNode = { tag: named[0], attrs: [], children: [] };
   reader.at = NAME.lastIndex;
   const selfClosing = readAttributes(reader, element);

@@ -7,9 +7,7 @@ import type { GithubIssueDetailAnswer, GithubIssueEvent, GithubIssueHead, Github
 
 import { REACTIONS } from '@/pulls/model';
 
-export type {
-  GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssueHead, GithubIssueRow, GithubIssuesAnswer,
-} from '@axiboard/shared/remote/dto-issues';
+export type { GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssueHead, GithubIssueRow, GithubIssuesAnswer } from '@axiboard/shared/remote/dto-issues';
 
 /** Where a view reads: the project, the folder of its repository, the remote chosen there (none: the default). */
 export type RepoRef = { projectId: string; folder: string; remote: string | undefined };
@@ -57,13 +55,14 @@ export type IssuePage = {
 };
 
 /** A comment, or one line for an event. */
-export type IssueEntry =
-  | { kind: 'comment'; key: string; byline: string; at: string | null; marks: string; body: string; reactions: string }
-  | { kind: 'event'; key: string; text: string; at: string | null };
+export type IssueEntry = { kind: 'comment'; key: string; byline: string; at: string | null; marks: string; body: string; reactions: string } | { kind: 'event'; key: string; text: string; at: string | null };
 
 /** Marks joined as they follow a time: " · edited · locked", or nothing. */
 export function marksOf(...marks: (string | false | null | undefined)[]): string {
-  return marks.filter(Boolean).map((mark) => ` · ${mark}`).join('');
+  return marks
+    .filter(Boolean)
+    .map((mark) => ` · ${mark}`)
+    .join('');
 }
 
 /** The lines under an issue's labels. */
@@ -79,8 +78,15 @@ export function factsOf(assignees: readonly { login: string }[], milestone: stri
 
 export function githubLine(row: GithubIssueRow): IssueLine {
   return {
-    number: row.number, title: row.title, open: row.state === 'OPEN', author: row.author, at: row.updatedAt ?? row.createdAt,
-    comments: row.comments, assignees: row.assignees.map((person) => person.login), labels: row.labels, confidential: false,
+    number: row.number,
+    title: row.title,
+    open: row.state === 'OPEN',
+    author: row.author,
+    at: row.updatedAt ?? row.createdAt,
+    comments: row.comments,
+    assignees: row.assignees.map((person) => person.login),
+    labels: row.labels,
+    confidential: false,
   };
 }
 

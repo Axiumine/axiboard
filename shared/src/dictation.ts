@@ -12,7 +12,10 @@ const DICTATION_MS = 120_000;
 const DICTATION_PIECE_SAMPLES = DICTATION_RATE / 4;
 
 /** What was said. `isPartial`: the computer was too slow for some of it, which is not in the text. */
-interface Dictated { text: string; isPartial: boolean }
+interface Dictated {
+  text: string;
+  isPartial: boolean;
+}
 
 export { DICTATION_MS, DICTATION_PIECE_SAMPLES, DICTATION_RATE };
 export type { Dictated };

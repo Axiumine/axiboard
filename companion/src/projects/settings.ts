@@ -24,7 +24,10 @@ export function projectHue(id: string): number {
  * two tracks in a project never share one.
  */
 export function trackColor(project: Pick<Project, 'id' | 'tracks'>, track: Pick<Track, 'id'>): string {
-  const index = Math.max(0, project.tracks.findIndex((t) => t.id === track.id));
+  const index = Math.max(
+    0,
+    project.tracks.findIndex((t) => t.id === track.id),
+  );
   const h = Math.round((projectHue(project.id) + 40 + index * 137.5) % 360);
   return `hsl(${h}, 78%, 72%)`;
 }
@@ -51,12 +54,7 @@ export function projectCwdChoices(project: Pick<Project, 'root' | 'folders' | 'd
 /** A track's: the project's default, or the project folder itself when the default is elsewhere. */
 export function trackCwdChoices(project: Pick<Project, 'root' | 'folders' | 'defaultCwd'>, track: Pick<Track, 'cwd'>): Choice[] {
   const inherited = project.defaultCwd || project.root;
-  return cwdChoices(
-    project,
-    track.cwd,
-    `Project default (${basename(inherited)})`,
-    project.defaultCwd ? [{ key: project.root, label: `Project folder (${basename(project.root)})` }] : [],
-  );
+  return cwdChoices(project, track.cwd, `Project default (${basename(inherited)})`, project.defaultCwd ? [{ key: project.root, label: `Project folder (${basename(project.root)})` }] : []);
 }
 
 /** The CLI a track's new sessions use: none (ask each time), the enabled ones, and the current one if it is gone. */
@@ -69,7 +67,7 @@ export function cliChoices(harnesses: { id: string; label: string; enabled?: boo
 
 /** The branch a project's worktrees use, or null when each names its own. */
 export function projectBranchName(project: Pick<Project, 'sharedBranch' | 'branchName' | 'slug'>): string | null {
-  return project.sharedBranch === false ? null : (project.branchName || project.slug || null);
+  return project.sharedBranch === false ? null : project.branchName || project.slug || null;
 }
 
 export function branchHelp(shared: boolean): string {
@@ -113,10 +111,7 @@ export function listLines(lines: string[], max = 8): string {
  * asks it: what stops, what pauses, and the worktrees that can stay or go.
  * Null when there is nothing to ask about.
  */
-export function markDoneQuestion(
-  project: Pick<Project, 'name'>,
-  { running, schedules, worktrees }: { running: RunningWork; schedules: Pick<Schedule, 'name'>[]; worktrees: DoneWorktree[] },
-): { title: string; message: string; deleteLabel: string | null } | null {
+export function markDoneQuestion(project: Pick<Project, 'name'>, { running, schedules, worktrees }: { running: RunningWork; schedules: Pick<Schedule, 'name'>[]; worktrees: DoneWorktree[] }): { title: string; message: string; deleteLabel: string | null } | null {
   const stopLines = runningWorkLines(running);
   if (!stopLines.length && !schedules.length && !worktrees.length) return null;
   const parts = ['It moves to the Done list. Reopen it any time.'];
@@ -126,11 +121,15 @@ export function markDoneQuestion(
   if (n) {
     const lines = worktrees.map((w) => `${basename(w.path)}${w.branch ? ` · ${w.branch}` : ''}${w.dirty ? ' · uncommitted changes' : ''}`);
     const dirty = worktrees.filter((w) => w.dirty).length;
-    parts.push([
-      `${n === 1 ? 'Worktree' : `${n} worktrees`}:\n${listLines(lines)}`,
-      `Keep ${n === 1 ? 'it' : 'them'} on disk to pick up where you left off, or delete ${n === 1 ? 'this folder' : 'these folders'}: branches and their commits stay.`,
-      dirty ? `${dirty === n && n === 1 ? 'It has' : `${dirty} of them ${dirty === 1 ? 'has' : 'have'}`} uncommitted changes. Deleting loses them.` : '',
-    ].filter(Boolean).join('\n'));
+    parts.push(
+      [
+        `${n === 1 ? 'Worktree' : `${n} worktrees`}:\n${listLines(lines)}`,
+        `Keep ${n === 1 ? 'it' : 'them'} on disk to pick up where you left off, or delete ${n === 1 ? 'this folder' : 'these folders'}: branches and their commits stay.`,
+        dirty ? `${dirty === n && n === 1 ? 'It has' : `${dirty} of them ${dirty === 1 ? 'has' : 'have'}`} uncommitted changes. Deleting loses them.` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    );
   }
   return {
     title: `Mark ${project.name} as done?`,
@@ -151,7 +150,11 @@ export const REMOVE_PROJECT_WORD = 'delete';
 
 /** Whether what was typed confirms a removal: the word, in any case, spaces around it ignored. */
 export function isRemoveProjectWord(value: string | null | undefined): boolean {
-  return String(value ?? '').trim().toLowerCase() === REMOVE_PROJECT_WORD;
+  return (
+    String(value ?? '')
+      .trim()
+      .toLowerCase() === REMOVE_PROJECT_WORD
+  );
 }
 
 /** What removing a project says: the folder, the sessions and the plan, in files, stay; what the computer's database has of it goes. */

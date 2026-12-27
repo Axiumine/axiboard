@@ -28,25 +28,80 @@ function useLocalModel(chosen: string, isSeen: boolean): { state: LocalModelStat
     last.current++;
     setState(now);
   });
-  React.useEffect(() => { if (isSeen) void read(); }, [read, chosen, isSeen]);
+  React.useEffect(() => {
+    if (isSeen) void read();
+  }, [read, chosen, isSeen]);
   React.useEffect(() => {
     if (!isSeen) return undefined;
-    return listenOnThisWindow('window', 'focus', () => { void read(); });
+    return listenOnThisWindow('window', 'focus', () => {
+      void read();
+    });
   }, [read, isSeen]);
   return { state, read };
 }
 
-interface ModelProps { model: ShownModel; state: LocalModelState; chosen: string; use: (name: string) => void }
+interface ModelProps {
+  model: ShownModel;
+  state: LocalModelState;
+  chosen: string;
+  use: (name: string) => void;
+}
+
+/** Stops the download under way. A function, not a component: React keeps the node of the button that was there. */
+function cancelDownload(): React.ReactElement {
+  return (
+    <button
+      type="button"
+      className={BUTTON}
+      onClick={() => {
+        void window.api.cancelLocalModelDownload();
+      }}
+    >
+      Cancel
+    </button>
+  );
+}
 
 function ModelActions({ model: { name, isInstalled }, state: { download, isRunning }, chosen, use }: Readonly<ModelProps>): React.ReactElement | null {
   const { api } = window;
-  if (download?.name === name) return <button type="button" className={BUTTON} onClick={() => { void api.cancelLocalModelDownload(); }}>Cancel</button>;
+  if (download?.name === name) return cancelDownload();
   const isUsed = name === chosen;
   return (
     <>
-      {isInstalled || !isRunning ? null : <button type="button" className={BUTTON} disabled={download !== null} onClick={() => { void api.downloadLocalModel(name); }}>Download</button>}
-      {isUsed || !isInstalled ? null : <button type="button" className={BUTTON} onClick={() => { use(name); }}>Use</button>}
-      {isUsed ? <button type="button" className={BUTTON} onClick={() => { use(''); }}>Use none</button> : null}
+      {isInstalled || !isRunning ? null : (
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={download !== null}
+          onClick={() => {
+            void api.downloadLocalModel(name);
+          }}
+        >
+          Download
+        </button>
+      )}
+      {isUsed || !isInstalled ? null : (
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            use(name);
+          }}
+        >
+          Use
+        </button>
+      )}
+      {isUsed ? (
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            use('');
+          }}
+        >
+          Use none
+        </button>
+      ) : null}
     </>
   );
 }
@@ -73,7 +128,9 @@ function Model(props: Readonly<ModelProps>): React.ReactElement {
         {about ? <div className="settings-description">{about}</div> : null}
         <StoredFiles files={files} />
       </div>
-      <div className="voice-engine-actions"><ModelActions {...props} /></div>
+      <div className="voice-engine-actions">
+        <ModelActions {...props} />
+      </div>
     </div>
   );
 }
@@ -82,8 +139,18 @@ function NoOllama({ lookAgain }: Readonly<{ lookAgain: () => void }>): React.Rea
   return (
     <div className="settings-notice" role="alert">
       Ollama does not answer on this computer. Dictation and the commands said word by word work without it; what you ask in your own words does not.{' '}
-      <button type="button" className="voice-link" onClick={() => { void window.api.openExternal(OLLAMA); }}>Get Ollama</button>{' '}
-      <button type="button" className="voice-link" onClick={lookAgain}>Look again</button>
+      <button
+        type="button"
+        className="voice-link"
+        onClick={() => {
+          void window.api.openExternal(OLLAMA);
+        }}
+      >
+        Get Ollama
+      </button>{' '}
+      <button type="button" className="voice-link" onClick={lookAgain}>
+        Look again
+      </button>
     </div>
   );
 }
@@ -97,12 +164,18 @@ function TryModel(): React.ReactElement {
   };
   return (
     <div className="voice-try">
-      <button type="button" className={BUTTON} disabled={done === 'waiting'} onClick={start}>Try the model</button>
+      <button type="button" className={BUTTON} disabled={done === 'waiting'} onClick={start}>
+        Try the model
+      </button>
       <output className="voice-try-text">
         {done === 'waiting' ? 'The first time it takes longer: the model is read into the memory…' : null}
         {done !== 'waiting' && done?.ok ? `It understood “${done.said}” in ${inSeconds.format(done.ms / 1000)}. Nothing was done.` : null}
       </output>
-      {done !== 'waiting' && done?.ok === false ? <div className="settings-notice" role="alert">{done.error}</div> : null}
+      {done !== 'waiting' && done?.ok === false ? (
+        <div className="settings-notice" role="alert">
+          {done.error}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -113,9 +186,21 @@ export function VoiceModels({ chosen, use, isSeen }: Readonly<{ chosen: string; 
   const canTry = state.isRunning && chosen !== '' && state.problem === null && state.download === null;
   return (
     <>
-      {state.isRunning ? null : <NoOllama lookAgain={() => { void read(); }} />}
-      {state.problem ? <div className="settings-notice" role="alert">{state.problem}</div> : null}
-      {state.models.map(model => <Model key={model.name} model={model} state={state} chosen={chosen} use={use} />)}
+      {state.isRunning ? null : (
+        <NoOllama
+          lookAgain={() => {
+            void read();
+          }}
+        />
+      )}
+      {state.problem ? (
+        <div className="settings-notice" role="alert">
+          {state.problem}
+        </div>
+      ) : null}
+      {state.models.map((model) => (
+        <Model key={model.name} model={model} state={state} chosen={chosen} use={use} />
+      ))}
       {canTry ? <TryModel key={chosen} /> : null}
     </>
   );

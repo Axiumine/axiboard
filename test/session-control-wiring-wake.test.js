@@ -17,16 +17,28 @@ const LINE = 'axiboard: message 0001 from lead. Run the read_messages tool.';
 function wiringOf(id, core = { onLiveEvent() {} }) {
   const typed = [];
   const sinks = [];
-  const session = { runtime: 'claude', exited: false, _cliBusy: false, pty: { write: data => typed.push(data) } };
+  const session = { runtime: 'claude', exited: false, _cliBusy: false, pty: { write: (data) => typed.push(data) } };
   const nothing = () => {};
   const wiring = new SessionControlWiring({
     make: {
-      createSquadStore: () => ({}), createSquadDelivery, createSessionControl: () => core,
-      createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
+      createSquadStore: () => ({}),
+      createSquadDelivery,
+      createSessionControl: () => core,
+      createControlTokens: () => ({}),
+      createMcpHttpServer: () => ({}),
+      createRpcHandler: () => nothing,
+      createOpencodeTools: () => ({}),
     },
-    db: { DATA_DIR: '/data' }, log: {}, app: { getVersion: () => '1.0.0' }, getSetting: () => null,
+    db: { DATA_DIR: '/data' },
+    log: {},
+    app: { getVersion: () => '1.0.0' },
+    getSetting: () => null,
     ipcMain: { handle: nothing },
-    projects: { planTools: () => ({}) }, launcher: {}, addSink: sink => sinks.push(sink), activeSessions: new Map([[id, session]]), sessionStates,
+    projects: { planTools: () => ({}) },
+    launcher: {},
+    addSink: (sink) => sinks.push(sink),
+    activeSessions: new Map([[id, session]]),
+    sessionStates,
   });
   const send = (isBusy) => {
     session._cliBusy = isBusy;
@@ -60,22 +72,40 @@ test('a session with no command takes a wake as before', (t) => {
 
 test('what the merge queue asks about sessions comes from the app, and its tools join once it serves them', async () => {
   const typed = [];
-  const session = { runtime: 'claude', exited: false, projectPath: '/repo.worktrees/x', projectId: 'p', _cliBusy: false, pty: { write: data => typed.push(data) } };
+  const session = { runtime: 'claude', exited: false, projectPath: '/repo.worktrees/x', projectId: 'p', _cliBusy: false, pty: { write: (data) => typed.push(data) } };
   const rows = new Map();
   const posted = [];
   const nothing = () => {};
   const wiring = new SessionControlWiring({
     make: {
-      createSquadStore: () => ({ post: (message) => { posted.push(message); return { number: 1 }; } }), createSquadDelivery,
-      createSessionControl: () => ({ onLiveEvent: nothing, tools: () => [], checkCaller: id => ({ ok: true, callerId: id }) }),
-      createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
+      createSquadStore: () => ({
+        post: (message) => {
+          posted.push(message);
+          return { number: 1 };
+        },
+      }),
+      createSquadDelivery,
+      createSessionControl: () => ({ onLiveEvent: nothing, tools: () => [], checkCaller: (id) => ({ ok: true, callerId: id }) }),
+      createControlTokens: () => ({}),
+      createMcpHttpServer: () => ({}),
+      createRpcHandler: () => nothing,
+      createOpencodeTools: () => ({}),
     },
     db: {
-      DATA_DIR: '/data', getMeta: id => rows.get(id) ?? null, setSessionLaunch: (id, link) => rows.set(id, link),
-      squadMembers: squadId => [...rows.values()].filter(row => row.squadId === squadId),
+      DATA_DIR: '/data',
+      getMeta: (id) => rows.get(id) ?? null,
+      setSessionLaunch: (id, link) => rows.set(id, link),
+      squadMembers: (squadId) => [...rows.values()].filter((row) => row.squadId === squadId),
     },
-    log: {}, app: { getVersion: () => '1.0.0' }, getSetting: () => null, ipcMain: { handle: nothing },
-    projects: { planTools: () => ({}) }, launcher: {}, addSink: nothing, activeSessions: new Map([['a', session]]), sessionStates,
+    log: {},
+    app: { getVersion: () => '1.0.0' },
+    getSetting: () => null,
+    ipcMain: { handle: nothing },
+    projects: { planTools: () => ({}) },
+    launcher: {},
+    addSink: nothing,
+    activeSessions: new Map([['a', session]]),
+    sessionStates,
   });
   const host = wiring.queueHost;
   assert.deepEqual(host.liveSession('a'), { folder: '/repo.worktrees/x', projectId: 'p' });
@@ -96,14 +126,20 @@ test('what the merge queue asks about sessions comes from the app, and its tools
 });
 
 test('a session is told of the tools of the screen, and sees with them, once the app serves them', async () => {
-  const core = { onLiveEvent() {}, tools: () => [{ name: 'core' }], checkCaller: id => ({ ok: true, callerId: id }), call: async () => ({ ok: false, error: 'No such tool.' }) };
+  const core = { onLiveEvent() {}, tools: () => [{ name: 'core' }], checkCaller: (id) => ({ ok: true, callerId: id }), call: async () => ({ ok: false, error: 'No such tool.' }) };
   const { wiring } = wiringOf('a', core);
-  const names = async callerId => (await wiring.control.toolsFor({ callerId })).map(({ name }) => name);
+  const names = async (callerId) => (await wiring.control.toolsFor({ callerId })).map(({ name }) => name);
   assert.deepEqual(await names('a'), ['core']);
   assert.deepEqual(await wiring.control.call('a', 'look_at_screen', {}), { ok: false, error: 'No such tool.' });
-  wiring.serveScreen(new ScreenTools({
-    looks: { look: async looker => `seen by ${looker.id}` }, lookers: { mayLook: id => id === 'a', during: (id, look) => look({ id }) }, isOn: () => true, sees: 'windows', log: {},
-  }));
+  wiring.serveScreen(
+    new ScreenTools({
+      looks: { look: async (looker) => `seen by ${looker.id}` },
+      lookers: { mayLook: (id) => id === 'a', during: (id, look) => look({ id }) },
+      isOn: () => true,
+      sees: 'windows',
+      log: {},
+    }),
+  );
   assert.deepEqual([await names('a'), await names('b')], [['core', 'look_at_screen', 'annotate_screen'], ['core']]);
   assert.deepEqual(await wiring.control.call('a', 'look_at_screen', {}), { ok: true, value: 'seen by a' });
 });
@@ -120,18 +156,35 @@ test('what a fixer needs comes from the app: the running agents, the folder sett
   const notify = () => ({ id: 1 });
   const wiring = new SessionControlWiring({
     make: {
-      createSquadStore: () => ({}), createSquadDelivery, createSessionControl: () => ({ onLiveEvent: nothing }),
-      createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
+      createSquadStore: () => ({}),
+      createSquadDelivery,
+      createSessionControl: () => ({ onLiveEvent: nothing }),
+      createControlTokens: () => ({}),
+      createMcpHttpServer: () => ({}),
+      createRpcHandler: () => nothing,
+      createOpencodeTools: () => ({}),
     },
-    db: { DATA_DIR: '/data', getSetting: () => null, getCachedSessionInfo: id => (id === 'a' ? { runtime: 'codex' } : null) },
-    log: { info: nothing, warn: nothing }, app: { getVersion: () => '1.0.0' }, getSetting: () => null, setSetting: nothing, ipcMain: { handle: nothing },
-    projects: { planTools: () => ({}) }, launcher, addSink: nothing, activeSessions: sessions, sessionStates,
-    settingsFor: folder => ({ folder }), isCliEnabled: cli => cli === 'codex', notify, sessionsReady: async () => 'ready',
+    db: { DATA_DIR: '/data', getSetting: () => null, getCachedSessionInfo: (id) => (id === 'a' ? { runtime: 'codex' } : null) },
+    log: { info: nothing, warn: nothing },
+    app: { getVersion: () => '1.0.0' },
+    getSetting: () => null,
+    setSetting: nothing,
+    ipcMain: { handle: nothing },
+    projects: { planTools: () => ({}) },
+    launcher,
+    addSink: nothing,
+    activeSessions: sessions,
+    sessionStates,
+    settingsFor: (folder) => ({ folder }),
+    isCliEnabled: (cli) => cli === 'codex',
+    notify,
+    sessionsReady: async () => 'ready',
     createWorktree: async (projectId, spec) => {
       made.push([projectId, spec.repoPath]);
       return { error: 'no' };
     },
-    claudeConfigFiles: () => ['/config.json'], copyIncludesDecision: async () => ({ keys: [] }),
+    claudeConfigFiles: () => ['/config.json'],
+    copyIncludesDecision: async () => ({ keys: [] }),
   });
   const host = wiring.fixerHost;
   assert.equal(await host.ready(), 'ready');

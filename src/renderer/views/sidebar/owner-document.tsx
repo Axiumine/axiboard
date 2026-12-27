@@ -26,10 +26,7 @@ import { listenOnBothWindows, sidebarWindow } from './page-lookups';
 import type { AnyEventListener, GlobalTarget } from './page-lookups';
 
 export type { GlobalTarget } from './page-lookups';
-export {
-  sidebarWindow, sidebarDocument, byIdInPage, queryInPage, queryAllInPage, containsInPage, activeElementInPage,
-  listenOnBothWindows, listenOnThisWindow,
-} from './page-lookups';
+export { sidebarWindow, sidebarDocument, byIdInPage, queryInPage, queryAllInPage, containsInPage, activeElementInPage, listenOnBothWindows, listenOnThisWindow } from './page-lookups';
 
 /** The document a tree renders in (the main page's, or the detached sidebar's). */
 export const OwnerDocumentContext = createContext<Document | null>(null);

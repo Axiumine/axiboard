@@ -72,7 +72,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, visits, remotes,
   return createSourceHub({
     readers: {
       plan: planReader({ sessions, clientName }),
-      planSessions: planSessionsReader({ pendingDiffs: listPendingDiffs, sessions, isArchived: sessionId => !!db.getMeta(sessionId)?.archived }),
+      planSessions: planSessionsReader({ pendingDiffs: listPendingDiffs, sessions, isArchived: (sessionId) => !!db.getMeta(sessionId)?.archived }),
       git: gitReader,
       graph: graphReader,
       worktrees: worktreesReader(sessions),
@@ -90,26 +90,40 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, visits, remotes,
       const project = db.getProject(projectId);
       return project && { id: project.id, name: project.name, root: project.root, folders: db.listProjectFolders(projectId).map(({ path }) => path) };
     },
-    chosenRemotes: projectId => remotes.list(projectId),
+    chosenRemotes: (projectId) => remotes.list(projectId),
     watch: (by, folder, ms) => (by === 'git' ? watchGit : watchHg)(folder, ms),
     ask,
     limit: createGitHubLimit({ now, hostOf: (projectId, folder, remote) => gitHubHostOf(folder, remote ?? remotes.of(projectId, 'github', folder)), resetOf: gitHubResetOf, warn }),
-    emit, now, sessions, warn,
+    emit,
+    now,
+    sessions,
+    warn,
   });
 }
 
 /** The marks are written before the hub hears the same event, and it hears of each. */
 function followSessions({ db, addSink, activeSessions }: OverviewWiringDeps, { sessions, marks, warn }: Shared, hub: SourceHub): void {
   const recorder = createMarksRecorder({
-    marks, live: activeSessions, now: Date.now, warn,
-    isListed: sessionId => db.getCachedSessionInfo(sessionId) !== null,
-    changed: (sessionId) => { hub.hear(MARKS_CHANGED, [sessionId]); },
+    marks,
+    live: activeSessions,
+    now: Date.now,
+    warn,
+    isListed: (sessionId) => db.getCachedSessionInfo(sessionId) !== null,
+    changed: (sessionId) => {
+      hub.hear(MARKS_CHANGED, [sessionId]);
+    },
     hold: holdWrite,
   });
-  addSink((channel, args) => { recorder.hear(channel, args); });
+  addSink((channel, args) => {
+    recorder.hear(channel, args);
+  });
   beforeProjectDeleted(({ id }) => {
-    const theirs = recorder.unwritten().filter(sessionId => sessions.ownerOf(sessionId) === id);
-    return { clean: () => { recorder.drop(theirs); } };
+    const theirs = recorder.unwritten().filter((sessionId) => sessions.ownerOf(sessionId) === id);
+    return {
+      clean: () => {
+        recorder.drop(theirs);
+      },
+    };
   });
   marks.sweep();
 }
@@ -118,7 +132,9 @@ function followSessions({ db, addSink, activeSessions }: OverviewWiringDeps, { s
 const seenLater = (db: Pick<DbModule, 'getProject'>, visits: Visits): Pick<Visits, 'see'> => ({
   see(projectId, inView, at = Date.now()) {
     // By then the project may be deleted.
-    const isHeld = holdWrite(() => { if (db.getProject(projectId)) visits.see(projectId, inView, at); });
+    const isHeld = holdWrite(() => {
+      if (db.getProject(projectId)) visits.see(projectId, inView, at);
+    });
     if (!isHeld) return visits.see(projectId, inView, at);
     const since = visits.of(projectId);
     return { sinceAt: since === null ? null : new Date(since).toISOString() };
@@ -127,9 +143,15 @@ const seenLater = (db: Pick<DbModule, 'getProject'>, visits: Visits): Pick<Visit
 
 export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: OverviewWiringDeps): Overview {
   const { db, wrappers, emit, addSink, activeSessions, log } = deps;
-  const warn: Warn = (message) => { log.warn('[overview]', message); };
+  const warn: Warn = (message) => {
+    log.warn('[overview]', message);
+  };
   const layouts = new OverviewLayouts(db.database, { warn });
-  const visits = new Visits(db.database, { started: (projectId) => { hub.hear(VISIT_STARTED, [projectId]); } });
+  const visits = new Visits(db.database, {
+    started: (projectId) => {
+      hub.hear(VISIT_STARTED, [projectId]);
+    },
+  });
   const marks = new SessionMarks(db.database);
   const remotes = new ChosenRemotes(db.database);
   const shared: Shared = { sessions: createProjectSessions({ db, live: activeSessions }), marks, visits, remotes, warn };
@@ -142,16 +164,22 @@ export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Overv
     },
   });
   followSessions(deps, shared, hub);
-  addSink((channel, args) => { hub.hear(channel, args); });
+  addSink((channel, args) => {
+    hub.hear(channel, args);
+  });
   registerOverview(ipcMain, wrappers, {
     layouts,
     hub,
     visits: seenLater(db, visits),
-    isProject: projectId => db.getProject(projectId) !== null,
-    layoutChanged: (projectId) => { emit('overview-layout-changed', projectId); },
+    isProject: (projectId) => db.getProject(projectId) !== null,
+    layoutChanged: (projectId) => {
+      emit('overview-layout-changed', projectId);
+    },
     remotes,
     isGitFolder: (projectId, folder) => projectGitFolders(projectId).some(({ path }) => path === folder),
-    remoteChosen: ({ projectId, service, path, remote }) => { emit('chosen-remote-changed', projectId, service, path, remote); },
+    remoteChosen: ({ projectId, service, path, remote }) => {
+      emit('chosen-remote-changed', projectId, service, path, remote);
+    },
     mayQuote: () => fieldsOf(db.getSetting('global'))['agentTextComputer'] !== false,
   });
   return { layouts, hub, visits, marks };

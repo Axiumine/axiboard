@@ -81,7 +81,7 @@ const DEFAULT_TEMPLATE = [
   'You rewrite a prompt that a developer is about to send to {{cli}}, a coding agent working in the project "{{project}}". Make the agent\'s result better; do not do the task yourself.',
   '',
   'Rewrite the prompt so that it:',
-  '- keeps the author\'s goal, scope and language: write in the language of the prompt, and keep code, paths, identifiers and commands exactly as written;',
+  "- keeps the author's goal, scope and language: write in the language of the prompt, and keep code, paths, identifiers and commands exactly as written;",
   '- states the action explicitly (implement, fix, explain, review…) and what counts as done;',
   '- carries the context the agent cannot find in the repository: the symptom and how to reproduce a bug, constraints, what must not change, a preferred approach;',
   '- names files, symbols or commands only when the prompt or the context below gives them; never invent paths, requirements or facts;',
@@ -101,7 +101,7 @@ const DEFAULT_TEMPLATE = [
 const SYSTEM_PROMPT = 'You improve prompts for coding agents. You never run tools and never do the task; you reply only with the rewritten prompt.';
 
 const PLACEHOLDERS: readonly { name: string; description: string }[] = [
-  { name: '{{prompt}}', description: 'The prompt to improve, with the app\'s context just before it. Without it, both go at the end.' },
+  { name: '{{prompt}}', description: "The prompt to improve, with the app's context just before it. Without it, both go at the end." },
   { name: '{{cli}}', description: 'The CLI of the session: Claude Code, Codex or OpenCode.' },
   { name: '{{project}}', description: 'The name of the project folder.' },
 ];
@@ -118,9 +118,9 @@ const DEFAULT_SETTINGS: PromptImproverSettings = {
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const isEngine = (v: unknown): v is ImproverEngine => ENGINES.some(engine => engine === v);
-const isMode = (v: unknown): v is ImproverMode => MODES.some(mode => mode === v);
-const isCli = (v: unknown): v is ImproverCli => CLIS.some(cli => cli === v);
+const isEngine = (v: unknown): v is ImproverEngine => ENGINES.some((engine) => engine === v);
+const isMode = (v: unknown): v is ImproverMode => MODES.some((mode) => mode === v);
+const isCli = (v: unknown): v is ImproverCli => CLIS.some((cli) => cli === v);
 const isInteger = (v: unknown): v is number => Number.isInteger(v);
 const MODEL_RE = /^[\w.:/#@+-]{0,120}$/;
 
@@ -203,13 +203,19 @@ function cliLabel(cli: string | null | undefined): string {
 
 // Text without control characters, except new lines and tabs.
 function cleanMultiline(text: unknown): string {
-  // eslint-disable-next-line no-control-regex
-  return String(text == null ? '' : text).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
+  return (
+    String(text == null ? '' : text)
+      .replace(/\r\n?/g, '\n')
+      // eslint-disable-next-line no-control-regex -- control characters are what it takes out
+      .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
+  );
 }
 
 // One line, at most `max` characters, cut at a word.
 function oneLine(text: unknown, max: number): string {
-  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  const s = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (s.length <= max) return s;
   const cut = s.slice(0, max - 1);
   const space = cut.lastIndexOf(' ');
@@ -217,7 +223,9 @@ function oneLine(text: unknown, max: number): string {
 }
 
 function firstSentence(text: unknown, max: number): string {
-  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  const s = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   const m = /^(.+?[.!?])(\s|$)/.exec(s);
   return oneLine(m ? m[1] : s, max);
 }
@@ -234,16 +242,8 @@ const INVOCATION_RULES: Record<string, readonly string[]> = {
     'A slash command or skill (/name) only runs when it is the very first thing in the message, and only one per message. Put at most one at the start; ask for any other skill in words ("use the <name> skill").',
     'MCP servers are used through their tools: name the server in words ("use the <name> MCP server to …").',
   ],
-  codex: [
-    'Skills are called with $name anywhere in the message, several if needed.',
-    'A slash command (/name, /prompts:name) only runs when it is the very first thing in the message.',
-    'MCP servers are used through their tools: name the server in words ("use the <name> MCP server to …").',
-  ],
-  opencode: [
-    'A command (/name) only runs when it is the very first thing in the message.',
-    'Skills can be mentioned anywhere in the message with the syntax listed.',
-    'MCP servers are used through their tools: name the server in words ("use the <name> MCP server to …").',
-  ],
+  codex: ['Skills are called with $name anywhere in the message, several if needed.', 'A slash command (/name, /prompts:name) only runs when it is the very first thing in the message.', 'MCP servers are used through their tools: name the server in words ("use the <name> MCP server to …").'],
+  opencode: ['A command (/name) only runs when it is the very first thing in the message.', 'Skills can be mentioned anywhere in the message with the syntax listed.', 'MCP servers are used through their tools: name the server in words ("use the <name> MCP server to …").'],
 };
 
 // At the head of the list of what the session has, whatever the improver prompt says.
@@ -278,7 +278,13 @@ try {
 } catch {
   NOT_WORD = /[^a-z0-9]+/;
 }
-const words = (s: unknown): Set<string> => new Set(String(s || '').toLowerCase().split(NOT_WORD).filter((w) => w.length > 2));
+const words = (s: unknown): Set<string> =>
+  new Set(
+    String(s || '')
+      .toLowerCase()
+      .split(NOT_WORD)
+      .filter((w) => w.length > 2),
+  );
 
 /** How a capability is written in the list: the exact syntax, or the server's name. */
 function syntaxOf(entry: CatalogEntryLike): string {
@@ -377,7 +383,9 @@ function buildImproverInput(input: ImproverInput): string {
   }
   const caps = capabilitiesBlock(entries, prompt);
   if (caps) {
-    const rules = invocationRules(cli).map((r) => `- ${r}`).join('\n');
+    const rules = invocationRules(cli)
+      .map((r) => `- ${r}`)
+      .join('\n');
     // The app's own instruction, not the template's: an edited improver prompt cannot drop it.
     parts.push(`<available_capabilities>\n${CAPABILITIES_INSTRUCTION}\n\nHow to call them in a message to ${label}:\n${rules}\n\nWhat this session has:\n${caps}\n</available_capabilities>`);
   }

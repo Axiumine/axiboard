@@ -15,22 +15,19 @@ function renamingOf(ui: SidebarUi, sessionId: string): RenameEntry {
   return entry;
 }
 
-const row = (sessionId: string): SessionRowData => (unchecked<SessionRowData>({ kind: 'session', id: 'si-' + sessionId, sessionId }));
-const slug = (id: string, expanded: boolean): ItemData => (unchecked<ItemData>({ kind: 'slug', id, expanded }));
-const list = (key: string, visible: ItemData[] = [], older: ItemData[] = []): SessionsListData => (unchecked<SessionsListData>({ folderKey: key, visible, older }));
+const row = (sessionId: string): SessionRowData => unchecked<SessionRowData>({ kind: 'session', id: 'si-' + sessionId, sessionId });
+const slug = (id: string, expanded: boolean): ItemData => unchecked<ItemData>({ kind: 'slug', id, expanded });
+const list = (key: string, visible: ItemData[] = [], older: ItemData[] = []): SessionsListData => unchecked<SessionsListData>({ folderKey: key, visible, older });
 
 function model(parts: Partial<SessionsModel> = {}): SessionsModel {
   return { folders: null, flat: null, sortedOrder: [], shown: [], ids: new Set(), keys: new Set(), ...parts };
 }
 
-const folder = (id: string, collapsed: boolean, items: ItemData[], worktrees: { id: string; collapsed: boolean; list: SessionsListData }[] = []) =>
-  unchecked<NonNullable<SessionsModel['folders']>[number]>(({ id, collapsed, list: list(id, items), worktrees }));
+const folder = (id: string, collapsed: boolean, items: ItemData[], worktrees: { id: string; collapsed: boolean; list: SessionsListData }[] = []) => unchecked<NonNullable<SessionsModel['folders']>[number]>({ id, collapsed, list: list(id, items), worktrees });
 
 describe('initialsOf', () => {
   test('headers, worktrees and slug groups start as the model says', () => {
-    const folders = [
-      folder('project-a', true, [slug('slug-one', true), row('s1')], [{ id: 'project-w', collapsed: false, list: list('project-w', [slug('slug-two', false)]) }]),
-    ];
+    const folders = [folder('project-a', true, [slug('slug-one', true), row('s1')], [{ id: 'project-w', collapsed: false, list: list('project-w', [slug('slug-two', false)]) }])];
     const flat = list('flat', [slug('slug-flat', false)], [slug('slug-old', true)]);
     const initials = initialsOf(model({ folders, flat }));
     expect([...initials.collapsed]).toEqual([

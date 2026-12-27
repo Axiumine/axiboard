@@ -62,9 +62,6 @@ export class WorktreeSettings<T extends object> {
   /** The settings a session started by a session gets in a folder. */
   readonly settingsFor = (folder: string): T => {
     const [first = folder, ...worktrees] = this.lineOf(folder).reverse();
-    return worktrees.reduce(
-      (settings, worktree) => resolveEffectiveSettings(settings, {}, (this.deps.getSetting(`project:${worktree}`) ?? {}) as Partial<T>),
-      this.deps.settingsFor(first),
-    );
+    return worktrees.reduce((settings, worktree) => resolveEffectiveSettings(settings, {}, (this.deps.getSetting(`project:${worktree}`) ?? {}) as Partial<T>), this.deps.settingsFor(first));
   };
 }

@@ -35,49 +35,63 @@ function setUpOpencode(globalSettings = { disabledHarnesses: ['codex'] }, initOp
   let seq = 0;
   const T = Date.parse('2026-11-21T10:00:00.000Z');
   const oc = {
-    dir, projectsDir, db,
+    dir,
+    projectsDir,
+    db,
     addSession(id, { project = 'p1', directory = '/tmp/oc-project', text = 'hello opencode', updated = T } = {}) {
-      db.prepare(`INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated)
-        VALUES (?, ?, 'calm-otter', ?, '2.3.2', ?, ?)`).run(id, project, directory, T, updated);
+      db.prepare(
+        `INSERT INTO session_v2 (id, project_id, slug, directory, version, time_created, time_updated)
+        VALUES (?, ?, 'calm-otter', ?, '2.3.2', ?, ?)`,
+      ).run(id, project, directory, T, updated);
       oc.addMessage(id, text);
     },
     addMessage(sessionId, text) {
       seq++;
-      db.prepare(`INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
-        VALUES (?, ?, 'user', ?, ?, ?, ?)`).run(`msg_${sessionId}_${seq}`, sessionId, seq, T + seq, T + seq,
-        JSON.stringify({ text, time: { created: T + seq } }));
+      db.prepare(
+        `INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data)
+        VALUES (?, ?, 'user', ?, ?, ?, ?)`,
+      ).run(`msg_${sessionId}_${seq}`, sessionId, seq, T + seq, T + seq, JSON.stringify({ text, time: { created: T + seq } }));
     },
     touch(sessionId, ms) {
       db.prepare('UPDATE session_v2 SET time_updated = ? WHERE id = ?').run(ms, sessionId);
     },
     metaMap: new Map(),
     init(fake) {
-      sessionCache.init({ PROJECTS_DIR: projectsDir, activeSessions: new Map(),
-        getMainWindow: () => null, log: console, db: fake.db, ...initOptions });
+      sessionCache.init({ PROJECTS_DIR: projectsDir, activeSessions: new Map(), getMainWindow: () => null, log: console, db: fake.db, ...initOptions });
     },
     // A fake db whose cache reads see the rows written so far, like the real one.
     fake() {
       const fake = makeFakeDb(oc.metaMap, globalSettings);
       fake.deleted = [];
       fake.deletedFolders = [];
-      fake.db.getCachedByFolder = key => oc.rows.filter(r => r.folder === key);
-      fake.db.getCachedSession = id => oc.rows.find(r => r.sessionId === id) || null;
-      fake.db.upsertCachedSessions = sessions => {
+      fake.db.getCachedByFolder = (key) => oc.rows.filter((r) => r.folder === key);
+      fake.db.getCachedSession = (id) => oc.rows.find((r) => r.sessionId === id) || null;
+      fake.db.upsertCachedSessions = (sessions) => {
         for (const s of sessions) {
           fake.indexedFolders.add(s.folder);
           fake.cachedRows.push(s);
-          oc.rows = oc.rows.filter(r => r.sessionId !== s.sessionId).concat(s);
+          oc.rows = oc.rows.filter((r) => r.sessionId !== s.sessionId).concat(s);
         }
       };
-      fake.db.deleteCachedSession = id => { fake.deleted.push(id); oc.rows = oc.rows.filter(r => r.sessionId !== id); };
-      fake.db.deleteCachedFolder = folder => { fake.deletedFolders.push(folder); oc.rows = oc.rows.filter(r => r.folder !== folder); };
+      fake.db.deleteCachedSession = (id) => {
+        fake.deleted.push(id);
+        oc.rows = oc.rows.filter((r) => r.sessionId !== id);
+      };
+      fake.db.deleteCachedFolder = (folder) => {
+        fake.deletedFolders.push(folder);
+        oc.rows = oc.rows.filter((r) => r.folder !== folder);
+      };
       oc.init(fake);
       return fake;
     },
     rows: [],
     cleanup() {
       opencode.closeDb();
-      try { db.close(); } catch { /* already closed */ }
+      try {
+        db.close();
+      } catch {
+        /* already closed */
+      }
       process.env.OPENCODE_DB = NO_OPENCODE_DB;
       fs.rmSync(dir, { recursive: true, force: true });
       fs.rmSync(projectsDir, { recursive: true, force: true });
@@ -96,7 +110,7 @@ test('reconcile indexes OpenCode projects from its database, then skips them whi
     sessionCache.reconcileCacheFromFilesystem();
     assert.ok(first.indexedFolders.has('opencode/p1'));
     assert.ok(first.indexedFolders.has('opencode/p2'));
-    const row = first.cachedRows.find(r => r.sessionId === 'ses_a');
+    const row = first.cachedRows.find((r) => r.sessionId === 'ses_a');
     assert.equal(row.runtime, 'opencode');
     assert.equal(row.projectPath, '/tmp/oc-project');
     // Like a codex date folder, a project spans directories: no folder project.
@@ -122,7 +136,10 @@ test('an OpenCode session written to is read again, the others are not', () => {
     oc.touch('ses_a', Date.parse('2026-11-21T11:00:00.000Z'));
     const after = oc.fake();
     sessionCache.reconcileCacheFromFilesystem();
-    assert.deepEqual(after.cachedRows.map(r => r.sessionId), ['ses_a']);
+    assert.deepEqual(
+      after.cachedRows.map((r) => r.sessionId),
+      ['ses_a'],
+    );
     assert.match(after.cachedRows[0].textContent, /zebra/);
   } finally {
     oc.cleanup();
@@ -146,10 +163,13 @@ test('an archived or deleted OpenCode session leaves the cache, and so does an e
     assert.deepEqual(after.deleted, ['ses_a']);
     // A project with nothing left is no longer listed, like a deleted Claude
     // folder: the watcher's refresh of the folders it knows is what drops it.
-    assert.deepEqual(oc.rows.map(r => r.sessionId).sort(), ['ses_b', 'ses_c']);
+    assert.deepEqual(oc.rows.map((r) => r.sessionId).sort(), ['ses_b', 'ses_c']);
     sessionCache.refreshFolder('opencode/p2');
     assert.deepEqual(after.deletedFolders, ['opencode/p2']);
-    assert.deepEqual(oc.rows.map(r => r.sessionId), ['ses_b']);
+    assert.deepEqual(
+      oc.rows.map((r) => r.sessionId),
+      ['ses_b'],
+    );
   } finally {
     oc.cleanup();
   }
@@ -171,9 +191,10 @@ test('OpenCode sessions read on a worker are written once it reports', async () 
     assert.ok(pending, 'the pass is read on a worker');
     await pending;
     assert.ok(fake.indexedFolders.has('opencode/p1'));
-    assert.ok(oc.rows.some(r => r.sessionId === 'ses_a'));
+    assert.ok(oc.rows.some((r) => r.sessionId === 'ses_a'));
   } finally {
-    if (prevHome === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = prevHome;
+    if (prevHome === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = prevHome;
     fs.rmSync(codexHome, { recursive: true, force: true });
     oc.cleanup();
   }
@@ -186,7 +207,7 @@ test('indexing on the worker reads OpenCode sessions and remembers the project s
     const fake = oc.fake();
     const result = await sessionCache.indexFoldersInWorker({ pauseMs: 0 });
     assert.ok(result.changed);
-    assert.ok(oc.rows.some(r => r.sessionId === 'ses_a' && /giraffe/.test(r.textContent)));
+    assert.ok(oc.rows.some((r) => r.sessionId === 'ses_a' && /giraffe/.test(r.textContent)));
     assert.equal(oc.metaMap.get('opencode/p1').indexMtimeMs, opencode.folderStamp('opencode/p1'));
 
     fake.indexedFolders.clear();
@@ -237,7 +258,10 @@ test('an OpenCode database that cannot be read leaves the cache as it was', () =
     oc.addSession('ses_a');
     oc.fake();
     sessionCache.reconcileCacheFromFilesystem();
-    assert.deepEqual(oc.rows.map(r => r.sessionId), ['ses_a']);
+    assert.deepEqual(
+      oc.rows.map((r) => r.sessionId),
+      ['ses_a'],
+    );
 
     // Replaced by something that is not a database (a broken copy, a lock).
     oc.db.close();
@@ -248,7 +272,10 @@ test('an OpenCode database that cannot be read leaves the cache as it was', () =
     assert.throws(() => sessionCache.refreshFolder('opencode/p1'));
     assert.deepEqual(after.deletedFolders, []);
     assert.deepEqual(after.deleted, []);
-    assert.deepEqual(oc.rows.map(r => r.sessionId), ['ses_a']);
+    assert.deepEqual(
+      oc.rows.map((r) => r.sessionId),
+      ['ses_a'],
+    );
   } finally {
     oc.cleanup();
   }

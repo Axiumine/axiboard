@@ -25,7 +25,12 @@ export interface WorkSigns {
   command: OpenCommand | null;
 }
 
-interface CommandRow { command: string; at: string; agent: string | null; path: string }
+interface CommandRow {
+  command: string;
+  at: string;
+  agent: string | null;
+  path: string;
+}
 
 /** An agent that goes on this long after a call has had its answer: the call only looks open (it was cancelled). */
 const GOES_ON = '+60 seconds';
@@ -58,9 +63,9 @@ export function createWorkSigns(database: Database.Database, getHarness: (id: st
   });
 
   return function signsOf(row: ListedSession, since: number): WorkSigns {
-    const { last, commands } = stmts ??= prepare();
+    const { last, commands } = (stmts ??= prepare());
     const from = new Date(since).toISOString();
-    const written = sourcesOf(row, getHarness(row.runtime)).map(source => source.changedAt);
+    const written = sourcesOf(row, getHarness(row.runtime)).map((source) => source.changedAt);
     const open = commands.all(row.sessionId, from).find(({ agent, path }) => agent === null || !isFinished(path));
     return {
       lastAt: Math.max(since, Date.parse(last.get(row.sessionId, from)?.at ?? '') || 0, ...written),

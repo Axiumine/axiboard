@@ -25,13 +25,23 @@ function createExternalApp(/** @type {Partial<ClientSpec>} */ spec = {}, { world
   const { client, token } = clients.add({ ...SPEC, ...spec });
   const logged = /** @type {string[]} */ ([]);
   const log = {
-    info: (/** @type {unknown[]} */ ...args) => { logged.push(args.map(String).join(' ')); },
-    error: (/** @type {unknown[]} */ ...args) => { world.errors.push(args); },
+    info: (/** @type {unknown[]} */ ...args) => {
+      logged.push(args.map(String).join(' '));
+    },
+    error: (/** @type {unknown[]} */ ...args) => {
+      world.errors.push(args);
+    },
   };
   const control = new ExternalControl({ host: app.host, core: app.control.shared, clients, log });
   const call = (/** @type {string} */ name, /** @type {object} */ args = {}, /** @type {{ signal?: AbortSignal }} */ options = {}) => control.call(client.id, name, args, options);
   return {
-    ...app, clients, client, token, control, logged, call,
+    ...app,
+    clients,
+    client,
+    token,
+    control,
+    logged,
+    call,
     /** A tool's answer as the app gets it: what went out as JSON. */
     async use(/** @type {string} */ name, /** @type {object | undefined} */ args) {
       const outcome = await call(name, args);

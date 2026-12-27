@@ -18,7 +18,7 @@ const FIXTURE = () => ({
 const DETACHED = () => ({ ...FIXTURE(), sidebarWindow: true });
 
 /** A short name of an element: tag#id.classes. @param {Element | null} el */
-const describe = el => (el ? elementName(el) : null);
+const describe = (el) => (el ? elementName(el) : null);
 
 /** @param {Element} el */
 function elementName(el) {
@@ -31,17 +31,22 @@ function elementName(el) {
 /** What counts as an overlay: menus, dialogs, popovers, the Commands palette, the find bars. */
 const OVERLAYS = '.ctx-menu, [class*="overlay"], [class*="popover"], .cmdp, .message-search-bar, .jsonl-find';
 /** The overlays of one window's document, by the platform's own querySelectorAll (the page's patched one also answers with the other window's). The sidebar's own always-there drop overlay and what is hidden (the find bar once closed stays in the page, display none) are left out. @param {import('./types').KeyboardWindow} win */
-const overlaysOf = win => [...win.Document.prototype.querySelectorAll.call(win.document, OVERLAYS)].filter(el => el.id !== 'sidebar-drop-overlay' && !el.closest('#sidebar-drop-overlay') && el.style.display !== 'none').map(describe);
+const overlaysOf = (win) => [...win.Document.prototype.querySelectorAll.call(win.document, OVERLAYS)].filter((el) => el.id !== 'sidebar-drop-overlay' && !el.closest('#sidebar-drop-overlay') && el.style.display !== 'none').map(describe);
 
 /** Opens a1 and b1: b1 is the active session. Opening a session leaves the sidebar on the Projects tab, where the navigation keys walk the project tree's rows (FIXTURE has a project with both sessions). @param {import('./types').AppPage} page */
 async function openBoth(page) {
-  await page.call(w => w.openSession(page.sessionOf('a1')));
-  await page.call(w => w.openSession(page.sessionOf('b1')));
+  await page.call((w) => w.openSession(page.sessionOf('a1')));
+  await page.call((w) => w.openSession(page.sessionOf('b1')));
 }
 
 /** The Session Overview, the maximized card, the active session. @type {(page: import('./types').AppPage) => { open: boolean, maximized: string | null, active: string | null }} */
-const overviewOf = page => JSON.parse(String(page.env.eval(`JSON.stringify({
-  open: !!isSessionOverviewOpen(), maximized: (typeof overviewMaximizedId === 'function' ? overviewMaximizedId() : null) || null, active: activeSessionId || null })`)));
+const overviewOf = (page) =>
+  JSON.parse(
+    String(
+      page.env.eval(`JSON.stringify({
+  open: !!isSessionOverviewOpen(), maximized: (typeof overviewMaximizedId === 'function' ? overviewMaximizedId() : null) || null, active: activeSessionId || null })`),
+    ),
+  );
 
 /** The window the sidebar is in. @param {import('./types').AppPage} page */
 function sidebarPlace(page) {
@@ -55,7 +60,9 @@ function look(page) {
   const o = overviewOf(page);
   const child = page.child();
   return {
-    overview: o.open, maximized: o.maximized, activeSession: o.active,
+    overview: o.open,
+    maximized: o.maximized,
+    activeSession: o.active,
     focus: describe(page.activeElementInPage()),
     sidebarIn: sidebarPlace(page),
     overlays: { main: overlaysOf(page.w), child: child ? overlaysOf(child) : null },

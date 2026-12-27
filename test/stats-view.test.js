@@ -15,18 +15,25 @@ async function render({ stats = null, statsError = null, usage = {}, codexUsage 
   const { StatsBody, resetStatsCache } = require('../src/renderer/views/stats/StatsView.tsx');
   resetStatsCache();
   let load = null;
-  const view = await golden.renderReact(React.createElement(StatsBody, { onReady: (fn) => { load = fn; } }), {
-    results: {
-      refreshStats: () => (reject ? Promise.reject(new Error('IPC unavailable')) : Promise.resolve({ stats, statsError, usage })),
-      getStats: () => (rejectCache ? Promise.reject(new Error('cache unavailable')) : Promise.resolve(stats)),
-      getCodexUsage: () => Promise.resolve(codexUsage),
+  const view = await golden.renderReact(
+    React.createElement(StatsBody, {
+      onReady: (fn) => {
+        load = fn;
+      },
+    }),
+    {
+      results: {
+        refreshStats: () => (reject ? Promise.reject(new Error('IPC unavailable')) : Promise.resolve({ stats, statsError, usage })),
+        getStats: () => (rejectCache ? Promise.reject(new Error('cache unavailable')) : Promise.resolve(stats)),
+        getCodexUsage: () => Promise.resolve(codexUsage),
+      },
     },
-  });
+  );
   await view.run(() => load());
   const body = view.container;
   const rendered = {
     charts: [...body.querySelectorAll('.daily-chart-container')],
-    usage: [...body.querySelectorAll('.usage-container')].map(panel => ({ runtime: panel.className.match(/usage-container-(\w+)/)[1] })),
+    usage: [...body.querySelectorAll('.usage-container')].map((panel) => ({ runtime: panel.className.match(/usage-container-(\w+)/)[1] })),
   };
   const error = body.querySelector('.stats-refresh-error') || undefined;
   const result = { body: { innerHTML: body.innerHTML, spinner: !!body.querySelector('.stats-spinner') }, rendered, error };
@@ -37,11 +44,16 @@ async function render({ stats = null, statsError = null, usage = {}, codexUsage 
 test('failed refresh keeps cached charts and both independent usage panels visible', { skip }, async () => {
   const stats = { lastComputedDate: '2026-08-20', dailyActivity: [] };
   const { rendered, error } = await render({
-    stats, statsError: 'Stats cache did not advance after refreshing.',
-    usage: { session: 12 }, codexUsage: { limits: [{ percent: 20 }] },
+    stats,
+    statsError: 'Stats cache did not advance after refreshing.',
+    usage: { session: 12 },
+    codexUsage: { limits: [{ percent: 20 }] },
   });
   assert.equal(rendered.charts.length, 1);
-  assert.deepEqual(rendered.usage.map(panel => panel.runtime), ['claude', 'codex']);
+  assert.deepEqual(
+    rendered.usage.map((panel) => panel.runtime),
+    ['claude', 'codex'],
+  );
   assert.match(error.textContent, /Stats refresh failed.*did not advance.*Showing cached data/);
   assert.equal(error.getAttribute('role'), 'status');
 });

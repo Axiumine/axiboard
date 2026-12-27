@@ -61,7 +61,11 @@ function sessionStamps(h: Harness, folder: string, folderPath: string): SessionS
     if (!sessionId) continue;
     // A file that cannot be stat'ed is still there: not read, but not removed.
     let stat: fs.Stats | null = null;
-    try { stat = fs.statSync(filePath); } catch { /* It stays without a stamp. */ }
+    try {
+      stat = fs.statSync(filePath);
+    } catch {
+      /* It stays without a stamp. */
+    }
     out.push({ sessionId, locator: filePath, stamp: stat ? stat.mtime.toISOString() : null, size: stat ? stat.size : 0 });
   }
   return out;
@@ -70,7 +74,11 @@ function sessionStamps(h: Harness, folder: string, folderPath: string): SessionS
 /** The stamp of a session read moments ago, to tell whether it changed meanwhile. */
 export function currentSessionStamp(h: Harness, session: SessionRow, filePath: string | undefined): string | null {
   if (h.sessionStamp) return h.sessionStamp(session);
-  try { return fs.statSync(narrowed(filePath, (value): value is string => typeof value === 'string', 'the path of a transcript')).mtime.toISOString(); } catch { return null; }
+  try {
+    return fs.statSync(narrowed(filePath, (value): value is string => typeof value === 'string', 'the path of a transcript')).mtime.toISOString();
+  } catch {
+    return null;
+  }
 }
 
 /** The folders of Claude's sessions, of every account. */
@@ -81,7 +89,9 @@ function claudeFolders(): string[] {
       for (const d of fs.readdirSync(root, { withFileTypes: true })) {
         if (d.isDirectory() && d.name !== '.git') folders.push(root === cache.projectsDir ? d.name : path.join(root, d.name));
       }
-    } catch { /* An account with no conversation yet has no folder. */ }
+    } catch {
+      /* An account with no conversation yet has no folder. */
+    }
   }
   return folders;
 }
@@ -100,14 +110,17 @@ export function listAllFolders(): string[] {
   for (const h of harnesses.availableHarnesses()) {
     if (!h.folderPrefix) continue; // the unprefixed namespace is PROJECTS_DIR, above
     if (disabled.has(h.id)) continue;
-    try { folders.push(...h.listFolders()); } catch { /* One CLI that cannot list leaves the others theirs. */ }
+    try {
+      folders.push(...h.listFolders());
+    } catch {
+      /* One CLI that cannot list leaves the others theirs. */
+    }
   }
   return folders;
 }
 
 /** Whether a cached session is as it was read. An append in the clock tick of the last read leaves the mtime as it was: the size tells. */
-const isUnchanged = (cached: CachedRow, stamp: string | number, size: number | undefined): boolean =>
-  cached.fileMtime === stamp && !transcriptGrewPast(cached.indexedBytes, size || 0);
+const isUnchanged = (cached: CachedRow, stamp: string | number, size: number | undefined): boolean => cached.fileMtime === stamp && !transcriptGrewPast(cached.indexedBytes, size || 0);
 
 /** Of a folder's sessions, the ids of those there are and those to read again. */
 function compareWithCache(stamps: SessionStamp[], cachedMap: Map<string, CachedRow>, force: boolean) {
@@ -155,12 +168,12 @@ export function planFolderRefresh(folder: string, force: boolean = false): Folde
 
   // Get what's currently cached for this folder
   const cachedSessions = cache.db.getCachedByFolder(folder);
-  const cachedMap = new Map(cachedSessions.map(row => [row.sessionId, row])); // its fileMtime: the invalidation key
+  const cachedMap = new Map(cachedSessions.map((row) => [row.sessionId, row])); // its fileMtime: the invalidation key
 
   const { currentIds, toRead } = compareWithCache(sessionStamps(h, folder, folderPath), cachedMap, force);
 
   // Sessions whose transcripts were deleted
-  const removedIds = [...cachedMap.keys()].filter(sessionId => !currentIds.has(sessionId));
+  const removedIds = [...cachedMap.keys()].filter((sessionId) => !currentIds.has(sessionId));
 
   return { folder, harnessId: h.id, folderProject, indexMtimeMs, toRead, removedIds };
 }

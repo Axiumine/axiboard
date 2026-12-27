@@ -22,12 +22,21 @@ beforeEach(() => {
   resetTabState();
   searchActivity.mockResolvedValue(makePage([makeAction({ id: 7, target: 'git push' })]));
   restore = installApi({
-    getActivity: vi.fn().mockResolvedValue(makeOverview()), getActivitySettings: vi.fn().mockResolvedValue(ALL_ON), searchActivity, onActivityChanged: changeListeners().api,
+    getActivity: vi.fn().mockResolvedValue(makeOverview()),
+    getActivitySettings: vi.fn().mockResolvedValue(ALL_ON),
+    searchActivity,
+    onActivityChanged: changeListeners().api,
   });
   // After installApi, which puts one of its own.
-  Element.prototype.scrollIntoView = function scrollIntoView() { scrolled(this); };
+  Element.prototype.scrollIntoView = function scrollIntoView() {
+    scrolled(this);
+  };
 });
-afterEach(() => { restore(); resetTabState(); Reflect.deleteProperty(Element.prototype, 'scrollIntoView'); });
+afterEach(() => {
+  restore();
+  resetTabState();
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+});
 
 const open = async (): Promise<void> => {
   render(<ActivityTab project={project} body={document.body.appendChild(document.createElement('div'))} onLeave={vi.fn()} />);
@@ -41,7 +50,9 @@ test('the tab opens on its actions of the last 30 days, with the search in sight
   expect(screen.getByText(/^Signal: /)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute('aria-pressed', 'true');
   expect(searchActivity.mock.lastCall?.[1]).toMatchObject({ signal: { kind: signal.kind, subject: signal.subject } });
-  await waitFor(() => { expect(scrolled).toHaveBeenLastCalledWith(byId('ac-search')); });
+  await waitFor(() => {
+    expect(scrolled).toHaveBeenLastCalledWith(byId('ac-search'));
+  });
 });
 
 test('once: opened again, and for another project, the tab stays where it is', async () => {

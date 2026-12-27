@@ -38,20 +38,29 @@ function fakeX11(server, more = {}) {
   /** @type {string[]} */
   const atoms = [''];
   /** @param {string} name */
-  const atomOf = name => (atoms.includes(name) ? atoms.indexOf(name) : atoms.push(name) - 1);
+  const atomOf = (name) => (atoms.includes(name) ? atoms.indexOf(name) : atoms.push(name) - 1);
   const calls = { opened: 0, freed: 0, handlers: /** @type {(() => number)[]} */ ([]) };
   /** @param {number} id */
-  const propertiesOf = id => (id === ROOT ? server.root : server.windows[id]?.properties);
+  const propertiesOf = (id) => (id === ROOT ? server.root : server.windows[id]?.properties);
   /** @param {number | bigint} id */
-  const areaOf = id => (Number(id) === ROOT ? SCREEN : server.windows[Number(id)]?.area);
+  const areaOf = (id) => (Number(id) === ROOT ? SCREEN : server.windows[Number(id)]?.area);
 
   /** @type {Record<string, Function>} */
   const xlib = {
-    XOpenDisplay: () => { calls.opened += 1; return server.hasDisplay === false ? null : 'display'; },
+    XOpenDisplay: () => {
+      calls.opened += 1;
+      return server.hasDisplay === false ? null : 'display';
+    },
     XDefaultRootWindow: () => ROOT,
     XInternAtom: (/** @type {string} */ _display, /** @type {string} */ name) => atomOf(name),
-    XSetErrorHandler: (/** @type {() => number} */ handler) => { calls.handlers.push(handler); return null; },
-    XFree: () => { calls.freed += 1; return 1; },
+    XSetErrorHandler: (/** @type {() => number} */ handler) => {
+      calls.handlers.push(handler);
+      return null;
+    },
+    XFree: () => {
+      calls.freed += 1;
+      return 1;
+    },
     XGetWindowProperty: (/** @type {PropertyArgs} */ ...[, id, atom, , , , , type, format, count, , data]) => {
       const properties = propertiesOf(Number(id));
       // As the server does for a window that is gone.
@@ -67,7 +76,10 @@ function fakeX11(server, more = {}) {
       data[0] = { bytes };
       return 0;
     },
-    XGetInputFocus: (/** @type {string} */ _display, /** @type {Out} */ focused) => { focused[0] = server.focus ?? Number(server.root._NET_ACTIVE_WINDOW?.[0] ?? 0); return 1; },
+    XGetInputFocus: (/** @type {string} */ _display, /** @type {Out} */ focused) => {
+      focused[0] = server.focus ?? Number(server.root._NET_ACTIVE_WINDOW?.[0] ?? 0);
+      return 1;
+    },
     XQueryTree: (/** @type {TreeArgs} */ ...[, id, , parent, children, count]) => {
       const window = server.windows[Number(id)];
       parent[0] = window?.inside ?? ROOT;

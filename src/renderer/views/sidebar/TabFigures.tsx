@@ -19,14 +19,25 @@ function TabFigure({ text, button }: Readonly<{ text: string; button: HTMLElemen
   const side = figureSide(text);
   useLayoutEffect(() => {
     button.style.setProperty(FIGURE_SIDE, side);
-    return () => { button.style.removeProperty(FIGURE_SIDE); };
+    return () => {
+      button.style.removeProperty(FIGURE_SIDE);
+    };
   }, [button, side]);
   return <>{createPortal(<Figure text={text} />, button)}</>;
 }
 
 /** The number beside a small icon; the button's name says what it is, so it is not read out. */
 function NumberBeside({ text, button }: Readonly<{ text: string; button: HTMLElement }>): ReactElement {
-  return <>{createPortal(<span className="tab-number" aria-hidden="true">{text}</span>, button)}</>;
+  return (
+    <>
+      {createPortal(
+        <span className="tab-number" aria-hidden="true">
+          {text}
+        </span>,
+        button,
+      )}
+    </>
+  );
 }
 
 type Buttons = [TabFigureName, HTMLElement][];
@@ -46,7 +57,9 @@ function TabFigures({ buttons }: Readonly<{ buttons: Buttons }>): ReactElement {
 
 /** The tabs and the selector of their buttons (Object.entries, typed as the table's own names). */
 function tabButtons(): [TabFigureName, string][];
-function tabButtons(): unknown { return Object.entries(TAB_BUTTONS); }
+function tabButtons(): unknown {
+  return Object.entries(TAB_BUTTONS);
+}
 
 /** Draws the numbers in the strip and follows the ones the shell does not tell: the version, the accounts, a file the system opened. */
 export async function startTabFigures(): Promise<void> {
@@ -58,11 +71,19 @@ export async function startTabFigures(): Promise<void> {
   const countAccounts = (): void => setTabFigure('stats', claudeAccounts.get().length || '');
   claudeAccounts.subscribe(countAccounts);
   countAccounts();
-  window.api.onOpenedFilesChanged(() => { void refreshSidebarCounts(); });
+  window.api.onOpenedFilesChanged(() => {
+    void refreshSidebarCounts();
+  });
   setTabFigure('settings', await window.api.getAppVersion());
 }
 
 /** Called by islands/index.tsx after the shell's install: the shell draws the icons first, as the page is parsed. */
 export function installTabFigures(): void {
-  window.addEventListener('DOMContentLoaded', () => { void startTabFigures(); }, { capture: true, once: true });
+  window.addEventListener(
+    'DOMContentLoaded',
+    () => {
+      void startTabFigures();
+    },
+    { capture: true, once: true },
+  );
 }

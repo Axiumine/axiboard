@@ -18,7 +18,11 @@ function useAllowedThinkers(): readonly AllowedThinker[] {
   });
   React.useEffect(() => {
     // What is told meanwhile is newer than what is read.
-    void Promise.resolve(optionalApi()?.getVoiceThinkers?.()).then((now) => { if (now && !wasTold.current) setAllowed(now); }).catch(() => undefined);
+    void Promise.resolve(optionalApi()?.getVoiceThinkers?.())
+      .then((now) => {
+        if (now && !wasTold.current) setAllowed(now);
+      })
+      .catch(() => undefined);
   }, []);
   return allowed;
 }
@@ -43,15 +47,30 @@ export function AllowedThinkers(): React.ReactElement | null {
       </div>
       <div className="settings-field-control">
         <div className="voice-engines">
-          {allowed.map(thinker => (
+          {allowed.map((thinker) => (
             <div key={thinker.provider} className="voice-engine">
-              <div className="voice-engine-info"><div className="voice-engine-name"><span>{thinker.label}</span></div></div>
+              <div className="voice-engine-info">
+                <div className="voice-engine-name">
+                  <span>{thinker.label}</span>
+                </div>
+              </div>
               <div className="voice-engine-actions">
-                <button type="button" className="settings-check-updates-btn" aria-label={`Stop allowing ${thinker.label}`} onClick={() => { void takeBack(thinker); }}>Stop allowing</button>
+                <button
+                  type="button"
+                  className="settings-check-updates-btn"
+                  aria-label={`Stop allowing ${thinker.label}`}
+                  onClick={() => {
+                    void takeBack(thinker);
+                  }}
+                >
+                  Stop allowing
+                </button>
               </div>
             </div>
           ))}
-          <div className="settings-description" role="status">{said}</div>
+          <div className="settings-description" role="status">
+            {said}
+          </div>
         </div>
       </div>
     </div>

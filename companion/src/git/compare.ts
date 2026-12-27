@@ -22,7 +22,9 @@ export type CompareStep = { from: string; to: string };
 export function compareOrder(history: { hash: string }[], hashes: Iterable<string>): string[] {
   const wanted = new Set(hashes);
   const picked: { hash: string; index: number }[] = [];
-  history.forEach((row, index) => { if (wanted.has(row.hash)) picked.push({ hash: row.hash, index }); });
+  history.forEach((row, index) => {
+    if (wanted.has(row.hash)) picked.push({ hash: row.hash, index });
+  });
   return picked.sort((a, b) => b.index - a.index).map((p) => p.hash);
 }
 
@@ -57,20 +59,18 @@ export function compareMatrix<F extends { path: string }>(stepFiles: F[][]): Mat
   stepFiles.forEach((files, step) => {
     for (const file of files) {
       let cells = byPath.get(file.path);
-      if (!cells) { cells = stepFiles.map(() => null); byPath.set(file.path, cells); }
+      if (!cells) {
+        cells = stepFiles.map(() => null);
+        byPath.set(file.path, cells);
+      }
       cells[step] = file;
     }
   });
-  return [...byPath.keys()]
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-    .map((path) => ({ path, cells: byPath.get(path)! }));
+  return [...byPath.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((path) => ({ path, cells: byPath.get(path)! }));
 }
 
 /** What the compare screen is opened with, from the ordered hashes: lists, so each is one param. */
-export function compareParams(
-  rows: { hash: string; kind: 'commit' | 'stash' | 'uncommitted'; shortHash: string; stashIndex?: number | null; subject: string }[],
-  ordered: string[],
-): { hashes: string; labels: string; subjects: string } {
+export function compareParams(rows: { hash: string; kind: 'commit' | 'stash' | 'uncommitted'; shortHash: string; stashIndex?: number | null; subject: string }[], ordered: string[]): { hashes: string; labels: string; subjects: string } {
   const byHash = new Map(rows.map((row) => [row.hash, row]));
   const picked = ordered.map((hash) => byHash.get(hash)).filter((row): row is NonNullable<typeof row> => !!row);
   return {

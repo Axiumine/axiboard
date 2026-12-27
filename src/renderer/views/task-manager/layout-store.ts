@@ -22,7 +22,8 @@ function saved(): Pick<Layout, 'view' | 'merged'> {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { view?: unknown; merged?: unknown };
     return { view: value.view === 'disk' ? 'disk' : 'ram', merged: value.merged === true };
-  } catch { // not ours: the first layout
+  } catch {
+    // not ours: the first layout
     return { view: 'ram', merged: false };
   }
 }

@@ -6,14 +6,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { app } from '../../app/shell/state';
 import { exactly, must } from '../../../../testing/test-dom';
-import {
-  announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels,
-  editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs,
-} from './editor-tabs';
+import { announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels, editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs } from './editor-tabs';
 import { unchecked } from '../../../../testing/stand-in';
 
 beforeEach(() => localStorage.clear());
-afterEach(() => { app.cachedProjectTreeAll = { projects: [] }; });
+afterEach(() => {
+  app.cachedProjectTreeAll = { projects: [] };
+});
 
 const labels = (...files: [string, string?][]): string[] => editorTabLabels(files.map(([filePath, project]) => (project === undefined ? { filePath } : { filePath, project })));
 
@@ -35,8 +34,7 @@ describe('editorTabLabels', () => {
 
   test('puts the project first for files of one name in different projects', () => {
     expect(labels(['/p/one/index.ts', 'One'], ['/p/two/index.ts', 'Two'])).toEqual(['One · index.ts', 'Two · index.ts']);
-    expect(labels(['/p/one/index.ts', 'One'], ['/p/two/index.ts', 'Two'], ['/p/one/lib/index.ts', 'One']))
-      .toEqual(['One · one/index.ts', 'Two · index.ts', 'One · lib/index.ts']);
+    expect(labels(['/p/one/index.ts', 'One'], ['/p/two/index.ts', 'Two'], ['/p/one/lib/index.ts', 'One'])).toEqual(['One · one/index.ts', 'Two · index.ts', 'One · lib/index.ts']);
     expect(labels(['/p/one/index.ts', 'One'], ['/p/two/index.ts'])).toEqual(['One · index.ts', 'two/index.ts']);
   });
 
@@ -45,8 +43,7 @@ describe('editorTabLabels', () => {
   });
 
   test('tells apart the files two projects of one name have', () => {
-    expect(labels(['/p/a/index.ts', 'Same'], ['/q/b/index.ts', 'Same'], ['/r/c/index.ts', 'Other']))
-      .toEqual(['Same · a/index.ts', 'Same · b/index.ts', 'Other · index.ts']);
+    expect(labels(['/p/a/index.ts', 'Same'], ['/q/b/index.ts', 'Same'], ['/r/c/index.ts', 'Other'])).toEqual(['Same · a/index.ts', 'Same · b/index.ts', 'Other · index.ts']);
   });
 });
 
@@ -68,11 +65,15 @@ describe('editorRelativePath', () => {
 
 describe('editorProjectRoot', () => {
   test('is the deepest folder of a project that holds the file, with its project', () => {
-    Object.assign(app, { cachedProjectTreeAll: { projects: [
-      { id: 'p1', name: 'One', root: '/work/one', folders: [{ path: '/work/one/deep' }, null, { path: undefined }] },
-      { id: 'p2', name: 'Two', root: '/work' },
-      { id: 'p3', name: 'Three', folders: [{ path: '/elsewhere' }] },
-    ] } });
+    Object.assign(app, {
+      cachedProjectTreeAll: {
+        projects: [
+          { id: 'p1', name: 'One', root: '/work/one', folders: [{ path: '/work/one/deep' }, null, { path: undefined }] },
+          { id: 'p2', name: 'Two', root: '/work' },
+          { id: 'p3', name: 'Three', folders: [{ path: '/elsewhere' }] },
+        ],
+      },
+    });
     expect(editorProjectRoot('/work/one/deep/a.ts')).toEqual({ root: '/work/one/deep', projectId: 'p1', name: 'One' });
     expect(editorProjectRoot('/work/one/a.ts')).toEqual({ root: '/work/one', projectId: 'p1', name: 'One' });
     expect(editorProjectRoot('/work/other/a.ts')).toEqual({ root: '/work', projectId: 'p2', name: 'Two' });
@@ -143,7 +144,10 @@ describe('editorFileName', () => {
 describe('storedEditorTabs', () => {
   test('reads the files remembered, and only those with a path', () => {
     localStorage.setItem('k', JSON.stringify({ files: [{ path: '/a', used: 2 }, null, { path: '' }, { path: 5 }, { path: '/b', pinned: true }] }));
-    expect(storedEditorTabs('k')).toEqual([{ path: '/a', used: 2 }, { path: '/b', pinned: true }]);
+    expect(storedEditorTabs('k')).toEqual([
+      { path: '/a', used: 2 },
+      { path: '/b', pinned: true },
+    ]);
   });
 
   test('is empty for nothing remembered, for something that is not a list, and for text that is not JSON', () => {

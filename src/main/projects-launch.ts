@@ -22,7 +22,13 @@ export function launchContext(projectId: string, cwd?: string | null) {
   if (!project) return null;
   const real = realOrResolved(cwd || project.root);
   const folders = state.db.listProjectFolders(projectId);
-  const candidates = [project.root, ...withoutOtherCheckouts(real, folders.map(f => f.path))];
+  const candidates = [
+    project.root,
+    ...withoutOtherCheckouts(
+      real,
+      folders.map((f) => f.path),
+    ),
+  ];
   const addDirs: string[] = [];
   for (const p of candidates) {
     const realP = realOrResolved(p);
@@ -31,7 +37,7 @@ export function launchContext(projectId: string, cwd?: string | null) {
   }
   // Starting inside a project worktree: the caller must not ask the CLI for
   // another worktree on top of it.
-  const worktree = folders.some(f => f.mode === 'worktree' && isInside(real, realOrResolved(f.path)));
+  const worktree = folders.some((f) => f.mode === 'worktree' && isInside(real, realOrResolved(f.path)));
   return {
     addDirs,
     env: addDirs.length ? { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: '1' } : {},
@@ -46,7 +52,10 @@ export function claudeAccountOf(projectId: string): string | null {
 
 /** addDirs travels as a comma-separated string (see harnesses buildLaunchArgs). */
 export function mergeAddDirs(existing: unknown, extra?: string[] | null): string {
-  const list = shown(existing || '').split(',').map(s => s.trim()).filter(Boolean);
+  const list = shown(existing || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   for (const dir of extra || []) if (!list.includes(dir)) list.push(dir);
   return list.join(',');
 }

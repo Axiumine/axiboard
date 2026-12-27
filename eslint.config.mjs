@@ -65,9 +65,7 @@ export default defineConfig(
   // The plugin's recommended set only warns; this gate has no warnings.
   {
     plugins: { security },
-    rules: Object.fromEntries(
-      Object.entries(security.configs.recommended.rules).map(([rule, level]) => [rule, level === 'off' ? 'off' : 'error']),
-    ),
+    rules: Object.fromEntries(Object.entries(security.configs.recommended.rules).map(([rule, level]) => [rule, level === 'off' ? 'off' : 'error'])),
   },
   {
     plugins: { 'no-unsanitized': noUnsanitized },
@@ -87,15 +85,7 @@ export default defineConfig(
       parserOptions: {
         // The tsconfigs of each part (AGENTS.md, TypeScript). The project service only finds files named
         // tsconfig.json; most of the code is in the others. The renderer comes first: most changes are there.
-        project: [
-          './tsconfig.renderer.json',
-          './tsconfig.json',
-          './tsconfig.common.json',
-          './tsconfig.preload.json',
-          './tsconfig.scripts.json',
-          './shared/tsconfig.json',
-          './e2e/tsconfig.json',
-        ],
+        project: ['./tsconfig.renderer.json', './tsconfig.json', './tsconfig.common.json', './tsconfig.preload.json', './tsconfig.scripts.json', './shared/tsconfig.json', './e2e/tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

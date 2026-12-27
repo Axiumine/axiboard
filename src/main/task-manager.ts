@@ -54,7 +54,11 @@ function processesOf(runs: Map<string, Run>): RunningProcess[] {
 function killAll(runs: Map<string, Run>): void {
   for (const run of runs.values()) {
     if (run.state === 'running' && run.process) {
-      try { run.process.kill(); } catch { /* It ended already. */ }
+      try {
+        run.process.kill();
+      } catch {
+        /* It ended already. */
+      }
     }
   }
 }

@@ -75,7 +75,11 @@ export type Snapshot = {
 };
 
 function commandPalettePinned(): boolean {
-  try { return typeof localStorage !== 'undefined' && localStorage.getItem(COMMAND_PALETTE_PIN_KEY) === '1'; } catch { return false; }
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(COMMAND_PALETTE_PIN_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 function setCommandPalettePinned(pinned: boolean): void {
@@ -83,7 +87,9 @@ function setCommandPalettePinned(pinned: boolean): void {
     if (typeof localStorage === 'undefined') return;
     if (pinned) localStorage.setItem(COMMAND_PALETTE_PIN_KEY, '1');
     else localStorage.removeItem(COMMAND_PALETTE_PIN_KEY);
-  } catch { /* as the legacy view */ }
+  } catch {
+    /* as the legacy view */
+  }
 }
 
 /** Under the button, its right edge on the button's, inside the window. */
@@ -96,6 +102,42 @@ function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
   const below = anchor ? anchor.bottom + 6 : 48;
   el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
+}
+
+/** The button's look, and its place in the header: before the project files button. */
+function placeHeaderButton(controls: HTMLElement, btn: HTMLButtonElement, onClick: () => void): void {
+  btn.id = 'command-catalog-btn';
+  btn.type = 'button';
+  followKeys('commands', (keys) => {
+    btn.title = `Commands${keys}`;
+  });
+  btn.setAttribute('aria-label', 'Commands');
+  btn.setAttribute('aria-haspopup', 'dialog');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = ICONS.commands(16);
+  btn.style.display = 'none';
+  btn.addEventListener('click', onClick);
+  const before = document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
+  controls.insertBefore(btn, before || null);
+}
+
+/** A palette as it opens, with its catalog still to be read. */
+function newPalette(sessionId: string, cli: string | undefined, inWindow: boolean, anchor: HTMLElement | null): Palette {
+  return {
+    sessionId,
+    catalog: null,
+    empty: 'loading',
+    tab: null,
+    query: '',
+    selected: 0,
+    cli,
+    confirm: null,
+    anchor,
+    window: inWindow,
+    pinned: !inWindow && commandPalettePinned(),
+    usage: null,
+    unused: false,
+  };
 }
 
 export class CommandPaletteController {
@@ -120,7 +162,9 @@ export class CommandPaletteController {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getSnapshot = (): Snapshot => this.snapshot;
@@ -171,17 +215,7 @@ export class CommandPaletteController {
     if (!controls || this.button) return;
     const btn = document.createElement('button');
     this.button = btn;
-    btn.id = 'command-catalog-btn';
-    btn.type = 'button';
-    followKeys('commands', (keys) => { btn.title = `Commands${keys}`; });
-    btn.setAttribute('aria-label', 'Commands');
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = ICONS.commands(16);
-    btn.style.display = 'none';
-    btn.addEventListener('click', onClick);
-    const before = document.getElementById('project-files-btn') || document.getElementById('terminal-stop-btn');
-    controls.insertBefore(btn, before || null);
+    placeHeaderButton(controls, btn, onClick);
     await this.loadClis();
     this.updateButton();
   }
@@ -211,19 +245,12 @@ export class CommandPaletteController {
     // As the legacy view: the palette is closed by now, so a shell starts on the first CLI.
     const cli = options.cli || (isShell ? this.clis[0] : undefined);
     const runtime = isShell ? 'terminal' : target.session.runtime || 'claude';
-    const inWindow = this.host.inWindow;
-    const palette: Palette = {
-      sessionId: target.sessionId, catalog: null, empty: 'loading', tab: null, query: '', selected: 0, cli, confirm: null,
-      anchor: options.anchor || null, window: inWindow, pinned: !inWindow && commandPalettePinned(), usage: null, unused: false,
-    };
+    const palette = newPalette(target.sessionId, cli, this.host.inWindow, options.anchor || null);
     this.palette = palette;
     this.emit(null);
     this.button?.setAttribute('aria-expanded', 'true');
     this.button?.classList.add('active');
-    this.stopListening = [
-      listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }),
-      listenOnBothWindows('window', 'resize', this.onResize),
-    ];
+    this.stopListening = [listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }), listenOnBothWindows('window', 'resize', this.onResize)];
     const [catalog, usage] = await readPalette(target.sessionId, cli, runtime);
     if (this.palette !== palette) return;
     if (!catalog) {
@@ -258,7 +285,7 @@ export class CommandPaletteController {
     const p = this.palette;
     if (!p || p.pinned || p.window || p.confirm?.expect) return;
     const node = nodeOf(event.target);
-    if ([this.el, p.anchor ?? this.button].some(el => el?.contains(node))) return;
+    if ([this.el, p.anchor ?? this.button].some((el) => el?.contains(node))) return;
     this.close();
   }
 
@@ -286,10 +313,13 @@ export class CommandPaletteController {
     const p = this.palette;
     if (!p || !p.catalog || this.onInstallers()) return [];
     const M = model();
-    return unusedOnly(p, M.searchCommands(p.catalog.entries, p.query, {
-      tab: p.query ? null : p.tab,
-      tabs: M.tabsFor(p.catalog).map((t) => t.id),
-    }));
+    return unusedOnly(
+      p,
+      M.searchCommands(p.catalog.entries, p.query, {
+        tab: p.query ? null : p.tab,
+        tabs: M.tabsFor(p.catalog).map((t) => t.id),
+      }),
+    );
   }
 
   /** Where the legacy view drew the palette. */
@@ -308,14 +338,18 @@ export class CommandPaletteController {
   setQuery(value: string): void {
     const p = this.palette;
     if (!p) return;
-    p.query = value; p.selected = 0; p.confirm = null;
+    p.query = value;
+    p.selected = 0;
+    p.confirm = null;
     this.render(true);
   }
 
   pickTab(tab: string): void {
     const p = this.palette;
     if (!p) return;
-    p.tab = tab; p.selected = 0; p.confirm = null;
+    p.tab = tab;
+    p.selected = 0;
+    p.confirm = null;
     this.render(true);
     if (this.onInstallers()) void this.installers.open();
   }
@@ -329,7 +363,10 @@ export class CommandPaletteController {
   clickRow(index: number): void {
     const p = this.palette;
     if (!p) return;
-    if (index === p.selected && !this.installers.draft) { void this.act('primary'); return; }
+    if (index === p.selected && !this.installers.draft) {
+      void this.act('primary');
+      return;
+    }
     this.select(index);
   }
 
@@ -337,7 +374,8 @@ export class CommandPaletteController {
     const p = this.palette;
     if (!p) return;
     this.installers.leave();
-    p.selected = index; p.confirm = null;
+    p.selected = index;
+    p.confirm = null;
     this.render(true);
   }
 
@@ -352,7 +390,10 @@ export class CommandPaletteController {
   closeTool(): void {
     const p = this.palette;
     if (!p) return;
-    if (p.window) { window.close(); return; }
+    if (p.window) {
+      window.close();
+      return;
+    }
     const sessionId = p.sessionId;
     this.close();
     this.focusTerminal(sessionId);

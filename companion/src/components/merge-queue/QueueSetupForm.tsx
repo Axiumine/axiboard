@@ -15,7 +15,12 @@ const folderName = (root: string): string => root.split(/[\\/]/).filter(Boolean)
 
 /** The repository of the queue: named when the project has one, chosen when it has more. */
 function RepositoryChoice({ repositories, chosen, onChoose }: { repositories: readonly MergeQueueRepositoryDto[]; chosen: string; onChoose: (root: string) => void }) {
-  if (repositories.length < 2) return <Text style={styles.text}>Repository: <Text style={styles.mono}>{chosen}</Text></Text>;
+  if (repositories.length < 2)
+    return (
+      <Text style={styles.text}>
+        Repository: <Text style={styles.mono}>{chosen}</Text>
+      </Text>
+    );
   return (
     <>
       <Label>Repository</Label>
@@ -40,7 +45,11 @@ function Facts({ repository, landing }: { repository: MergeQueueRepositoryDto; l
   return (
     <>
       <Text style={[styles.text, gate.code === null && styles.stop]}>{gate.text}</Text>
-      {gate.code === null ? null : <Text style={styles.code} selectable>{gate.code}</Text>}
+      {gate.code === null ? null : (
+        <Text style={styles.code} selectable>
+          {gate.code}
+        </Text>
+      )}
       {shared === null ? null : <Text style={styles.warn}>{shared}</Text>}
       {repository.branch === null ? <Text style={[styles.text, styles.stop]}>{NO_BRANCH}</Text> : null}
     </>
@@ -75,9 +84,19 @@ export function QueueSetupForm({ project, setup, onTurnedOn }: { project: Projec
         ))}
       </View>
       <Label>Before you turn it on</Label>
-      {turnOnEffects(repository, landing, setup.integrationBranch).map((line) => <Text key={line} style={styles.point}>{`•  ${line}`}</Text>)}
+      {turnOnEffects(repository, landing, setup.integrationBranch).map((line) => (
+        <Text key={line} style={styles.point}>{`•  ${line}`}</Text>
+      ))}
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton label="Turn on the merge queue" busyLabel="Turning it on..." busy={busy} disabled={!canTurnOn(repository)} onPress={() => { void turnOn(); }} />
+      <PrimaryButton
+        label="Turn on the merge queue"
+        busyLabel="Turning it on..."
+        busy={busy}
+        disabled={!canTurnOn(repository)}
+        onPress={() => {
+          void turnOn();
+        }}
+      />
     </>
   );
 }

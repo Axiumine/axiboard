@@ -19,7 +19,15 @@ function FileText({ projectId, job, name }: { projectId: string; job: FactoryJob
   if (view.kind === 'note') return <Text style={[styles.note, view.error && styles.error]}>{view.text}</Text>;
   return (
     <View style={styles.file}>
-      {view.markdown ? <ChatMarkdown text={view.text} width={width} /> : <ScrollView horizontal nestedScrollEnabled><Text style={styles.mono} selectable>{view.text}</Text></ScrollView>}
+      {view.markdown ? (
+        <ChatMarkdown text={view.text} width={width} />
+      ) : (
+        <ScrollView horizontal nestedScrollEnabled>
+          <Text style={styles.mono} selectable>
+            {view.text}
+          </Text>
+        </ScrollView>
+      )}
       {view.cut === null ? null : <Text style={styles.note}>{view.cut}</Text>}
     </View>
   );
@@ -31,11 +39,15 @@ export function FactoryJobFiles({ projectId, job }: { projectId: string; job: Fa
   const list = namesView(useJobFile(projectId, job.id, '', job.updatedAt));
   return (
     <Section title="Files">
-      {list.kind === 'note' ? <Text style={[styles.note, list.error && styles.error]}>{list.text}</Text> : list.names.map((name) => (
-        <Pressable key={name} onPress={() => setSelected(name === selected ? null : name)} style={({ pressed }) => [styles.name, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ selected: name === selected }}>
-          <Text style={[styles.nameText, name === selected && styles.on]}>{name}</Text>
-        </Pressable>
-      ))}
+      {list.kind === 'note' ? (
+        <Text style={[styles.note, list.error && styles.error]}>{list.text}</Text>
+      ) : (
+        list.names.map((name) => (
+          <Pressable key={name} onPress={() => setSelected(name === selected ? null : name)} style={({ pressed }) => [styles.name, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ selected: name === selected }}>
+            <Text style={[styles.nameText, name === selected && styles.on]}>{name}</Text>
+          </Pressable>
+        ))
+      )}
       {selected === null ? null : <FileText projectId={projectId} job={job} name={selected} />}
     </Section>
   );

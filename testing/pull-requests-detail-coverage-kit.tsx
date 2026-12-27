@@ -25,18 +25,44 @@ let counter = 0;
 /** A pull request as the list has it. */
 export function listPr(extra: Record<string, unknown> = {}): Pr {
   return {
-    id: 'PR_7', number: 7, title: 'Add widgets', state: 'OPEN', isDraft: false, author: 'dev-one', head: 'feature/widgets', base: 'main',
-    createdAt: '2026-01-10T00:00:00Z', changedFiles: 2, comments: 1, commitCount: 2, headOid: HEAD_OID, crossRepository: false,
-    url: 'https://github.com/acme/widgets/pull/7', viewerDidAuthor: false, viewerCanUpdate: true, viewerCanClose: true, ...extra,
+    id: 'PR_7',
+    number: 7,
+    title: 'Add widgets',
+    state: 'OPEN',
+    isDraft: false,
+    author: 'dev-one',
+    head: 'feature/widgets',
+    base: 'main',
+    createdAt: '2026-01-10T00:00:00Z',
+    changedFiles: 2,
+    comments: 1,
+    commitCount: 2,
+    headOid: HEAD_OID,
+    crossRepository: false,
+    url: 'https://github.com/acme/widgets/pull/7',
+    viewerDidAuthor: false,
+    viewerCanUpdate: true,
+    viewerCanClose: true,
+    ...extra,
   };
 }
 
 /** A comment of the timeline. */
 export function comment(extra: Record<string, unknown> = {}): PrMessage {
   const base = {
-    kind: 'comment', id: 'IC_1', url: 'https://github.com/acme/widgets/pull/7#issuecomment-1', author: 'dev-two', avatar: null,
-    association: 'MEMBER', body: 'Looks good', bodyHtml: '<p>Looks good</p>', createdAt: '2026-01-10T01:00:00Z', editedAt: null,
-    can: { update: true, delete: true, minimize: true, react: true }, minimized: null, reactions: [],
+    kind: 'comment',
+    id: 'IC_1',
+    url: 'https://github.com/acme/widgets/pull/7#issuecomment-1',
+    author: 'dev-two',
+    avatar: null,
+    association: 'MEMBER',
+    body: 'Looks good',
+    bodyHtml: '<p>Looks good</p>',
+    createdAt: '2026-01-10T01:00:00Z',
+    editedAt: null,
+    can: { update: true, delete: true, minimize: true, react: true },
+    minimized: null,
+    reactions: [],
   };
   return { ...base, ...extra };
 }
@@ -45,24 +71,52 @@ export function comment(extra: Record<string, unknown> = {}): PrMessage {
 export function conversationEntry(extra: Record<string, unknown> = {}, head: Record<string, unknown> = {}): ConversationEntry {
   return {
     pr: {
-      id: 'PR_7', author: 'dev-one', avatar: null, association: 'OWNER', state: 'OPEN', body: 'Adds widgets.', bodyHtml: '<p>Adds widgets.</p>',
-      createdAt: '2026-01-10T00:00:00Z', comments: 1, commitCount: 2, checks: 'SUCCESS', reviewDecision: 'REVIEW_REQUIRED',
-      mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN', headOid: HEAD_OID, mine: false, pendingReviewId: null,
+      id: 'PR_7',
+      author: 'dev-one',
+      avatar: null,
+      association: 'OWNER',
+      state: 'OPEN',
+      body: 'Adds widgets.',
+      bodyHtml: '<p>Adds widgets.</p>',
+      createdAt: '2026-01-10T00:00:00Z',
+      comments: 1,
+      commitCount: 2,
+      checks: 'SUCCESS',
+      reviewDecision: 'REVIEW_REQUIRED',
+      mergeable: 'MERGEABLE',
+      mergeStateStatus: 'CLEAN',
+      headOid: HEAD_OID,
+      mine: false,
+      pendingReviewId: null,
       can: { update: true, assign: true, label: true, updateBranch: false, close: true, reopen: false },
       reviewers: [{ kind: 'user', login: 'dev-two', avatar: null, state: 'REQUESTED' }],
       assignees: [{ login: 'dev-one', avatar: null }],
       labels: [{ id: 'L_1', name: 'enhancement', color: '84b6eb' }],
-      url: 'https://github.com/acme/widgets/pull/7', ...head,
+      url: 'https://github.com/acme/widgets/pull/7',
+      ...head,
     },
-    items: [comment()], threads: [], hasNextPage: false, endCursor: null, loadedAt: Date.now(), ...extra,
+    items: [comment()],
+    threads: [],
+    hasNextPage: false,
+    endCursor: null,
+    loadedAt: Date.now(),
+    ...extra,
   };
 }
 
 export function thread(extra: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    id: 'PRRT_1', path: 'src/widget.js', line: 12, resolved: false, outdated: false, resolvedBy: null, reviewId: 'PRR_1',
-    can: { resolve: true, unresolve: false, reply: true }, diffHunk: '@@ -1,2 +1,3 @@\n a\n+b',
-    comments: [comment({ kind: 'review-comment', id: 'PRRC_1', body: 'Rename this', bodyHtml: '<p>Rename this</p>' })], ...extra,
+    id: 'PRRT_1',
+    path: 'src/widget.js',
+    line: 12,
+    resolved: false,
+    outdated: false,
+    resolvedBy: null,
+    reviewId: 'PRR_1',
+    can: { resolve: true, unresolve: false, reply: true },
+    diffHunk: '@@ -1,2 +1,3 @@\n a\n+b',
+    comments: [comment({ kind: 'review-comment', id: 'PRRC_1', body: 'Rename this', bodyHtml: '<p>Rename this</p>' })],
+    ...extra,
   };
 }
 
@@ -71,23 +125,51 @@ export const COMMITS_ENTRY = {
     { oid: '2'.repeat(40), short: '2222222', headline: 'Fix the widget', author: 'dev-one', avatar: null, date: '2026-01-10T02:00:00Z', checks: 'SUCCESS', url: 'https://github.com/acme/widgets/commit/2', body: '' },
     { oid: '1'.repeat(40), short: '1111111', headline: 'Add the widget', author: 'dev-one', avatar: null, date: '2026-01-10T01:00:00Z', checks: 'SUCCESS', url: 'https://github.com/acme/widgets/commit/1', body: 'More.' },
   ],
-  totalCount: 2, truncated: false,
+  totalCount: 2,
+  truncated: false,
 };
 
 export function checksEntry(buckets: string[] = ['pass', 'fail']): Record<string, unknown> {
   return {
     list: buckets.map((bucket, i) => ({
-      id: 500 + i, name: `job-${i}`, group: 'CI', bucket, status: 'COMPLETED', actions: true, runId: 900, title: `Job ${i}`, event: 'pull_request',
-      startedAt: '2026-01-10T03:00:00Z', completedAt: '2026-01-10T03:02:00Z', required: i === 0, url: `https://github.com/acme/widgets/actions/runs/900/job/${500 + i}`,
+      id: 500 + i,
+      name: `job-${i}`,
+      group: 'CI',
+      bucket,
+      status: 'COMPLETED',
+      actions: true,
+      runId: 900,
+      title: `Job ${i}`,
+      event: 'pull_request',
+      startedAt: '2026-01-10T03:00:00Z',
+      completedAt: '2026-01-10T03:02:00Z',
+      required: i === 0,
+      url: `https://github.com/acme/widgets/actions/runs/900/job/${500 + i}`,
     })),
-    summary: { pass: 1, fail: 1, pending: 0, skipped: 0, cancelled: 0 }, rollup: 'FAILURE', headOid: HEAD_OID, loadedAt: Date.now(),
+    summary: { pass: 1, fail: 1, pending: 0, skipped: 0, cancelled: 0 },
+    rollup: 'FAILURE',
+    headOid: HEAD_OID,
+    loadedAt: Date.now(),
   };
 }
 
 const API_NAMES = [
-  'getPullRequests', 'getPullRequestConversation', 'getPullRequestCommits', 'getPullRequestChecks', 'getPullRequestViewed',
-  'getPullRequestCommitFiles', 'getPullRequestFiles', 'getPullRequestFileDiff', 'getPullRequestJobLog', 'getPullRequestBranches',
-  'getPullRequestCandidates', 'editPullRequest', 'runPullRequestAction', 'renderPullRequestMarkdown', 'writeClipboard', 'openExternal',
+  'getPullRequests',
+  'getPullRequestConversation',
+  'getPullRequestCommits',
+  'getPullRequestChecks',
+  'getPullRequestViewed',
+  'getPullRequestCommitFiles',
+  'getPullRequestFiles',
+  'getPullRequestFileDiff',
+  'getPullRequestJobLog',
+  'getPullRequestBranches',
+  'getPullRequestCandidates',
+  'editPullRequest',
+  'runPullRequestAction',
+  'renderPullRequestMarkdown',
+  'writeClipboard',
+  'openExternal',
 ] as const;
 
 type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;
@@ -101,7 +183,7 @@ export function installApi(answers: Record<string, unknown> = {}): Api {
     const given = name in answers ? answers[name] : DEFAULT_ANSWERS[name];
     return typeof given === 'function' ? vi.fn(callable(given)) : vi.fn(() => Promise.resolve(given ?? { ok: true }));
   };
-  const api = partly<Api>(Object.fromEntries(API_NAMES.map(name => [name, spy(name)])));
+  const api = partly<Api>(Object.fromEntries(API_NAMES.map((name) => [name, spy(name)])));
   Object.assign(window, { api: api });
   return api;
 }
@@ -121,17 +203,41 @@ export function installSeams(project: Project): { restore(): void } & Seams {
     projectTab: () => 'git',
     projectGitView: () => 'pulls',
   });
-  return { ...seams, restore: () => { Object.assign(pageDeps, saved); Object.assign(pageHas, savedHas); } };
+  return {
+    ...seams,
+    restore: () => {
+      Object.assign(pageDeps, saved);
+      Object.assign(pageHas, savedHas);
+    },
+  };
 }
 
 export type Opened = {
-  project: Project; state: PrTabState; data: PrRepoData; d: DetailState; pr: Pr; ctx: DetailCtx; api: Api; seams: Seams;
-  body: HTMLElement; detail: HTMLElement; rerender(pr?: Pr): void; cleanup(): void;
+  project: Project;
+  state: PrTabState;
+  data: PrRepoData;
+  d: DetailState;
+  pr: Pr;
+  ctx: DetailCtx;
+  api: Api;
+  seams: Seams;
+  body: HTMLElement;
+  detail: HTMLElement;
+  rerender(pr?: Pr): void;
+  cleanup(): void;
 };
 
 type OpenOptions = {
-  tab?: string; pr?: Pr; api?: Record<string, unknown>; conversation?: ConversationEntry | null; commits?: unknown; checks?: unknown;
-  viewed?: unknown; files?: Record<string, unknown> | null; state?: (state: PrTabState, data: PrRepoData) => void; render?: boolean;
+  tab?: string;
+  pr?: Pr;
+  api?: Record<string, unknown>;
+  conversation?: ConversationEntry | null;
+  commits?: unknown;
+  checks?: unknown;
+  viewed?: unknown;
+  files?: Record<string, unknown> | null;
+  state?: (state: PrTabState, data: PrRepoData) => void;
+  render?: boolean;
 };
 
 /** The state of the pull request's tabs as a test gives it (what is not given is not read yet). */
@@ -181,16 +287,43 @@ export function openDetail(options: OpenOptions = {}): Opened {
   let result: { rerender(tree: ReactElement): void; unmount(): void } | null = null;
   const draw = (shown: Pr): void => {
     const tree = <PrDetail project={project} state={state} repoPath={REPO} pr={shown} />;
-    if (result) result.rerender(tree); else result = render(tree, { container: detail });
+    if (result) result.rerender(tree);
+    else result = render(tree, { container: detail });
   };
-  if (options.render !== false) act(() => { draw(pr); });
-  const cleanup = (): void => { result?.unmount(); body.remove(); seamsKit.restore(); };
-  return { project, state, data, d, pr, ctx, api, seams: seamsKit, body, detail, rerender: (next) => { act(() => { draw(next ?? pr); }); }, cleanup };
+  if (options.render !== false)
+    act(() => {
+      draw(pr);
+    });
+  const cleanup = (): void => {
+    result?.unmount();
+    body.remove();
+    seamsKit.restore();
+  };
+  return {
+    project,
+    state,
+    data,
+    d,
+    pr,
+    ctx,
+    api,
+    seams: seamsKit,
+    body,
+    detail,
+    rerender: (next) => {
+      act(() => {
+        draw(next ?? pr);
+      });
+    },
+    cleanup,
+  };
 }
 
 /** Lets what is asked of the api, and what its answers paint, settle. */
 export async function settle(ms = 0): Promise<void> {
-  await act(async () => { await new Promise<void>(resolve => setTimeout(resolve, ms)); });
+  await act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, ms));
+  });
 }
 
 export const all = <E extends Element = HTMLElement>(selector: string, root: ParentNode = document): E[] => [...root.querySelectorAll<E>(selector)];
@@ -202,11 +335,14 @@ export const one = (selector: string, root: ParentNode = document): HTMLElement 
 
 /** A click, and what its handler started up to its first await. */
 export async function clickOn(target: Element): Promise<void> {
-  await act(async () => { fireEvent.click(target); await Promise.resolve(); });
+  await act(async () => {
+    fireEvent.click(target);
+    await Promise.resolve();
+  });
 }
 
 /** The third argument of every call a spy got (the options of a window.api call). */
-export const optionsOf = (spy: ReturnType<typeof vi.fn>): unknown[] => callsOf(spy).map(call => call[2]);
+export const optionsOf = (spy: ReturnType<typeof vi.fn>): unknown[] => callsOf(spy).map((call) => call[2]);
 
 /** What was asked of editPullRequest, in order. */
 export const editsOf = (o: Opened): unknown[] => optionsOf(o.api.editPullRequest);

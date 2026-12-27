@@ -45,7 +45,9 @@ beforeEach(() => {
   where = { ctl, path: PATH };
 });
 
-afterEach(() => { Object.assign(pageDeps, untouched); });
+afterEach(() => {
+  Object.assign(pageDeps, untouched);
+});
 
 /** The options the popover was opened with. */
 const opened = (): SidePickerOptions => must(pickerMock.mock.lastCall?.[0]);
@@ -139,7 +141,7 @@ describe('pickMilestone', () => {
   const v2 = { id: 'M2', number: 2, title: 'v2', dueOn: null };
   const v3 = { id: 'M3', number: 3, title: 'v3' };
 
-  test('an error is a line over the view, in main\'s words or in ours, and no menu', async () => {
+  test("an error is a line over the view, in main's words or in ours, and no menu", async () => {
     api.getIssueCandidates.mockResolvedValueOnce({ error: 'No network' });
     await pickMilestone(where, document.body, null, vi.fn());
     expect(ctl.repoData(PATH).notice).toEqual({ kind: 'error', text: 'No network' });
@@ -159,7 +161,7 @@ describe('pickMilestone', () => {
     const anchor = document.createElement('button');
     await pickMilestone(where, anchor, null, vi.fn());
     expect(menuMock.mock.lastCall?.[1]).toEqual({ anchor });
-    expect(rows().map(row => row.head ?? row.label)).toEqual(['Set milestone', 'No milestone', 'v1', 'v2', 'v3']);
+    expect(rows().map((row) => row.head ?? row.label)).toEqual(['Set milestone', 'No milestone', 'v1', 'v2', 'v3']);
     expect(rows()[3]?.hint).toBeUndefined();
     expect(rows()[4]?.hint).toBeUndefined();
     expect(rows()[2]?.hint).toBe(`due ${new Date(march).toLocaleDateString()}`);
@@ -168,13 +170,13 @@ describe('pickMilestone', () => {
   test('with no milestone held "No milestone" is ticked', async () => {
     api.getIssueCandidates.mockResolvedValue({ ok: true, items: [v1, v2] });
     await pickMilestone(where, document.body, null, vi.fn());
-    expect(rows().map(row => row.icon)).toEqual([undefined, PICONS.check(13), '', '']);
+    expect(rows().map((row) => row.icon)).toEqual([undefined, PICONS.check(13), '', '']);
   });
 
   test('with one held, it is ticked instead', async () => {
     api.getIssueCandidates.mockResolvedValue({ ok: true, items: [v1, v2] });
     await pickMilestone(where, document.body, { id: 'M2' }, vi.fn());
-    expect(rows().map(row => row.icon)).toEqual([undefined, '', '', PICONS.check(13)]);
+    expect(rows().map((row) => row.icon)).toEqual([undefined, '', '', PICONS.check(13)]);
   });
 
   test('a choice is handed to the caller: the milestone, or none', async () => {
@@ -190,6 +192,6 @@ describe('pickMilestone', () => {
   test('a repository with no milestones offers only "No milestone"', async () => {
     api.getIssueCandidates.mockResolvedValue({ ok: true });
     await pickMilestone(where, document.body, null, vi.fn());
-    expect(rows().map(row => row.head ?? row.label)).toEqual(['Set milestone', 'No milestone']);
+    expect(rows().map((row) => row.head ?? row.label)).toEqual(['Set milestone', 'No milestone']);
   });
 });

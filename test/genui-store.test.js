@@ -43,7 +43,7 @@ test('a saved record has a 10-character id of letters and digits, and is read ba
 
 test('a project of null is kept as null, and every record has an id of its own', () => {
   const records = Array.from({ length: 50 }, () => store.save(input({ projectId: null })));
-  assert.equal(new Set(records.map(r => r.id)).size, 50);
+  assert.equal(new Set(records.map((r) => r.id)).size, 50);
   assert.equal(store.get(records[0].id).projectId, null);
 });
 
@@ -89,7 +89,7 @@ test('prune keeps the newest 500 and nothing else of the folder is touched', () 
   }
   fs.writeFileSync(path.join(dir(), 'notes.txt'), 'mine');
   assert.equal(store.prune(), 3);
-  const left = fs.readdirSync(dir()).filter(name => name.endsWith('.json'));
+  const left = fs.readdirSync(dir()).filter((name) => name.endsWith('.json'));
   assert.equal(left.length, 500);
   assert.ok(left.includes('N000000000.json') && left.includes('N000000499.json'));
   for (const gone of ['N000000500', 'N000000501', 'N000000502']) assert.equal(store.get(gone), null);
@@ -127,7 +127,10 @@ test('with no data folder named the records are kept in the .axiboard folder of 
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
   t.after(() => {
-    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   });
   delete process.env.AXIBOARD_DATA_DIR;
   process.env.HOME = home;

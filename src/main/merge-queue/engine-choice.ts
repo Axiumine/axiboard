@@ -26,25 +26,26 @@ export interface RoutedDeps {
 /** The engine of the repository a folder is in: the one its queue was turned on with. */
 async function engineAt({ engines, git, store, projects, platform, env }: RoutedDeps, folder: string): Promise<QueueEngine> {
   const root = (await repositoryOf(git, folder))?.root ?? '';
-  const on = projects().map(({ id }) => readSettings(store, id))
-    .find(settings => settings.enabled && settings.repository === root);
-  return engines[on ? on.engine ?? 'git-mq' : defaultEngine(platform, env)];
+  const on = projects()
+    .map(({ id }) => readSettings(store, id))
+    .find((settings) => settings.enabled && settings.repository === root);
+  return engines[on ? (on.engine ?? 'git-mq') : defaultEngine(platform, env)];
 }
 
 export function createRoutedEngine(deps: RoutedDeps): QueueEngine {
   const at = <T>(folder: string, operation: (engine: QueueEngine) => Promise<T>): Promise<T> => engineAt(deps, folder).then(operation);
   return {
-    watched: Object.values(deps.engines).flatMap(engine => engine.watched ?? []),
-    status: folder => at(folder, engine => engine.status(folder)),
-    submit: (folder, request) => at(folder, engine => engine.submit(folder, request)),
-    claim: (folder, request) => at(folder, engine => engine.claim(folder, request)),
-    cancel: (folder, id) => at(folder, engine => engine.cancel(folder, id)),
-    retry: (folder, id) => at(folder, engine => engine.retry(folder, id)),
-    sync: folder => at(folder, engine => engine.sync(folder)),
-    pause: folder => at(folder, engine => engine.pause(folder)),
-    resume: folder => at(folder, engine => engine.resume(folder)),
-    drain: (folder, request) => at(folder, engine => engine.drain(folder, request)),
-    failures: (folder, query) => at(folder, engine => engine.failures(folder, query)),
-    events: folder => at(folder, engine => engine.events(folder)),
+    watched: Object.values(deps.engines).flatMap((engine) => engine.watched ?? []),
+    status: (folder) => at(folder, (engine) => engine.status(folder)),
+    submit: (folder, request) => at(folder, (engine) => engine.submit(folder, request)),
+    claim: (folder, request) => at(folder, (engine) => engine.claim(folder, request)),
+    cancel: (folder, id) => at(folder, (engine) => engine.cancel(folder, id)),
+    retry: (folder, id) => at(folder, (engine) => engine.retry(folder, id)),
+    sync: (folder) => at(folder, (engine) => engine.sync(folder)),
+    pause: (folder) => at(folder, (engine) => engine.pause(folder)),
+    resume: (folder) => at(folder, (engine) => engine.resume(folder)),
+    drain: (folder, request) => at(folder, (engine) => engine.drain(folder, request)),
+    failures: (folder, query) => at(folder, (engine) => engine.failures(folder, query)),
+    events: (folder) => at(folder, (engine) => engine.events(folder)),
   };
 }

@@ -9,21 +9,32 @@ import { ActionButton, More, toneClass, type RunAction } from './parts';
 
 function BarBox({ bar, className, onAction, children }: Readonly<{ bar: Bar; className: string; onAction: RunAction; children: ReactNode }>): ReactElement {
   const all = barText(bar);
-  return bar.open
-    ? <ActionButton className={`${className} ov-w-open`} action={bar.open} label={all} title={all} onAction={onAction}>{children}</ActionButton>
-    : <span className={className} title={all}>{children}</span>;
+  return bar.open ? (
+    <ActionButton className={`${className} ov-w-open`} action={bar.open} label={all} title={all} onAction={onAction}>
+      {children}
+    </ActionButton>
+  ) : (
+    <span className={className} title={all}>
+      {children}
+    </span>
+  );
 }
 
 function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as' | 'series'>): ReactElement {
-  const { count, more } = cardFit.fitRows(height, bars.map(() => cardFit.heights.bar));
+  const { count, more } = cardFit.fitRows(
+    height,
+    bars.map(() => cardFit.heights.bar),
+  );
   return (
     <>
       <ul className="ov-w-bars">
-        {bars.slice(0, count).map(bar => (
+        {bars.slice(0, count).map((bar) => (
           <li key={bar.key}>
             <BarBox bar={bar} className="ov-w-bar" onAction={onAction}>
               <span className="ov-w-text">{bar.label}</span>
-              <span className={`ov-w-track${toneClass(bar.tone)}`} aria-hidden="true"><span style={{ width: percentOf(bar.share) }} /></span>
+              <span className={`ov-w-track${toneClass(bar.tone)}`} aria-hidden="true">
+                <span style={{ width: percentOf(bar.share) }} />
+              </span>
               <span className="ov-w-meta">{bar.text}</span>
             </BarBox>
           </li>
@@ -45,7 +56,15 @@ function Column({ share, text, tone, hasText }: Readonly<Pick<Bar, 'share' | 'te
 
 /** Which column is which, where there are two for each label: a square of its colour, and its name. */
 function Legend({ series }: Readonly<{ series: readonly [string, string] }>): ReactElement {
-  return <p className="ov-w-legend" aria-hidden="true">{series.map(name => <span key={name} className="ov-w-serie">{name}</span>)}</p>;
+  return (
+    <p className="ov-w-legend" aria-hidden="true">
+      {series.map((name) => (
+        <span key={name} className="ov-w-serie">
+          {name}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 /** The texts of the tallest column and of the last one are in sight, the others in the tooltip: there is no room for all. */

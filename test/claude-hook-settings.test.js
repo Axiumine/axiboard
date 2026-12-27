@@ -21,9 +21,9 @@ function settingsFile(t, value) {
   return file;
 }
 const clean = (...files) => removeSideAnswersHooks({ installed: true, files: () => files });
-const readBack = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+const readBack = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-test('only our hook goes: the user\'s own hooks, groups and settings stay', (t) => {
+test("only our hook goes: the user's own hooks, groups and settings stay", (t) => {
   const file = settingsFile(t, {
     model: 'opus',
     hooks: { Stop: [{ hooks: [THEIRS] }], SubagentStop: [{ matcher: 'a', hooks: [THEIRS, OURS] }, { hooks: [OURS] }, { hooks: [THEIRS] }, { matcher: 'empty' }] },
@@ -47,29 +47,39 @@ test('what held our hook alone goes with it', (t) => {
 
 test('a file without our hook is not written at all', (t) => {
   const texts = ['{"hooks":{"SubagentStop":[{"hooks":[{"command":"say done"}]}]}}', '{ "model":"opus" }', '', '{"hooks":{}}'];
-  const files = texts.map(text => settingsFile(t, text));
+  const files = texts.map((text) => settingsFile(t, text));
   const missing = settingsFile(t);
   clean(...files, missing);
-  assert.deepEqual(files.map(file => fs.readFileSync(file, 'utf8')), texts);
+  assert.deepEqual(
+    files.map((file) => fs.readFileSync(file, 'utf8')),
+    texts,
+  );
   assert.equal(fs.existsSync(missing), false);
 });
 
 test('a file that cannot be read or understood stays as it is, and the others are still done', (t) => {
   const texts = ['{ not json', '[]', '{"hooks":[]}', '{"hooks":{"SubagentStop":{}}}', JSON.stringify({ hooks: { SubagentStop: [{ hooks: [OURS] }, { hooks: OURS }] } })];
-  const files = texts.map(text => settingsFile(t, text));
+  const files = texts.map((text) => settingsFile(t, text));
   const good = settingsFile(t, { hooks: { SubagentStop: [{ hooks: [OURS] }] } });
   clean(...files, path.dirname(files[0]), good);
-  assert.deepEqual(files.map(file => fs.readFileSync(file, 'utf8')), texts);
+  assert.deepEqual(
+    files.map((file) => fs.readFileSync(file, 'utf8')),
+    texts,
+  );
   assert.deepEqual(readBack(good), {});
 });
 
 test('a write that fails leaves the file whole and nothing beside it', (t) => {
   const file = settingsFile(t, { hooks: { SubagentStop: [{ hooks: [OURS] }] } });
   const before = fs.readFileSync(file, 'utf8');
-  const rename = mock.method(fs, 'renameSync', () => { throw new Error('EPERM'); });
+  const rename = mock.method(fs, 'renameSync', () => {
+    throw new Error('EPERM');
+  });
   clean(file);
   // Even when what was written beside it cannot be taken away.
-  const remove = mock.method(fs, 'rmSync', () => { throw new Error('EBUSY'); });
+  const remove = mock.method(fs, 'rmSync', () => {
+    throw new Error('EBUSY');
+  });
   clean(file);
   remove.mock.restore();
   rename.mock.restore();
@@ -78,7 +88,9 @@ test('a write that fails leaves the file whole and nothing beside it', (t) => {
 
 test('a file that goes while it is read is written again in its folder', (t) => {
   const file = settingsFile(t, { hooks: { SubagentStop: [{ hooks: [OURS] }] } });
-  const real = mock.method(fs, 'realpathSync', () => { throw new Error('ENOENT'); });
+  const real = mock.method(fs, 'realpathSync', () => {
+    throw new Error('ENOENT');
+  });
   clean(file);
   real.mock.restore();
   assert.deepEqual(readBack(file), {});
@@ -88,6 +100,11 @@ test('a version that is not installed changes nothing, and accounts that cannot 
   const file = settingsFile(t, { hooks: { SubagentStop: [{ hooks: [OURS] }] } });
   const before = fs.readFileSync(file, 'utf8');
   removeSideAnswersHooks({ installed: false, files: () => [file] });
-  removeSideAnswersHooks({ installed: true, files: () => { throw new Error('no accounts'); } });
+  removeSideAnswersHooks({
+    installed: true,
+    files: () => {
+      throw new Error('no accounts');
+    },
+  });
   assert.equal(fs.readFileSync(file, 'utf8'), before);
 });

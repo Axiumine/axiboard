@@ -4,10 +4,20 @@
 
 import { messageOf } from '../common/unknown-values';
 
-export interface AgentState { running: boolean; url: string | null; error: string | null }
+export interface AgentState {
+  running: boolean;
+  url: string | null;
+  error: string | null;
+}
 /** What an agent's output line means: { url } once published, { error } on a complaint, { refused } when its token was turned down. */
-export interface ParseResult { url?: string | null; error?: string | null; refused?: boolean }
-interface OutputStream { on(event: 'data', listener: (chunk: Buffer | string) => void): unknown }
+export interface ParseResult {
+  url?: string | null;
+  error?: string | null;
+  refused?: boolean;
+}
+interface OutputStream {
+  on(event: 'data', listener: (chunk: Buffer | string) => void): unknown;
+}
 /** The part of a child process the supervisor uses. */
 interface AgentProcess {
   /** Undefined while the process did not start. */
@@ -20,7 +30,11 @@ interface AgentProcess {
   kill(): unknown;
 }
 export type Spawn = (bin: string, args: string[], options: { env: NodeJS.ProcessEnv; stdio: string[] }) => AgentProcess;
-export interface CommandSpec { bin: string; args: string[]; env?: Record<string, string> }
+export interface CommandSpec {
+  bin: string;
+  args: string[];
+  env?: Record<string, string>;
+}
 export interface Supervisor {
   start(): void;
   stop(): void;
@@ -28,7 +42,10 @@ export interface Supervisor {
   reset(): void;
   state(): AgentState;
 }
-export interface Logger { info(message: string): void; warn(message: string): void }
+export interface Logger {
+  info(message: string): void;
+  warn(message: string): void;
+}
 /** Calls `onLine` with each whole line an agent prints, however its chunks cut them. */
 function lineReader(onLine: (line: string) => void): (chunk: Buffer | string) => void {
   let rest = '';
@@ -118,7 +135,9 @@ function ended(agent: Agent, proc: AgentProcess | null, { patch, how }: { patch:
   const delay = delays[Math.min(agent.failures, delays.length - 1)];
   agent.failures += 1;
   agent.log.warn(`[tunnel] ${agent.name} ${how}, starting it again in ${String(delay)} ms`);
-  agent.timer = setTimeout(() => { launch(agent); }, delay);
+  agent.timer = setTimeout(() => {
+    launch(agent);
+  }, delay);
 }
 
 function onLine(agent: Agent, line: string): void {
@@ -133,9 +152,15 @@ function onLine(agent: Agent, line: string): void {
 
 async function begin(agent: Agent, mine: number): Promise<void> {
   const events: AgentEvents = {
-    onLine: line => { onLine(agent, line); },
-    onEnd: (proc, patch, how) => { ended(agent, proc, { patch, how }); },
-    onError: (error) => { set(agent, { error }); },
+    onLine: (line) => {
+      onLine(agent, line);
+    },
+    onEnd: (proc, patch, how) => {
+      ended(agent, proc, { patch, how });
+    },
+    onError: (error) => {
+      set(agent, { error });
+    },
   };
   const started = await startAgent(agent.command, agent.spawn, events, () => mine !== agent.attempt);
   if (started === null) return;
@@ -169,7 +194,13 @@ function halt(agent: Agent): void {
  */
 export function supervise(options: Supervised): Supervisor {
   const agent: Agent = {
-    ...options, child: null, timer: undefined, wanted: false, attempt: 0, failures: 0, refused: false,
+    ...options,
+    child: null,
+    timer: undefined,
+    wanted: false,
+    attempt: 0,
+    failures: 0,
+    refused: false,
     state: { running: false, url: null, error: null },
   };
   return {
@@ -178,7 +209,9 @@ export function supervise(options: Supervised): Supervisor {
       agent.refused = false;
       if (!agent.child && !agent.timer) launch(agent);
     },
-    stop() { halt(agent); },
+    stop() {
+      halt(agent);
+    },
     /** Start again, e.g. after its settings changed. */
     restart() {
       this.stop();

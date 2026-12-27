@@ -98,13 +98,16 @@ function ggParseHtml(html) {
 }
 
 function collectText(node) {
-  return node.children.map(c => (c.tag === '#text' ? c.text : collectText(c))).join('');
+  return node.children.map((c) => (c.tag === '#text' ? c.text : collectText(c))).join('');
 }
 
 function ggMatchesToken(node, token) {
   if (node.tag === '#text') return false;
   let checkedOnly = false;
-  if (token.endsWith(':checked')) { checkedOnly = true; token = token.slice(0, -':checked'.length); }
+  if (token.endsWith(':checked')) {
+    checkedOnly = true;
+    token = token.slice(0, -':checked'.length);
+  }
   let ok;
   if (token.startsWith('#')) ok = node.attrs.id === token.slice(1);
   else if (token.startsWith('.')) ok = (node.attrs.class || '').split(/\s+/).includes(token.slice(1));
@@ -114,12 +117,12 @@ function ggMatchesToken(node, token) {
 }
 
 function ggQuerySelectorAll(root, selector) {
-  const tokens = selector.split(',').map(s => s.trim());
+  const tokens = selector.split(',').map((s) => s.trim());
   const results = [];
   (function walk(node) {
     for (const child of node.children) {
       if (child.tag === '#text') continue;
-      if (tokens.some(t => ggMatchesToken(child, t))) results.push(wrapEl(child));
+      if (tokens.some((t) => ggMatchesToken(child, t))) results.push(wrapEl(child));
       walk(child);
     }
   })(root);
@@ -134,8 +137,8 @@ function wrapEl(node) {
   node._disabled = 'disabled' in node.attrs;
   node._checked = 'checked' in node.attrs;
   if (node.tag === 'select') {
-    const selectedOpt = node.children.find(c => c.tag === 'option' && 'selected' in c.attrs);
-    const firstOpt = node.children.find(c => c.tag === 'option');
+    const selectedOpt = node.children.find((c) => c.tag === 'option' && 'selected' in c.attrs);
+    const firstOpt = node.children.find((c) => c.tag === 'option');
     node._value = firstOpt ? firstOpt.attrs.value : '';
     if (selectedOpt) node._value = selectedOpt.attrs.value;
   } else if (node.tag === 'textarea') {
@@ -143,20 +146,72 @@ function wrapEl(node) {
   } else {
     node._value = node.attrs.value !== undefined ? node.attrs.value : '';
   }
-  Object.defineProperty(node, 'value', { get() { return node._value; }, set(v) { node._value = v; }, configurable: true });
-  Object.defineProperty(node, 'checked', { get() { return node._checked; }, set(v) { node._checked = !!v; }, configurable: true });
-  Object.defineProperty(node, 'hidden', { get() { return node._hidden; }, set(v) { node._hidden = !!v; }, configurable: true });
-  Object.defineProperty(node, 'disabled', { get() { return node._disabled; }, set(v) { node._disabled = !!v; }, configurable: true });
-  Object.defineProperty(node, 'className', { get() { return node.attrs.class || ''; }, set(v) { node.attrs.class = v; }, configurable: true });
-  Object.defineProperty(node, 'textContent', {
-    get() { return collectText(node); },
-    set(v) { node.children = [{ tag: '#text', text: v, attrs: {}, children: [], parent: node }]; },
+  Object.defineProperty(node, 'value', {
+    get() {
+      return node._value;
+    },
+    set(v) {
+      node._value = v;
+    },
     configurable: true,
   });
-  node.setAttribute = (name, value) => { node.attrs[name] = String(value); };
+  Object.defineProperty(node, 'checked', {
+    get() {
+      return node._checked;
+    },
+    set(v) {
+      node._checked = !!v;
+    },
+    configurable: true,
+  });
+  Object.defineProperty(node, 'hidden', {
+    get() {
+      return node._hidden;
+    },
+    set(v) {
+      node._hidden = !!v;
+    },
+    configurable: true,
+  });
+  Object.defineProperty(node, 'disabled', {
+    get() {
+      return node._disabled;
+    },
+    set(v) {
+      node._disabled = !!v;
+    },
+    configurable: true,
+  });
+  Object.defineProperty(node, 'className', {
+    get() {
+      return node.attrs.class || '';
+    },
+    set(v) {
+      node.attrs.class = v;
+    },
+    configurable: true,
+  });
+  Object.defineProperty(node, 'textContent', {
+    get() {
+      return collectText(node);
+    },
+    set(v) {
+      node.children = [{ tag: '#text', text: v, attrs: {}, children: [], parent: node }];
+    },
+    configurable: true,
+  });
+  node.setAttribute = (name, value) => {
+    node.attrs[name] = String(value);
+  };
   node.getAttribute = (name) => (name in node.attrs ? node.attrs[name] : null);
-  node.appendChild = (child) => { child.parent = node; node.children.push(child); return child; };
-  node.remove = () => { if (node.parent) node.parent.children = node.parent.children.filter(c => c !== node); };
+  node.appendChild = (child) => {
+    child.parent = node;
+    node.children.push(child);
+    return child;
+  };
+  node.remove = () => {
+    if (node.parent) node.parent.children = node.parent.children.filter((c) => c !== node);
+  };
   node.focus = () => {};
   node.select = () => {};
   node.addEventListener = () => {};
@@ -166,7 +221,7 @@ function wrapEl(node) {
   // ui/utils one, takes from `div.textContent = text; div.innerHTML`).
   Object.defineProperty(node, 'innerHTML', {
     get() {
-      if (!node.children.every(c => c.tag === '#text')) return '';
+      if (!node.children.every((c) => c.tag === '#text')) return '';
       return collectText(node).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     },
     set(html) {
@@ -183,18 +238,25 @@ function makeFakeDocument() {
   const listeners = { keydown: [] };
   const bodyNode = wrapEl({ tag: 'body', attrs: {}, children: [], parent: null });
   return {
-    createElement(tag) { return wrapEl({ tag: tag.toLowerCase(), attrs: {}, children: [], parent: null }); },
-    body: bodyNode, documentElement: { dataset: {} },
+    createElement(tag) {
+      return wrapEl({ tag: tag.toLowerCase(), attrs: {}, children: [], parent: null });
+    },
+    body: bodyNode,
+    documentElement: { dataset: {} },
     addEventListener(type, handler) {
       listeners[type] = listeners[type] || [];
       listeners[type].push(handler);
     },
-    removeEventListener(type, handler) { listeners[type] = (listeners[type] || []).filter(h => h !== handler); },
+    removeEventListener(type, handler) {
+      listeners[type] = (listeners[type] || []).filter((h) => h !== handler);
+    },
     _dispatchKeydown(evt) {
       const e = { stopPropagation() {}, preventDefault() {}, ...evt };
       for (const h of listeners.keydown.slice()) h(e);
     },
-    _keydownListenerCount() { return listeners.keydown.length; },
+    _keydownListenerCount() {
+      return listeners.keydown.length;
+    },
   };
 }
 
@@ -244,7 +306,9 @@ function setup(overrides = {}) {
 // to observe UI state mutated *after* the internal action-call microtask
 // chain settles flush past it with a macrotask tick instead of awaiting a
 // Promise that would otherwise hang forever.
-function flushAsync() { return new Promise(resolve => setImmediate(resolve)); }
+function flushAsync() {
+  return new Promise((resolve) => setImmediate(resolve));
+}
 
 function openDialogNode() {
   const overlay = global.document.body.children[global.document.body.children.length - 1];

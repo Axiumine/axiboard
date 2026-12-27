@@ -28,7 +28,9 @@ export function FactorySettingsLimits({ draft, onChange }: { draft: Draft; onCha
     <>
       {limitSections(draft).map((section) => (
         <FieldBlock key={section.key} label={section.label} hint={section.hint}>
-          {section.boxes.map((box) => <NumberBox key={box.key} box={box} caption={section.boxes.length > 1 ? box.label : undefined} onChange={change} />)}
+          {section.boxes.map((box) => (
+            <NumberBox key={box.key} box={box} caption={section.boxes.length > 1 ? box.label : undefined} onChange={change} />
+          ))}
           {section.warning ? <Text style={styles.warn}>{section.warning}</Text> : null}
         </FieldBlock>
       ))}
@@ -47,7 +49,9 @@ export function FactorySettingsRules({ draft, onChange }: { draft: Draft; onChan
           <NumberBox box={rule.box} caption={undefined} onChange={(key, text) => set({ [key]: text })} />
         </FieldBlock>
       ))}
-      {ruleSwitches(draft).map((rule) => <SwitchRow key={rule.key} label={rule.label} help={rule.hint} value={rule.value} onChange={(on) => set({ [rule.key]: on })} />)}
+      {ruleSwitches(draft).map((rule) => (
+        <SwitchRow key={rule.key} label={rule.label} help={rule.hint} value={rule.value} onChange={(on) => set({ [rule.key]: on })} />
+      ))}
     </>
   );
 }
@@ -63,7 +67,9 @@ export function FactorySettingsHours({ draft, onChange }: { draft: Draft; onChan
   return (
     <FieldBlock label={hours.label} hint={hours.hint}>
       <SwitchRow label={hours.switchLabel} value={hours.any} onChange={(anyHours) => onChange({ anyHours })} />
-      {hours.boxes.map((box) => <NumberBox key={box.key} box={box} caption={box.label} onChange={(key, text) => onChange({ [key]: text })} />)}
+      {hours.boxes.map((box) => (
+        <NumberBox key={box.key} box={box} caption={box.label} onChange={(key, text) => onChange({ [key]: text })} />
+      ))}
     </FieldBlock>
   );
 }
@@ -73,7 +79,9 @@ export function FactorySettingsBudgets({ draft, onChange }: { draft: Draft; onCh
   const budgets = budgetSection(draft);
   return (
     <FieldBlock label={budgets.label} hint={budgets.hint}>
-      {budgets.boxes.map((box, index) => <NumberBox key={box.key} box={box} caption={budgets.names[index]} onChange={(key, text) => onChange({ [key]: text })} />)}
+      {budgets.boxes.map((box, index) => (
+        <NumberBox key={box.key} box={box} caption={budgets.names[index]} onChange={(key, text) => onChange({ [key]: text })} />
+      ))}
     </FieldBlock>
   );
 }

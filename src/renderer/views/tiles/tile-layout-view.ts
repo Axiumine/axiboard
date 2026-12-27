@@ -37,7 +37,7 @@ function mountOrUpdate(tree: TileNode, options: { focusedId: string; zoomedId: s
   tileState.mount?.destroy();
   tileState.mount = own.mountTileTree(el('terminalsEl'), tree, {
     ...options,
-    renderLeaf: id => own.tilePaneFor(id),
+    renderLeaf: (id) => own.tilePaneFor(id),
     onRatio: (path, ratio) => own.saveTileRatio(path, ratio),
   });
 }
@@ -60,7 +60,7 @@ export function drawTileLayout(layout: TileLayout, focusId: string): boolean {
 
 export function saveTileRatio(path: string[], ratio: number): void {
   const store = own.tileStore();
-  const layout = store.all().find(l => l.id === tileState.layoutId);
+  const layout = store.all().find((l) => l.id === tileState.layoutId);
   if (!layout) return;
   const tree = setTileRatio(layout.tree, savedPath(layout.tree, isListed, path), ratio);
   store.set(layout.id, tree, layout.scope);
@@ -70,11 +70,18 @@ export function saveTileRatio(path: string[], ratio: number): void {
 /** Draws the layout on screen again from the store (a pane left, a session stopped). */
 export function refreshTileView(): void {
   if (!tileState.mount || own.tileViewBlocked()) return;
-  const saved = own.tileStore().all().find(l => l.id === tileState.layoutId);
+  const saved = own
+    .tileStore()
+    .all()
+    .find((l) => l.id === tileState.layoutId);
   const layout = saved && shownLayout(saved, isListed);
-  if (!layout) { own.unmountTileView(); own.refreshTileHeaderButtons(); return; }
+  if (!layout) {
+    own.unmountTileView();
+    own.refreshTileHeaderButtons();
+    return;
+  }
   const ids = tileIds(layout.tree);
-  const focus = ids.find(id => id === tileState.focusedId) || ids.find(id => tileOpen().has(id)) || ids[0];
+  const focus = ids.find((id) => id === tileState.focusedId) || ids.find((id) => tileOpen().has(id)) || ids[0];
   own.drawTileLayout(layout, present(focus, 'pane to focus'));
   own.refreshTileHeaderButtons();
 }

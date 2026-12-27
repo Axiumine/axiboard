@@ -12,9 +12,12 @@ import { request, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 import type { FileEntry as Entry } from '@axiboard/shared/remote/dto-files';
 
-
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  directory: 'folder-outline', image: 'image-outline', pdf: 'document-outline', text: 'document-text-outline', html: 'code-slash-outline',
+  directory: 'folder-outline',
+  image: 'image-outline',
+  pdf: 'document-outline',
+  text: 'document-text-outline',
+  html: 'code-slash-outline',
 };
 
 /** A folder of a project on the computer (list-project-directory): folders first, then files. */
@@ -46,7 +49,9 @@ export default function FilesScreen() {
           return (
             <Pressable onPress={() => open(item)} disabled={dim} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
               <Ionicons name={ICONS[item.type === 'directory' ? 'directory' : item.previewType || ''] || 'document-outline'} size={18} color={dim ? colors.textFaint : colors.textDim} />
-              <Text style={[styles.name, dim && { color: colors.textFaint }]} numberOfLines={1}>{item.name}</Text>
+              <Text style={[styles.name, dim && { color: colors.textFaint }]} numberOfLines={1}>
+                {item.name}
+              </Text>
               {item.type === 'file' ? <Text style={styles.size}>{byteSize(item.size)}</Text> : <Ionicons name="chevron-forward" size={14} color={colors.textFaint} />}
             </Pressable>
           );

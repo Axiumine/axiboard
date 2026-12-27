@@ -59,7 +59,9 @@ test('a branch is pushed to the remote the configuration names for it', async ()
 
 test('a git that cannot be started rejects a network action and a commit with the reason', async () => {
   const repo = await makeRepo();
-  mock.method(cp, 'spawn', () => { throw new Error('spawn git ENOENT'); });
+  mock.method(cp, 'spawn', () => {
+    throw new Error('spawn git ENOENT');
+  });
   await assert.rejects(run('fetchAllRemotes', repo, {}), /spawn git ENOENT/);
   fs.appendFileSync(path.join(repo, 'README.md'), 'more\n');
   await git.run(['add', 'README.md'], repo);
@@ -93,7 +95,9 @@ async function commitFile(repo, name, text) {
 test('a git that fails without a word on stderr says what its error says, or else which command it was', async () => {
   const repo = await makeRepo();
   const answers = [new Error('spawn git EACCES'), new Error('')];
-  mock.method(cp, 'execFile', (file, argv, options, callback) => { callback(answers.shift(), '', ''); });
+  mock.method(cp, 'execFile', (file, argv, options, callback) => {
+    callback(answers.shift(), '', '');
+  });
   await assert.rejects(run('revert', repo, { commit: 'abc1234' }), { message: 'spawn git EACCES' });
   await assert.rejects(run('revert', repo, { commit: 'abc1234' }), { message: 'git rev-parse failed' });
 });
@@ -127,7 +131,7 @@ test('a merge-base that fails with a message is an error, not a branch that is n
   const repo = await makeRepo();
   const first = await commitFile(repo, 'a.txt', 'a\n');
   await commitFile(repo, 'b.txt', 'b\n');
-  failGit(argv => argv[0] === 'merge-base', new Error('x'), 'fatal: Not a valid commit name');
+  failGit((argv) => argv[0] === 'merge-base', new Error('x'), 'fatal: Not a valid commit name');
   await assert.rejects(run('dropCommit', repo, { commit: first }), { message: 'fatal: Not a valid commit name' });
 });
 
@@ -135,7 +139,7 @@ test('a commit that is dropped while the branch cannot be read is refused as a d
   const repo = await makeRepo();
   const first = await commitFile(repo, 'a.txt', 'a\n');
   await commitFile(repo, 'b.txt', 'b\n');
-  failGit(argv => argv.includes('--abbrev-ref'), new Error('x'), '');
+  failGit((argv) => argv.includes('--abbrev-ref'), new Error('x'), '');
   await assert.rejects(run('dropCommit', repo, { commit: first }), /Cannot drop this commit while HEAD is detached/);
 });
 
@@ -147,7 +151,7 @@ test('a tip commit with no parent cannot be dropped', async () => {
 
 test('a diff of the index that fails with a message is an error, not a sign that something is staged', async () => {
   const repo = await makeRepo();
-  failGit(argv => argv.includes('--cached'), new Error('x'), 'fatal: bad index file');
+  failGit((argv) => argv.includes('--cached'), new Error('x'), 'fatal: bad index file');
   await assert.rejects(run('commitStaged', repo, { message: 'second' }), { message: 'fatal: bad index file' });
 });
 
@@ -163,7 +167,10 @@ test('a hook that stops a commit with its words on stdout, or with none, is the 
   fs.mkdirSync(path.dirname(hook), { recursive: true });
   fs.appendFileSync(path.join(repo, 'README.md'), 'more\n');
   await git.run(['add', 'README.md'], repo);
-  for (const [script, reason] of [['echo "only on stdout"\nexit 1', 'only on stdout'], ['exit 1', 'git commit failed with code 1']]) {
+  for (const [script, reason] of [
+    ['echo "only on stdout"\nexit 1', 'only on stdout'],
+    ['exit 1', 'git commit failed with code 1'],
+  ]) {
     fs.writeFileSync(hook, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
     await assert.rejects(run('commitStaged', repo, { message: 'second' }), { message: reason });
   }

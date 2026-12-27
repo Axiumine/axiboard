@@ -47,7 +47,9 @@ class EditStore {
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
-    return () => { this.#listeners.delete(listener); };
+    return () => {
+      this.#listeners.delete(listener);
+    };
   };
 
   readonly state = (): EditState => this.#state;
@@ -114,7 +116,9 @@ class EditStore {
 
   /** What the project shows from now on, once it is saved; null when it was not, and the edit goes on. Asked again while it saves, it is the same save. */
   save(): Promise<OverviewLayoutDto | null> {
-    this.#saving ??= this.#save(this.#state.edit).finally(() => { this.#saving = null; });
+    this.#saving ??= this.#save(this.#state.edit).finally(() => {
+      this.#saving = null;
+    });
     return this.#saving;
   }
 

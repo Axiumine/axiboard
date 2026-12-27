@@ -109,6 +109,7 @@ src/renderer  the UI: <page>.html, islands/ (one entry per page), app/ (shell, n
 TypeScript:
 
 - Everything in `src` and `shared/src` is TypeScript, `strict` (`tsconfig.base.json`, one config per part: `tsconfig.json` for main and workers, `tsconfig.common.json`, `tsconfig.preload.json`, `tsconfig.renderer.json`, `tsconfig.scripts.json`, and `shared/tsconfig.json`). JavaScript stays only where tools load it as such: `agent-guard.js`, the build scripts in `scripts`, the test helpers in `testing` and the tests in `test` (`allowJs` is on in `tsconfig.scripts.json` only). Never bring a converted file back as `.js`.
+- Prettier formats the JavaScript, TypeScript, JSON and CSS of the desktop, `shared/` and `companion/` (`.prettierrc.json`; `.prettierignore` lists what it leaves). The commit that reformatted the tree is in `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub reads it by itself).
 - Relative imports only (no path aliases), `import type` for types (`verbatimModuleSyntax`), no syntax that emits code (`erasableSyntaxOnly`: no enums, no namespaces). A lazy `require()` stays lazy, and a Node built-in that tests replace is read at call time.
 - A shared module keeps one rule: its exports are a single `export { a, b as c };` statement, and a module it needs is imported as `import * as Name from './name'` or `import { a } from './name'` (`testing/build-classic.mjs` relies on it). It uses nothing from Node or the DOM: the phone runs it too.
 
@@ -132,6 +133,7 @@ npm test             # the node:test suite (with tsx), then vitest
 npm run typecheck    # tsc over each tsconfig, shared/ included
 npm run check        # what the pre-push hook runs: the static checks of the whole tree, then the tests with coverage and the coverage gate
 npm run lint         # ESLint, zero findings outside eslint-suppressions.json
+npm run format       # Prettier writes every file (.prettierrc.json); format:check is what the hooks and CI run
 npm run test:coverage && npm run coverage:check  # coverage per file (Linux): every file at 100%
 npm run bundle       # builds out/
 npm run electron-dev # builds, then runs the app with ~/.axiboard-dev

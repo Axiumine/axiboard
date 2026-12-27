@@ -9,10 +9,14 @@ import type { SaveSettings } from './saved-settings';
 
 const save = vi.fn<SaveSettings>();
 const KEYS = ['voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure'];
-const all = (isOn: boolean) => Object.fromEntries(KEYS.map(key => [key, isOn]));
-beforeEach(() => { save.mockClear(); });
+const all = (isOn: boolean) => Object.fromEntries(KEYS.map((key) => [key, isOn]));
+beforeEach(() => {
+  save.mockClear();
+});
 
-const open = (values: Record<string, unknown> = {}, fields = new FieldState()) => { render(<VoicePermissions values={values} save={save} fields={fields} />); };
+const open = (values: Record<string, unknown> = {}, fields = new FieldState()) => {
+  render(<VoicePermissions values={values} save={save} fields={fields} />);
+};
 
 test('all of it is off at first, and one is turned on by itself', () => {
   open();
@@ -29,13 +33,18 @@ test('all of them are allowed with one click, and asked about again with another
   expect(screen.getByRole('switch', { name: 'Stop sessions' })).toBeChecked();
   fireEvent.click(screen.getByRole('button', { name: 'Allow all' }));
   fireEvent.click(screen.getByRole('button', { name: 'Always ask' }));
-  expect(save.mock.calls).toEqual([['voiceMayAll', all(true)], ['voiceMayAll', all(false)]]);
+  expect(save.mock.calls).toEqual([
+    ['voiceMayAll', all(true)],
+    ['voiceMayAll', all(false)],
+  ]);
 });
 
 test('with all of them on there is nothing left to allow, and what was not saved is said', () => {
   const fields = new FieldState();
   open(all(true), fields);
   expect(screen.queryByRole('button', { name: 'Allow all' })).toBeNull();
-  act(() => { fields.noteError('voiceMayAll', 'Not saved'); });
+  act(() => {
+    fields.noteError('voiceMayAll', 'Not saved');
+  });
   expect(screen.getByText('Not saved')).toBeInTheDocument();
 });

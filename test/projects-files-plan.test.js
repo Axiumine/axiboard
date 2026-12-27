@@ -19,7 +19,9 @@ test('project instructions stay in the project root and leave worktree instructi
     const plain = tmpDir('axiboard-plain-');
     try {
       assert.match((await projects.createProject({ name: 'Plain', folders: [{ path: plain, mode: 'worktree' }] })).errors[0], /not inside a git repository/);
-    } finally { rm(plain); }
+    } finally {
+      rm(plain);
+    }
 
     fs.writeFileSync(path.join(repo, 'AGENTS.md'), '# Repo rules\nBe tidy.\n');
     const userOverride = '# User override\nKeep these instructions.\n';
@@ -30,7 +32,10 @@ test('project instructions stay in the project root and leave worktree instructi
 
     const created = await projects.createProject({
       name: 'Feature X',
-      folders: [{ path: repo, mode: 'worktree' }, { path: other, mode: 'worktree' }],
+      folders: [
+        { path: repo, mode: 'worktree' },
+        { path: other, mode: 'worktree' },
+      ],
     });
     assert.equal(created.ok, true);
     assert.deepEqual(created.errors, []);
@@ -137,8 +142,12 @@ test('saveBrief writes CLAUDE.md and AGENTS.md alike and restores the folder blo
       assert.equal(fs.readFileSync(path.join(project.root, 'CLAUDE.md'), 'utf8'), saved.content);
       assert.equal(fs.readFileSync(path.join(project.root, 'AGENTS.md'), 'utf8'), saved.content);
       assert.equal((saved.content.match(/<!-- axiboard:managed -->/g) || []).length, 1);
-    } finally { rm(repo); }
-  } finally { t.cleanup(); }
+    } finally {
+      rm(repo);
+    }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('addProjectFiles copies dropped files into added-files and preserves duplicate names', async () => {
@@ -163,14 +172,20 @@ test('addProjectFiles copies dropped files into added-files and preserves duplic
     assert.equal(added.errors.length, 3, 'a directory, missing source and relative path are reported');
     assert.equal(fs.readFileSync(path.join(project.root, 'added-files', 'brief.txt'), 'utf8'), 'first');
     assert.equal(fs.readFileSync(path.join(project.root, 'added-files', 'brief (2).txt'), 'utf8'), 'second');
-    assert.deepEqual(added.files.map(file => [file.name, file.type]), [
-      ['brief (2).txt', 'file'],
-      ['brief.txt', 'file'],
-    ]);
+    assert.deepEqual(
+      added.files.map((file) => [file.name, file.type]),
+      [
+        ['brief (2).txt', 'file'],
+        ['brief.txt', 'file'],
+      ],
+    );
 
     const treeProject = projects.buildProjectTree(false).projects[0];
     assert.equal(treeProject.addedFilesPath, path.join(project.root, 'added-files'));
-    assert.deepEqual(treeProject.addedFiles.map(file => file.name), ['brief (2).txt', 'brief.txt']);
+    assert.deepEqual(
+      treeProject.addedFiles.map((file) => file.name),
+      ['brief (2).txt', 'brief.txt'],
+    );
   } finally {
     rm(sources);
     t.cleanup();
@@ -207,7 +222,9 @@ test('addProjectFileBytes puts uploaded bytes in added-files, never over an exis
 
     assert.equal((await projects.addProjectFileBytes('missing', 'a.txt', Buffer.from('x'))).error, 'Project not found');
     assert.ok((await projects.addProjectFileBytes(project.id, 'a.txt', 'not a buffer')).error);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('addProjectFileBytes does not follow an added-files link out of the project', async () => {
@@ -220,13 +237,24 @@ test('addProjectFileBytes does not follow an added-files link out of the project
     assert.deepEqual(result.added, []);
     assert.equal(result.errors.length, 1);
     assert.deepEqual(fs.readdirSync(outside), []);
-  } finally { rm(outside); t.cleanup(); }
+  } finally {
+    rm(outside);
+    t.cleanup();
+  }
 });
 
 test('the remote check for an upload refuses text that is not base64 and bytes over the limit', async () => {
   const { createRemoteApi, MAX_PHONE_UPLOAD_BYTES } = require(srcPaths.file('remote-api'));
   const seen = [];
-  const api = createRemoteApi({ getHandler: () => null, localMethods: { 'add-project-file-bytes': (_c, ...args) => { seen.push(args); return { ok: true }; } } });
+  const api = createRemoteApi({
+    getHandler: () => null,
+    localMethods: {
+      'add-project-file-bytes': (_c, ...args) => {
+        seen.push(args);
+        return { ok: true };
+      },
+    },
+  });
   assert.equal(MAX_PHONE_UPLOAD_BYTES, 8 * 1024 * 1024);
   assert.deepEqual(await api.call('add-project-file-bytes', ['p1', 'a.bin', Buffer.from('hello').toString('base64')]), { result: { ok: true } });
   assert.deepEqual(await api.call('add-project-file-bytes', ['p1', 'a.bin', '']), { result: { ok: true } });
@@ -250,11 +278,10 @@ test('listRecentProjectFiles: newest added first, without the briefs, repos, hid
     const write = async (rel) => {
       fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
       fs.writeFileSync(path.join(root, rel), rel);
-      await new Promise(resolve => setTimeout(resolve, 15));
+      await new Promise((resolve) => setTimeout(resolve, 15));
     };
     // Oldest to newest. Everything after five.md is newer and must still not show.
-    for (const rel of ['one.md', 'notes/two.md', 'added-files/three.pdf', 'four.md', 'notes/five.md',
-      'repos/app/src/index.js', '.hidden/secret.md', '.env', 'node_modules/pkg/index.js', 'deep/a/b/c/d/e/f/too-deep.md']) {
+    for (const rel of ['one.md', 'notes/two.md', 'added-files/three.pdf', 'four.md', 'notes/five.md', 'repos/app/src/index.js', '.hidden/secret.md', '.env', 'node_modules/pkg/index.js', 'deep/a/b/c/d/e/f/too-deep.md']) {
       await write(rel);
     }
     fs.symlinkSync(path.join(root, 'notes'), path.join(root, 'linked-notes'));
@@ -264,13 +291,17 @@ test('listRecentProjectFiles: newest added first, without the briefs, repos, hid
 
     const recent = await projects.listRecentProjectFiles(project.id);
     assert.equal(recent.ok, true);
-    assert.deepEqual(recent.files.map(f => f.relativePath),
-      ['six.md', path.join('notes', 'five.md'), 'four.md', path.join('added-files', 'three.pdf'), path.join('notes', 'two.md')]);
+    assert.deepEqual(
+      recent.files.map((f) => f.relativePath),
+      ['six.md', path.join('notes', 'five.md'), 'four.md', path.join('added-files', 'three.pdf'), path.join('notes', 'two.md')],
+    );
     assert.equal(recent.files[1].name, 'five.md');
     assert.ok(Date.parse(recent.files[0].added) >= Date.parse(recent.files[1].added));
     assert.equal((await projects.listRecentProjectFiles(project.id, 2)).files.length, 2);
-    assert.ok(!(await projects.listRecentProjectFiles(project.id, 50)).files.some(f => /(?:^(linked-notes|repos|node_modules|\.))|too-deep|(?:CLAUDE\.md$)/.test(f.relativePath)));
-  } finally { t.cleanup(); }
+    assert.ok(!(await projects.listRecentProjectFiles(project.id, 50)).files.some((f) => /(?:^(linked-notes|repos|node_modules|\.))|too-deep|(?:CLAUDE\.md$)/.test(f.relativePath)));
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work on the plan in the database', async () => {
@@ -302,8 +333,14 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.equal(read.plan.next.title, 'Phase 1: Start');
     assert.equal(read.hasTracker, true);
     // Lines as the Markdown of the tracker has them: "## [ ] Phase 1: Start", "- [ ] one", "- [ ] two", "", "## Phase 2: Finish"...
-    assert.deepEqual(read.plan.phases.map(p => [p.line, p.items.map(i => i.line)]), [[0, [1, 2]], [4, [5]]]);
-    assert.ok(read.plan.phases.every(p => typeof p.id === 'string' && p.items.every(i => typeof i.id === 'string')));
+    assert.deepEqual(
+      read.plan.phases.map((p) => [p.line, p.items.map((i) => i.line)]),
+      [
+        [0, [1, 2]],
+        [4, [5]],
+      ],
+    );
+    assert.ok(read.plan.phases.every((p) => typeof p.id === 'string' && p.items.every((i) => typeof i.id === 'string')));
 
     const ticked = projects.setPlanItem(project.id, { kind: 'plan', lineNo: 1 }, true);
     assert.deepEqual(ticked, { ok: true, text: 'one' });
@@ -316,10 +353,17 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Call back').ok, true);
     read = projects.readProjectPlan(project.id);
     assert.equal(read.hasTodos, true);
-    assert.deepEqual(read.todos.map(x => [x.text, x.done, x.line]), [['Call back', false, 0]]);
+    assert.deepEqual(
+      read.todos.map((x) => [x.text, x.done, x.line]),
+      [['Call back', false, 0]],
+    );
     assert.equal(projects.appendPlanItem(project.id, 'plan', 'four').ok, true);
     // Phase 2 is done, so in the archive: the item goes into the last phase that is active.
-    assert.deepEqual(projects.readProjectPlan(project.id).plan.phases.map(p => p.items.map(i => i.text)), [['one', 'two', 'four'], ['three']], 'into the last active phase');
+    assert.deepEqual(
+      projects.readProjectPlan(project.id).plan.phases.map((p) => p.items.map((i) => i.text)),
+      [['one', 'two', 'four'], ['three']],
+      'into the last active phase',
+    );
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
 
     const edited = projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, '  Call the client back ');
@@ -331,9 +375,14 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: 'Phase 1: Start', sessionId: 'sess-1', linkKind: 'started' }), true);
     assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: '', sessionId: 'sess-1', linkKind: 'started' }), false);
     read = projects.readProjectPlan(project.id);
-    assert.deepEqual(read.links.map(l => [l.file, l.itemText, l.sessionId, l.kind]), [['plan', 'Phase 1: Start', 'sess-1', 'started']]);
+    assert.deepEqual(
+      read.links.map((l) => [l.file, l.itemText, l.sessionId, l.kind]),
+      [['plan', 'Phase 1: Start', 'sess-1', 'started']],
+    );
     assert.equal(projects.readProjectPlan('nope').error, 'Project not found');
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });
 
 test('the plan has no text: its tools and channels for one are gone, and hasPlan says it has phases', async () => {
@@ -347,5 +396,7 @@ test('the plan has no text: its tools and channels for one are gone, and hasPlan
     const tools = projects.planTools();
     assert.deepEqual(Object.keys(tools).sort(), ['applyOps', 'read']);
     assert.deepEqual(Object.keys(tools.read(project.id)).sort(), ['ok', 'phases', 'todos']);
-  } finally { t.cleanup(); }
+  } finally {
+    t.cleanup();
+  }
 });

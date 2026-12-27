@@ -10,7 +10,10 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** The first day of a week, “Dec” and 22. */
-interface FirstDay { day: number; month: string }
+interface FirstDay {
+  day: number;
+  month: string;
+}
 
 /** Empty for a day or a month of a date nobody can read. */
 const nameIn = (names: readonly string[], index: number): string => names[index] ?? '';
@@ -30,7 +33,7 @@ function agoText(at: Time, now: number): string {
   return Number.isFinite(ms) ? formatAge(new Date(ms).toISOString(), now) : '';
 }
 
-const timeOf = (date: Date): string => [date.getHours(), date.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
+const timeOf = (date: Date): string => [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':');
 const dayOf = (date: Date): string => `${monthOf(date)} ${date.getDate()}`;
 
 /** The day of the calendar a time is in, as a number: a day of 23 or 25 hours counts as one. */

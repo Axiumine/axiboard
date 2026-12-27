@@ -27,7 +27,11 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
   // What a new session was started with, until it has a transcript: a window that did not start it asks.
   ipcMain.handle('get-session-launch', (_event: unknown, sessionId: unknown) => sessionLaunches.of(sessionId, cached));
   // The user dismissed the row of a session that never started: its launch is not asked for again.
-  ipcMain.handle('forget-session-launch', (_event: unknown, sessionId: unknown) => { sessionLaunches.forget(sessionId); });
+  ipcMain.handle('forget-session-launch', (_event: unknown, sessionId: unknown) => {
+    sessionLaunches.forget(sessionId);
+  });
   // A session that took its real id (Codex's, a fork's, an accepted plan's) wrote its transcript to do so: the launch kept under the id it left is not asked for again.
-  addSink((channel, args) => { if (channel === 'session-detected' || channel === 'session-forked') sessionLaunches.forget(args[0]); });
+  addSink((channel, args) => {
+    if (channel === 'session-detected' || channel === 'session-forked') sessionLaunches.forget(args[0]);
+  });
 }

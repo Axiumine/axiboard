@@ -16,16 +16,41 @@ const { createGitOps } = require(srcPaths.file('src/main/factory/git-ops'));
 const { defaultFactorySettings, defaultFolderSettings } = require(srcPaths.file('src/common/factory/settings'));
 
 const roots = [];
-after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => {
+  for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 const PASS = { verdict: 'PASS', summary: ['one', 'two', 'three'], findings: [], notes: [] };
 const ANSWER = {
-  ok: true, structured: PASS, costUsd: 0, sessionId: null, denials: [], durationMs: 1, error: null, timedOut: false, cancelled: false, provider: 'claude',
+  ok: true,
+  structured: PASS,
+  costUsd: 0,
+  sessionId: null,
+  denials: [],
+  durationMs: 1,
+  error: null,
+  timedOut: false,
+  cancelled: false,
+  provider: 'claude',
 };
 const JOB = {
-  id: '007-add-filter', projectId: 'p1', seq: 7, item: { key: 'todo:1', source: 'todo', id: '1', title: 'Add a filter', body: '' },
-  folder: '/repos/app', stage: 'review', level: 'pr', round: 1, roundLimit: 3, surfaces: [], reviewers: { code: 'opus' }, reviews: {},
-  baseBranch: 'main', branch: 'job/007-add-filter', worktree: '/trees/007', dependsOn: [], costUsd: 0,
+  id: '007-add-filter',
+  projectId: 'p1',
+  seq: 7,
+  item: { key: 'todo:1', source: 'todo', id: '1', title: 'Add a filter', body: '' },
+  folder: '/repos/app',
+  stage: 'review',
+  level: 'pr',
+  round: 1,
+  roundLimit: 3,
+  surfaces: [],
+  reviewers: { code: 'opus' },
+  reviews: {},
+  baseBranch: 'main',
+  branch: 'job/007-add-filter',
+  worktree: '/trees/007',
+  dependsOn: [],
+  costUsd: 0,
 };
 
 /** One review of JOB over `gitOps`: the diff.patch it wrote and the prompt of its reviewer. */
@@ -37,7 +62,10 @@ async function review(gitOps, folder = {}) {
   const stages = createStageRunner({
     files,
     gitOps: { head: async () => 'a'.repeat(40), ...gitOps },
-    runAgent: async (spec) => { prompts.push(spec.prompt); return ANSWER; },
+    runAgent: async (spec) => {
+      prompts.push(spec.prompt);
+      return ANSWER;
+    },
     settings: () => ({ ...defaultFactorySettings(), folders: { [JOB.folder]: { ...defaultFolderSettings(), ...folder } } }),
     launchFor: async () => ({ launch: { shell: '/bin/sh' }, env: {} }),
     baseRef: async () => 'origin/main',
@@ -49,14 +77,19 @@ async function review(gitOps, folder = {}) {
 }
 
 const CHANGED = [
-  { status: 'M', path: 'package-lock.json' }, { status: 'R', path: 'src/b.ts', from: 'src/a.ts' }, { status: 'A', path: 'src/odd\nname.ts' },
+  { status: 'M', path: 'package-lock.json' },
+  { status: 'R', path: 'src/b.ts', from: 'src/a.ts' },
+  { status: 'A', path: 'src/odd\nname.ts' },
 ];
 
 test('the reviewers of a cut diff are told of the cut and of every changed file, in other words than the approver', async () => {
   const asked = [];
   const { prompt } = await review({
     diff: async () => 'diff --git a b\n[diff cut at 409600 bytes]\n',
-    changes: async (...args) => { asked.push(args); return CHANGED; },
+    changes: async (...args) => {
+      asked.push(args);
+      return CHANGED;
+    },
   });
   assert.deepEqual(asked, [['/trees/007', 'origin/main']]);
   assert.match(prompt, /## The diff was cut/);
@@ -91,24 +124,31 @@ function branched(t, files, moves = []) {
 }
 
 const FILES = {
-  'app/package-lock.json': 'LOCK-CONTENT\n', '.env': 'TOKEN=SECRET-CONTENT\n', 'deploy [1]/server.pem': 'PEM-CONTENT\n',
-  '.env.example': 'TEMPLATE-CONTENT\n', 'src/__snapshots__/a.snap': 'SNAPSHOT-CONTENT\n', 'dist/a.min.js': 'MINIFIED-CONTENT\n',
+  'app/package-lock.json': 'LOCK-CONTENT\n',
+  '.env': 'TOKEN=SECRET-CONTENT\n',
+  'deploy [1]/server.pem': 'PEM-CONTENT\n',
+  '.env.example': 'TEMPLATE-CONTENT\n',
+  'src/__snapshots__/a.snap': 'SNAPSHOT-CONTENT\n',
+  'dist/a.min.js': 'MINIFIED-CONTENT\n',
 };
 
 test('diff.patch lists every changed file, then the diff without lock files and secrets only', async (t) => {
   const { patch } = await review(branched(t, FILES, [['config/prod.env', 'config/prod.txt']]));
   const [head] = patch.split('\n\ndiff --git ');
-  assert.equal(head, [
-    'Changed files:',
-    'A .env (no content: secret file, do not open it)',
-    'A .env.example',
-    'A app/package-lock.json (no content: lock file)',
-    'R config/prod.env -> config/prod.txt (no content: secret file, do not open it)',
-    'A deploy [1]/server.pem (no content: secret file, do not open it)',
-    'A dist/a.min.js',
-    'A src/__snapshots__/a.snap',
-    '4 files listed without content',
-  ].join('\n'));
+  assert.equal(
+    head,
+    [
+      'Changed files:',
+      'A .env (no content: secret file, do not open it)',
+      'A .env.example',
+      'A app/package-lock.json (no content: lock file)',
+      'R config/prod.env -> config/prod.txt (no content: secret file, do not open it)',
+      'A deploy [1]/server.pem (no content: secret file, do not open it)',
+      'A dist/a.min.js',
+      'A src/__snapshots__/a.snap',
+      '4 files listed without content',
+    ].join('\n'),
+  );
   for (const left of ['LOCK-CONTENT', 'SECRET-CONTENT', 'PEM-CONTENT', 'before config/prod.env']) assert.ok(!patch.includes(left), left);
   for (const kept of ['TEMPLATE-CONTENT', 'SNAPSHOT-CONTENT', 'MINIFIED-CONTENT']) assert.ok(patch.includes(kept), kept);
 });

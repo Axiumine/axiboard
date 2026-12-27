@@ -11,7 +11,7 @@ import { knImpactState, knPageHooks, knSearchState, knState } from './tab-data';
 import type { KnProject } from './tab-data';
 
 export function knIsAttached(project: KnProject | null | undefined, folderPath: string | null | undefined): boolean {
-  return !!folderPath && (project?.folders || []).some(f => f.path === folderPath);
+  return !!folderPath && (project?.folders || []).some((f) => f.path === folderPath);
 }
 
 export function knProjectById(projectId: string): KnProject | null {

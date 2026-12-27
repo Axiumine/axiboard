@@ -16,24 +16,68 @@ export const REPO = { host: 'github.com', owner: 'acme', repo: 'widgets' };
 export const REPO_PATH = '/home/user/demo-shop';
 
 export const runInfo = (extra: Partial<RunInfo> = {}): RunInfo => ({
-  id: 900, number: 42, title: 'Fix the cart', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success',
-  branch: 'main', sha: SHA, actor: 'ada', triggeringActor: 'ada', pullRequests: [], attempt: 1,
-  createdAt: '2026-01-01T15:00:00Z', startedAt: '2026-01-01T15:00:05Z', updatedAt: '2026-01-01T15:10:00Z', url: 'https://github.com/acme/widgets/actions/runs/900', ...extra,
+  id: 900,
+  number: 42,
+  title: 'Fix the cart',
+  workflow: 'CI',
+  path: '.github/workflows/ci.yml',
+  event: 'push',
+  status: 'completed',
+  conclusion: 'success',
+  branch: 'main',
+  sha: SHA,
+  actor: 'ada',
+  triggeringActor: 'ada',
+  pullRequests: [],
+  attempt: 1,
+  createdAt: '2026-01-01T15:00:00Z',
+  startedAt: '2026-01-01T15:00:05Z',
+  updatedAt: '2026-01-01T15:10:00Z',
+  url: 'https://github.com/acme/widgets/actions/runs/900',
+  ...extra,
 });
 
 export const stepInfo = (number: number, extra: Partial<StepInfo> = {}): StepInfo => ({
-  number, name: `Step ${number}`, status: 'completed', conclusion: 'success', startedAt: '2026-01-01T15:01:00Z', completedAt: '2026-01-01T15:02:00Z', ...extra,
+  number,
+  name: `Step ${number}`,
+  status: 'completed',
+  conclusion: 'success',
+  startedAt: '2026-01-01T15:01:00Z',
+  completedAt: '2026-01-01T15:02:00Z',
+  ...extra,
 });
 
 export const jobInfo = (id: number, extra: Partial<JobInfo> = {}): JobInfo => ({
-  id, runId: 900, name: `Job ${id}`, status: 'completed', conclusion: 'success', createdAt: '2026-01-01T15:00:00Z', startedAt: '2026-01-01T15:00:10Z',
-  completedAt: '2026-01-01T15:05:00Z', url: `https://github.com/acme/widgets/actions/runs/900/job/${id}`, sha: SHA, labels: ['ubuntu-latest'],
-  runnerName: 'runner-1', runnerGroup: 'GitHub Actions', steps: [stepInfo(1), stepInfo(2, { conclusion: 'failure' }), stepInfo(3, { status: 'in_progress', conclusion: null })], ...extra,
+  id,
+  runId: 900,
+  name: `Job ${id}`,
+  status: 'completed',
+  conclusion: 'success',
+  createdAt: '2026-01-01T15:00:00Z',
+  startedAt: '2026-01-01T15:00:10Z',
+  completedAt: '2026-01-01T15:05:00Z',
+  url: `https://github.com/acme/widgets/actions/runs/900/job/${id}`,
+  sha: SHA,
+  labels: ['ubuntu-latest'],
+  runnerName: 'runner-1',
+  runnerGroup: 'GitHub Actions',
+  steps: [stepInfo(1), stepInfo(2, { conclusion: 'failure' }), stepInfo(3, { status: 'in_progress', conclusion: null })],
+  ...extra,
 });
 
 export const runAnswer = (extra: Partial<RunAnswer> = {}): RunAnswer => ({
-  ok: true, run: runInfo(), jobs: [jobInfo(1), jobInfo(2)], attempt: 1, attempts: 1, workflow: { jobs: [{ key: 'a', name: 'A' }] },
-  annotations: {}, artifacts: [], pendingDeployments: [], approvals: [], concurrency: [], ...extra,
+  ok: true,
+  run: runInfo(),
+  jobs: [jobInfo(1), jobInfo(2)],
+  attempt: 1,
+  attempts: 1,
+  workflow: { jobs: [{ key: 'a', name: 'A' }] },
+  annotations: {},
+  artifacts: [],
+  pendingDeployments: [],
+  approvals: [],
+  concurrency: [],
+  ...extra,
 });
 
 export const jobAnswer = (job: JobInfo = jobInfo(7), extra: Partial<JobAnswer> = {}): JobAnswer => ({ ok: true, job, annotations: [], ...extra });
@@ -41,10 +85,18 @@ export const jobAnswer = (job: JobInfo = jobInfo(7), extra: Partial<JobAnswer> =
 /** A host that records every call; a test can take methods away to see the page without them. */
 export function makeHost(): { [K in keyof RunHost]-?: Mock<NonNullable<RunHost[K]>> } {
   return {
-    go: vi.fn<RunHost['go']>(), back: vi.fn<RunHost['back']>(), notice: vi.fn<RunHost['notice']>(), openWeb: vi.fn<RunHost['openWeb']>(),
-    menu: vi.fn<RunHost['menu']>(), rate: vi.fn<NonNullable<RunHost['rate']>>(), refreshSoon: vi.fn<NonNullable<RunHost['refreshSoon']>>(),
-    rerunDialog: vi.fn<NonNullable<RunHost['rerunDialog']>>(), retry: vi.fn<NonNullable<RunHost['retry']>>(), changed: vi.fn<NonNullable<RunHost['changed']>>(),
-    loaded: vi.fn<NonNullable<RunHost['loaded']>>(), dialog: vi.fn<NonNullable<RunHost['dialog']>>(),
+    go: vi.fn<RunHost['go']>(),
+    back: vi.fn<RunHost['back']>(),
+    notice: vi.fn<RunHost['notice']>(),
+    openWeb: vi.fn<RunHost['openWeb']>(),
+    menu: vi.fn<RunHost['menu']>(),
+    rate: vi.fn<NonNullable<RunHost['rate']>>(),
+    refreshSoon: vi.fn<NonNullable<RunHost['refreshSoon']>>(),
+    rerunDialog: vi.fn<NonNullable<RunHost['rerunDialog']>>(),
+    retry: vi.fn<NonNullable<RunHost['retry']>>(),
+    changed: vi.fn<NonNullable<RunHost['changed']>>(),
+    loaded: vi.fn<NonNullable<RunHost['loaded']>>(),
+    dialog: vi.fn<NonNullable<RunHost['dialog']>>(),
   };
 }
 
@@ -60,7 +112,13 @@ export function installApi(results: Record<string, unknown>): Api {
   return partly<Api>(api);
 }
 
-export const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
+export const settle = () =>
+  act(async () => {
+    for (let i = 0; i < 8; i++)
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+  });
 
 export interface Mounted {
   host: ReturnType<typeof makeHost>;
@@ -81,14 +139,20 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
   return {
     host,
     props: all,
-    rerender: (next = {}) => { Object.assign(all, next); view.rerender(<RunView {...all} />); },
+    rerender: (next = {}) => {
+      Object.assign(all, next);
+      view.rerender(<RunView {...all} />);
+    },
     press: async (name, dataset = {}) => {
       const source = view.container.querySelector('[data-act="back"]') ?? view.container.querySelector('[data-act]');
       const onClick = reactHandler(must(source), 'onClick');
       const el = document.createElement('button');
       el.dataset.act = name;
       Object.assign(el.dataset, dataset);
-      await act(async () => { onClick({ currentTarget: el, target: el }); await Promise.resolve(); });
+      await act(async () => {
+        onClick({ currentTarget: el, target: el });
+        await Promise.resolve();
+      });
       await settle();
     },
     unmount: () => view.unmount(),

@@ -22,11 +22,15 @@ const command = (id: string, label: string, group: string, run: () => void): Pal
 /** The open sessions by their names: what `>!` lists. */
 function useOpenSessions(): PaletteCommand[] {
   const { sessions, facts } = useListData(false);
-  return useMemo(() => sessions.flatMap((session) => {
-    const state = facts.live[session.sessionId];
-    if (!state || state.exited) return [];
-    return [command(`session:${session.sessionId}`, sessionTitle(session), 'Sessions', () => openSessionFromTabs(undefined, session, null))];
-  }), [sessions, facts.live]);
+  return useMemo(
+    () =>
+      sessions.flatMap((session) => {
+        const state = facts.live[session.sessionId];
+        if (!state || state.exited) return [];
+        return [command(`session:${session.sessionId}`, sessionTitle(session), 'Sessions', () => openSessionFromTabs(undefined, session, null))];
+      }),
+    [sessions, facts.live],
+  );
 }
 
 /** One asking told from the next, for the screen that hears it. */
@@ -40,10 +44,7 @@ function useSettingJumps(): PaletteCommand[] {
   const improver = useCapability('get-prompt-improver-settings');
   const tabs = settingsTabs({ global, knowledge, improver }, useGlobalSettings().data);
   const { entries } = useSettingsEntries(tabs);
-  return [
-    ...tabs.map((tab) => command(`settings:${tab.key}`, `Go to settings ${tab.label}`, 'Settings', () => goToSetting(tab.key))),
-    ...entries.map((entry) => command(`setting:${entry.tab}:${entry.id}`, `Setting: ${entry.title}`, 'Settings', () => goToSetting(entry.tab, entry.id))),
-  ];
+  return [...tabs.map((tab) => command(`settings:${tab.key}`, `Go to settings ${tab.label}`, 'Settings', () => goToSetting(tab.key))), ...entries.map((entry) => command(`setting:${entry.tab}:${entry.id}`, `Setting: ${entry.title}`, 'Settings', () => goToSetting(entry.tab, entry.id)))];
 }
 
 /** The commands that mean something on a device. */

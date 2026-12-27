@@ -10,7 +10,7 @@ import type { SetupFile } from './store';
 const NOTHING = fingerprint([]);
 
 /** A file that could not be read, or lies in a folder that could not: what was known of it still holds. */
-export const isUnread = (unread: readonly string[], name: string): boolean => unread.some(one => one === name || (one.endsWith('/') && name.startsWith(one)));
+export const isUnread = (unread: readonly string[], name: string): boolean => unread.some((one) => one === name || (one.endsWith('/') && name.startsWith(one)));
 
 /** Whether the last check found that it says something else than what was accepted. */
 export const wasChanged = ({ base, told }: SetupFile): boolean => told !== fingerprint(base);

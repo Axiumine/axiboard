@@ -63,8 +63,7 @@ export function refusalText(err: QueueError): string {
   return `${err.message}${files}${step}`;
 }
 
-const NEEDS_WORKTREE = (root: string): string => 'This session runs in the main folder of the repository, which the merge queue does not take from. '
-  + `Work in a worktree: call start_session with worktree: "<branch>" and folder: "${root}", and give it the task.`;
+const NEEDS_WORKTREE = (root: string): string => 'This session runs in the main folder of the repository, which the merge queue does not take from. ' + `Work in a worktree: call start_session with worktree: "<branch>" and folder: "${root}", and give it the task.`;
 
 /** The session as the queue knows it; refused in the main checkout. */
 export async function landerOf(deps: Pick<LandingDeps, 'git' | 'host'>, place: Place, sessionId: string): Promise<Lander> {
@@ -79,7 +78,7 @@ const time = (entry: QueueEntry): number => entry.submittedAt ?? 0;
 
 /** The entries the session sent, oldest first. */
 function mine(status: QueueStatus, { owner, link }: Lander): QueueEntry[] {
-  return status.entries.filter(entry => entry.submittedBy === owner || entry.session === link).sort((a, b) => time(a) - time(b));
+  return status.entries.filter((entry) => entry.submittedBy === owner || entry.session === link).sort((a, b) => time(a) - time(b));
 }
 
 /** The session's last entry when it was rejected and is still its to deal with. */
@@ -94,14 +93,17 @@ function toFix({ fixes }: LandingDeps, status: QueueStatus, lander: Lander): Que
   const own = rejectedOf(status, lander);
   if (own) return own;
   const id = fixes.assigned(lander.projectId, lander.owner);
-  return status.entries.find(entry => entry.id === id && entry.state === 'rejected' && entry.reason !== 'cancelled') ?? null;
+  return status.entries.find((entry) => entry.id === id && entry.state === 'rejected' && entry.reason !== 'cancelled') ?? null;
 }
 
 const isWaiting = (entry: QueueEntry): boolean => entry.state === 'queued' || entry.state === 'verifying';
 
 /** The place in the queue, from 1; null for an entry that does not wait. */
 function positionOf(status: QueueStatus, id: string): number | null {
-  const at = status.entries.filter(isWaiting).sort((a, b) => time(a) - time(b)).findIndex(entry => entry.id === id);
+  const at = status.entries
+    .filter(isWaiting)
+    .sort((a, b) => time(a) - time(b))
+    .findIndex((entry) => entry.id === id);
   return at < 0 ? null : at + 1;
 }
 
@@ -110,7 +112,9 @@ function told(status: QueueStatus, entry: QueueEntry) {
   const { id, state, reason } = entry;
   const position = positionOf(status, id);
   return {
-    id, title: titleOf(entry), state,
+    id,
+    title: titleOf(entry),
+    state,
     ...(position === null ? {} : { position }),
     ...(state === 'rejected' ? { reason: reasonText(reason), next: reason === 'cancelled' ? 'Call land again if it should land.' : nextStepOf(reason) } : {}),
     ...(entry.landedCommit ? { landedCommit: entry.landedCommit } : {}),
@@ -130,14 +134,13 @@ function queueState(deps: LandingDeps, { projectId }: Lander, status: QueueStatu
 
 const OUTCOME_COMES = 'The outcome comes as a message: go on with other work, or call wait_for_landing.';
 const OTHERS = 'Another session sent this commit already: its outcome goes to that session. Do not send it again.';
-const CHANGES_CONFIG = 'This commit changes .mq.toml, which says how the merge queue checks and lands commits: such a change does not go through the queue. '
-  + 'Take it out of your commits and call land again; if the file has to change, ask the user.';
+const CHANGES_CONFIG = 'This commit changes .mq.toml, which says how the merge queue checks and lands commits: such a change does not go through the queue. ' + 'Take it out of your commits and call land again; if the file has to change, ask the user.';
 
 /** The answer for a commit that waits already, whoever sent it: sending it again would take it from its sender. */
 function queuedAlready(status: QueueStatus, lander: Lander, head: string) {
-  const entry = status.entries.find(one => one.commit === head && isWaiting(one));
+  const entry = status.entries.find((one) => one.commit === head && isWaiting(one));
   if (!entry) return null;
-  const own = mine(status, lander).some(one => one.id === entry.id);
+  const own = mine(status, lander).some((one) => one.id === entry.id);
   return { ...told(status, entry), note: own ? `This commit is in the queue already. ${OUTCOME_COMES}` : OTHERS };
 }
 
@@ -186,13 +189,15 @@ export async function landingStatus(deps: LandingDeps, lander: Lander) {
   return {
     ...queueState(deps, lander, status),
     waiting: status.entries.filter(isWaiting).length,
-    yours: mine(status, lander).slice(-5).map(entry => told(status, entry)),
+    yours: mine(status, lander)
+      .slice(-5)
+      .map((entry) => told(status, entry)),
   };
 }
 
 /** The entry a wait is for, by the id it had when the wait began. */
 function outcomeOf(deps: LandingDeps, lander: Lander, status: QueueStatus, id: string) {
-  const entry = status.entries.find(one => one.id === id);
+  const entry = status.entries.find((one) => one.id === id);
   if (entry && isWaiting(entry)) return null;
   deps.outcomes.forget(lander.projectId, id);
   if (!entry) return { id, state: 'gone', next: 'It is not in the queue any more: it was withdrawn or replaced.' };

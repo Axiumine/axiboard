@@ -35,18 +35,25 @@ export function DialogFrame({ title, children, actions, onClose }: { title: stri
   const insets = useWindowInsets();
   // Above the keyboard the gesture bar is under it: the dialog leaves no room for it again.
   const { keyboard, room, tight } = useDialogRoom();
-  const heading = <Text style={[styles.title, tight && styles.titleTight]} numberOfLines={1}>{title}</Text>;
+  const heading = (
+    <Text style={[styles.title, tight && styles.titleTight]} numberOfLines={1}>
+      {title}
+    </Text>
+  );
   return (
     <Modal visible transparent animationType={ON_COMPUTER ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <ModalKeyboard style={[styles.screen, ON_COMPUTER && styles.middle]}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-        <View
-          style={[styles.dialog, ON_COMPUTER ? styles.card : { paddingBottom: (keyboard > 0 ? 0 : insets.bottom) + spacing.md }, tight && [styles.tight, { maxHeight: room }]]}
-          role="dialog"
-          accessibilityLabel={title}
-        >
+        <View style={[styles.dialog, ON_COMPUTER ? styles.card : { paddingBottom: (keyboard > 0 ? 0 : insets.bottom) + spacing.md }, tight && [styles.tight, { maxHeight: room }]]} role="dialog" accessibilityLabel={title}>
           <Space.Provider value={{ tight, keyboard, room }}>
-            {tight ? <View style={styles.head}>{heading}<View style={styles.actions}>{actions}</View></View> : heading}
+            {tight ? (
+              <View style={styles.head}>
+                {heading}
+                <View style={styles.actions}>{actions}</View>
+              </View>
+            ) : (
+              heading
+            )}
             {children}
             {tight ? null : <View style={styles.actions}>{actions}</View>}
           </Space.Provider>
@@ -71,7 +78,13 @@ const styles = StyleSheet.create({
   middle: { justifyContent: 'center', alignItems: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
   dialog: {
-    maxHeight: '88%', flexShrink: 1, gap: spacing.md, padding: spacing.lg, backgroundColor: colors.raised, borderTopLeftRadius: 14, borderTopRightRadius: 14,
+    maxHeight: '88%',
+    flexShrink: 1,
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.raised,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
   },
   card: { width: 480, maxWidth: '92%', borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, boxShadow: '0 8px 28px rgba(0,0,0,0.45)' },
   tight: { padding: spacing.sm, gap: spacing.xs, paddingBottom: spacing.sm, paddingTop: spacing.xs },

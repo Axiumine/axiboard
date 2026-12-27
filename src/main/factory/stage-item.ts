@@ -21,13 +21,7 @@ function provenanceLine(provenance: WorkProvenance): string {
 
 /** item.md: title, source and url, the provenance, then the body quoted with "> ". */
 function itemFile(item: WorkItem): string {
-  const header = [
-    `ITEM: ${oneLine(item.title)}`,
-    `SOURCE: ${item.source}`,
-    `KEY: ${oneLine(item.key)}`,
-    ...(item.url === undefined ? [] : [`URL: ${oneLine(item.url)}`]),
-    provenanceLine(item.provenance),
-  ];
+  const header = [`ITEM: ${oneLine(item.title)}`, `SOURCE: ${item.source}`, `KEY: ${oneLine(item.key)}`, ...(item.url === undefined ? [] : [`URL: ${oneLine(item.url)}`]), provenanceLine(item.provenance)];
   const quoted = item.body.split(/\r?\n/).map((line) => (line === '' ? '>' : `> ${line}`));
   return `${header.join('\n')}\n\n## Body\n\n${quoted.join('\n')}\n`;
 }

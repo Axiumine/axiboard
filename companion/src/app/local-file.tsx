@@ -39,7 +39,9 @@ export default function LocalFileScreen() {
       }
       if (!cancelled) setState({ uri, error });
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [uri]);
 
   // Opened from another app, there may be nothing to go back to: the Files tab then.

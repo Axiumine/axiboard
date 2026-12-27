@@ -47,7 +47,7 @@ describe('painting what scripts built', () => {
     return { container, mark: element };
   }
 
-  test('does nothing under the app\'s own look', () => {
+  test("does nothing under the app's own look", () => {
     const api = install();
     const { container, mark: element } = mark('color: #e94560');
     api.paint(container);
@@ -55,7 +55,7 @@ describe('painting what scripts built', () => {
     api.paint(document.createTextNode('text'));
   });
 
-  test('gives a mark inside a tree, and a mark that is the node itself, the theme\'s colours', () => {
+  test("gives a mark inside a tree, and a mark that is the node itself, the theme's colours", () => {
     const api = install();
     api.apply(THEME);
     const recolor = AppThemes.createRecolor(AppThemes.getAppTheme(THEME));
@@ -72,7 +72,7 @@ describe('painting what scripts built', () => {
     expect(alone.getAttribute('style')).toBe(recolor.text('color: #8be9fd'));
   });
 
-  test('paints again from what the app gave it, not from what was written here, and takes a new value as the app\'s', () => {
+  test("paints again from what the app gave it, not from what was written here, and takes a new value as the app's", () => {
     const api = install();
     api.apply(THEME);
     const { mark: element } = mark('color: #e94560');
@@ -103,7 +103,7 @@ describe('painting what scripts built', () => {
     expect(bare.getAttribute('style')).toBeNull();
   });
 
-  test('a colour given to the app\'s own look and read back in the theme\'s terms', () => {
+  test("a colour given to the app's own look and read back in the theme's terms", () => {
     const api = install();
     expect(api.color('#e94560', 'color')).toBe('#e94560');
     api.apply(THEME);
@@ -116,11 +116,14 @@ describe('the frames', () => {
     const frame = document.createElement('iframe');
     if (connected) document.body.appendChild(frame);
     const posted: unknown[] = [];
-    if (frame.contentWindow) vi.spyOn(frame.contentWindow, 'postMessage').mockImplementation((message: unknown) => { posted.push(message); });
+    if (frame.contentWindow)
+      vi.spyOn(frame.contentWindow, 'postMessage').mockImplementation((message: unknown) => {
+        posted.push(message);
+      });
     return { frame, posted };
   }
 
-  test('a preview frame gets the theme\'s variables now and at each change, and none under the app\'s own look', () => {
+  test("a preview frame gets the theme's variables now and at each change, and none under the app's own look", () => {
     const api = install();
     const { frame, posted } = frameOf(true);
     api.frame(frame, 'pptx');
@@ -191,7 +194,7 @@ describe('the choice kept in this window', () => {
     expect(api.editorPalette()).toEqual(AppThemes.editorPalette(AppThemes.getAppTheme(THEME)));
   });
 
-  test('a window shows the copy of the choice at start, and follows another window\'s change', () => {
+  test("a window shows the copy of the choice at start, and follows another window's change", () => {
     win.localStorage.setItem(KEY, THEME);
     const api = install();
     expect(api.current()?.id).toBe(THEME);
@@ -202,8 +205,12 @@ describe('the choice kept in this window', () => {
   });
 
   test('a localStorage that throws is taken as no copy', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     const api = install();
     expect(api.current()).toBeNull();
     expect(() => api.apply(THEME)).not.toThrow();
@@ -213,7 +220,9 @@ describe('the choice kept in this window', () => {
   test('a listener of app-theme-changed that throws is reported, not thrown', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const api = install();
-    vi.spyOn(win, 'dispatchEvent').mockImplementation(() => { throw new Error('closed window'); });
+    vi.spyOn(win, 'dispatchEvent').mockImplementation(() => {
+      throw new Error('closed window');
+    });
     expect(() => api.apply(THEME)).not.toThrow();
     expect(warn).toHaveBeenCalledWith('[app-theme]', expect.any(Error));
   });
@@ -222,15 +231,15 @@ describe('the choice kept in this window', () => {
 describe('the variables of a theme', () => {
   const styleOf = () => need(document.querySelector('style[data-app-theme-vars]'), 'theme style').textContent;
 
-  test('the page\'s header takes the first of the title bar and the tabs bar on which muted text reads', () => {
+  test("the page's header takes the first of the title bar and the tabs bar on which muted text reads", () => {
     const api = install();
     api.apply(THEME);
     const regions = AppThemes.regionColors(need(AppThemes.getAppTheme(THEME), 'theme'));
-    const wanted = [regions.titlebar.background, regions.tabs.bar].find(background => AppThemes.contrastRatio(regions.mutedForeground, background) >= 3.5) ?? regions.background;
+    const wanted = [regions.titlebar.background, regions.tabs.bar].find((background) => AppThemes.contrastRatio(regions.mutedForeground, background) >= 3.5) ?? regions.background;
     expect(styleOf()).toContain(`--vs-header-background: ${wanted};`);
   });
 
-  test('when muted text reads on neither, the header takes the page\'s own background', () => {
+  test("when muted text reads on neither, the header takes the page's own background", () => {
     const api = install({ contrastRatio: () => 1 });
     api.apply(THEME);
     const regions = AppThemes.regionColors(need(AppThemes.getAppTheme(THEME), 'theme'));

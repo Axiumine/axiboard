@@ -19,14 +19,21 @@ function world({ system = X11, raw = [FIREFOX], ...screen } = {}) {
   const fake = fakeScreenElectron(screen);
   const order = [];
   const eyes = eyesFor({
-    ...system, electron: fake.electron, lister: { list: () => Promise.resolve(raw) },
-    aside: async (look) => { order.push('aside'); const seen = await look(); order.push('back'); return seen; },
+    ...system,
+    electron: fake.electron,
+    lister: { list: () => Promise.resolve(raw) },
+    aside: async (look) => {
+      order.push('aside');
+      const seen = await look();
+      order.push('back');
+      return seen;
+    },
   });
   return { ...fake, eyes, order };
 }
 
 test('only X11, and Windows on x64, tell which windows there are', () => {
-  const seesOn = system => world({ system }).eyes.sees;
+  const seesOn = (system) => world({ system }).eyes.sees;
   assert.equal(seesOn(X11), 'windows');
   assert.equal(seesOn(WINDOWS), 'windows');
   assert.equal(seesOn({ ...X11, env: {} }), 'windows');
@@ -48,15 +55,24 @@ test('the windows are in points, where the screen has a scale', async () => {
 });
 
 test('what tells that a window runs commands comes with it, its class on Windows and what its program is for on Linux, and whether the user works in it', async () => {
-  const told = async raw => (await world({ raw: [{ ...FIREFOX, ...raw }] }).eyes.windows())[0];
+  const told = async (raw) => (await world({ raw: [{ ...FIREFOX, ...raw }] }).eyes.windows())[0];
   assert.equal((await told({ kind: 'ConsoleWindowClass' })).kind, 'ConsoleWindowClass');
   assert.deepEqual((await told({ categories: ['TerminalEmulator'] })).categories, ['TerminalEmulator']);
   assert.equal((await told({ isActive: true })).isActive, true);
 });
 
 test('a window of Axiboard is known by its process, and one of another Axiboard by its name', async () => {
-  const { eyes } = world({ raw: [{ ...OURS, app: 'electron' }, { ...OURS, app: 'axiboard-test', pid: 1 }, { ...OURS, app: 'Firefox', pid: null }] });
-  assert.deepEqual((await eyes.windows()).map(({ isOurs }) => isOurs), [true, true, false]);
+  const { eyes } = world({
+    raw: [
+      { ...OURS, app: 'electron' },
+      { ...OURS, app: 'axiboard-test', pid: 1 },
+      { ...OURS, app: 'Firefox', pid: null },
+    ],
+  });
+  assert.deepEqual(
+    (await eyes.windows()).map(({ isOurs }) => isOurs),
+    [true, true, false],
+  );
 });
 
 test('what is under a point is the window in front there', async () => {
@@ -68,13 +84,22 @@ test('what is under a point is the window in front there', async () => {
 
 test('a picture of a window is of that one, in all its pixels', async () => {
   const thumbnail = fakeImage({ width: 800, height: 600 });
-  const { eyes, asked } = world({ displays: [{ id: 1, bounds: { x: 0, y: 0, width: 1600, height: 1000 }, scaleFactor: 2 }], sources: [{ id: 'window:70:0', thumbnail: fakeImage({ width: 1, height: 1 }) }, { id: 'window:7:0', thumbnail }] });
+  const { eyes, asked } = world({
+    displays: [{ id: 1, bounds: { x: 0, y: 0, width: 1600, height: 1000 }, scaleFactor: 2 }],
+    sources: [
+      { id: 'window:70:0', thumbnail: fakeImage({ width: 1, height: 1 }) },
+      { id: 'window:7:0', thumbnail },
+    ],
+  });
   const [window] = await eyes.windows();
   const picture = await eyes.lookAt(window);
   assert.deepEqual(asked, [{ types: ['window'], thumbnailSize: { width: 800, height: 600 }, fetchWindowIcons: false }]);
   assert.deepEqual(picture.size, { width: 800, height: 600 });
   assert.equal(picture.encode({ x: 1, y: 2, width: 30, height: 40 }, { width: 15, height: 20 })[0], 1);
-  assert.deepEqual(thumbnail.done, [['crop', { x: 1, y: 2, width: 30, height: 40 }], ['resize', { width: 15, height: 20, quality: 'best' }]]);
+  assert.deepEqual(thumbnail.done, [
+    ['crop', { x: 1, y: 2, width: 30, height: 40 }],
+    ['resize', { width: 15, height: 20, quality: 'best' }],
+  ]);
 });
 
 test('to be compared, a part of a picture is just its pixels: nothing is resized or encoded', async () => {
@@ -103,9 +128,9 @@ test('there is no picture of a window that is gone, is empty or cannot be captur
 
 const TINY = [{ id: 1, bounds: { x: 0, y: 0, width: 4, height: 2 }, scaleFactor: 1 }];
 /** The pixels of a 4 by 2 image that are black, as a drawing. */
-const drawn = pixels => [0, 1].map(y => [0, 1, 2, 3].map(x => (pixels.readUInt32BE((y * 4 + x) * 4) === 0x000000ff ? '#' : '.')).join('')).join('/');
+const drawn = (pixels) => [0, 1].map((y) => [0, 1, 2, 3].map((x) => (pixels.readUInt32BE((y * 4 + x) * 4) === 0x000000ff ? '#' : '.')).join('')).join('/');
 
-test('on X11 a display is seen without the drawings, and Axiboard\'s windows are painted over where they show', async () => {
+test("on X11 a display is seen without the drawings, and Axiboard's windows are painted over where they show", async () => {
   const front = { ...FIREFOX, area: { x: 3, y: 1, width: 9, height: 9 } };
   const { eyes, order, asked } = world({ displays: TINY, raw: [front, OURS], sources: [{ id: 'screen:1:0', display_id: '1', thumbnail: fakeImage({ width: 4, height: 2 }) }] });
   const { picture, area } = await eyes.lookAtDisplay();
@@ -114,19 +139,28 @@ test('on X11 a display is seen without the drawings, and Axiboard\'s windows are
   assert.deepEqual(asked[0].types, ['screen']);
   let pixels;
   // The picture's own pixels are read through the image it was made from.
-  eyes.deps.electron.nativeImage.createFromBitmap = (made, size) => { pixels = made; return fakeImage(size, made); };
+  eyes.deps.electron.nativeImage.createFromBitmap = (made, size) => {
+    pixels = made;
+    return fakeImage(size, made);
+  };
   await eyes.lookAtDisplay();
   assert.equal(drawn(pixels), '..##/..#.');
   assert.deepEqual(picture.size, { width: 4, height: 2 });
 });
 
 test('of many displays it is the one the user is at, or none when the system does not say which is which', async () => {
-  const displays = [{ id: 1, bounds: { x: 0, y: 0, width: 4, height: 2 }, scaleFactor: 1 }, { id: 2, bounds: { x: 4, y: 0, width: 8, height: 4 }, scaleFactor: 1 }];
-  const sources = [{ id: 'screen:0:0', display_id: '1', thumbnail: fakeImage({ width: 4, height: 2 }) }, { id: 'screen:1:0', display_id: '2', thumbnail: fakeImage({ width: 8, height: 4 }) }];
+  const displays = [
+    { id: 1, bounds: { x: 0, y: 0, width: 4, height: 2 }, scaleFactor: 1 },
+    { id: 2, bounds: { x: 4, y: 0, width: 8, height: 4 }, scaleFactor: 1 },
+  ];
+  const sources = [
+    { id: 'screen:0:0', display_id: '1', thumbnail: fakeImage({ width: 4, height: 2 }) },
+    { id: 'screen:1:0', display_id: '2', thumbnail: fakeImage({ width: 8, height: 4 }) },
+  ];
   const at = world({ displays, sources, cursor: { x: 6, y: 1 }, raw: [] });
   const seen = await at.eyes.lookAtDisplay();
   assert.deepEqual([seen.area, seen.picture.size], [displays[1].bounds, { width: 8, height: 4 }]);
-  at.state.sources = sources.map(source => ({ ...source, display_id: '' }));
+  at.state.sources = sources.map((source) => ({ ...source, display_id: '' }));
   assert.equal(await at.eyes.lookAtDisplay(), null);
   // With one display there is nothing to mistake it for.
   const alone = world({ displays: TINY, sources: [{ id: 'screen:0:0', display_id: '', thumbnail: fakeImage({ width: 4, height: 2 }) }], raw: [] });
@@ -135,11 +169,20 @@ test('of many displays it is the one the user is at, or none when the system doe
 
 test('on Windows the windows of Axiboard keep out of the picture by themselves, and only for its time', async () => {
   const said = [];
-  const windowOf = (name, { isProtected = false, isDestroyed = false } = {}) => ({ isDestroyed: () => isDestroyed, isContentProtected: () => isProtected, setContentProtection: (on) => { said.push(`${name} ${on}`); } });
+  const windowOf = (name, { isProtected = false, isDestroyed = false } = {}) => ({
+    isDestroyed: () => isDestroyed,
+    isContentProtected: () => isProtected,
+    setContentProtection: (on) => {
+      said.push(`${name} ${on}`);
+    },
+  });
   const { eyes, state, order } = world({ system: WINDOWS, displays: TINY, raw: [OURS], sources: [{ id: 'screen:1:0', display_id: '1', thumbnail: fakeImage({ width: 4, height: 2 }) }] });
   state.windows = [windowOf('main'), windowOf('drawing', { isProtected: true }), windowOf('closed', { isDestroyed: true })];
   const { getSources } = eyes.deps.electron.desktopCapturer;
-  eyes.deps.electron.desktopCapturer.getSources = (options) => { said.push('look'); return getSources(options); };
+  eyes.deps.electron.desktopCapturer.getSources = (options) => {
+    said.push('look');
+    return getSources(options);
+  };
   const { picture } = await eyes.lookAtDisplay();
   assert.deepEqual(said, ['main true', 'look', 'main false']);
   assert.deepEqual(order, []);
@@ -150,14 +193,24 @@ test('on Windows the windows of Axiboard keep out of the picture by themselves, 
 test('two who look at once do it one after the other: the first to end would uncover Axiboard for the second', async () => {
   let isProtected = false;
   const { eyes, state } = world({ system: WINDOWS, displays: TINY, raw: [], sources: [{ id: 'screen:1:0', display_id: '1', thumbnail: fakeImage({ width: 4, height: 2 }) }] });
-  state.windows = [{ isDestroyed: () => false, isContentProtected: () => isProtected, setContentProtection: (on) => { isProtected = on; } }];
+  state.windows = [
+    {
+      isDestroyed: () => false,
+      isContentProtected: () => isProtected,
+      setContentProtection: (on) => {
+        isProtected = on;
+      },
+    },
+  ];
   const during = [];
   const { getSources } = eyes.deps.electron.desktopCapturer;
   let pause = 0;
   eyes.deps.electron.desktopCapturer.getSources = async (options) => {
     // The second takes longer than the first.
     pause += 20;
-    await new Promise((resolve) => { setTimeout(resolve, pause); });
+    await new Promise((resolve) => {
+      setTimeout(resolve, pause);
+    });
     during.push(isProtected);
     return getSources(options);
   };
@@ -165,7 +218,7 @@ test('two who look at once do it one after the other: the first to end would unc
   assert.deepEqual([during, isProtected], [[true, true], false]);
 });
 
-test('on Wayland the user picks, in the system\'s dialog, and what they picked is all there is', async () => {
+test("on Wayland the user picks, in the system's dialog, and what they picked is all there is", async () => {
   const { eyes, state, asked } = world({ system: { ...X11, env: { XDG_SESSION_TYPE: 'wayland' } }, sources: [{ id: 'screen:9:0', thumbnail: fakeImage({ width: 1600, height: 1000 }) }] });
   assert.deepEqual((await eyes.lookAtPicked()).size, { width: 1600, height: 1000 });
   assert.deepEqual(asked, [{ types: ['screen', 'window'], thumbnailSize: { width: 1600, height: 1000 }, fetchWindowIcons: false }]);

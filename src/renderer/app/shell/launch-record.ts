@@ -66,7 +66,11 @@ export function launchSettingsOf(launch: PendingLaunch | undefined, runtime: str
   const settings: Rec = {};
   for (const { key } of SessionConfig.fieldsFor(runtime)) {
     if (!SessionConfig.own(options, key)) continue;
-    try { Object.assign(settings, SessionConfig.normalizeOverrides(runtime, { [key]: options[key] })); } catch { /* not a value of the form */ }
+    try {
+      Object.assign(settings, SessionConfig.normalizeOverrides(runtime, { [key]: options[key] }));
+    } catch {
+      /* not a value of the form */
+    }
   }
   return settings;
 }

@@ -50,8 +50,10 @@ function claudeAccountItems(project: PProject, start: (claudeConfigDir?: string)
   const own = project.claudeConfigDir || null;
   return [
     { label: harnessLabel('claude'), icon, hint: own ? accountLabel(own) : 'automatic', onClick: () => start() },
-    ...claudeAccounts.get().filter(account => account.id !== own)
-      .map(account => ({ label: harnessLabel('claude'), icon, hint: account.label, onClick: () => start(account.id) })),
+    ...claudeAccounts
+      .get()
+      .filter((account) => account.id !== own)
+      .map((account) => ({ label: harnessLabel('claude'), icon, hint: account.label, onClick: () => start(account.id) })),
     { label: `${harnessLabel('claude')}, new account…`, icon, onClick: () => openNewAccountDialog(start) },
   ];
 }
@@ -65,18 +67,22 @@ export function newSessionItems(project: PProject, track: PTrack | null): MenuIt
     E.launchNewSession(target, o);
   };
   return [
-    ...menuClis().flatMap(cli => (cli === 'claude' && severalAccounts()
-      ? claudeAccountItems(project, claudeConfigDir => { void start(cli, claudeConfigDir); })
-      : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => start(cli) }])),
+    ...menuClis().flatMap((cli) =>
+      cli === 'claude' && severalAccounts()
+        ? claudeAccountItems(project, (claudeConfigDir) => {
+            void start(cli, claudeConfigDir);
+          })
+        : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => start(cli) }],
+    ),
     ...standIn('terminalLaunchItems', terminalLaunchItems)(project, target),
     { sep: true },
-    ...menuClis().map(cli => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),
+    ...menuClis().map((cli) => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),
   ];
 }
 
 export function showNewSessionMenu(project: PProject, track: PTrack | null, anchor: Element | null): void {
   const items: MenuItem[] = [...standIn('newSessionItems', newSessionItems)(project, track)];
-  const tracks = (project.tracks || []).filter(t => t.status !== 'done');
+  const tracks = (project.tracks || []).filter((t) => t.status !== 'done');
   if (tracks.length) {
     items.push({ sep: true }, { head: 'In a track' });
     for (const t of tracks) items.push({ label: t.name, icon: PICONS.list(13), submenu: standIn('newSessionItems', newSessionItems)(project, t) });
@@ -97,13 +103,22 @@ export function lastAttachedFolder(project: PProject): string | null {
 export async function attachFolderAsk(project: PProject): Promise<void> {
   const picked = await window.api.browseFolders(lastAttachedFolder(project));
   if (!picked?.length) return;
-  const folders = await Promise.all(picked.map(async (path) => {
-    let info: Awaited<ReturnType<typeof window.api.getFolderGitStatus>> = { git: false };
-    try { info = await window.api.getFolderGitStatus(path); } catch {}
-    return { path, info };
-  }));
-  const repos = folders.filter(folder => folder.info?.git);
-  const repoMode = repos.length ? await askRepoMode(repos.map(repo => repo.path), repos[0].info) : 'in-place';
+  const folders = await Promise.all(
+    picked.map(async (path) => {
+      let info: Awaited<ReturnType<typeof window.api.getFolderGitStatus>> = { git: false };
+      try {
+        info = await window.api.getFolderGitStatus(path);
+      } catch {}
+      return { path, info };
+    }),
+  );
+  const repos = folders.filter((folder) => folder.info?.git);
+  const repoMode = repos.length
+    ? await askRepoMode(
+        repos.map((repo) => repo.path),
+        repos[0].info,
+      )
+    : 'in-place';
   if (!repoMode) return;
   // One after the other: each may ask for its branch, and they keep the order they were picked in.
   for (const folder of folders) await E.attachFolderFlow(project, folder.info?.git ? repoMode : 'in-place', folder.path);
@@ -117,12 +132,14 @@ export function stopAllMenuItems(project: PProject): MenuItem[] {
   if (running.sessions.length) parts.push(`${running.sessions.length} session${running.sessions.length === 1 ? '' : 's'}`);
   if (running.tasks.length) parts.push(`${running.tasks.length} task${running.tasks.length === 1 ? '' : 's'}`);
   if (running.busy?.length) parts.push(`${running.busy.length} working`);
-  return [{
-    label: 'Stop all',
-    icon: STOP_ICON,
-    hint: parts.join(', '),
-    onClick: () => E.stopAllInProject(project),
-  }];
+  return [
+    {
+      label: 'Stop all',
+      icon: STOP_ICON,
+      hint: parts.join(', '),
+      onClick: () => E.stopAllInProject(project),
+    },
+  ];
 }
 
 /**
@@ -156,7 +173,14 @@ export function projectMenuItems(project: PProject, { fromPage = false }: { from
     { sep: true },
     { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameProjectFlow(project) },
     { label: 'Attach folder…', icon: PICONS.folder(14), onClick: () => standIn('attachFolderAsk', attachFolderAsk)(project) },
-    LAUNCH_CLIS.includes('claude') && { label: 'Claude account…', icon: harnessIcon('claude', 14, cliIconClass('claude')), hint: project.claudeConfigDir ? accountLabel(project.claudeConfigDir) : '', onClick: () => { void openProjectAccountPicker(project); } },
+    LAUNCH_CLIS.includes('claude') && {
+      label: 'Claude account…',
+      icon: harnessIcon('claude', 14, cliIconClass('claude')),
+      hint: project.claudeConfigDir ? accountLabel(project.claudeConfigDir) : '',
+      onClick: () => {
+        void openProjectAccountPicker(project);
+      },
+    },
     { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: null, project }) },
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'files', PICONS.file(14)),
     ...vcsMenuItems(project, standIn('projectTabMenuItem', projectTabMenuItem)),
@@ -180,7 +204,8 @@ export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
   for (const f of project.folders || []) cwdOptions.push({ value: f.path, label: E.pathBasename(f.path) });
   const patch = async (fields: Record<string, unknown>): Promise<void> => {
     const r = await window.api.updateTrack(track.id, fields);
-    if (r?.error) alertOnTarget(r.error); else E.loadProjects();
+    if (r?.error) alertOnTarget(r.error);
+    else E.loadProjects();
   };
   const items: MenuEntry[] = [
     sessions.length ? { label: 'Resume latest', icon: PICONS.play(13), onClick: () => E.openSession(sessions[0]) } : null,
@@ -189,13 +214,13 @@ export function trackMenuItems(project: PProject, track: PTrack): MenuItem[] {
     { label: 'Show all sessions', icon: PICONS.list(14), onClick: () => E.showTrackInDrawer(project, track.id) },
     { sep: true },
     { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameTrackFlow(project, track) },
-    { label: 'Sessions start in', icon: PICONS.folder(14), hint: track.cwd ? E.pathBasename(track.cwd) : 'default',
-      submenu: cwdOptions.map(o => ({ label: o.label, muted: (track.cwd || null) === o.value, hint: (track.cwd || null) === o.value ? 'current' : '', onClick: () => patch({ cwd: o.value }) })) },
-    { label: 'CLI', icon: PICONS.terminal(14), hint: track.cli ? harnessLabel(track.cli) : 'ask',
-      submenu: [
-        { label: 'Ask each time', muted: !track.cli, onClick: () => patch({ cli: null }) },
-        ...menuClis().map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), muted: track.cli === cli, onClick: () => patch({ cli }) })),
-      ] },
+    { label: 'Sessions start in', icon: PICONS.folder(14), hint: track.cwd ? E.pathBasename(track.cwd) : 'default', submenu: cwdOptions.map((o) => ({ label: o.label, muted: (track.cwd || null) === o.value, hint: (track.cwd || null) === o.value ? 'current' : '', onClick: () => patch({ cwd: o.value }) })) },
+    {
+      label: 'CLI',
+      icon: PICONS.terminal(14),
+      hint: track.cli ? harnessLabel(track.cli) : 'ask',
+      submenu: [{ label: 'Ask each time', muted: !track.cli, onClick: () => patch({ cli: null }) }, ...menuClis().map((cli) => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), muted: track.cli === cli, onClick: () => patch({ cli }) }))],
+    },
     { sep: true },
     { label: track.status === 'done' ? 'Reopen track' : 'Mark as done', icon: PICONS.check(14), onClick: () => E.toggleTrackDone(project, track, patch) },
     { label: 'Delete track…', icon: PICONS.trash(14), danger: true, onClick: () => E.deleteTrackFlow(project, track) },
@@ -209,7 +234,10 @@ type Move = (projectId: string | null, trackId: string | null) => Promise<void>;
 function sessionMove(session: PSession): Move {
   return async (projectId, trackId) => {
     const result = await window.api.setSessionAssignment(session.sessionId, projectId, trackId);
-    if (result?.error) { alertOnTarget(result.error); return; }
+    if (result?.error) {
+      alertOnTarget(result.error);
+      return;
+    }
     session.projectId = projectId;
     session.trackId = trackId;
     if (session.type === 'terminal') E.persistTerminalSession(session);
@@ -220,31 +248,35 @@ function sessionMove(session: PSession): Move {
 /** The open tracks of the session's own project, General, and a new one. */
 function moveWithinItems(session: PSession, project: PProject, move: Move): MenuItem[] {
   const items: MenuItem[] = [{ head: `Move within ${project.name}` }];
-  for (const t of (project.tracks || []).filter(t => t.status !== 'done')) {
+  for (const t of (project.tracks || []).filter((t) => t.status !== 'done')) {
     const current = session.trackId === t.id;
     items.push({ label: t.name, muted: current, hint: current ? 'current' : '', onClick: current ? null : () => move(project.id, t.id) });
   }
   const inGeneral = !session.trackId;
   items.push({ label: 'General', muted: inGeneral, hint: inGeneral ? 'current' : '', onClick: inGeneral ? null : () => move(project.id, null) });
-  items.push({ label: 'New track from here…', onClick: async () => {
-    const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
-    if (!name) return;
-    const created = await window.api.createTrack(project.id, { name, cwd: null });
-    if (created?.error) { alertOnTarget(created.error); return; }
-    await move(project.id, created.track.id);
-  } });
+  items.push({
+    label: 'New track from here…',
+    onClick: async () => {
+      const name = await E.showPromptDialog({ title: 'New track', label: 'Name', placeholder: 'Build' });
+      if (!name) return;
+      const created = await window.api.createTrack(project.id, { name, cwd: null });
+      if (created?.error) {
+        alertOnTarget(created.error);
+        return;
+      }
+      await move(project.id, created.track.id);
+    },
+  });
   return items;
 }
 
 /** The other open projects to move to, each with its tracks when it has some; none when there is no other. */
 function otherProjectItems(project: PProject | null, inMenu: boolean, move: Move): MenuItem[] {
-  const others = (E.cachedProjectTreeAll?.projects || []).filter(p => p.status !== 'done' && p.id !== project?.id);
+  const others = (E.cachedProjectTreeAll?.projects || []).filter((p) => p.status !== 'done' && p.id !== project?.id);
   if (!others.length) return [];
-  const projectRows: MenuItem[] = others.map(p => {
-    const tracks = (p.tracks || []).filter(t => t.status !== 'done');
-    return tracks.length
-      ? { label: p.name, submenu: [{ label: 'General', onClick: () => move(p.id, null) }, ...tracks.map(t => ({ label: t.name, onClick: () => move(p.id, t.id) }))] }
-      : { label: p.name, onClick: () => move(p.id, null) };
+  const projectRows: MenuItem[] = others.map((p) => {
+    const tracks = (p.tracks || []).filter((t) => t.status !== 'done');
+    return tracks.length ? { label: p.name, submenu: [{ label: 'General', onClick: () => move(p.id, null) }, ...tracks.map((t) => ({ label: t.name, onClick: () => move(p.id, t.id) }))] } : { label: p.name, onClick: () => move(p.id, null) };
   });
   // Behind one row, so the menu reads as an action. In the Sessions tab's
   // popover, for a session outside every project, they are the whole menu.
@@ -256,7 +288,8 @@ function otherProjectItems(project: PProject | null, inMenu: boolean, move: Move
 function removeFromProjectItem(session: PSession, project: PProject | null, move: Move): MenuItem {
   return {
     label: `Remove from ${project ? project.name : 'project'}…`,
-    icon: PICONS.x(13), hint: 'stays in the Sessions tab',
+    icon: PICONS.x(13),
+    hint: 'stays in the Sessions tab',
     onClick: () => {
       const name = project ? project.name : 'its project';
       if (!confirmOnTarget(`Remove ${E.sessionTitle(session)} from ${name}?\n\nThe session stays in the Sessions tab under its folder.`)) return;
@@ -277,7 +310,9 @@ export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu
   const move = sessionMove(session);
   const moveItems: MenuItem[] = [];
   // A group of items, after a separator unless it opens the menu.
-  const addGroup = (...items: MenuItem[]): void => { moveItems.push(...(moveItems.length ? [{ sep: true }] : []), ...items); };
+  const addGroup = (...items: MenuItem[]): void => {
+    moveItems.push(...(moveItems.length ? [{ sep: true }] : []), ...items);
+  };
   if (project) moveItems.push(...moveWithinItems(session, project, move));
   const others = otherProjectItems(project, inMenu, move);
   if (others.length) addGroup(...others);
@@ -293,9 +328,7 @@ export function sessionMoveItems(session: PSession, { inMenu = false }: { inMenu
  */
 export function forkSessionInPlace(session: PSession): void {
   const info = E.projectForSession(session);
-  const target = info
-    ? { ...E.launchTargetFor(info.project, (info.project.tracks || []).find(t => t.id === session.trackId) || null), projectPath: session.projectPath }
-    : { projectPath: session.projectPath };
+  const target = info ? { ...E.launchTargetFor(info.project, (info.project.tracks || []).find((t) => t.id === session.trackId) || null), projectPath: session.projectPath } : { projectPath: session.projectPath };
   E.forkSession(session, target);
 }
 
@@ -307,7 +340,17 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
     running ? { label: 'Stop', icon: STOP_ICON, onClick: () => E.confirmAndStopSession(session.sessionId) } : null,
     session.type !== 'terminal' && !running ? { label: 'Resume with config…', icon: ICONS.launchConfig(14), onClick: () => E.showResumeSessionDialog(session) } : null,
     session.type !== 'terminal' && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
-    session.type !== 'terminal' ? { label: unread ? 'Mark as read' : 'Mark as unread', icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14), onClick: () => { if (unread) E.clearUnread(session.sessionId); else E.markUnread(session.sessionId); E.refreshSidebar(); } } : null,
+    session.type !== 'terminal'
+      ? {
+          label: unread ? 'Mark as read' : 'Mark as unread',
+          icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14),
+          onClick: () => {
+            if (unread) E.clearUnread(session.sessionId);
+            else E.markUnread(session.sessionId);
+            E.refreshSidebar();
+          },
+        }
+      : null,
     session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
     hasSessionChanges(session.sessionId) ? { label: 'Changes it made', icon: PICONS.clock(14), onClick: () => showSessionChanges(session.sessionId, E.sessionTitle(session)) } : null,
     session.type !== 'terminal' ? { label: 'Continue in…', icon: PICONS.rebase(14), onClick: () => E.showContinueDialog(session.sessionId) } : null,

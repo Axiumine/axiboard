@@ -52,16 +52,19 @@ function loadAddon(name: string): Promise<unknown> {
   if (!loading.has(name)) {
     const load = Object.hasOwn(ADDONS, name) ? ADDONS[name] : null;
     const started = load ? load() : Promise.reject(new Error('no such add-on'));
-    loading.set(name, started.then(
-      (exports) => {
-        loaded.set(name, exports);
-        return exports;
-      },
-      (err: unknown) => {
-        loading.delete(name);
-        throw new Error(`Could not load the editor's ${name} (${reasonText(err)})`);
-      },
-    ));
+    loading.set(
+      name,
+      started.then(
+        (exports) => {
+          loaded.set(name, exports);
+          return exports;
+        },
+        (err: unknown) => {
+          loading.delete(name);
+          throw new Error(`Could not load the editor's ${name} (${reasonText(err)})`);
+        },
+      ),
+    );
   }
   return present(loading.get(name), 'add-on being loaded');
 }

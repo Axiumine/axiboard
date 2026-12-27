@@ -5,6 +5,7 @@
 // lookups are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { terminalEntry as entryOf } from '../../../../testing/apptest-entry';
+import { buildTabsPage } from '../../../../testing/apptest-layout';
 import { dropApi, setApi } from '../../../../testing/apptest-window';
 import { byId, callArg, callsOf, first, instance, must } from '../../../../testing/must';
 
@@ -61,7 +62,9 @@ vi.mock('../../views/stats/island', () => ({ loadStats: doubles.loadStats }));
 vi.mock('../keymap/keymap', () => ({ registerKeys: doubles.registerKeys }));
 vi.mock('@xterm/xterm', () => ({
   Terminal: class {
-    constructor(options: unknown) { doubles.terminalOptions(options); }
+    constructor(options: unknown) {
+      doubles.terminalOptions(options);
+    }
     loadAddon = doubles.terminalLoadAddon;
     open = doubles.terminalOpen;
     write = doubles.terminalWrite;
@@ -79,28 +82,6 @@ const named = (name: keyof typeof ELEMENT_IDS): HTMLElement => byId(ELEMENT_IDS[
 const tabButton = (tab: string): HTMLElement => first(document, `.sidebar-tab[data-tab="${tab}"]`);
 const searchInput = (): HTMLInputElement => instance(named('searchInput'), HTMLInputElement);
 
-function buildPage(): void {
-  for (const [name, id] of Object.entries(ELEMENT_IDS)) {
-    const node = document.createElement(name === 'searchInput' ? 'input' : 'div');
-    node.id = id;
-    document.body.append(node);
-  }
-  const strip = document.createElement('div');
-  strip.id = 'sidebar-tabs';
-  for (const tab of ['sessions', 'projects', 'plans', 'stats', 'memory', 'other', '']) {
-    const button = document.createElement('button');
-    button.className = 'sidebar-tab';
-    if (tab) button.dataset.tab = tab;
-    strip.append(button);
-  }
-  document.body.append(strip);
-  for (const id of ['overview-panel', 'sidebar', 'sidebar-collapse-btn', 'sidebar-expand-btn', 'sidebar-resize-handle']) {
-    const node = document.createElement('div');
-    node.id = id;
-    document.body.append(node);
-  }
-}
-
 const terminalEntry = (closed = false) => entryOf({ closed });
 
 beforeEach(() => {
@@ -110,7 +91,7 @@ beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset();
   doubles.loadProjects.mockResolvedValue(undefined);
   setApi(api);
-  buildPage();
+  buildTabsPage(ELEMENT_IDS);
   app.activeTab = 'plans';
   app.activeSessionId = null;
   app.gridViewActive = false;
@@ -179,7 +160,9 @@ describe('a click on a sidebar tab', () => {
 
   it('does nothing for a button that is not a tab of the sidebar', () => {
     app.activeTab = 'plans';
-    document.querySelectorAll<HTMLElement>('.sidebar-tab').forEach(button => { if (!button.dataset.tab) button.click(); });
+    document.querySelectorAll<HTMLElement>('.sidebar-tab').forEach((button) => {
+      if (!button.dataset.tab) button.click();
+    });
     expect(app.activeTab).toBe('plans');
     expect(doubles.hideAllViewers).not.toHaveBeenCalled();
   });
@@ -322,7 +305,9 @@ describe('a click on a sidebar tab', () => {
   });
 
   it('goes on when the browser will not store the tab', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
     app.activeTab = 'plans';
     tabButton('sessions').click();
     expect(app.activeTab).toBe('sessions');

@@ -15,7 +15,9 @@ async function freshStyles(): Promise<typeof import('./styles')> {
 
 const links = () => document.head.querySelectorAll(`link#${LINK}`);
 
-beforeEach(() => { document.getElementById(LINK)?.remove(); });
+beforeEach(() => {
+  document.getElementById(LINK)?.remove();
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -48,7 +50,9 @@ describe('loadOpenUiStyles', () => {
     vi.useFakeTimers();
     const { loadOpenUiStyles } = await freshStyles();
     let settled = false;
-    void loadOpenUiStyles().then(() => { settled = true; });
+    void loadOpenUiStyles().then(() => {
+      settled = true;
+    });
     await vi.advanceTimersByTimeAsync(1499);
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -68,7 +72,9 @@ describe('loadOpenUiStyles', () => {
   it('resolves, with a warning, when the link cannot be added', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const boom = new Error('no head');
-    vi.spyOn(document.head, 'appendChild').mockImplementation(() => { throw boom; });
+    vi.spyOn(document.head, 'appendChild').mockImplementation(() => {
+      throw boom;
+    });
     vi.useFakeTimers();
     const { loadOpenUiStyles } = await freshStyles();
     await expect(loadOpenUiStyles()).resolves.toBeUndefined();

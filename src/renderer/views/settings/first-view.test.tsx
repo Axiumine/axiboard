@@ -25,12 +25,17 @@ beforeEach(() => {
   enumerateDevices.mockClear();
   vi.stubGlobal('navigator', { platform: 'Linux x86_64', userAgent: 'Linux', mediaDevices: Object.assign(new EventTarget(), { enumerateDevices }) });
 });
-afterEach(() => { cleanup(); dropPage(); vi.unstubAllGlobals(); });
-
-const settle = (run: () => void = () => {}): Promise<void> => act(async () => {
-  run();
-  for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+afterEach(() => {
+  cleanup();
+  dropPage();
+  vi.unstubAllGlobals();
 });
+
+const settle = (run: () => void = () => {}): Promise<void> =>
+  act(async () => {
+    run();
+    for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+  });
 async function open(isProject = false): Promise<void> {
   const data = { isProject, current: {}, globalSettings: {}, appDefaults: {}, harnesses: [], shellProfiles: [], accent: null };
   render(<SettingsForm data={data} repositoryUrl="https://example.com/repo" stores={{ knowledge: new KnowledgeStore(), improver: new ImproverStore() }} fields={new FieldState()} />);
@@ -38,7 +43,9 @@ async function open(isProject = false): Promise<void> {
 }
 const pane = (tab: string): Element => must(document.querySelector(`.settings-pane[data-tab="${tab}"]`));
 const asked = (): { speech: number; model: number; microphones: number } => ({
-  speech: voice.api.getSpeech.mock.calls.length, model: voice.api.getLocalModel.mock.calls.length, microphones: enumerateDevices.mock.calls.length,
+  speech: voice.api.getSpeech.mock.calls.length,
+  model: voice.api.getLocalModel.mock.calls.length,
+  microphones: enumerateDevices.mock.calls.length,
 });
 
 test('with another tab in view neither the speech engines, nor Ollama, nor the microphones are asked for, whatever happens meanwhile', async () => {

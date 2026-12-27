@@ -4,8 +4,14 @@
 import type { CodeReviewState, GgRemote, GlobalPrefs, RepoConfig } from '../types';
 
 /** The project a tab belongs to (what the view passes on). */
-export interface GgProject { id?: unknown; [key: string]: unknown }
-export interface GgRepo { path: string; [key: string]: unknown }
+export interface GgProject {
+  id?: unknown;
+  [key: string]: unknown;
+}
+export interface GgRepo {
+  path: string;
+  [key: string]: unknown;
+}
 
 /** What a History of several repositories keeps for each repository shown. */
 export interface RepoSlice {
@@ -86,5 +92,4 @@ export interface GlobalActions {
 }
 
 /** The drawer's actions that open a dialog or act once (the others are switches and fields). */
-export type DialogActions = Pick<RepositoryActions,
-  'displayName' | 'addRemote' | 'editRemote' | 'deleteRemote' | 'fetchRemote' | 'remoteVisible' | 'userDetails' | 'issueLinking' | 'pullRequestConfig' | 'exportConfig' | 'clearAvatars'>;
+export type DialogActions = Pick<RepositoryActions, 'displayName' | 'addRemote' | 'editRemote' | 'deleteRemote' | 'fetchRemote' | 'remoteVisible' | 'userDetails' | 'issueLinking' | 'pullRequestConfig' | 'exportConfig' | 'clearAvatars'>;

@@ -31,7 +31,7 @@ describe('a row', () => {
     expect(container.querySelector('.gg-cell-author')?.textContent).toBe('AAda');
     expect(container.querySelector('.gg-avatar-placeholder')).not.toBeNull();
     expect(container.querySelector('.gg-cell-commit')?.textContent).toBe('abc1234');
-    expect([...container.querySelectorAll('.gg-pill')].map(p => p.getAttribute('data-gg-kind'))).toEqual(['branch', 'tag']);
+    expect([...container.querySelectorAll('.gg-pill')].map((p) => p.getAttribute('data-gg-kind'))).toEqual(['branch', 'tag']);
     expect(container.querySelector('.gg-subject')?.textContent).toBe('subject abc1234567');
   });
 
@@ -57,8 +57,7 @@ describe('a row', () => {
 
   test('the repository cell of a History of several repositories: a name in its color, or an empty cell', () => {
     const state = makeState([]);
-    const withMeta = render(<GitGraphRow row={row('h1', { repoPath: '/w/a' })} state={state} index={0}
-      showCols={{ date: true, repoMeta: { '/w/a': { name: 'alpha', color: '#123456', title: '/w/a' } } }} />);
+    const withMeta = render(<GitGraphRow row={row('h1', { repoPath: '/w/a' })} state={state} index={0} showCols={{ date: true, repoMeta: { '/w/a': { name: 'alpha', color: '#123456', title: '/w/a' } } }} />);
     const cell = firstMatch(withMeta.container, '.gg-cell-repo');
     expect(cell.textContent).toBe('alpha');
     expect(cell.title).toBe('/w/a');
@@ -100,7 +99,7 @@ describe('a row', () => {
     expect(noHover.container.querySelector('.gg-row')?.getAttribute('title')).toBeNull();
   });
 
-  test('a hover over the row gives it the commit\'s subject, or the HEAD line', () => {
+  test("a hover over the row gives it the commit's subject, or the HEAD line", () => {
     const state = makeState([]);
     const first = draw(state, row('h1', { isHead: true }), { draw: 4 });
     const el = firstMatch(first.container, '.gg-row');
@@ -137,16 +136,25 @@ describe('a row', () => {
 });
 
 describe('the ref pills of a commit', () => {
-  const pills = (commit: GgRow, opts = {}, hover: Parameters<typeof GitGraphRefPills>[0]['hover'] = null) =>
-    render(<GitGraphRefPills commit={commit} opts={opts} hover={hover} tooltip="tip" />).container;
+  const pills = (commit: GgRow, opts = {}, hover: Parameters<typeof GitGraphRefPills>[0]['hover'] = null) => render(<GitGraphRefPills commit={commit} opts={opts} hover={hover} tooltip="tip" />).container;
 
   test('a local branch with the remote branch of its name beside it, the other remotes, then the tags', () => {
-    const c = pills(row('h', { isHead: true, refs: {
-      heads: [{ name: 'main' }, { name: '' }, 'dev'],
-      remotes: [{ remote: 'origin', name: 'main' }, { remote: 'up', name: 'main' }, { remote: 'origin', name: 'other' }],
-      tags: [{ name: 'v1' }, 'v2', { name: '' }],
-    } }), { headBranchName: 'main' });
-    expect([...c.querySelectorAll('.gg-pill')].map(p => p.textContent)).toEqual(['main', 'origin', 'dev', 'up/main', 'origin/other', 'v1', 'v2']);
+    const c = pills(
+      row('h', {
+        isHead: true,
+        refs: {
+          heads: [{ name: 'main' }, { name: '' }, 'dev'],
+          remotes: [
+            { remote: 'origin', name: 'main' },
+            { remote: 'up', name: 'main' },
+            { remote: 'origin', name: 'other' },
+          ],
+          tags: [{ name: 'v1' }, 'v2', { name: '' }],
+        },
+      }),
+      { headBranchName: 'main' },
+    );
+    expect([...c.querySelectorAll('.gg-pill')].map((p) => p.textContent)).toEqual(['main', 'origin', 'dev', 'up/main', 'origin/other', 'v1', 'v2']);
     expect(c.querySelector('.gg-pill-head')?.getAttribute('data-gg-ref-name')).toBe('main');
     expect(c.querySelectorAll('.gg-pill-head')).toHaveLength(1);
     expect(c.querySelector('.gg-pill-combined')?.getAttribute('data-gg-ref-type')).toBe('remote');
@@ -155,7 +163,7 @@ describe('the ref pills of a commit', () => {
   test('without combining, local and remote stay apart; any head branch counts as HEAD without a name; no refs is no pills', () => {
     const refs = { heads: [{ name: 'main' }], remotes: [{ remote: 'origin', name: 'main' }], tags: [] };
     const c = pills(row('h', { isHead: true, refs }), { combineLocalAndRemote: false });
-    expect([...c.querySelectorAll('.gg-pill')].map(p => p.textContent)).toEqual(['main', 'origin/main']);
+    expect([...c.querySelectorAll('.gg-pill')].map((p) => p.textContent)).toEqual(['main', 'origin/main']);
     expect(c.querySelector('.gg-pill-local')?.className).toContain('gg-pill-head');
     expect(pills(row('h', { isHead: false, refs: { heads: [{ name: 'x' }] } }), { headBranchName: 'y' }).querySelector('.gg-pill-head')).toBeNull();
     expect(pills(row('h', { isHead: true, refs: { heads: [{ name: 'x' }] } }), { headBranchName: 'y' }).querySelector('.gg-pill-head')).toBeNull();
@@ -165,16 +173,20 @@ describe('the ref pills of a commit', () => {
 
   test('a hover gives a pill the tooltip of the row', () => {
     const entered: string[] = [];
-    const hover = { hovered: (key: string) => key === 'pill:1', enter: (key: string) => { entered.push(key); } };
+    const hover = {
+      hovered: (key: string) => key === 'pill:1',
+      enter: (key: string) => {
+        entered.push(key);
+      },
+    };
     const refs = { heads: [{ name: 'main' }], remotes: [{ remote: 'origin', name: 'main' }], tags: ['v1'] };
     const c = pills(row('h', { refs }), {}, hover);
     const els = [...c.querySelectorAll<HTMLElement>('.gg-pill')];
-    expect(els.map(p => p.title)).toEqual(['main', 'tip', 'v1']);
-    els.forEach(p => fireEvent.mouseEnter(p));
+    expect(els.map((p) => p.title)).toEqual(['main', 'tip', 'v1']);
+    els.forEach((p) => fireEvent.mouseEnter(p));
     expect(entered).toEqual(['pill:0', 'pill:1', 'pill:2']);
     const remoteOnly = pills(row('h', { refs: { remotes: [{ remote: 'o', name: 'n' }] } }), {}, hover);
     fireEvent.mouseEnter(firstMatch(remoteOnly, '.gg-pill'));
     expect(entered.at(-1)).toBe('pill:0');
   });
 });
-

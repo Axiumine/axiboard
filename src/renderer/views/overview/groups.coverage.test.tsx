@@ -18,8 +18,8 @@ const WORKTREE = '/demo/alpha/.claude/worktrees/spike';
 const anchor = (): HTMLElement => document.createElement('button');
 const items = (group: Parameters<typeof groups.overviewGroupMenuItems>[0], at: HTMLElement = anchor()): MenuItem[] => groups.overviewGroupMenuItems(group, at);
 const itemOf = (list: MenuItem[], label: string): MenuItem => {
-  const found = list.find(item => item.label === label);
-  if (!found) throw new Error(`No item "${label}" in ${list.map(item => item.label).join(', ')}`);
+  const found = list.find((item) => item.label === label);
+  if (!found) throw new Error(`No item "${label}" in ${list.map((item) => item.label).join(', ')}`);
   return found;
 };
 
@@ -74,7 +74,7 @@ describe('the + of a group', () => {
 });
 
 describe('the menu of a group', () => {
-  test('a project group is the project\'s own right-click menu, and none when the project is gone', () => {
+  test("a project group is the project's own right-click menu, and none when the project is gone", () => {
     const menu = [{ label: 'Rename' }];
     mocks.helpers.findTreeProject.mockReturnValueOnce({ id: 'p1' });
     mocks.projectMenuItems.mockReturnValue(menu);
@@ -84,9 +84,9 @@ describe('the menu of a group', () => {
     expect(items(undefined)).toEqual([]);
   });
 
-  test('a folder\'s lists its new session, tasks, schedule, settings and archive items', () => {
+  test("a folder's lists its new session, tasks, schedule, settings and archive items", () => {
     const list = items(FOLDER.group);
-    expect(list.map(item => item.label ?? '-')).toEqual(['New session…', 'Set up project tasks', 'New scheduled task…', 'Folder settings', '-', 'Archive all sessions…']);
+    expect(list.map((item) => item.label ?? '-')).toEqual(['New session…', 'Set up project tasks', 'New scheduled task…', 'Folder settings', '-', 'Archive all sessions…']);
     expect(itemOf(list, 'Set up project tasks').hint).toBe('');
   });
 
@@ -115,7 +115,7 @@ describe('the menu of a group', () => {
   test('a folder whose task file failed to read still offers to run its tasks; settings need the Settings page', () => {
     mocks.findProject.mockReturnValue({ projectPath: '/demo/alpha', taskError: 'bad json' });
     const list = items(FOLDER.group);
-    expect(list.some(item => item.label === 'Run project task')).toBe(true);
+    expect(list.some((item) => item.label === 'Run project task')).toBe(true);
     expect(() => itemOf(list, 'Folder settings').onClick?.()).not.toThrow();
   });
 
@@ -171,7 +171,7 @@ describe('the header', () => {
     expect(mocks.showContextMenu).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ label: 'Folder settings' })]), { anchor: more });
   });
 
-  test('a right click opens the same menu where the pointer is, and a group with no menu keeps the browser\'s', () => {
+  test("a right click opens the same menu where the pointer is, and a group with no menu keeps the browser's", () => {
     const element = header();
     groups.decorateOverviewGroupHeader(element, FOLDER.group);
     const click = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 34 });
@@ -186,7 +186,7 @@ describe('the header', () => {
     expect(mocks.showContextMenu).not.toHaveBeenCalled();
   });
 
-  test('a folder\'s header gets the button to its repository beside the name, the others none', () => {
+  test("a folder's header gets the button to its repository beside the name, the others none", () => {
     const place = vi.fn();
     mocks.repoWebLinks.mockReturnValue({ placeRepoWebLink: place });
     const element = header();

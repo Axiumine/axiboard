@@ -49,9 +49,7 @@ export interface WorktreeSettings {
 
 export function normalizeSettings(raw?: unknown): WorktreeSettings {
   const source = fieldsOf(raw);
-  const template = typeof source.pathTemplate === 'string' && source.pathTemplate.trim()
-    ? source.pathTemplate.trim().slice(0, 500)
-    : DEFAULT_PATH_TEMPLATE;
+  const template = typeof source.pathTemplate === 'string' && source.pathTemplate.trim() ? source.pathTemplate.trim().slice(0, 500) : DEFAULT_PATH_TEMPLATE;
   return {
     pathTemplate: template,
     copyPatterns: cleanPatterns(source.copyPatterns),

@@ -44,33 +44,26 @@ import { nameFor } from './knowledge-names';
 import { deleteInnerGraph, status } from './knowledge-status';
 import { adr, compare, prompt, query, READ_TOOLS, readOnlyCypher } from './knowledge-query';
 import { ingestTraces, ingestTracesFile, parseTraces } from './knowledge-traces';
-import {
-  index, indexAll, reconcileExclusions, refreshProjectFolders, scheduleRefresh, sessionEnded, startWatching, stopWatching,
-  watchedFolders, watchEnabledFolders,
-} from './knowledge-index';
+import { index, indexAll, reconcileExclusions, refreshProjectFolders, scheduleRefresh, sessionEnded, startWatching, stopWatching, watchedFolders, watchEnabledFolders } from './knowledge-index';
 import { foldersToLeaveOut, ignorePattern } from './knowledge-ignore';
 import { linkCrossRepo } from './knowledge-links';
 import { agentsStatus, briefSection, sessionLaunch } from './knowledge-agents';
 import { findModules, modules } from './knowledge-modules';
-import {
-  applyConfigDefaults, binary, CONFIG_DEFAULTS, CONFIG_KEYS, defaultRunConfig, defaultRunInstall, downloadBinary, getConfig,
-  installAgents, lens, LENS_WORKSPACES, parseConfigList, restart, setConfig, setGlobalSettings,
-} from './knowledge-config';
-import {
-  deleteIndex, folderChanged, forgetFolder, projectCreated, projectDeleted, setSettings, sweepOrphans,
-} from './knowledge-lifecycle';
+import { applyConfigDefaults, binary, CONFIG_DEFAULTS, CONFIG_KEYS, defaultRunConfig, defaultRunInstall, downloadBinary, getConfig, installAgents, lens, LENS_WORKSPACES, parseConfigList, restart, setConfig, setGlobalSettings } from './knowledge-config';
+import { deleteIndex, folderChanged, forgetFolder, projectCreated, projectDeleted, setSettings, sweepOrphans } from './knowledge-lifecycle';
 import type { CbmLocator, KnowledgeContext, RunGit } from './knowledge-types';
 
-const defaultRunGit: RunGit = (cwd, args) => new Promise((resolve) => {
-  childProcess.execFile('git', args, { cwd, encoding: 'utf8', timeout: 10000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
-    resolve(err ? null : stdout || '');
+const defaultRunGit: RunGit = (cwd, args) =>
+  new Promise((resolve) => {
+    childProcess.execFile('git', args, { cwd, encoding: 'utf8', timeout: 10000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+      resolve(err ? null : stdout || '');
+    });
   });
-});
 
 /** What init() is handed, with the app's own for what it leaves out. */
 function depsOf(ctx: KnowledgeContext): Deps {
   const given: KnowledgeContext = { ...ctx };
-  for (const key of keysOf(given).filter(name => !given[name])) Reflect.deleteProperty(given, key);
+  for (const key of keysOf(given).filter((name) => !given[name])) Reflect.deleteProperty(given, key);
   return {
     log: console,
     emit: () => {},

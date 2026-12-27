@@ -59,9 +59,7 @@ export function parsePairingLink(link: string, now = Date.now()): PairingPayload
     throw new PairingLinkError('The pairing code could not be read. Show a new one on the computer.');
   }
   if (raw?.v !== PROTOCOL_VERSION) {
-    throw new PairingLinkError(raw?.v > PROTOCOL_VERSION
-      ? 'Axiboard on the computer is newer than this app. Update the app.'
-      : 'Axiboard on the computer is older than this app. Update Axiboard.');
+    throw new PairingLinkError(raw?.v > PROTOCOL_VERSION ? 'Axiboard on the computer is newer than this app. Update the app.' : 'Axiboard on the computer is older than this app. Update Axiboard.');
   }
   const addresses = Array.isArray(raw.a) ? raw.a.filter((a: unknown) => typeof a === 'string' && a.length > 0) : [];
   let desktopKey: Uint8Array;

@@ -11,7 +11,7 @@ const knowledge = require(srcPaths.file('knowledge'));
 
 const quiet = { warn() {}, info() {}, error() {} };
 
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file)) || 'git';
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file)) || 'git';
 function tmp() {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-scope-')));
 }
@@ -28,11 +28,15 @@ function fakeDb() {
       });
     },
     getSetting: (key) => rows.settings.get(key) ?? null,
-    setSetting: (key, value) => { rows.settings.set(key, JSON.parse(JSON.stringify(value))); },
-    deleteSetting: (key) => { rows.settings.delete(key); },
+    setSetting: (key, value) => {
+      rows.settings.set(key, JSON.parse(JSON.stringify(value)));
+    },
+    deleteSetting: (key) => {
+      rows.settings.delete(key);
+    },
     listProjects: () => rows.projects.slice(),
-    getProject: (id) => rows.projects.find(p => p.id === id) || null,
-    listProjectFolders: (id) => rows.folders.filter(f => f.projectId === id),
+    getProject: (id) => rows.projects.find((p) => p.id === id) || null,
+    listProjectFolders: (id) => rows.folders.filter((f) => f.projectId === id),
   };
 }
 
@@ -40,7 +44,7 @@ function fakeProjects(db) {
   return {
     requireAttachedFolder(projectId, folderPath) {
       if (!db.getProject(projectId)) throw new Error('Project not found');
-      const f = db.listProjectFolders(projectId).find(x => x.path === folderPath);
+      const f = db.listProjectFolders(projectId).find((x) => x.path === folderPath);
       if (!f) throw new Error('Repository is not attached to this project');
       return f;
     },
@@ -52,10 +56,10 @@ function fakeProjects(db) {
  * (a name, or the one CBM makes from the path), status says it succeeded.
  */
 function cbmWorld({ graphs = [], coverage = () => ({ scopes: [] }), failLink = () => false } = {}) {
-  const world = { graphs: graphs.map(g => ({ ...g })), calls: [] };
+  const world = { graphs: graphs.map((g) => ({ ...g })), calls: [] };
   const derived = (p) => p.replace(/^\/+/, '').replace(/[^A-Za-z0-9._-]+/g, '-');
   const handlers = {
-    list_projects: () => ({ projects: world.graphs.map(g => ({ name: g.name, root_path: g.root_path })), has_more: false }),
+    list_projects: () => ({ projects: world.graphs.map((g) => ({ name: g.name, root_path: g.root_path })), has_more: false }),
     index_repository: (args) => {
       if (args.status) return { state: 'succeeded' };
       if (args.mode === 'cross-repo-intelligence') {
@@ -63,10 +67,13 @@ function cbmWorld({ graphs = [], coverage = () => ({ scopes: [] }), failLink = (
         return { status: 'ran' };
       }
       const name = args.name || derived(args.repo_path);
-      if (!world.graphs.some(g => g.name === name)) world.graphs.push({ name, root_path: args.repo_path });
+      if (!world.graphs.some((g) => g.name === name)) world.graphs.push({ name, root_path: args.repo_path });
       return { state: 'queued' };
     },
-    delete_project: (args) => { world.graphs = world.graphs.filter(g => g.name !== args.project); return { deleted: true }; },
+    delete_project: (args) => {
+      world.graphs = world.graphs.filter((g) => g.name !== args.project);
+      return { deleted: true };
+    },
     index_status: (args) => ({ project: args.project, status: 'ready', nodes: 10, edges: 5, indexed_at: '2026-11-25T10:00:00Z' }),
     check_index_coverage: (args) => coverage(args),
   };
@@ -78,7 +85,9 @@ function cbmWorld({ graphs = [], coverage = () => ({ scopes: [] }), failLink = (
       if (!h) throw Object.assign(new Error(`no handler for ${tool}`), { code: 'cbm-tool-error' });
       return h(args);
     },
-    async prompt() { return ''; },
+    async prompt() {
+      return '';
+    },
     refresh: () => ({ path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true, source: 'installed' }),
     reset() {},
     status: () => ({ running: true, error: null, halted: false }),
@@ -109,7 +118,13 @@ function setup({ db, client, runGit, cbmDir = null, syncBrief } = {}) {
     client,
     locator: fakeLocator,
     emit: (channel, payload) => events.push({ channel, ...payload }),
-    timers: { setTimeout: (fn) => { setImmediate(fn); return 1; }, clearTimeout() {} },
+    timers: {
+      setTimeout: (fn) => {
+        setImmediate(fn);
+        return 1;
+      },
+      clearTimeout() {},
+    },
     runConfig: async () => '',
     fetchImpl: async () => ({ ok: true }),
     now: () => 1000,

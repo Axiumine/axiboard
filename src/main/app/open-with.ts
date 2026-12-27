@@ -52,7 +52,11 @@ export function filesFromArgv(argv: readonly string[], { defaultApp, cwd }: { de
   for (const arg of argv.slice(defaultApp ? 2 : 1)) {
     if (!arg || arg.startsWith('-')) continue;
     if (/^file:\/\//i.test(arg)) {
-      try { files.push(fileURLToPath(arg)); } catch { /* not a local file */ }
+      try {
+        files.push(fileURLToPath(arg));
+      } catch {
+        /* not a local file */
+      }
       continue;
     }
     files.push(path.resolve(cwd, arg));

@@ -13,7 +13,10 @@ import type { InstallationRow } from '@axiboard/shared/installation';
 import { InstallationSection } from '../InstallationSection';
 
 type Answer = (row: InstallationRow | { error: string }) => void;
-const PARTS = [{ id: 'gh', label: 'GitHub CLI (gh)' }, { id: 'git-mq', label: 'Merge queue (git-mq)' }];
+const PARTS = [
+  { id: 'gh', label: 'GitHub CLI (gh)' },
+  { id: 'git-mq', label: 'Merge queue (git-mq)' },
+];
 const GH: InstallationRow = { id: 'gh', label: 'GitHub CLI (gh)', state: 'fix', version: '2.94.0', source: 'app', text: 'Not signed in.', command: 'gh auth login' };
 const GIT_MQ: InstallationRow = { id: 'git-mq', label: 'Merge queue (git-mq)', state: 'ok', version: '0.4.0', text: 'The merge queue can run.' };
 
@@ -35,17 +38,30 @@ let answers: Map<string, Answer>;
 let parts: () => Promise<unknown>;
 let renderer: ReturnType<typeof createRoot>;
 const texts = () => textsOf(renderer);
-const settle = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 5); }); });
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+  });
 async function show() {
   renderer = createRoot();
-  await act(async () => { renderer.render(<QueryClientProvider client={queryClient}><InstallationSection /></QueryClientProvider>); });
+  await act(async () => {
+    renderer.render(
+      <QueryClientProvider client={queryClient}>
+        <InstallationSection />
+      </QueryClientProvider>,
+    );
+  });
 }
 async function press(label: string) {
   expect(await pressText(renderer, label)).toBe(true);
   await settle();
 }
 async function tell(id: string, row: InstallationRow | { error: string }) {
-  await act(async () => { answers.get(id)?.(row); });
+  await act(async () => {
+    answers.get(id)?.(row);
+  });
   await settle();
 }
 
@@ -55,14 +71,22 @@ beforeEach(() => {
   answers = new Map();
   parts = () => Promise.resolve(PARTS);
   mockCopy.mockResolvedValue(true);
-  mockRequest.mockImplementation((method, params) => (method === 'get-installation-parts' ? parts() : new Promise((resolve) => { answers.set(String(params?.[0]), resolve); })));
+  mockRequest.mockImplementation((method, params) =>
+    method === 'get-installation-parts'
+      ? parts()
+      : new Promise((resolve) => {
+          answers.set(String(params?.[0]), resolve);
+        }),
+  );
 });
 afterEach(async () => {
-  await act(async () => { renderer.unmount(); });
+  await act(async () => {
+    renderer.unmount();
+  });
   queryClient.clear();
 });
 
-describe('the check of the computer\'s installation', () => {
+describe("the check of the computer's installation", () => {
   it('is not there on a computer that cannot check itself', async () => {
     mockSupported = false;
     await show();
@@ -73,7 +97,11 @@ describe('the check of the computer\'s installation', () => {
     await show();
     expect(mockRequest).not.toHaveBeenCalled();
     await press('Check');
-    expect(mockRequest.mock.calls).toEqual([['get-installation-parts', []], ['check-installation-part', ['gh']], ['check-installation-part', ['git-mq']]]);
+    expect(mockRequest.mock.calls).toEqual([
+      ['get-installation-parts', []],
+      ['check-installation-part', ['gh']],
+      ['check-installation-part', ['git-mq']],
+    ]);
     expect(texts()).toContain('Checking… 0 of 2.');
     await tell('git-mq', GIT_MQ);
     expect(texts()).toEqual(expect.arrayContaining(['Checking… 1 of 2.', 'Merge queue (git-mq)', 'In order', '0.4.0', 'The merge queue can run.']));

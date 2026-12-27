@@ -72,7 +72,7 @@ export function projectSublineTail(project: PProject): string {
 
 /** The second line in words, for screen readers and tooltips. */
 export function projectSubline(project: PProject): string {
-  const parts = projectRowStats(project).map(stat => `${stat.label} ${stat.value}`);
+  const parts = projectRowStats(project).map((stat) => `${stat.label} ${stat.value}`);
   const tail = standIn('projectSublineTail', projectSublineTail)(project);
   if (tail) parts.push(tail);
   return parts.join(' · ');
@@ -83,8 +83,7 @@ export function projectSubline(project: PProject): string {
  * word ("Plan 100/154") while the pointer is on it.
  */
 export function projectSublineHtml(project: PProject): string {
-  const parts = projectRowStats(project).map(stat =>
-    `<span class="proj-stat" data-stat="${stat.key}"><span class="proj-stat-label">${stat.label}&nbsp;</span>${escapeHtml(stat.value)}</span>`);
+  const parts = projectRowStats(project).map((stat) => `<span class="proj-stat" data-stat="${stat.key}"><span class="proj-stat-label">${stat.label}&nbsp;</span>${escapeHtml(stat.value)}</span>`);
   const tail = standIn('projectSublineTail', projectSublineTail)(project);
   if (tail) parts.push(`<span class="proj-stat-tail">${escapeHtml(tail)}</span>`);
   return parts.join('<span class="proj-stat-sep"> · </span>');
@@ -98,7 +97,10 @@ function sublineData(project: PProject): Pick<RowData, 'stats' | 'tail' | 'subli
 /** Put the current second line on a row, leaving it alone when nothing changed. */
 export function applyProjectSubline(row: Element, project: PProject): void {
   const id = liveRowId(row);
-  if (id) { updateListRow(id, () => sublineData(project)); return; }
+  if (id) {
+    updateListRow(id, () => sublineData(project));
+    return;
+  }
   const subline = row.querySelector('.proj-sub');
   if (!subline) return;
   const html = projectSublineHtml(project);
@@ -128,9 +130,9 @@ export function updateProjectTaskIndicator(row: Element, project: PProject): voi
 
 /** Task events can affect several projects when they share an attached folder. */
 export function updateProjectTaskIndicators(projectPath: string): void {
-  queryAllInPage<HTMLElement>('.proj-row[data-project-id]').forEach(row => {
+  queryAllInPage<HTMLElement>('.proj-row[data-project-id]').forEach((row) => {
     const project = E.findTreeProject(String(row.dataset.projectId));
-    if (!project || (project.root !== projectPath && !(project.folders || []).some(f => f.path === projectPath))) return;
+    if (!project || (project.root !== projectPath && !(project.folders || []).some((f) => f.path === projectPath))) return;
     updateProjectTaskIndicator(row, project);
   });
 }
@@ -157,7 +159,10 @@ export interface ProjectListGroups {
  * comes back first", Done newest first.
  */
 export function projectListGroups(projects: PProject[], { isSnoozed, sortTime }: { isSnoozed: (project: PProject) => boolean; sortTime: (project: PProject) => number }): ProjectListGroups {
-  const starred: PProject[] = [], active: PProject[] = [], snoozed: PProject[] = [], done: PProject[] = [];
+  const starred: PProject[] = [],
+    active: PProject[] = [],
+    snoozed: PProject[] = [],
+    done: PProject[] = [];
   for (const p of projects) {
     if (p.status === 'done') done.push(p);
     else if (isSnoozed(p)) snoozed.push(p);
@@ -221,7 +226,7 @@ export function projectRowData(project: PProject, { ordered = false }: { ordered
   const expanded = projectDrawerOpen(project);
   const sessions = E.projectSessionsAll(project);
   const state = E.projectDotState(project);
-  const runningCount = sessions.filter(s => E.isSessionRunning(s.sessionId)).length;
+  const runningCount = sessions.filter((s) => E.isSessionRunning(s.sessionId)).length;
   const starred = !!project.starred;
   const data: RowData = {
     id: project.id,
@@ -257,7 +262,7 @@ export function syncProjectSide(row: Element, project: PProject, state: string =
   const id = liveRowId(row);
   if (id) {
     // The list's row also takes its dot in this state (updateProjectStatusDots leaves React rows to this).
-    updateListRow(id, data => ({ dotHtml: E.stateDot(state), hasStatus: PROJECT_ROW_DOT_STATES.has(state) || data.runningCount > 0 || E.runningTasksFor(project) > 0 }));
+    updateListRow(id, (data) => ({ dotHtml: E.stateDot(state), hasStatus: PROJECT_ROW_DOT_STATES.has(state) || data.runningCount > 0 || E.runningTasksFor(project) > 0 }));
     return;
   }
   const side = row.querySelector('.proj-side');

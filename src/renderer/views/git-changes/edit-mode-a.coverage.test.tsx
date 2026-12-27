@@ -4,10 +4,7 @@
 // events and what Save shows.
 // Run: npx vitest run src/renderer/views/git-changes/edit-mode-a.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import {
-  bindGitEditEvents, gitDropEditDraft, gitDropEditSession, gitEditDirty, gitEditFilePath, gitEditSessions, gitEditState, gitEditText,
-  gitFollowDraft, gitKeepEdit, gitStopDraftTimer, gitWatchEdit,
-} from './edit-mode';
+import { bindGitEditEvents, gitDropEditDraft, gitDropEditSession, gitEditDirty, gitEditFilePath, gitEditSessions, gitEditState, gitEditText, gitFollowDraft, gitKeepEdit, gitStopDraftTimer, gitWatchEdit } from './edit-mode';
 import type { GitEditSession } from './edit-mode';
 import { pageDeps } from './page-deps';
 import { callsOf } from '../../../../testing/must';
@@ -24,8 +21,23 @@ function session(text: string, saved = text, extra: Partial<GitEditSession> = {}
   const host = document.createElement('div');
   document.body.appendChild(host);
   const out: GitEditSession & { text: string; destroyed: boolean } = {
-    text, destroyed: false, host, version: 1, saved, busy: false, filePath: '/r/f.ts', kept: null, draftTimer: null,
-    view: partly<EditorView>({ state: partly<EditorState>({ doc: partly<Text>({ toString: () => out.text }) }), destroy() { out.destroyed = true; }, focus() {}, requestMeasure() {} }),
+    text,
+    destroyed: false,
+    host,
+    version: 1,
+    saved,
+    busy: false,
+    filePath: '/r/f.ts',
+    kept: null,
+    draftTimer: null,
+    view: partly<EditorView>({
+      state: partly<EditorState>({ doc: partly<Text>({ toString: () => out.text }) }),
+      destroy() {
+        out.destroyed = true;
+      },
+      focus() {},
+      requestMeasure() {},
+    }),
     ...extra,
   };
   return out;
@@ -43,8 +55,8 @@ afterEach(() => {
   pageDeps.shareViewerDraft = original;
   gitEditSessions.clear();
   document.body.replaceChildren();
-  delete (unchecked<{ cmGetText?: unknown }>(window)).cmGetText;
-  delete (unchecked<{ cmSetText?: unknown }>(window)).cmSetText;
+  delete unchecked<{ cmGetText?: unknown }>(window).cmGetText;
+  delete unchecked<{ cmSetText?: unknown }>(window).cmSetText;
   vi.useRealTimers();
 });
 
@@ -69,7 +81,7 @@ test('stopping the draft timer clears one that is running and leaves none', () =
   expect(timed.draftTimer).toBeNull();
 });
 
-test('the text of an editor comes from the editor\'s own reader when the page has it, else from the document', () => {
+test("the text of an editor comes from the editor's own reader when the page has it, else from the document", () => {
   const one = session('doc text');
   expect(gitEditText(one.view)).toBe('doc text');
   Object.assign(window, { cmGetText: (view: { state: { doc: { toString(): string } } }) => `crlf:${view.state.doc.toString()}` });
@@ -166,7 +178,7 @@ test('text kept in another editor of the same file is followed: dirty text is ke
   expect(heard).toHaveBeenCalledTimes(2);
 });
 
-test('the window\'s events are bound once, and follow the drafts of the file or keep what was typed before the window goes', () => {
+test("the window's events are bound once, and follow the drafts of the file or keep what was typed before the window goes", () => {
   const add = window.addEventListener;
   Object.assign(window, { addEventListener: undefined });
   bindGitEditEvents();
@@ -174,7 +186,7 @@ test('the window\'s events are bound once, and follow the drafts of the file or 
   const spy = vi.spyOn(window, 'addEventListener');
   bindGitEditEvents();
   bindGitEditEvents();
-  expect(spy.mock.calls.map(call => call[0])).toEqual(['viewer-drafts-changed', 'beforeunload']);
+  expect(spy.mock.calls.map((call) => call[0])).toEqual(['viewer-drafts-changed', 'beforeunload']);
 
   const mine = session('mine', 'mine');
   const other = session('other', 'other', { filePath: '/r/other.ts' });
@@ -195,7 +207,7 @@ test('the window\'s events are bound once, and follow the drafts of the file or 
   const stopped = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(stopped);
   expect(stopped.defaultPrevented).toBe(true);
-  expect((unchecked<{ returnValue: unknown }>(stopped)).returnValue).toBe(false);
+  expect(unchecked<{ returnValue: unknown }>(stopped).returnValue).toBe(false);
   spy.mockRestore();
 });
 

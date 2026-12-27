@@ -10,33 +10,47 @@ import { ErrorText, Hint } from '@/components/form';
 import { askEngine, isComing, sizeText, stateText, stoppedText, useSpeechEngines, type EngineMethod } from '@/settings/speech';
 import { colors, spacing } from '@/theme';
 
-const open = (url: string) => { Linking.openURL(url).catch(() => { /* the name of the licence is there */ }); };
+const open = (url: string) => {
+  Linking.openURL(url).catch(() => {
+    /* the name of the licence is there */
+  });
+};
 
 /** Said before the computer does it: how much it takes, under which licence, and that it goes on alone. */
 function askToDownload({ name, totalBytes, bytes, license }: SpeechEngineDto, download: () => void): void {
-  Alert.alert(
-    `Download ${name}?`,
-    `${sizeText(totalBytes - bytes)} on the computer’s disk. It goes on there even if you leave.\n\n${license.credit}. Licence: ${license.name}.`,
-    [{ text: 'Cancel', style: 'cancel' }, { text: 'Download', onPress: download }],
-  );
+  Alert.alert(`Download ${name}?`, `${sizeText(totalBytes - bytes)} on the computer’s disk. It goes on there even if you leave.\n\n${license.credit}. Licence: ${license.name}.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Download', onPress: download },
+  ]);
 }
 
 /** Said before one goes. `isLast`: Always listening is on, and no other engine is there for it. */
 function askToDelete({ name, state, bytes }: SpeechEngineDto, isLast: boolean, remove: () => void): void {
   const lost = state === 'partial' ? `The ${sizeText(bytes)} that came are lost, and a download starts from the beginning.` : 'It can be downloaded again.';
   const off = isLast ? '\n\nAlways listening turns off, and is turned on again only at the computer.' : '';
-  Alert.alert(`Delete ${name} from the computer?`, `${lost}${off}`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: remove }]);
+  Alert.alert(`Delete ${name} from the computer?`, `${lost}${off}`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: remove },
+  ]);
 }
 
 /** `isLast`: Always listening is on, and hears with this one alone. */
-interface EngineProps { engine: SpeechEngineDto; isLast: boolean }
+interface EngineProps {
+  engine: SpeechEngineDto;
+  isLast: boolean;
+}
 
 /** What can be done with an engine now. */
 function Actions({ engine, isLast, ask }: EngineProps & { ask: (method: EngineMethod) => void }) {
   const { name, state, isUsed, sharedBy } = engine;
   const download = () => askToDownload(engine, () => ask('download-speech-engine'));
   const remove = () => askToDelete(engine, isLast, () => ask('delete-speech-engine'));
-  if (isComing(engine)) return <View style={styles.actions}><FactoryButton label="Cancel" accessibilityLabel={`Cancel the download of ${name}`} onPress={() => ask('cancel-speech-download')} /></View>;
+  if (isComing(engine))
+    return (
+      <View style={styles.actions}>
+        <FactoryButton label="Cancel" accessibilityLabel={`Cancel the download of ${name}`} onPress={() => ask('cancel-speech-download')} />
+      </View>
+    );
   const use = <FactoryButton label="Use" accessibilityLabel={`Use ${name}`} onPress={() => ask('use-speech-engine')} />;
   // Whatever is missing comes first, and that app is the one to delete it.
   if (sharedBy) return isUsed && state === 'ready' ? null : <View style={styles.actions}>{use}</View>;
@@ -65,15 +79,19 @@ function Engine({ engine, isLast }: EngineProps) {
       </View>
       <Hint>{stateText(engine)}</Hint>
       {state === 'downloading' && !sharedBy ? (
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={`Download of ${name}`} accessibilityValue={{ min: 0, max: 100, now: Math.floor(bytes / totalBytes * 100) }}>
-          <View style={[styles.done, { width: `${bytes / totalBytes * 100}%` }]} />
+        <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={`Download of ${name}`} accessibilityValue={{ min: 0, max: 100, now: Math.floor((bytes / totalBytes) * 100) }}>
+          <View style={[styles.done, { width: `${(bytes / totalBytes) * 100}%` }]} />
         </View>
       ) : null}
       <Hint>
         {`${license.credit}. Licence: `}
-        <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.url)}>{license.name}</Text>
+        <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.url)}>
+          {license.name}
+        </Text>
         {'. '}
-        <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.page)}>About the model</Text>
+        <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.page)}>
+          About the model
+        </Text>
       </Hint>
       <ErrorText>{stoppedText(engine) ?? refused}</ErrorText>
       <Actions engine={engine} isLast={isLast} ask={ask} />
@@ -90,7 +108,9 @@ export function SpeechEngines({ isListening }: { isListening: boolean }) {
   return (
     <View style={styles.engines}>
       <ErrorText>{data.unavailable}</ErrorText>
-      {data.engines.map((engine) => <Engine key={engine.id} engine={engine} isLast={isLast(engine)} />)}
+      {data.engines.map((engine) => (
+        <Engine key={engine.id} engine={engine} isLast={isLast(engine)} />
+      ))}
     </View>
   );
 }

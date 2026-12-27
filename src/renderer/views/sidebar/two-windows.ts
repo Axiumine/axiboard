@@ -39,6 +39,27 @@ export interface SidebarBridge {
 /** What tells where the user is: a key, a pointer pressed, a context menu (capture phase). */
 const PRESSES = ['pointerdown', 'keydown', 'contextmenu'] as const;
 
+/** The bridge's watchers: `notify` tells each, `subscribe` adds one and returns what takes it out. */
+function watcherSet() {
+  const watchers = new Set<() => void>();
+  return {
+    notify: (): void => {
+      for (const watcher of [...watchers]) watcher();
+    },
+    subscribe: (listener: () => void): (() => void) => {
+      watchers.add(listener);
+      return () => {
+        watchers.delete(listener);
+      };
+    },
+  };
+}
+
+function bringTo(element: Element, anchor: Element | null | undefined): void {
+  const target = anchor?.ownerDocument;
+  if (target?.body && element.ownerDocument !== target) target.body.appendChild(element);
+}
+
 export function createSidebarBridge(win: Window): SidebarBridge {
   // Taken before main.js replaces window.open with one that only opens links.
   const nativeOpen = typeof win.open === 'function' ? win.open.bind(win) : null;
@@ -46,12 +67,14 @@ export function createSidebarBridge(win: Window): SidebarBridge {
   // Where the user last pressed a key or a button, and when.
   let lastIn: Where = 'main';
   let lastAt = 0;
-  const watchers = new Set<() => void>();
-  const notify = () => { for (const watcher of [...watchers]) watcher(); };
+  const { notify, subscribe } = watcherSet();
 
   const active = () => !!child && lastIn === 'child';
 
-  const seen = (where: Where) => () => { lastIn = where; lastAt = Date.now(); };
+  const seen = (where: Where) => () => {
+    lastIn = where;
+    lastAt = Date.now();
+  };
   const mainSeen = seen('main');
   for (const type of PRESSES) win.addEventListener(type, mainSeen, true);
   const childSeen = seen('child');
@@ -71,25 +94,23 @@ export function createSidebarBridge(win: Window): SidebarBridge {
       lastIn = 'main';
       try {
         for (const type of PRESSES) other.removeEventListener(type, childSeen, { capture: true });
-      } catch { /* the window is gone already */ }
+      } catch {
+        /* the window is gone already */
+      }
       notify();
     },
     activeWindow: () => (active() ? child : null),
     justUsed: (ms = 1500) => active() && Date.now() - lastAt < ms,
-    bringTo(element, anchor) {
-      const target = anchor?.ownerDocument;
-      if (target?.body && element.ownerDocument !== target) target.body.appendChild(element);
-    },
-    subscribe(listener) {
-      watchers.add(listener);
-      return () => { watchers.delete(listener); };
-    },
+    bringTo,
+    subscribe,
   };
 }
 
 /** What the page holds under `sidebarBridge` is the bridge (the overload says so). */
 function bridgeOf(value: object): SidebarBridge;
-function bridgeOf(value: object): object { return value; }
+function bridgeOf(value: object): object {
+  return value;
+}
 
 /** The page's bridge (the global `sidebarBridge`), or null in a project's or a session's window and outside a page. */
 export function currentSidebarBridge(): SidebarBridge | null {

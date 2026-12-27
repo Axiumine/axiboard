@@ -46,7 +46,7 @@ interface Start {
 async function findRun({ pty, app, call, log }: Start): Promise<TerminalRecord | undefined> {
   try {
     const { terminals } = await call<{ terminals?: TerminalRecord[] }>('terminal.list', { labels: { app } });
-    return (terminals || []).find(record => record.labels?.[RUN_LABEL] === pty.labels[RUN_LABEL]);
+    return (terminals || []).find((record) => record.labels?.[RUN_LABEL] === pty.labels[RUN_LABEL]);
   } catch (err) {
     log.warn?.(`[hc] could not look for a terminal that may have been started: ${messageOf(err)}`);
     return undefined;

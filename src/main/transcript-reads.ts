@@ -176,7 +176,9 @@ class TranscriptReads {
   #current(): Worker {
     if (this.#worker) return this.#worker;
     const created = new Worker(worker('read-conversation'));
-    created.on('message', (message: Answer) => { if (this.#worker === created) this.#answer(message); });
+    created.on('message', (message: Answer) => {
+      if (this.#worker === created) this.#answer(message);
+    });
     created.on('error', (err: Error) => this.#retire(created, err));
     created.on('exit', (code: number) => this.#retire(created, new Error(`The transcript reader stopped (${code})`)));
     this.#worker = created;

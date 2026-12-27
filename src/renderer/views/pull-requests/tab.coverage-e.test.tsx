@@ -25,7 +25,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   pageHas.gitGraph = true;
-  delete (unchecked<{ api?: unknown }>(window)).api;
+  delete unchecked<{ api?: unknown }>(window).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -35,7 +35,9 @@ async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> 
 }
 
 const click = async (element: Element): Promise<void> => {
-  act(() => { fireEvent.click(element); });
+  act(() => {
+    fireEvent.click(element);
+  });
   await settle();
 };
 
@@ -60,14 +62,13 @@ describe('Retry and Load more, one repository', () => {
   });
 
   test('a page that failed has Retry, a page read has Load more: each asks for its page', async () => {
-    const pages = [
-      { ok: false, error: 'rate limited' },
-      pageAnswer([closed(3)], { hasNextPage: true, endCursor: 'C1', totalCount: 3 }),
-      pageAnswer([closed(2)], { hasNextPage: true, endCursor: 'C2', totalCount: 3 }),
-      { ok: false, error: 'late' },
-      pageAnswer([closed(1)], { totalCount: 3 }),
-    ];
-    const t = await open({ prepare: (state) => { state.filter = ['closed']; }, answers: { getPullRequests: () => Promise.resolve(listAnswer([])), getPullRequestsPage: () => Promise.resolve(pages.shift()) } });
+    const pages = [{ ok: false, error: 'rate limited' }, pageAnswer([closed(3)], { hasNextPage: true, endCursor: 'C1', totalCount: 3 }), pageAnswer([closed(2)], { hasNextPage: true, endCursor: 'C2', totalCount: 3 }), { ok: false, error: 'late' }, pageAnswer([closed(1)], { totalCount: 3 })];
+    const t = await open({
+      prepare: (state) => {
+        state.filter = ['closed'];
+      },
+      answers: { getPullRequests: () => Promise.resolve(listAnswer([])), getPullRequestsPage: () => Promise.resolve(pages.shift()) },
+    });
     const asked = (): unknown => callsOf(t.api.getPullRequestsPage).at(-1)?.at(2);
     expect(one('.pr-footer.is-error', t.body).textContent).toContain('rate limited');
     await click(one('[data-act="page-retry"]', t.body));
@@ -75,12 +76,12 @@ describe('Retry and Load more, one repository', () => {
     expect(one('.pr-footer', t.body).textContent).toContain('1 of 3 closed shown');
     await click(one('[data-act="page-more"]', t.body));
     expect(asked()).toEqual({ remote: 'origin', states: ['CLOSED'], first: 10, after: 'C1' });
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['3', '2']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['3', '2']);
     await click(one('[data-act="page-more"]', t.body));
     expect(one('.pr-footer.is-error', t.body).textContent).toContain('late');
     await click(one('[data-act="page-retry"]', t.body));
     expect(asked()).toEqual({ remote: 'origin', states: ['CLOSED'], first: 10, after: 'C2' });
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['3', '2', '1']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['3', '2', '1']);
   });
 });
 
@@ -88,26 +89,29 @@ describe('Retry and Load more, several repositories', () => {
   test('a repository that could not be read has its own Try again; the others are shown', async () => {
     const answers = [{ ok: false, error: 'A is down' }];
     const t = await open({
-      repos: [REPO_A, REPO_B], prepare: both,
-      answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(repo === REPO_A ? answers.shift() ?? listAnswer([pr(7)]) : listAnswer([pr(8)])) },
+      repos: [REPO_A, REPO_B],
+      prepare: both,
+      answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(repo === REPO_A ? (answers.shift() ?? listAnswer([pr(7)])) : listAnswer([pr(8)])) },
     });
     expect(one('.pr-footer.is-error', t.body).textContent).toContain('A is down');
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['8']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['8']);
     await click(one('[data-act="retry"][data-repo="0"]', t.body));
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(3);
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['7', '8']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['7', '8']);
   });
 
-  test('Load more asks the next page of those that need it; the Retry of one page asks that repository\'s', async () => {
+  test("Load more asks the next page of those that need it; the Retry of one page asks that repository's", async () => {
     const pagesB = [{ ok: false, error: 'B page failed' }];
     const t = await open({
       repos: [REPO_A, REPO_B],
-      prepare: (state) => { both(state); state.filter = ['closed']; },
+      prepare: (state) => {
+        both(state);
+        state.filter = ['closed'];
+      },
       answers: {
         getPullRequests: () => Promise.resolve(listAnswer([])),
-        getPullRequestsPage: (_p: string, repo: string, opts: { after?: string }) => Promise.resolve(repo === REPO_A
-          ? pageAnswer([closed(opts.after ? 2 : 3, opts.after ? '2026-01-04T00:00:00Z' : '2026-01-05T00:00:00Z')], { hasNextPage: !opts.after, endCursor: 'A1', totalCount: 2 })
-          : pagesB.shift() ?? pageAnswer([closed(9, '2026-01-03T00:00:00Z')], { totalCount: 1 })),
+        getPullRequestsPage: (_p: string, repo: string, opts: { after?: string }) =>
+          Promise.resolve(repo === REPO_A ? pageAnswer([closed(opts.after ? 2 : 3, opts.after ? '2026-01-04T00:00:00Z' : '2026-01-05T00:00:00Z')], { hasNextPage: !opts.after, endCursor: 'A1', totalCount: 2 }) : (pagesB.shift() ?? pageAnswer([closed(9, '2026-01-03T00:00:00Z')], { totalCount: 1 }))),
       },
     });
     expect(one('.pr-footer.is-error', t.body).textContent).toContain('B page failed');
@@ -115,19 +119,25 @@ describe('Retry and Load more, several repositories', () => {
     expect(callsOf(t.api.getPullRequestsPage).at(-1)?.slice(0, 2)).toEqual([t.project.id, REPO_B]);
     await click(one('[data-act="page-more"]', t.body));
     expect(callsOf(t.api.getPullRequestsPage).at(-1)?.slice(0, 3)).toEqual([t.project.id, REPO_A, { remote: 'origin', states: ['CLOSED'], first: 10, after: 'A1' }]);
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['3', '2', '9']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['3', '2', '9']);
   });
 
   test('the Remotes menu lists the repositories with several remotes; choosing one reads that repository from it', async () => {
-    const remotes = [{ name: 'origin', slug: 'acme/widgets' }, { name: 'fork', slug: 'me/widgets' }];
+    const remotes = [
+      { name: 'origin', slug: 'acme/widgets' },
+      { name: 'fork', slug: 'me/widgets' },
+    ];
     const t = await open({
-      repos: [REPO_A, REPO_B], prepare: both,
+      repos: [REPO_A, REPO_B],
+      prepare: both,
       answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(listAnswer([pr(repo === REPO_A ? 7 : 8)], repo === REPO_A ? { remotes } : {})) },
     });
     await click(one('#pr-remotes', t.body));
     const items = lastMenu(t);
-    expect(items.map(item => item.head ?? item.label)).toEqual(['demo-a', 'origin · acme/widgets', 'fork · me/widgets']);
-    act(() => { items.at(2)?.onClick?.(); });
+    expect(items.map((item) => item.head ?? item.label)).toEqual(['demo-a', 'origin · acme/widgets', 'fork · me/widgets']);
+    act(() => {
+      items.at(2)?.onClick?.();
+    });
     await settle();
     expect(t.api.getPullRequests).toHaveBeenLastCalledWith(t.project.id, REPO_A, { remote: 'fork' });
     expect(callsOf(t.seams.showContextMenu).at(-1)?.at(1)).toEqual({ anchor: one('#pr-remotes', t.body) });
@@ -139,11 +149,15 @@ describe('Prompt', () => {
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7), pr(6, { isDraft: true })])) } });
     await click(one('#pr-prompt', t.body));
     const items = lastMenu(t);
-    expect(items.map(item => item.head ?? item.label)).toEqual(['2 pull requests shown', 'Numbers', 'Numbers and titles']);
-    act(() => { items.at(1)?.onClick?.(); });
+    expect(items.map((item) => item.head ?? item.label)).toEqual(['2 pull requests shown', 'Numbers', 'Numbers and titles']);
+    act(() => {
+      items.at(1)?.onClick?.();
+    });
     expect(t.api.writeClipboard).toHaveBeenLastCalledWith(expect.stringContaining('these 2 pull requests in acme/widgets on GitHub: #6, #7.'));
     expect(one('#pr-notice', t.body).textContent).toContain('Copied a prompt with the numbers of 2 pull requests.');
-    act(() => { items.at(2)?.onClick?.(); });
+    act(() => {
+      items.at(2)?.onClick?.();
+    });
     expect(t.api.writeClipboard).toHaveBeenLastCalledWith(expect.stringContaining('- #7 Change 7'));
     expect(one('#pr-notice', t.body).textContent).toContain('the numbers and titles of 2 pull requests');
   });
@@ -151,11 +165,17 @@ describe('Prompt', () => {
   test('with nothing shown the items are disabled; several repositories each get their own prompt; none to name, no menu', async () => {
     const t = await open({ answers: { getPullRequests: () => Promise.resolve({ ok: false, error: 'offline' }) } });
     await click(one('#pr-prompt', t.body));
-    expect(lastMenu(t).map(item => [item.head ?? item.label, item.disabled])).toEqual([['No pull requests shown', undefined], ['Numbers', true], ['Numbers and titles', true]]);
+    expect(lastMenu(t).map((item) => [item.head ?? item.label, item.disabled])).toEqual([
+      ['No pull requests shown', undefined],
+      ['Numbers', true],
+      ['Numbers and titles', true],
+    ]);
     const two = await open({ repos: [REPO_A, REPO_B], prepare: both, answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(listAnswer([pr(repo === REPO_A ? 7 : 8)])) } });
     await click(one('#pr-prompt', two.body));
     expect(lastMenu(two).at(0)?.head).toBe('2 pull requests shown');
-    act(() => { lastMenu(two).at(1)?.onClick?.(); });
+    act(() => {
+      lastMenu(two).at(1)?.onClick?.();
+    });
     const text = String(callsOf(two.api.writeClipboard).at(-1)?.at(0));
     expect(text.match(/Get the information about this pull request/g)).toHaveLength(2);
     const bare = prTabState('prompt-without-repositories');
@@ -166,14 +186,14 @@ describe('Prompt', () => {
   });
 });
 
-describe('the tab\'s actions, as the controller calls them', () => {
+describe("the tab's actions, as the controller calls them", () => {
   const fake = (repos: string[] = [REPO_A, REPO_B]): { ctl: PrTabCtl; project: Project; api: ReturnType<typeof installApi> } => {
     // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a unique id for a test, not a secret
     const project: Project = { id: `actions-${Math.random()}` };
     const api = installApi({ getPullRequests: () => Promise.resolve(listAnswer([pr(7)])), getPullRequestsPage: () => Promise.resolve(pageAnswer([closed(3)], { hasNextPage: true, endCursor: 'X' })) });
     seams = installSeams(project, repos);
     const state = prTabState(project.id);
-    state.repositories = repos.map(path => ({ path }));
+    state.repositories = repos.map((path) => ({ path }));
     state.selectedRepo = repos.at(0) ?? null;
     state.selectedRepos = repos.slice(0, 1);
     const ctl = new PrTabCtl(project, state, document.createElement('div'));
@@ -193,7 +213,11 @@ describe('the tab\'s actions, as the controller calls them', () => {
     expect(document.querySelectorAll('.gg-dialog-overlay')).toHaveLength(1);
     await settle();
     expect(api.getPullRequestBranches).toHaveBeenCalledWith(project.id, REPO_A, { query: null });
-    const fill = (id: string, value: string): void => { act(() => { fireEvent.input(queryOf(document, `#${id}`, HTMLInputElement), { target: { value } }); }); };
+    const fill = (id: string, value: string): void => {
+      act(() => {
+        fireEvent.input(queryOf(document, `#${id}`, HTMLInputElement), { target: { value } });
+      });
+    };
     fill('pr-new-head', 'feat');
     fill('pr-new-title', 'Add x');
     const loaded = callsOf(api.getPullRequests).length;
@@ -216,8 +240,13 @@ describe('the tab\'s actions, as the controller calls them', () => {
     expect(api.editPullRequest).not.toHaveBeenCalled();
     ctl.actions.openNew();
     await settle();
-    for (const [id, value] of [['pr-new-head', 'feat'], ['pr-new-title', 'Add x']] as const) {
-      act(() => { fireEvent.input(queryOf(document, `#${id}`, HTMLInputElement), { target: { value } }); });
+    for (const [id, value] of [
+      ['pr-new-head', 'feat'],
+      ['pr-new-title', 'Add x'],
+    ] as const) {
+      act(() => {
+        fireEvent.input(queryOf(document, `#${id}`, HTMLInputElement), { target: { value } });
+      });
     }
     await click(first(document, '.gg-dialog-primary'));
     expect(ctl.state.notice).toEqual({ kind: 'ok', text: 'Pull request created.' });

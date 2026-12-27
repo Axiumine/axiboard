@@ -121,6 +121,12 @@ function createPairings(nacl: RemoteNacl, now: () => number) {
   return { start, cancel, isOpen, take };
 }
 
+/** The name a phone gives itself, cut to what is kept; "Phone" for none. */
+const deviceName = (name: unknown): string =>
+  String(name || '')
+    .trim()
+    .slice(0, MAX_DEVICE_NAME) || 'Phone';
+
 /** The paired devices, as the settings keep them. */
 function createDevices(settings: Settings, now: () => number) {
   const devices = (): RemoteDevice[] => storedDevices(settings);
@@ -128,17 +134,17 @@ function createDevices(settings: Settings, now: () => number) {
   /** The paired device with this public key, or null. */
   function findDevice(publicKey: Uint8Array): RemoteDevice | null {
     const key = toBase64(publicKey);
-    return devices().find(d => d.publicKey === key) || null;
+    return devices().find((d) => d.publicKey === key) || null;
   }
 
   /** The device that just paired with this key, added unless it was paired before. */
   function addDevice(publicKey: Uint8Array, name: unknown): RemoteDevice {
     const key = toBase64(publicKey);
-    const existing = devices().find(d => d.publicKey === key);
+    const existing = devices().find((d) => d.publicKey === key);
     if (existing) return existing;
     const device: RemoteDevice = {
       id: crypto.randomUUID(),
-      name: String(name || '').trim().slice(0, MAX_DEVICE_NAME) || 'Phone',
+      name: deviceName(name),
       publicKey: key,
       pairedAt: now(),
       lastSeenAt: null,
@@ -148,13 +154,16 @@ function createDevices(settings: Settings, now: () => number) {
   }
 
   function changeDevice(id: string, change: Partial<RemoteDevice>): void {
-    settings.setSetting('remoteDevices', devices().map(d => (d.id === id ? { ...d, ...change } : d)));
+    settings.setSetting(
+      'remoteDevices',
+      devices().map((d) => (d.id === id ? { ...d, ...change } : d)),
+    );
   }
 
   /** Forget a device. It cannot connect again until it is paired again. */
   function revokeDevice(id: string): boolean {
     const list = devices();
-    const kept = list.filter(d => d.id !== id);
+    const kept = list.filter((d) => d.id !== id);
     if (kept.length === list.length) return false;
     settings.setSetting('remoteDevices', kept);
     return true;
@@ -168,12 +177,7 @@ function createDevices(settings: Settings, now: () => number) {
   return { devices, findDevice, addDevice, changeDevice, revokeDevice, listDevices };
 }
 
-export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Date.now() }: {
-  nacl: RemoteNacl;
-  getSetting: (key: string) => unknown;
-  setSetting: (key: string, value: unknown) => void;
-  now?: () => number;
-}) {
+export function createRemoteAuth({ nacl, getSetting, setSetting, now = () => Date.now() }: { nacl: RemoteNacl; getSetting: (key: string) => unknown; setSetting: (key: string, value: unknown) => void; now?: () => number }) {
   const settings = { getSetting, setSetting };
   const pairings = createPairings(nacl, now);
   const { devices, findDevice, addDevice, changeDevice, revokeDevice, listDevices } = createDevices(settings, now);

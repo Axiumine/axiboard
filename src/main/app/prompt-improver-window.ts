@@ -20,11 +20,7 @@ interface PromptImproverWindows {
 }
 
 export interface PromptImproverWindowMade {
-  createPromptImproverWindows(deps: {
-    openWindow(request: { token: string; title?: string }): BrowserWindow;
-    bringForward(win: ImproverWindow): void;
-    mainWindow(sessionId: string): BrowserWindow | null;
-  }): PromptImproverWindows;
+  createPromptImproverWindows(deps: { openWindow(request: { token: string; title?: string }): BrowserWindow; bringForward(win: ImproverWindow): void; mainWindow(sessionId: string): BrowserWindow | null }): PromptImproverWindows;
   bringForward(win: BrowserWindow): void;
 }
 
@@ -56,7 +52,10 @@ export function createPromptImproverWindow(
       return win;
     },
     bringForward,
-    mainWindow: (sessionId) => { const { sessionWindows, mainWindow } = get(); return sessionWindows.ownerWindow(sessionId) || mainWindow; },
+    mainWindow: (sessionId) => {
+      const { sessionWindows, mainWindow } = get();
+      return sessionWindows.ownerWindow(sessionId) || mainWindow;
+    },
   });
 
   ipcMain.handle('open-prompt-improver-window', (_event: unknown, state: unknown) => promptImproverWindows.open(state));
@@ -69,7 +68,9 @@ export function createPromptImproverWindow(
     if (result.ok && win && !win.isDestroyed()) bringForward(win);
     return result;
   });
-  ipcMain.on('prompt-improver-applied', (_event: unknown, id: unknown, result: unknown) => { promptImproverWindows.applied(id, result); });
+  ipcMain.on('prompt-improver-applied', (_event: unknown, id: unknown, result: unknown) => {
+    promptImproverWindows.applied(id, result);
+  });
 
   return { promptImproverWindows };
 }

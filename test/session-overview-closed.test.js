@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const read = name => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
+const read = (name) => fs.readFileSync(srcPaths.file(`public/${name}`), 'utf8');
 // TypeScript since R18b (views/overview/closed.ts + ClosedParts.tsx, installed by the islands bundle): `closedSource` is
 // the script that stands for the deleted classic script; the text checks read the modules.
 const closedSource = legacyScript('session-overview-closed.js');
@@ -24,7 +24,7 @@ function closedModule(extra = {}) {
   const context = vm.createContext({ Map, Set, Promise, Date, setTimeout: () => 1, clearTimeout() {}, ...extra });
   context.window = context;
   vm.runInContext(closedSource, context);
-  return { context, run: code => vm.runInContext(code, context) };
+  return { context, run: (code) => vm.runInContext(code, context) };
 }
 
 test('the labels are the agreed ones', () => {
@@ -40,7 +40,7 @@ test('the labels are the agreed ones', () => {
 test('the page loads the closed cards after the overview', () => {
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
   const html = require('../testing/classic/pages').withVendorTags(read('index.html'), 'index');
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
   // The overview is TypeScript now (R18a), installed by the islands bundle, which the page loads before every classic script.
   assert.ok(scripts.indexOf('islands-index.js') !== -1);
   // The closed cards too (R18b): no tag of their own; the overview page imports them (R23g: no module publishes page globals).
@@ -92,10 +92,10 @@ test('previews are asked for in batches, once per session', async () => {
   const calls = [];
   let answer = null;
   const api = {
-    getSessionPreviews: ids => {
+    getSessionPreviews: (ids) => {
       calls.push([...ids]);
-      return new Promise(resolve => {
-        answer = () => resolve(Object.fromEntries(ids.map(id => [id, id === 's3' ? '' : `last of ${id}`])));
+      return new Promise((resolve) => {
+        answer = () => resolve(Object.fromEntries(ids.map((id) => [id, id === 's3' ? '' : `last of ${id}`])));
       });
     },
   };
@@ -105,13 +105,19 @@ test('previews are asked for in batches, once per session', async () => {
   for (const session of sessions) context.wantClosedPreview(session);
   context.wantClosedPreview(sessions[0]);
   const flushed = context.flushClosedPreviews();
-  assert.deepEqual(calls.map(ids => ids.length), [40]);
+  assert.deepEqual(
+    calls.map((ids) => ids.length),
+    [40],
+  );
   // While a batch is out, its sessions are not asked again.
   context.wantClosedPreview(sessions[1]);
   assert.equal(run('ovClosed.queue.size'), 0);
   answer();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(calls.map(ids => ids.length), [40, 5]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    calls.map((ids) => ids.length),
+    [40, 5],
+  );
   answer();
   await flushed;
   assert.equal(new Set(calls.flat()).size, 45);
@@ -133,25 +139,37 @@ test('previews are asked for in batches, once per session', async () => {
 
 test('closed cards and "+ N older" take places on the pages, and the keys skip "+ N older"', () => {
   const now = Date.now();
-  const at = hours => new Date(now - hours * 3600000).toISOString();
+  const at = (hours) => new Date(now - hours * 3600000).toISOString();
   const app = '/Users/demo/app';
-  const sessions = [
-    { sessionId: 'live', projectPath: app, modified: at(1) },
-    ...[2, 3, 4, 5, 6].map(h => ({ sessionId: `c${h}`, projectPath: app, modified: at(h) })),
-  ];
+  const sessions = [{ sessionId: 'live', projectPath: app, modified: at(1) }, ...[2, 3, 4, 5, 6].map((h) => ({ sessionId: `c${h}`, projectPath: app, modified: at(h) }))];
   const prefs = { includeClosed: true, layout: { mode: 'grid-fit', cols: 2, rows: 2 } };
   const context = vm.createContext({
-    console, Map, Set, WeakSet, Promise, JSON, Date, Math, Number, Object, Array, String,
-    setTimeout, clearTimeout,
+    console,
+    Map,
+    Set,
+    WeakSet,
+    Promise,
+    JSON,
+    Date,
+    Math,
+    Number,
+    Object,
+    Array,
+    String,
+    setTimeout,
+    clearTimeout,
     document: { addEventListener() {} },
-    localStorage: { getItem: key => (key === 'overview.prefs.v1' ? JSON.stringify(prefs) : null), setItem() {} },
+    localStorage: { getItem: (key) => (key === 'overview.prefs.v1' ? JSON.stringify(prefs) : null), setItem() {} },
     cachedAllProjects: [{ projectPath: app, sessions }],
-    sessionMap: new Map(sessions.map(session => [session.sessionId, session])),
+    sessionMap: new Map(sessions.map((session) => [session.sessionId, session])),
     openSessions: new Map([['live', { session: sessions[0], element: {} }]]),
-    isSessionRunning: id => id === 'live',
-    attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: new Map(),
-    sessionEventTime: session => Date.parse(session.modified),
-    visibleSessionCount: 3, sessionMaxAgeDays: 30,
+    isSessionRunning: (id) => id === 'live',
+    attentionSessions: new Set(),
+    responseReadySessions: new Set(),
+    sessionBusyState: new Map(),
+    sessionEventTime: (session) => Date.parse(session.modified),
+    visibleSessionCount: 3,
+    sessionMaxAgeDays: 30,
     updateRunningIndicators() {},
     pruneOverviewDock: () => [], // the module imports it (R23) where the script checked typeof
   });
@@ -162,7 +180,7 @@ test('closed cards and "+ N older" take places on the pages, and the keys skip "
   context.drawOverviewHeader = () => {};
   context.drawOverviewCards = () => {};
   context.layoutSessionOverview = () => {};
-  const run = code => vm.runInContext(code, context);
+  const run = (code) => vm.runInContext(code, context);
   const drawn = () => JSON.parse(run('JSON.stringify(ovState.layout.shown.map(item => item.cards.map(card => card.id || `${card.kind}:${card.count}`)))'));
   run('ovState.root = {}');
 
@@ -171,7 +189,15 @@ test('closed cards and "+ N older" take places on the pages, and the keys skip "
   assert.deepEqual(drawn(), [['live', 'c2', 'c3', 'c4']]);
   assert.equal(run('ovState.pages'), 2);
   assert.deepEqual(run('JSON.stringify(ovState.order)'), JSON.stringify(['live', 'c2', 'c3', 'c4']));
-  assert.deepEqual(run('JSON.stringify([...ovState.pageOf])'), JSON.stringify([['live', 0], ['c2', 0], ['c3', 0], ['c4', 0]]));
+  assert.deepEqual(
+    run('JSON.stringify([...ovState.pageOf])'),
+    JSON.stringify([
+      ['live', 0],
+      ['c2', 0],
+      ['c3', 0],
+      ['c4', 0],
+    ]),
+  );
   run('ovState.page = 1; renderSessionOverview()');
   assert.deepEqual(drawn(), [['older:2']]);
 
@@ -192,12 +218,12 @@ test('closed or archived sessions switched on take their places by the sort', ()
   Object.assign(context, {
     overviewPrefsKey: () => 'overview.prefs.v1',
     ensureOverviewPrefs: () => context.overviewPrefs,
-    normalizeOverviewPrefs: prefs => prefs,
+    normalizeOverviewPrefs: (prefs) => prefs,
     saveOverviewPrefs() {},
     refreshSessionOverview: ({ resort }) => refreshed.push(resort),
   });
   context.overviewPrefs = { includeClosed: false, showArchived: false, group: { by: 'none' }, layout: { mode: 'grid-fit' } };
-  const set = patch => vm.runInContext(`setOverviewPrefs(${JSON.stringify(patch)})`, context);
+  const set = (patch) => vm.runInContext(`setOverviewPrefs(${JSON.stringify(patch)})`, context);
   // On: the page changes as a whole and re-sorts. Off, or anything else: places kept.
   set({ includeClosed: true });
   set({ showArchived: true });
@@ -211,8 +237,17 @@ test('a preview call that fails is logged, and asked again only after the retry 
   const warns = [];
   let calls = 0;
   const clock = { now: 1000 };
-  class FakeDate extends Date { static now() { return clock.now; } }
-  const api = { getSessionPreviews: () => { calls++; return Promise.reject(new Error('no handler')); } };
+  class FakeDate extends Date {
+    static now() {
+      return clock.now;
+    }
+  }
+  const api = {
+    getSessionPreviews: () => {
+      calls++;
+      return Promise.reject(new Error('no handler'));
+    },
+  };
   const { context, run } = closedModule({ api, Date: FakeDate, console: { warn: (...args) => warns.push(args.map(String).join(' ')) } });
   const session = { sessionId: 'f', modified: 'm' };
   context.wantClosedPreview(session);
@@ -241,19 +276,22 @@ test('a Resume that fails is logged, and the card can be resumed again', async (
     console: { warn: (...args) => warns.push(args.map(String).join(' ')) },
     sessionMap: new Map([['r', { sessionId: 'r' }]]),
     isSessionOverviewOpen: () => true,
-    overviewAdopt: id => adopted.add(id),
+    overviewAdopt: (id) => adopted.add(id),
     ovState: { adopted },
-    openSession: session => { opened.push(session.sessionId); throw new Error('spawn failed'); },
+    openSession: (session) => {
+      opened.push(session.sessionId);
+      throw new Error('spawn failed');
+    },
   });
   context.resumeOverviewSession('r');
   assert.equal(run('ovClosed.resuming.has("r")'), true);
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(opened, ['r']);
   assert.equal(warns.length, 1);
   assert.match(warns[0], /^\[overview] Could not resume the session r: Error: spawn failed/);
   assert.equal(adopted.has('r'), false);
   assert.equal(run('ovClosed.resuming.has("r")'), false);
   context.resumeOverviewSession('r');
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(opened, ['r', 'r']);
 });

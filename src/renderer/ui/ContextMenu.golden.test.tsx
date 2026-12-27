@@ -33,11 +33,22 @@ function reactApi(): MenuApi & { dispose(): void } {
       act(() => render(items, position));
       return must(open());
     },
-    closeContextMenu() { act(() => render(null)); },
+    closeContextMenu() {
+      act(() => render(null));
+    },
     open,
-    act(fn) { act(fn); },
-    tick(ms) { act(() => { vi.advanceTimersByTime(ms); }); },
-    dispose() { act(() => root?.unmount()); root = null; },
+    act(fn) {
+      act(fn);
+    },
+    tick(ms) {
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    },
+    dispose() {
+      act(() => root?.unmount());
+      root = null;
+    },
   };
 }
 
@@ -54,7 +65,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-for (const name of Object.keys(SCENARIOS).filter(n => n !== 'ctx-replace-and-popovers')) {
+for (const name of Object.keys(SCENARIOS).filter((n) => n !== 'ctx-replace-and-popovers')) {
   test(`<ContextMenu> equals the legacy builder: ${name}`, () => {
     api = reactApi();
     golden.matchGolden(name, runScenario(name, api), { dir: GOLDENS });

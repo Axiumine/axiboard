@@ -34,18 +34,20 @@ const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): s
 // Without the legacy files (removed by R15 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'jsonl-viewer.js'));
 
-const page = (): string => golden.legacyPageHtml('index').replace('</body>', `${LEGACY_SCRIPTS.map(src => `<script src="${src}"></script>`).join('')}</body>`);
+const page = (): string => golden.legacyPageHtml('index').replace('</body>', `${LEGACY_SCRIPTS.map((src) => `<script src="${src}"></script>`).join('')}</body>`);
 
 for (const [name, make] of Object.entries(SCENARIOS)) {
   test(`transcript legacy golden: ${name}`, { skip }, async () => {
     const scenario = make();
     const legacy = await golden.loadLegacy({
-      html: page(), results: scenario.results, time: NOW,
-      beforeScripts: env => {
+      html: page(),
+      results: scenario.results,
+      time: NOW,
+      beforeScripts: (env) => {
         new vm.Script(PAGE_STUBS).runInContext(env.dom.getInternalVMContext());
       },
     });
-    const steps = await playScenario(legacy, scenario, element => golden.normalizeHtml(htmlInput(element)));
+    const steps = await playScenario(legacy, scenario, (element) => golden.normalizeHtml(htmlInput(element)));
     golden.expectGolden(name, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

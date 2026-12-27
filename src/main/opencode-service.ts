@@ -76,7 +76,11 @@ interface Answer {
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function parseJson(text: string): unknown {
-  try { return JSON.parse(text); } catch { return null; }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 /** Is a version of OpenCode 2.4.1 or newer? Anything that is not one is not. */
@@ -91,7 +95,11 @@ export function isRecentVersion(version: unknown): boolean {
 /** The origin of a loopback http address, or null for any other one. */
 function loopbackOrigin(text: string): string | null {
   let url: URL;
-  try { url = new URL(text); } catch { return null; }
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
   if (url.protocol !== 'http:' || !LOOPBACK.has(url.hostname) || url.username || url.password) return null;
   return url.origin;
 }
@@ -166,13 +174,14 @@ function readRegistration(fs: RegistrationFs, file: string, uid: number | null):
   } catch {
     return { ok: false, reason: 'unreadable' };
   } finally {
-    try { fs.closeSync(fd); } catch {}
+    try {
+      fs.closeSync(fd);
+    } catch {}
   }
   const registration = parseJson(text);
   if (!isObject(registration)) return { ok: false, reason: 'broken' };
   const { id, version, url, pid, password } = registration;
-  const isComplete = typeof id === 'string' && id !== '' && typeof version === 'string' && typeof url === 'string'
-    && typeof pid === 'number' && Number.isSafeInteger(pid) && pid > 0 && typeof password === 'string' && password !== '';
+  const isComplete = typeof id === 'string' && id !== '' && typeof version === 'string' && typeof url === 'string' && typeof pid === 'number' && Number.isSafeInteger(pid) && pid > 0 && typeof password === 'string' && password !== '';
   if (!isComplete) return { ok: false, reason: 'broken' };
   const origin = loopbackOrigin(url);
   if (!origin) return { ok: false, reason: 'not local' };
@@ -270,7 +279,9 @@ function socket({ found, isAlive }: Connection, apiPath: string, params: Record<
   if (!found || !isAlive(found.pid)) return null;
   const url = new URL(apiPath, found.url);
   url.protocol = 'ws:';
-  url.search = Object.entries(params).map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
+  url.search = Object.entries(params)
+    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+    .join('&');
   return { url: url.href, headers: { Authorization: found.authorization } };
 }
 
@@ -288,9 +299,7 @@ function socket({ found, isAlive }: Connection, apiPath: string, params: Record<
  *   serviceId()           the id of the service found, or null
  * Nothing here rejects. `isAlive(pid)` is processAlive unless a test says otherwise.
  */
-export function createOpencodeService({
-  stateHome, fs = require('fs'), fetch = loopbackFetch, uid = process.getuid?.() ?? null, log = console, isAlive = processAlive,
-}: ServiceOptions) {
+export function createOpencodeService({ stateHome, fs = require('fs'), fetch = loopbackFetch, uid = process.getuid?.() ?? null, log = console, isAlive = processAlive }: ServiceOptions) {
   const file = path.join(stateHome, 'opencode', 'service.json');
   const connection: Connection = { stateHome, fs, fetch, uid, log, isAlive, file, found: null, route: null, lastReason: null };
   return {

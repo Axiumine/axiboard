@@ -22,7 +22,7 @@ const BINARY = '\0\x01\x02';
 function changed() {
   const dir = newRepo();
   const first = commit(dir, 'first', {
-    files: { 'a b.txt': 'one\ntwo\n', 'gone.txt': 'x\ny\n', 'moved.txt': '1\n2\n3\n', 'from.txt': 'c\n', 'bin': BINARY },
+    files: { 'a b.txt': 'one\ntwo\n', 'gone.txt': 'x\ny\n', 'moved.txt': '1\n2\n3\n', 'from.txt': 'c\n', bin: BINARY },
   });
   write(dir, 'a b.txt', 'one\n++ three\n');
   write(dir, 'bin', `${BINARY}\x03`);
@@ -40,8 +40,8 @@ const rowsOf = (files) => Object.fromEntries(files.map((f) => [f.path, [f.status
 
 const SECOND_ROWS = {
   'a b.txt': ['modified', null, 1, 1],
-  'bin': ['modified', null, 0, 0],
-  'empty': ['added', null, 0, 0],
+  bin: ['modified', null, 0, 0],
+  empty: ['added', null, 0, 0],
   'gone.txt': ['deleted', null, 0, 2],
   'kept.txt': ['renamed', 'moved.txt', 1, 1],
   'new.txt': ['added', null, 1, 0],
@@ -138,15 +138,24 @@ function shelved(...config) {
   return { dir, first, second, folder };
 }
 
-for (const [kind, config] of [['kept in bundles', []], ['kept as internal commits', ['format.use-internal-phase=yes']]]) {
+for (const [kind, config] of [
+  ['kept in bundles', []],
+  ['kept as internal commits', ['format.use-internal-phase=yes']],
+]) {
   test(`shelves ${kind} are the stashes, and each can be read`, { skip }, async () => {
     const repo = shelved(...config);
     const { stashes, commits } = await graph.getProjectGitGraph(repo.dir);
-    assert.deepEqual(commits.map((c) => c.hash), [repo.second, repo.first]);
-    assert.deepEqual(stashes.map((s) => [s.ref, s.index, s.branch, s.baseCommitHash, s.date]), [
-      ['newer', 0, 'side', repo.second, '1969-12-31T23:03:20-01:30'],
-      ['older one', 1, 'default', repo.first, '1970-01-01T01:16:40+01:00'],
-    ]);
+    assert.deepEqual(
+      commits.map((c) => c.hash),
+      [repo.second, repo.first],
+    );
+    assert.deepEqual(
+      stashes.map((s) => [s.ref, s.index, s.branch, s.baseCommitHash, s.date]),
+      [
+        ['newer', 0, 'side', repo.second, '1969-12-31T23:03:20-01:30'],
+        ['older one', 1, 'default', repo.first, '1970-01-01T01:16:40+01:00'],
+      ],
+    );
     assert.equal(stashes[1].message, '# not a header\n\nsecond line');
     const { hash } = stashes[1];
     const detail = await graph.getGitGraphCommitDetail(repo.dir, hash);
@@ -206,7 +215,8 @@ test('a tag is a name and a commit', { skip }, async () => {
   const first = commit(dir, 'first', { files: { a: '1\n' } });
   hg(dir, 'tag', '--local', 'v1');
   assert.deepEqual(await graph.getGitGraphTagDetails(dir, 'v1'), {
-    ok: true, tag: { name: 'v1', tagger: null, email: null, date: null, message: '', objectHash: first, commitHash: first },
+    ok: true,
+    tag: { name: 'v1', tagger: null, email: null, date: null, message: '', objectHash: first, commitHash: first },
   });
   await assert.rejects(graph.getGitGraphTagDetails(dir, 'tip'), /Tag not found: tip/);
   await assert.rejects(graph.getGitGraphTagDetails(dir, undefined), /Tag not found: undefined/);
@@ -226,7 +236,10 @@ test('a user with no address, a date either side of UTC, and a patch with paths 
 function madeUp(size) {
   const nodes = [];
   let seed = 7;
-  const next = (below) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % below; };
+  const next = (below) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor(seed / 65536) % below;
+  };
   for (let at = 0; at < size; at += 1) {
     const parents = [];
     if (at) parents.push(nodes[next(at)]);
@@ -251,8 +264,14 @@ test('by date, the newest commit free to come is next, however many heads wait',
     done.add(ready[0]);
     expected.push(ready[0].rev);
   }
-  assert.deepEqual(order.ordered(set, 'date', 300).map((node) => node.rev), expected);
-  assert.deepEqual(order.ordered(set, 'date', 10).map((node) => node.rev), expected.slice(0, 10));
+  assert.deepEqual(
+    order.ordered(set, 'date', 300).map((node) => node.rev),
+    expected,
+  );
+  assert.deepEqual(
+    order.ordered(set, 'date', 10).map((node) => node.rev),
+    expected.slice(0, 10),
+  );
   const topo = order.ordered(set, 'topo', 300);
   assert.equal(topo.length, 300);
   const seen = new Set();

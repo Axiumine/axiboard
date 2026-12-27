@@ -61,8 +61,8 @@ const { readViewerEntriesSince } = require(srcPaths.file('transcript-reader'));
 test('a file-based CLI is read from its transcript and mapped by the harness', async () => {
   const file = tempTranscript('{"n":1}\n{"n":2}\n');
   const harness = {
-    transcriptPath: row => (row.sessionId === 's1' ? file : null),
-    toViewerEntries: entries => entries.map(e => ({ mapped: e.n })),
+    transcriptPath: (row) => (row.sessionId === 's1' ? file : null),
+    toViewerEntries: (entries) => entries.map((e) => ({ mapped: e.n })),
   };
   const read = await readViewerEntriesSince(harness, { sessionId: 's1' }, 0);
   assert.deepEqual(read.entries, [{ mapped: 1 }, { mapped: 2 }]);
@@ -73,13 +73,23 @@ test('a file-based CLI is read from its transcript and mapped by the harness', a
 test('a CLI with its own reader is asked directly, with the cursor it gave', async () => {
   const calls = [];
   const harness = {
-    transcriptPath: () => { throw new Error('no file to read'); },
-    toViewerEntries: () => { throw new Error('already viewer entries'); },
-    readEntriesSince: (row, cursor) => { calls.push([row.sessionId, cursor]); return { entries: [{ x: 1 }], cursor: 9, reset: false }; },
+    transcriptPath: () => {
+      throw new Error('no file to read');
+    },
+    toViewerEntries: () => {
+      throw new Error('already viewer entries');
+    },
+    readEntriesSince: (row, cursor) => {
+      calls.push([row.sessionId, cursor]);
+      return { entries: [{ x: 1 }], cursor: 9, reset: false };
+    },
   };
   assert.deepEqual(await readViewerEntriesSince(harness, { sessionId: 's1' }, 4), { entries: [{ x: 1 }], cursor: 9, reset: false });
   assert.deepEqual(await readViewerEntriesSince(harness, { sessionId: 's1' }), { entries: [{ x: 1 }], cursor: 9, reset: false });
-  assert.deepEqual(calls, [['s1', 4], ['s1', 0]]);
+  assert.deepEqual(calls, [
+    ['s1', 4],
+    ['s1', 0],
+  ]);
 });
 
 // --- the last entries of a conversation, and the pages before them ---
@@ -87,11 +97,11 @@ test('a CLI with its own reader is asked directly, with the cursor it gave', asy
 const { conversationTail, conversationBefore } = require(srcPaths.file('transcript-reader'));
 
 const says = (type, text, extra = {}) => ({ type, message: { role: type, content: [{ type: 'text', text }] }, ...extra });
-const toolCall = id => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: {} }] } });
-const toolResult = id => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] } });
-const textOf = entry => entry.message.content[0].text;
+const toolCall = (id) => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: {} }] } });
+const toolResult = (id) => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] } });
+const textOf = (entry) => entry.message.content[0].text;
 /** `count` messages, the user's and the agent's in turn: m1, m2, … */
-const messages = count => Array.from({ length: count }, (_, i) => says(i % 2 ? 'assistant' : 'user', `m${i + 1}`));
+const messages = (count) => Array.from({ length: count }, (_, i) => says(i % 2 ? 'assistant' : 'user', `m${i + 1}`));
 
 test('the tail is the end of the conversation, whatever the CLI wrote for itself after it', () => {
   const service = Array.from({ length: 600 }, () => ({ type: 'data-flow-records' }));
@@ -133,7 +143,10 @@ test('pages follow each other up to the first message, none twice and none missi
   }
   assert.deepEqual(sizes, [10, 10, 3]);
   assert.equal(before, 0);
-  assert.deepEqual(held, entries.filter(e => e.type !== 'data-flow-records'));
+  assert.deepEqual(
+    held,
+    entries.filter((e) => e.type !== 'data-flow-records'),
+  );
 });
 
 test('entries written meanwhile do not move the pages before', () => {
@@ -144,7 +157,7 @@ test('entries written meanwhile do not move the pages before', () => {
 });
 
 /** What the entries take in an answer. */
-const bytesOf = entries => entries.reduce((bytes, entry) => bytes + Buffer.byteLength(JSON.stringify(entry)), 0);
+const bytesOf = (entries) => entries.reduce((bytes, entry) => bytes + Buffer.byteLength(JSON.stringify(entry)), 0);
 
 test('a tail holds no more than the size of an answer, and says what comes before it', () => {
   const entries = messages(10);
@@ -189,13 +202,7 @@ test('a message is something to read: text, a picture or a command, not what wra
   const command = says('user', '<command-name>/compact</command-name>');
   const plain = { type: 'user', message: { content: 'just text' } };
   const read = [picture, command, plain];
-  const notRead = [
-    says('user', '<system-reminder>for the model</system-reminder>'),
-    says('user', '<local-command-stdout>Compacted.</local-command-stdout>'),
-    says('assistant', '  '),
-    { type: 'assistant', message: { content: [{ type: 'thinking', thinking: 'hmm' }] } },
-    { type: 'user' },
-  ];
+  const notRead = [says('user', '<system-reminder>for the model</system-reminder>'), says('user', '<local-command-stdout>Compacted.</local-command-stdout>'), says('assistant', '  '), { type: 'assistant', message: { content: [{ type: 'thinking', thinking: 'hmm' }] } }, { type: 'user' }];
   const last = says('user', 'last');
   for (const entry of read) assert.equal(conversationTail([entry, last], 1).earlier, 1, JSON.stringify(entry));
   for (const entry of notRead) assert.equal(conversationTail([entry, last], 1).earlier, 0, JSON.stringify(entry));
@@ -222,33 +229,71 @@ function fixedLines(count, width = 256) {
 test('the end of a short transcript is all of it', async () => {
   const file = tempTranscript('{"n":1}\n{"n":2}\n');
   let asked = 0;
-  const seen = await readFromEnd(file, () => { asked += 1; return undefined; }, (entries) => entries, false);
+  const seen = await readFromEnd(
+    file,
+    () => {
+      asked += 1;
+      return undefined;
+    },
+    (entries) => entries,
+    false,
+  );
   assert.deepEqual(seen, [{ n: 1 }, { n: 2 }]);
   assert.equal(asked, 0, 'the whole file is not asked about, it is the answer');
-  assert.deepEqual(await readFromEnd(tempTranscript(''), () => undefined, (entries) => entries, true), []);
+  assert.deepEqual(
+    await readFromEnd(
+      tempTranscript(''),
+      () => undefined,
+      (entries) => entries,
+      true,
+    ),
+    [],
+  );
 });
 
 test('the end of a long transcript is read from its last whole lines, as many as it takes', async () => {
   const file = tempTranscript(fixedLines(10000));
   const windows = [];
-  const found = await readFromEnd(file, (entries) => {
-    windows.push(entries.length);
-    return entries.length >= 3000 ? entries : undefined;
-  }, () => assert.fail('the file is not all of it'), false);
+  const found = await readFromEnd(
+    file,
+    (entries) => {
+      windows.push(entries.length);
+      return entries.length >= 3000 ? entries : undefined;
+    },
+    () => assert.fail('the file is not all of it'),
+    false,
+  );
   assert.equal(windows.length, 2, 'the second window, four times the first, holds enough');
   assert.ok(windows[0] < 1100 && windows[1] >= 3000);
   assert.equal(found.at(-1).n, 9999);
-  assert.deepEqual(found.map((entry) => entry.n), Array.from({ length: found.length }, (_, i) => 10000 - found.length + i), 'whole lines in a row, none cut');
-  assert.equal(found.every((entry) => entry.pad.length === 256 - 3 - `{"n":${entry.n},"pad":"`.length), true);
+  assert.deepEqual(
+    found.map((entry) => entry.n),
+    Array.from({ length: found.length }, (_, i) => 10000 - found.length + i),
+    'whole lines in a row, none cut',
+  );
+  assert.equal(
+    found.every((entry) => entry.pad.length === 256 - 3 - `{"n":${entry.n},"pad":"`.length),
+    true,
+  );
 });
 
 test('a window that begins exactly at the start of a line keeps that line, and one that begins inside a line leaves it out', async () => {
   const exact = tempTranscript(fixedLines(4000, 256));
-  const first = await readFromEnd(exact, (entries) => entries, () => assert.fail('not the whole file'), false);
+  const first = await readFromEnd(
+    exact,
+    (entries) => entries,
+    () => assert.fail('not the whole file'),
+    false,
+  );
   assert.equal(first.length, 1024);
   assert.equal(first[0].n, 4000 - 1024);
   const inside = tempTranscript(fixedLines(4000, 255));
-  const cut = await readFromEnd(inside, (entries) => entries, () => assert.fail('not the whole file'), false);
+  const cut = await readFromEnd(
+    inside,
+    (entries) => entries,
+    () => assert.fail('not the whole file'),
+    false,
+  );
   const size = 4000 * 255;
   const firstWhole = Math.ceil((size - 256 * 1024) / 255);
   assert.equal(cut[0].n, firstWhole);
@@ -257,8 +302,24 @@ test('a window that begins exactly at the start of a line keeps that line, and o
 
 test('the end of a transcript counts the text after its last newline only when it is asked to', async () => {
   const file = tempTranscript('{"n":1}\n{"n":2}');
-  assert.deepEqual(await readFromEnd(file, () => undefined, (entries) => entries, true), [{ n: 1 }, { n: 2 }]);
-  assert.deepEqual(await readFromEnd(file, () => undefined, (entries) => entries, false), [{ n: 1 }]);
+  assert.deepEqual(
+    await readFromEnd(
+      file,
+      () => undefined,
+      (entries) => entries,
+      true,
+    ),
+    [{ n: 1 }, { n: 2 }],
+  );
+  assert.deepEqual(
+    await readFromEnd(
+      file,
+      () => undefined,
+      (entries) => entries,
+      false,
+    ),
+    [{ n: 1 }],
+  );
 });
 
 test('all the entries of a transcript, the last line with no newline too, and a file that is not there is an error', async () => {
@@ -266,5 +327,13 @@ test('all the entries of a transcript, the last line with no newline too, and a 
   assert.deepEqual(await readTranscriptEntries(tempTranscript('')), []);
   await assert.rejects(readTranscriptEntries(path.join(os.tmpdir(), 'no-such-transcript.jsonl')), /ENOENT/);
   await assert.rejects(readTranscriptSince(path.join(os.tmpdir(), 'no-such-transcript.jsonl')), /ENOENT/);
-  await assert.rejects(readFromEnd(path.join(os.tmpdir(), 'no-such-transcript.jsonl'), () => undefined, () => 0, true), /ENOENT/);
+  await assert.rejects(
+    readFromEnd(
+      path.join(os.tmpdir(), 'no-such-transcript.jsonl'),
+      () => undefined,
+      () => 0,
+      true,
+    ),
+    /ENOENT/,
+  );
 });

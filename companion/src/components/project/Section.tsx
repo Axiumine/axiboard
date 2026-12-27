@@ -35,8 +35,14 @@ export function SectionLink({ label, onPress }: { label: string; onPress: () => 
 export function InfoRow({ title, meta, onPress, onLongPress, dim }: { title: string; meta?: string; onPress?: () => void; onLongPress?: () => void; dim?: boolean }) {
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} disabled={!onPress && !onLongPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole={onPress ? 'button' : undefined}>
-      <Text style={[styles.rowTitle, dim && { color: colors.textDim }]} numberOfLines={1}>{title}</Text>
-      {meta ? <Text style={styles.rowMeta} numberOfLines={2}>{meta}</Text> : null}
+      <Text style={[styles.rowTitle, dim && { color: colors.textDim }]} numberOfLines={1}>
+        {title}
+      </Text>
+      {meta ? (
+        <Text style={styles.rowMeta} numberOfLines={2}>
+          {meta}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

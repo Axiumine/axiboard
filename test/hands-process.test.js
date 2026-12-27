@@ -24,25 +24,41 @@ function handling(t, answers = {}) {
   const start = () => {
     const child = Object.assign(new EventEmitter(), { asked: [], isEnded: false, kills: 0 });
     child.stdout = Object.assign(new EventEmitter(), { setEncoding: () => {} });
-    child.say = (message) => { child.stdout.emit('data', `${JSON.stringify(message)}\n`); };
+    child.say = (message) => {
+      child.stdout.emit('data', `${JSON.stringify(message)}\n`);
+    };
     child.stdin = Object.assign(new EventEmitter(), {
       write: (text) => {
         const { id, ...asked } = JSON.parse(text);
         child.asked.push(asked);
         const answer = answers[asked.do];
-        if (answer) queueMicrotask(() => { child.say({ id, ...answer }); });
+        if (answer)
+          queueMicrotask(() => {
+            child.say({ id, ...answer });
+          });
       },
-      end: () => { child.isEnded = true; },
+      end: () => {
+        child.isEnded = true;
+      },
     });
-    child.kill = (signal) => { child.kills += signal === 'SIGKILL' ? 1 : 0; child.emit('close', null); };
+    child.kill = (signal) => {
+      child.kills += signal === 'SIGKILL' ? 1 : 0;
+      child.emit('close', null);
+    };
     children.push(child);
     return child;
   };
-  const hands = new HandProcess({ start, toPixels: ({ x, y }) => ({ x: x * 2, y: y * 2 }), touched: () => { told.touched += 1; } });
+  const hands = new HandProcess({
+    start,
+    toPixels: ({ x, y }) => ({ x: x * 2, y: y * 2 }),
+    touched: () => {
+      told.touched += 1;
+    },
+  });
   return { children, told, hands };
 }
 const ANSWERS = { begin: {}, under: { target: NUMBERS }, front: { target: null }, raise: {}, copies: { copies: 5 }, act: { done: { done: true } } };
-const cancelled = err => err instanceof Refusal && /cancelled/.test(err.message);
+const cancelled = (err) => err instanceof Refusal && /cancelled/.test(err.message);
 
 test('it is started once, at the first question, and is told places in pixels', async (t) => {
   const { children, hands } = handling(t, ANSWERS);
@@ -57,8 +73,14 @@ test('it is started once, at the first question, and is told places in pixels', 
   await hands.act({ act: 'type', text: 'a' }, ON);
   assert.equal(children.length, 1);
   assert.deepEqual(children[0].asked, [
-    { do: 'begin', permit: PERMIT }, { do: 'under', at: { x: 6, y: 8 } }, { do: 'front' }, { do: 'copies' }, { do: 'raise', window: '7' },
-    { do: 'act', act: { ...CLICK, at: { x: 20, y: 40 } }, on: ON }, { do: 'act', act: { act: 'drag', from: { x: 2, y: 2 }, to: { x: 4, y: 4 } }, on: ON }, { do: 'act', act: { act: 'type', text: 'a' }, on: ON },
+    { do: 'begin', permit: PERMIT },
+    { do: 'under', at: { x: 6, y: 8 } },
+    { do: 'front' },
+    { do: 'copies' },
+    { do: 'raise', window: '7' },
+    { do: 'act', act: { ...CLICK, at: { x: 20, y: 40 } }, on: ON },
+    { do: 'act', act: { act: 'drag', from: { x: 2, y: 2 }, to: { x: 4, y: 4 } }, on: ON },
+    { do: 'act', act: { act: 'type', text: 'a' }, on: ON },
   ]);
 });
 

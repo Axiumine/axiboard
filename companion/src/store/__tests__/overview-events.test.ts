@@ -16,12 +16,20 @@ const mockComputer = (deviceId: string) => ({ deviceId, name: deviceId, addresse
 
 jest.mock('@/remote/client', () => ({
   ...jest.requireActual<object>('@/remote/client'),
-  RemoteClient: class { constructor(says: Says) { mockMade.push(says); } start() {} stop() {} },
+  RemoteClient: class {
+    constructor(says: Says) {
+      mockMade.push(says);
+    }
+    start() {}
+    stop() {}
+  },
 }));
 jest.mock('../desktops', () => ({
   ...jest.requireActual<object>('../desktops'),
   loadPaired: async () => ({ desktops: [mockComputer('a'), mockComputer('b')], active: mockComputer('a') }),
-  setActiveDesktop: async () => {}, linkOf: () => ({}), keyPairOf: () => ({}),
+  setActiveDesktop: async () => {},
+  linkOf: () => ({}),
+  keyPairOf: () => ({}),
 }));
 
 const says = (at: number, event: string, ...args: unknown[]) => {
@@ -37,7 +45,10 @@ beforeEach(async () => {
 });
 
 describe('a layout saved on the computer or by another device', () => {
-  it.each([['of one project', 'p', [true, false]], ['of every project', null, [true, true]]])('is read again: the one %s', (_name, projectId, isOld) => {
+  it.each([
+    ['of one project', 'p', [true, false]],
+    ['of every project', null, [true, true]],
+  ])('is read again: the one %s', (_name, projectId, isOld) => {
     const keys = ['p', 'q'].map((id) => overviewLayoutKey(id));
     for (const key of keys) queryClient.setQueryData(key, {});
     says(0, 'overview-layout-changed', projectId);
@@ -47,9 +58,20 @@ describe('a layout saved on the computer or by another device', () => {
 
 it('gives each event of the computer in use to who listens, whatever another listener does, and none of one left behind', async () => {
   const heard: unknown[] = [];
-  const stops = [onDesktopEvent(() => { throw new Error('no'); }), onDesktopEvent((event, args) => { heard.push([event, ...args]); })];
+  const stops = [
+    onDesktopEvent(() => {
+      throw new Error('no');
+    }),
+    onDesktopEvent((event, args) => {
+      heard.push([event, ...args]);
+    }),
+  ];
   let changes = 0;
-  stops.push(onComputerChange(() => { changes += 1; }));
+  stops.push(
+    onComputerChange(() => {
+      changes += 1;
+    }),
+  );
   says(0, 'activity-changed', 'p');
   expect(heard).toEqual([['activity-changed', 'p']]);
   await useConnection.getState().switchTo('b');

@@ -10,9 +10,7 @@ import { MarkedText } from './FindMarks';
 import { AnswerField, NotSent, useSendAnswer } from './SessionKeys';
 
 /** One question to answer: its options, picked with a tap, and a field for any other answer. `at` names its texts for the chat's find. */
-function Asking({ at, question, answer, disabled, onAnswer }: {
-  at: string; question: Question; answer: Answer; disabled: boolean; onAnswer: (answer: Answer) => void;
-}) {
+function Asking({ at, question, answer, disabled, onAnswer }: { at: string; question: Question; answer: Answer; disabled: boolean; onAnswer: (answer: Answer) => void }) {
   return (
     <View style={styles.question}>
       {question.header ? <MarkedText markKey={`${at}:header`} text={question.header} style={styles.header} /> : null}
@@ -37,19 +35,17 @@ function Asking({ at, question, answer, disabled, onAnswer }: {
           </Pressable>
         );
       })}
-      <AnswerField
-        label={`Write your answer: ${question.text}`}
-        placeholder="Or write your answer"
-        value={answer.written}
-        disabled={disabled}
-        onChange={(text) => onAnswer(writeAnswer(question, answer, text))}
-      />
+      <AnswerField label={`Write your answer: ${question.text}`} placeholder="Or write your answer" value={answer.written} disabled={disabled} onChange={(text) => onAnswer(writeAnswer(question, answer, text))} />
     </View>
   );
 }
 
 /** The questions of a card while they wait: Submit types all the answers into the CLI's own prompt. */
-export function QuestionForm({ id, questions, onOpenTerminal }: {
+export function QuestionForm({
+  id,
+  questions,
+  onOpenTerminal,
+}: {
   id: string;
   questions: Question[];
   /** Absent where the terminal is already in view. */
@@ -61,24 +57,11 @@ export function QuestionForm({ id, questions, onOpenTerminal }: {
   return (
     <>
       {questions.map((question, index) => (
-        <Asking
-          key={index}
-          at={`${id}:q${index}`}
-          question={question}
-          answer={answers[index]}
-          disabled={sent}
-          onAnswer={(answer) => setAnswers((all) => all.map((old, at) => (at === index ? answer : old)))}
-        />
+        <Asking key={index} at={`${id}:q${index}`} question={question} answer={answers[index]} disabled={sent} onAnswer={(answer) => setAnswers((all) => all.map((old, at) => (at === index ? answer : old)))} />
       ))}
       {failed ? <NotSent why={failed} /> : null}
       <View style={styles.actions}>
-        <Pressable
-          onPress={() => send(answerKeys(questions, answers))}
-          disabled={disabled}
-          style={({ pressed }) => [styles.button, styles.primary, (pressed || disabled) && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityState={{ disabled }}
-        >
+        <Pressable onPress={() => send(answerKeys(questions, answers))} disabled={disabled} style={({ pressed }) => [styles.button, styles.primary, (pressed || disabled) && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled }}>
           <Text style={[styles.buttonText, styles.primaryText]}>{sent ? 'Sent' : 'Submit'}</Text>
         </Pressable>
         {onOpenTerminal ? (
@@ -97,8 +80,13 @@ const styles = StyleSheet.create({
   text: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   hint: { color: colors.textFaint, fontSize: 12 },
   option: {
-    minHeight: 40, flexDirection: 'row', gap: spacing.sm, padding: spacing.sm, borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
+    minHeight: 40,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   chosen: { borderColor: colors.running, backgroundColor: 'rgba(76,175,143,0.14)' },
   number: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
@@ -107,8 +95,14 @@ const styles = StyleSheet.create({
   description: { color: colors.textDim, fontSize: 12.5, lineHeight: 17 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   button: {
-    minHeight: 40, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   primary: { backgroundColor: chrome.button.background, borderColor: chrome.button.frame.borderColor ?? chrome.button.background },
   pressed: { opacity: 0.6 },

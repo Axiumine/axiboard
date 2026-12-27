@@ -16,7 +16,12 @@ let mockFigures: unknown;
 const mockOpenWindow = jest.fn<(spec: unknown) => boolean>(() => true);
 const mockNavigate = jest.fn<(href: string) => void>();
 
-jest.mock('../Hover', () => ({ Hover: (props: HoverMock) => { mockHovers.push(props); return props.children; } }));
+jest.mock('../Hover', () => ({
+  Hover: (props: HoverMock) => {
+    mockHovers.push(props);
+    return props.children;
+  },
+}));
 jest.mock('../useBarFigures', () => ({ useBarFigures: () => mockFigures }));
 jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => mockCanOpen, openWindow: (spec: unknown) => mockOpenWindow(spec) }));
 jest.mock('@/components/ComputerSwitcher', () => ({ ComputerChoices: () => null }));
@@ -32,12 +37,18 @@ let renderer: ReturnType<typeof createRoot>;
 
 async function show() {
   renderer = createRoot();
-  await act(async () => { mockHovers = []; renderer.render(<StatusBar />); });
+  await act(async () => {
+    mockHovers = [];
+    renderer.render(<StatusBar />);
+  });
 }
 /** The parts as they were drawn last: the counts, the memory, the quotas, then the tooltip while it shows. */
 async function hover(at: number, what: 'onEnter' | 'onLeave' = 'onEnter') {
   const part = mockHovers[at];
-  await act(async () => { mockHovers = []; part?.[what](); });
+  await act(async () => {
+    mockHovers = [];
+    part?.[what]();
+  });
 }
 
 beforeEach(() => {
@@ -87,16 +98,25 @@ describe('the status bar', () => {
 
   it('keeps the tooltip while the mouse goes onto it, and hides it a moment after it left', async () => {
     jest.useFakeTimers();
-    const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+    const wait = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
     await show();
     await hover(1);
     const [, part, , tip] = mockHovers;
-    await act(async () => { part?.onLeave(); });
+    await act(async () => {
+      part?.onLeave();
+    });
     await wait(LINGER_MS - 10);
-    await act(async () => { tip?.onEnter(); });
+    await act(async () => {
+      tip?.onEnter();
+    });
     await wait(LINGER_MS * 2);
     expect(textsOf(renderer)).toContain(OPEN);
-    await act(async () => { tip?.onLeave(); });
+    await act(async () => {
+      tip?.onLeave();
+    });
     await wait(LINGER_MS);
     expect(textsOf(renderer)).not.toContain(OPEN);
     jest.useRealTimers();

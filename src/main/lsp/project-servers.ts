@@ -81,7 +81,7 @@ export function createProjectServers({ db, detect = detectLanguages, locate = nu
    * install, runsProjectCode, weight }.
    */
   async function summary(projectId: string, { detect = true }: { detect?: boolean } = {}): Promise<ServerSummary[]> {
-    const current = detect ? await ensureDetected(projectId) : (config(projectId) || emptyChoice());
+    const current = detect ? await ensureDetected(projectId) : config(projectId) || emptyChoice();
     return serverSummaries(current, locate);
   }
 

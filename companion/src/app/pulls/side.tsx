@@ -44,9 +44,7 @@ export default function SidebarScreen() {
   const options = useMemo((): Option[] => {
     // GitHub ignores a review asked of the pull request's own author: not offered.
     const offered = (candidates.data?.items || []).filter((item) => side !== 'reviewers' || (item as Person).login !== head?.author);
-    const found = offered.map((item): Option => (side === 'labels'
-      ? { key: (item as Label).id, label: (item as Label).name, color: (item as Label).color }
-      : { key: side === 'reviewers' ? (item as Person).login : (item as Person).id, label: (item as Person).login, sub: (item as Person).name || '' }));
+    const found = offered.map((item): Option => (side === 'labels' ? { key: (item as Label).id, label: (item as Label).name, color: (item as Label).color } : { key: side === 'reviewers' ? (item as Person).login : (item as Person).id, label: (item as Person).login, sub: (item as Person).name || '' }));
     // What is ticked stays listed even when the search does not find it.
     const missing = current.filter((c) => picked.has(c.key) && !found.some((f) => f.key === c.key));
     return [...missing, ...found];
@@ -54,19 +52,26 @@ export default function SidebarScreen() {
 
   const flip = (key: string) => {
     const next = new Set(picked);
-    if (next.has(key)) next.delete(key); else next.add(key);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
     setChosen(next);
   };
 
   const save = async () => {
     if (!head) return;
     const params = sideChange(side, head, picked);
-    if (!params) { router.back(); return; }
+    if (!params) {
+      router.back();
+      return;
+    }
     setBusy(true);
     setError('');
     const answer = await editPullRequest(ref, params);
     setBusy(false);
-    if (!answer.ok) { setError(answer.error || 'GitHub did not take the change.'); return; }
+    if (!answer.ok) {
+      setError(answer.error || 'GitHub did not take the change.');
+      return;
+    }
     setPullNotice(projectId, { kind: 'ok', text: answer.message || 'Saved.' });
     router.back();
   };
@@ -80,11 +85,17 @@ export default function SidebarScreen() {
       {options.map((option) => (
         <Pressable key={option.key} onPress={() => flip(option.key)} style={styles.option} accessibilityRole="checkbox" accessibilityState={{ checked: picked.has(option.key) }}>
           <Ionicons name={picked.has(option.key) ? 'checkbox' : 'square-outline'} size={20} color={picked.has(option.key) ? colors.accent : colors.textDim} />
-          <Text style={[styles.label, option.color ? { color: labelColor(option.color) } : null]} numberOfLines={1}>{option.label}</Text>
-          {option.sub ? <Text style={styles.sub} numberOfLines={1}>{option.sub}</Text> : null}
+          <Text style={[styles.label, option.color ? { color: labelColor(option.color) } : null]} numberOfLines={1}>
+            {option.label}
+          </Text>
+          {option.sub ? (
+            <Text style={styles.sub} numberOfLines={1}>
+              {option.sub}
+            </Text>
+          ) : null}
         </Pressable>
       ))}
-      {candidates.data?.ok && !options.length ? <Text style={formStyles.empty}>{side === 'reviewers' && !search ? 'No one else to ask: GitHub takes no review from the pull request\'s author.' : 'Nothing found.'}</Text> : null}
+      {candidates.data?.ok && !options.length ? <Text style={formStyles.empty}>{side === 'reviewers' && !search ? "No one else to ask: GitHub takes no review from the pull request's author." : 'Nothing found.'}</Text> : null}
       <ErrorText>{error}</ErrorText>
       <PrimaryButton label="Save" busyLabel="Saving…" busy={busy} disabled={!online || !head} onPress={save} />
     </ScrollView>

@@ -40,7 +40,9 @@ describe('the main window', () => {
     island.installStatsIsland();
     await island.loadStats();
     expect(api.refreshStats).toHaveBeenCalledOnce();
-    await vi.waitFor(() => { expect(document.querySelector('.stats-refresh-error')?.textContent).toBe('Stats refresh failed. No CLI.'); });
+    await vi.waitFor(() => {
+      expect(document.querySelector('.stats-refresh-error')?.textContent).toBe('Stats refresh failed. No CLI.');
+    });
   });
 });
 
@@ -48,7 +50,9 @@ describe('the window of its own', () => {
   test('it draws and loads at once', async () => {
     document.body.innerHTML = '<div id="stats-viewer-body"></div>';
     island.installStatsWindow();
-    await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledOnce(); });
+    await vi.waitFor(() => {
+      expect(api.refreshStats).toHaveBeenCalledOnce();
+    });
   });
 
   test('a page without the body has nothing to install', () => {

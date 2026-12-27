@@ -28,7 +28,18 @@ export function knErrorText(error: unknown): string {
  */
 export function KnOpt({ value, label, selected, title }: { value: string; label: string; selected: boolean; title?: string }) {
   return (
-    <option value={value} title={title} ref={(el) => { if (el) { if (selected) el.setAttribute('selected', ''); else el.removeAttribute('selected'); } }}>{label}</option>
+    <option
+      value={value}
+      title={title}
+      ref={(el) => {
+        if (el) {
+          if (selected) el.setAttribute('selected', '');
+          else el.removeAttribute('selected');
+        }
+      }}
+    >
+      {label}
+    </option>
   );
 }
 
@@ -53,8 +64,11 @@ export function KnSymbolRow({ item, id, extra, onClick }: { item: KnowledgeSymbo
 export function useFullRedraw(): [number, (sync?: boolean) => void] {
   const [gen, setGen] = useState(0);
   const redraw = useCallback((sync = false) => {
-    if (sync) flushSync(() => { setGen(g => g + 1); });
-    else setGen(g => g + 1);
+    if (sync)
+      flushSync(() => {
+        setGen((g) => g + 1);
+      });
+    else setGen((g) => g + 1);
   }, []);
   return [gen, redraw];
 }
@@ -62,7 +76,9 @@ export function useFullRedraw(): [number, (sync?: boolean) => void] {
 /** A redraw of one part of a page (legacy: the paint() of the results box, knRenderSymbol...). */
 export function useRepaint(): () => void {
   const [, setTick] = useState(0);
-  return useCallback(() => { setTick(t => t + 1); }, []);
+  return useCallback(() => {
+    setTick((t) => t + 1);
+  }, []);
 }
 
 /** True while the component is on the page (legacy: box.isConnected). */
@@ -70,7 +86,9 @@ export function useAlive(): RefObject<boolean> {
   const alive = useRef(false);
   useLayoutEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; };
+    return () => {
+      alive.current = false;
+    };
   }, []);
   return alive;
 }
@@ -86,7 +104,7 @@ export function useOnceAfterDraw(fn: () => void): void {
     if (done.current) return;
     done.current = true;
     fn();
-  // The page is mounted afresh at each draw: its first draw is the only one.
+    // The page is mounted afresh at each draw: its first draw is the only one.
   }, []);
 }
 
@@ -97,7 +115,9 @@ export function useOnceAfterDraw(fn: () => void): void {
  */
 export function useWhileDrawn(make: () => (() => void) | undefined): void {
   const latest = useRef(make);
-  useLayoutEffect(() => { latest.current = make; });
+  useLayoutEffect(() => {
+    latest.current = make;
+  });
   const made = useRef<{ stop: (() => void) | undefined; drawn: boolean } | null>(null);
   useEffect(() => {
     made.current ??= { stop: latest.current(), drawn: true };
@@ -105,7 +125,9 @@ export function useWhileDrawn(make: () => (() => void) | undefined): void {
     own.drawn = true;
     return () => {
       own.drawn = false;
-      queueMicrotask(() => { if (!own.drawn) own.stop?.(); });
+      queueMicrotask(() => {
+        if (!own.drawn) own.stop?.();
+      });
     };
   }, []);
 }

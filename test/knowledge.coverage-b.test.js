@@ -90,7 +90,13 @@ test('answers without a state CBM uses are ten strikes, and the job is then lost
 });
 
 test('ten failed polls in a row fail the job with the last error; one success in between starts the count again', async () => {
-  const failing = setup({ handlers: indexing({ status: () => { throw new Error('daemon gone'); } }) });
+  const failing = setup({
+    handlers: indexing({
+      status: () => {
+        throw new Error('daemon gone');
+      },
+    }),
+  });
   const job = await runJob(failing);
   assert.deepEqual([job.state, job.error], ['failed', 'daemon gone']);
   assert.equal(failing.client.calls.filter((c) => c.args.status).length, 10);
@@ -109,7 +115,7 @@ test('ten failed polls in a row fail the job with the last error; one success in
   assert.equal(n, 20);
 });
 
-test('a job that changes state keeps CBM\'s reason when it failed, and has none when it succeeded', async () => {
+test("a job that changes state keeps CBM's reason when it failed, and has none when it succeeded", async () => {
   const failing = setup({ handlers: indexing({ start: { state: 'queued' }, status: () => ({ state: 'failed', error: 'out of memory', message: 'ignored' }) }) });
   assert.deepEqual([(await runJob(failing)).state, (await runJob(failing)).error], ['failed', 'out of memory']);
   const messaged = setup({ handlers: indexing({ start: { state: 'queued' }, status: () => ({ state: 'cancelled', message: 'stopped by user' }) }) });
@@ -128,7 +134,7 @@ test('a job that changes state keeps CBM\'s reason when it failed, and has none 
 
 // --- the project folder's graph, named by CBM ---
 
-test('the project folder\'s first graph takes the name CBM gave it, in every project that has the folder and has no name for it yet', async () => {
+test("the project folder's first graph takes the name CBM gave it, in every project that has the folder and has no name for it yet", async () => {
   // CBM lists the graph only once it has made it.
   const graphs = [];
   const rig = setup({
@@ -177,8 +183,14 @@ test('indexAll reads every folder one after the other, and a folder that fails d
     over: { log: { warn: (...a) => warned.push(a) } },
   });
   assert.deepEqual(await knowledge.indexAll('p1', { wait: true }), { ok: true, folders: 2 });
-  assert.deepEqual(warned.find((w) => w[0] === '[knowledge] index failed'), ['[knowledge] index failed', '/work/api', 'cannot read api']);
-  assert.deepEqual(client.calls.filter((c) => c.tool === 'index_repository' && !c.args.status).map((c) => c.args.repo_path), ['/work/api', '/work/web']);
+  assert.deepEqual(
+    warned.find((w) => w[0] === '[knowledge] index failed'),
+    ['[knowledge] index failed', '/work/api', 'cannot read api'],
+  );
+  assert.deepEqual(
+    client.calls.filter((c) => c.tool === 'index_repository' && !c.args.status).map((c) => c.args.repo_path),
+    ['/work/api', '/work/web'],
+  );
   await assert.rejects(knowledge.indexAll('nope'), /Project not found/);
 });
 
@@ -202,12 +214,18 @@ test('folders are linked only when two of them have a graph, and a folder with n
     fs.writeFileSync(path.join(real, 'file'), '');
     // A .cbmignore that is a link cannot take a block: the overlap of outer and inner is reported instead.
     fs.symlinkSync(path.join(real, 'file'), path.join(outer, '.cbmignore'));
-    const graphs = [{ name: 'outer', root_path: outer }, { name: 'inner', root_path: inner }];
+    const graphs = [
+      { name: 'outer', root_path: outer },
+      { name: 'inner', root_path: inner },
+    ];
     const { db, client } = setup({ projects: { p1: [outer, inner] }, handlers: { list_projects: listed(...graphs) } });
     db.setSetting('knowledge:p1', { enabled: true, names: { [outer]: 'outer', [inner]: 'inner' }, indexed: { [outer]: true, [inner]: true } });
     await knowledge.reconcileExclusions();
     await assert.rejects(knowledge.linkCrossRepo('p1'), /No folder could be linked: codebase-memory-mcp did not answer/);
-    assert.equal(client.calls.some((c) => c.args.mode === 'cross-repo-intelligence'), false);
+    assert.equal(
+      client.calls.some((c) => c.args.mode === 'cross-repo-intelligence'),
+      false,
+    );
     // One folder named and indexed, the other not listed by CBM: nothing to link.
     const lonely = setup({ projects: { p1: [outer, inner] }, handlers: { list_projects: listed(graphs[0]) } });
     lonely.db.setSetting('knowledge:p1', { names: { [outer]: 'outer', [inner]: 'inner' }, indexed: { [outer]: true, [inner]: true } });
@@ -221,11 +239,17 @@ test('folders are linked only when two of them have a graph, and a folder with n
 });
 
 test('a link that fails for every folder says why, whatever was thrown', async () => {
-  for (const [thrown, text] of [[new Error('timed out'), 'timed out'], ['plain text', 'plain text'], [{ code: 'x' }, '[object Object]']]) {
+  for (const [thrown, text] of [
+    [new Error('timed out'), 'timed out'],
+    ['plain text', 'plain text'],
+    [{ code: 'x' }, '[object Object]'],
+  ]) {
     const { db } = setup({
       handlers: {
         list_projects: listed({ name: 'api', root_path: '/work/api' }, { name: 'web', root_path: '/work/web' }),
-        index_repository: () => { throw thrown; },
+        index_repository: () => {
+          throw thrown;
+        },
       },
     });
     db.setSetting('knowledge:p1', { names: { '/work/api': 'api', '/work/web': 'web' }, indexed: { '/work/api': true, '/work/web': true } });
@@ -264,7 +288,13 @@ test('the git watch is asked for each indexed folder, and one that cannot be wat
 
 test('startWatching keeps the watch alive on a timer, once, and stopWatching ends it', () => {
   const watched = [];
-  const { db } = setup({ over: { watchRepo: (folder) => { watched.push(folder); } } });
+  const { db } = setup({
+    over: {
+      watchRepo: (folder) => {
+        watched.push(folder);
+      },
+    },
+  });
   db.setSetting('knowledge:p1', { enabled: true, names: { '/work/api': 'api' }, indexed: { '/work/api': true } });
   knowledge.stopWatching();
   try {
@@ -304,11 +334,16 @@ test('the sweep deletes the graphs whose delete failed before, skips what is not
   assert.deepEqual(await knowledge.sweepOrphans(), { ok: true, deleted: 0 });
 });
 
-test('the sweep of the app\'s own graphs does nothing when its folder is gone by the time it runs', async () => {
+test("the sweep of the app's own graphs does nothing when its folder is gone by the time it runs", async () => {
   let asked = 0;
   const { db, client } = setup({
     handlers: { delete_project: () => ({ ok: true }), list_projects: listed({ name: 'app-cbm', root_path: '/data/cbm' }) },
-    over: { cbmDir: () => { asked += 1; return asked === 1 ? '/data/cbm' : null; } },
+    over: {
+      cbmDir: () => {
+        asked += 1;
+        return asked === 1 ? '/data/cbm' : null;
+      },
+    },
   });
   assert.deepEqual(await knowledge.sweepOrphans(), { ok: true, deleted: 0 });
   assert.deepEqual(client.calls, []);

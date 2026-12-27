@@ -49,12 +49,12 @@ const CLIS: readonly { value: InstallerCli; label: string }[] = [
   { value: 'opencode', label: 'OpenCode' },
 ];
 
-export const ENGINES: readonly { value: InstallerSettings['engine']; label: string }[] = [{ value: 'session', label: 'The session\'s CLI' }, ...CLIS];
+export const ENGINES: readonly { value: InstallerSettings['engine']; label: string }[] = [{ value: 'session', label: "The session's CLI" }, ...CLIS];
 
 export const cliName = (cli: string): string => CLIS.find(({ value }) => value === cli)?.label ?? cli;
 
 export const PLACEHOLDERS: readonly { name: string; description: string }[] = [
-  { name: '{{name}}', description: 'the tool\'s name, from its link' },
+  { name: '{{name}}', description: "the tool's name, from its link" },
   { name: '{{url}}', description: 'its link (the prompt must have it)' },
   { name: '{{description}}', description: 'its description' },
   { name: '{{category}}', description: 'its category' },
@@ -113,15 +113,14 @@ export function readResult(answer: string): InstallResult {
   return { status: statusIn(text.slice(at).toLowerCase()), summary: text.slice(0, at).trim() };
 }
 
-const oneOf = (list: readonly { value: string }[], value: unknown): boolean => list.some(choice => choice.value === value);
+const oneOf = (list: readonly { value: string }[], value: unknown): boolean => list.some((choice) => choice.value === value);
 
 /** Why a value cannot be a setting's, for each setting; null when it can. */
 const WRONG: Record<keyof InstallerSettings, (value: unknown) => string | null> = {
-  confirm: value => (typeof value === 'boolean' ? null : 'confirm must be true or false.'),
-  scope: value => (oneOf(SCOPES, value) ? null : `scope must be one of ${SCOPES.map(choice => choice.value).join(', ')}.`),
-  engine: value => (oneOf(ENGINES, value) ? null : `engine must be one of ${ENGINES.map(choice => choice.value).join(', ')}.`),
-  timeoutMin: value => (Number.isInteger(value) && Number(value) >= MIN_TIMEOUT && Number(value) <= MAX_TIMEOUT
-    ? null : `The time limit is a whole number of minutes, from ${MIN_TIMEOUT} to ${MAX_TIMEOUT}.`),
+  confirm: (value) => (typeof value === 'boolean' ? null : 'confirm must be true or false.'),
+  scope: (value) => (oneOf(SCOPES, value) ? null : `scope must be one of ${SCOPES.map((choice) => choice.value).join(', ')}.`),
+  engine: (value) => (oneOf(ENGINES, value) ? null : `engine must be one of ${ENGINES.map((choice) => choice.value).join(', ')}.`),
+  timeoutMin: (value) => (Number.isInteger(value) && Number(value) >= MIN_TIMEOUT && Number(value) <= MAX_TIMEOUT ? null : `The time limit is a whole number of minutes, from ${MIN_TIMEOUT} to ${MAX_TIMEOUT}.`),
   template: (value) => {
     if (value === null) return null;
     if (typeof value !== 'string' || !value.includes('{{url}}')) return 'The install prompt needs {{url}}, the link of the tool.';

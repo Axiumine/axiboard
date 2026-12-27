@@ -18,9 +18,15 @@ interface MenuEntry {
   run: () => unknown;
   sep?: undefined;
 }
-interface MenuSeparator { sep: true }
+interface MenuSeparator {
+  sep: true;
+}
 type MenuItem = MenuEntry | MenuSeparator | null | undefined | false;
-interface MenuPosition { x?: number; y?: number; anchor?: Element | null }
+interface MenuPosition {
+  x?: number;
+  y?: number;
+  anchor?: Element | null;
+}
 
 let openMenu: { menu: HTMLElement; onClose: (() => void) | null; cleanup: () => void } | null = null;
 
@@ -94,8 +100,12 @@ function buildMenu(items: MenuItem[]): { menu: HTMLDivElement; rows: HTMLElement
     }
     const row = itemRow(item);
     if (!item.disabled) {
-      row.addEventListener('mousedown', e => e.preventDefault());
-      row.addEventListener('click', (e) => { e.stopPropagation(); closeEditorMenu(); item.run(); });
+      row.addEventListener('mousedown', (e) => e.preventDefault());
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeEditorMenu();
+        item.run();
+      });
       rows.push(row);
     }
     menu.appendChild(row);
@@ -113,26 +123,37 @@ function menuKeys(rows: HTMLElement[]): (e: KeyboardEvent) => void {
     rows[active].scrollIntoView({ block: 'nearest' });
   };
   return (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEditorMenu(); }
-    else if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); e.stopPropagation(); setActive(active + 1); }
-    else if (e.key === 'ArrowUp' && rows.length) { e.preventDefault(); e.stopPropagation(); setActive(active - 1); }
-    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); e.stopPropagation(); rows[active].click(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeEditorMenu();
+    } else if (e.key === 'ArrowDown' && rows.length) {
+      e.preventDefault();
+      e.stopPropagation();
+      setActive(active + 1);
+    } else if (e.key === 'ArrowUp' && rows.length) {
+      e.preventDefault();
+      e.stopPropagation();
+      setActive(active - 1);
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      rows[active].click();
+    }
   };
 }
 
 /** Makes `menu` the open one, closed by a click elsewhere, its keys, or the window losing the focus. */
 function watchMenu(menu: HTMLElement, onKey: (e: KeyboardEvent) => void, onClose: (() => void) | null): void {
-  const onPointer = (e: Event) => { if (!menu.contains(nodeOf(e.target))) closeEditorMenu(); };
+  const onPointer = (e: Event) => {
+    if (!menu.contains(nodeOf(e.target))) closeEditorMenu();
+  };
   const onBlur = () => closeEditorMenu();
   // Heard in the sidebar's window too, while it is detached.
   let stops: (() => void)[] = [];
   setTimeout(() => {
     if (!openMenu || openMenu.menu !== menu) return;
-    stops = [
-      listenOnBothWindows('document', 'pointerdown', onPointer, { capture: true }),
-      listenOnBothWindows('document', 'keydown', onKey, { capture: true }),
-      listenOnBothWindows('window', 'blur', onBlur),
-    ];
+    stops = [listenOnBothWindows('document', 'pointerdown', onPointer, { capture: true }), listenOnBothWindows('document', 'keydown', onKey, { capture: true }), listenOnBothWindows('window', 'blur', onBlur)];
   }, 0);
   openMenu = {
     menu,

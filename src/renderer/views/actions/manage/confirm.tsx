@@ -27,14 +27,20 @@ export function confirmEdit(controller: ManageController, options: ConfirmOption
   host.setDialogOpen(true);
   controller.showDialog(
     <FormDialog
-      title={title} primaryLabel={primaryLabel} cancelLabel={cancelLabel} primaryDanger={danger} focusSelector={focusSelector} className="pr-dialog act-dialog"
-      onCancel={() => { host.setDialogOpen(false); controller.closeDialog(); }}
+      title={title}
+      primaryLabel={primaryLabel}
+      cancelLabel={cancelLabel}
+      primaryDanger={danger}
+      focusSelector={focusSelector}
+      className="pr-dialog act-dialog"
+      onCancel={() => {
+        host.setDialogOpen(false);
+        controller.closeDialog();
+      }}
       onSubmit={async () => {
         const values = typeof params === 'function' ? params() : params;
         const remote = host.remote();
-        const result = await callApi<{ ok: true; message?: string } | Failure | undefined>(
-          'editActions', host.projectId, host.repoPath, remote ? { remote, ...values } : { ...values },
-        );
+        const result = await callApi<{ ok: true; message?: string } | Failure | undefined>('editActions', host.projectId, host.repoPath, remote ? { remote, ...values } : { ...values });
         if (!result?.ok) throw new Error(result?.error || 'GitHub did not do it.');
         controller.closeDialog();
         host.setDialogOpen(false);
@@ -43,6 +49,8 @@ export function confirmEdit(controller: ManageController, options: ConfirmOption
         // GitHub takes a moment to show a new run, a cancelled one or a re-run.
         host.refreshSoon();
       }}
-    >{body}</FormDialog>,
+    >
+      {body}
+    </FormDialog>,
   );
 }

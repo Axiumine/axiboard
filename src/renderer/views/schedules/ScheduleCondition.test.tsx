@@ -41,7 +41,7 @@ const TASK = { id: 's1', name: 'Review', prompt: 'x', every: 'day', enabled: tru
 
 const el = (id: string): HTMLElement => must(document.getElementById(id));
 const inp = (id: string): HTMLInputElement => instance(el(id), HTMLInputElement);
-const button = (name: string): HTMLButtonElement => instance(must([...document.querySelectorAll('button')].find(b => b.textContent === name)), HTMLButtonElement);
+const button = (name: string): HTMLButtonElement => instance(must([...document.querySelectorAll('button')].find((b) => b.textContent === name)), HTMLButtonElement);
 const result = (): string => el('sd-test-result').textContent;
 
 /** The dialog with its settings read, so that it can save. */
@@ -140,7 +140,11 @@ test('a test that cannot be made says why, and a late answer of an older one is 
   await vi.waitFor(() => expect(result()).toBe(''));
 
   let answer: (value: unknown) => void = () => {};
-  page.testScheduleCheck.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  page.testScheduleCheck.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answer = resolve;
+    }),
+  );
   fireEvent.click(button('Test check'));
   fireEvent.click(button('Every time'));
   fireEvent.click(button('Only when something changed'));

@@ -8,7 +8,7 @@ const RATE = 16_000;
 const FRAME = 512;
 
 /** @param {number} ms */
-const samplesOf = (ms) => Math.round(ms * RATE / 1000);
+const samplesOf = (ms) => Math.round((ms * RATE) / 1000);
 
 /**
  * Audio of [value, ms] parts, one after the other.
@@ -71,7 +71,9 @@ class FakeChild extends EventEmitter {
 
   kill() {
     this.killed = true;
-    queueMicrotask(() => { this.exit(); });
+    queueMicrotask(() => {
+      this.exit();
+    });
     return true;
   }
 

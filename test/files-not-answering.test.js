@@ -38,9 +38,13 @@ function slowDrives(t, name = 'stat') {
   const real = fs.promises[name].bind(fs.promises);
   const held = new Map();
   held.over = 0;
-  t.mock.method(fs.promises, name, (file) => (file.startsWith('/mnt/')
-    ? new Promise((resolve, reject) => held.set(file, { resolve, reject }))
-    : real(file).finally(() => { held.over += 1; })));
+  t.mock.method(fs.promises, name, (file) =>
+    file.startsWith('/mnt/')
+      ? new Promise((resolve, reject) => held.set(file, { resolve, reject }))
+      : real(file).finally(() => {
+          held.over += 1;
+        }),
+  );
   return held;
 }
 
@@ -58,12 +62,18 @@ async function giveUp(held) {
 /** The times the Files tab was told to read its lists again. */
 function told(t) {
   const events = [];
-  t.after(addSink((channel) => { if (channel === 'opened-files-changed') events.push(channel); }));
+  t.after(
+    addSink((channel) => {
+      if (channel === 'opened-files-changed') events.push(channel);
+    }),
+  );
   return events;
 }
 
 const dead = ['/mnt/a/1', '/mnt/b/1', '/mnt/c/1'];
-const listOf = (...paths) => () => ({ opened: paths.map((filePath) => ({ filePath, openedAt: '2026-01-01T00:00:00.000Z' })), pinned: [] });
+const listOf =
+  (...paths) =>
+  () => ({ opened: paths.map((filePath) => ({ filePath, openedAt: '2026-01-01T00:00:00.000Z' })), pinned: [] });
 const stateOf = (rows) => Object.fromEntries(rows.map((row) => [row.filePath, { exists: row.exists, unreachable: row.unreachable === true }]));
 const isFile = { isFile: () => true, isDirectory: () => false, mtime: new Date(0) };
 
@@ -123,8 +133,14 @@ test('a path that never answers holds the drops after it no longer than its own 
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const held = slowDrives(t);
   const answered = [];
-  const never = checkDroppedPaths(['/mnt/e/never']).then((answer) => { answered.push('never'); return answer; });
-  const next = checkDroppedPaths([healthy]).then((answer) => { answered.push('next'); return answer; });
+  const never = checkDroppedPaths(['/mnt/e/never']).then((answer) => {
+    answered.push('never');
+    return answer;
+  });
+  const next = checkDroppedPaths([healthy]).then((answer) => {
+    answered.push('next');
+    return answer;
+  });
   await until(() => held.has('/mnt/e/never') && held.over === 1);
   t.mock.timers.tick(30000);
   assert.deepEqual(await never, { files: [], rejected: [{ filePath: '/mnt/e/never', reason: 'The file cannot be reached' }] });
@@ -154,13 +170,7 @@ test('a phone is told a listed file cannot be reached, not that it is not listed
   const held = slowDrives(t, 'realpath');
   const listed = '/mnt/g/listed.md';
   const files = createListedFiles({ listed: () => [listed], pinnable: () => [listed] });
-  const answers = Promise.all([
-    files.read(listed),
-    files.save(listed, 'x'),
-    files.change(listed, () => assert.fail('pinned without being looked up')),
-    files.read('/mnt/g/other.md'),
-    files.canPin(listed),
-  ]);
+  const answers = Promise.all([files.read(listed), files.save(listed, 'x'), files.change(listed, () => assert.fail('pinned without being looked up')), files.read('/mnt/g/other.md'), files.canPin(listed)]);
   await until(() => held.size === 2);
   t.mock.timers.tick(5000);
   const late = { ok: false, code: 'ETIMEDOUT', error: 'The file cannot be reached now: try again' };
@@ -171,11 +181,15 @@ test('a phone is told a listed file cannot be reached, not that it is not listed
 test('what the system does answer is as before: a refusal or a loop is no silence', async (t) => {
   const rows = [];
   for (const code of ['EACCES', 'EPERM', 'ELOOP', 'ENOTDIR', 'EHOSTDOWN']) {
-    const stat = async () => { throw Object.assign(new Error(code), { code }); };
+    const stat = async () => {
+      throw Object.assign(new Error(code), { code });
+    };
     rows.push((await describeOpenedFiles(listOf(`/demo/${code}`), { stat })).opened[0].unreachable === true);
   }
   assert.deepEqual(rows, [false, false, false, false, true]);
-  t.mock.method(fs.promises, 'realpath', async () => { throw Object.assign(new Error('denied'), { code: 'EPERM' }); });
+  t.mock.method(fs.promises, 'realpath', async () => {
+    throw Object.assign(new Error('denied'), { code: 'EPERM' });
+  });
   const files = createListedFiles({ listed: () => ['/demo/h.md'] });
   assert.deepEqual(await files.read('/demo/h.md'), { ok: false, error: 'Not a file of the Files tab' });
 });

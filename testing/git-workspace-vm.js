@@ -14,10 +14,7 @@
 // its innerHTML; gitChangesConfirm paints nothing without a body).
 const srcPaths = require('./paths');
 
-const NAMES = [
-  'gitTabState', 'projectGitView', 'setProjectGitView', 'renderProjectGitWorkspace',
-  'gitDiffLines', 'buildGitChangeTree', 'gitTreeRows', 'gitChangesConfirm',
-];
+const NAMES = ['gitTabState', 'projectGitView', 'setProjectGitView', 'renderProjectGitWorkspace', 'gitDiffLines', 'buildGitChangeTree', 'gitTreeRows', 'gitChangesConfirm'];
 
 /** A document with just what escapeHtml needs: a div whose innerHTML is its text, escaped. */
 const BODYLESS_DOCUMENT = {
@@ -25,8 +22,12 @@ const BODYLESS_DOCUMENT = {
     let text = '';
     return {
       /** @param {unknown} value */
-      set textContent(value) { text = value == null ? '' : String(value); },
-      get innerHTML() { return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
+      set textContent(value) {
+        text = value == null ? '' : String(value);
+      },
+      get innerHTML() {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      },
     };
   },
 };
@@ -68,7 +69,9 @@ function bindContextDeps(deps, context) {
     saved[key] = seam[key];
     seam[key] = context[key];
   }
-  return () => { Object.assign(deps || {}, saved); };
+  return () => {
+    Object.assign(deps || {}, saved);
+  };
 }
 
 /** @param {VmContext} context a vm context */

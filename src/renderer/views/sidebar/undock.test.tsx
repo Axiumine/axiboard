@@ -61,17 +61,28 @@ function fixture(): Fixture {
     current: null as Window | null,
     attached: vi.fn(),
     detached: vi.fn(),
-    window() { return this.current; },
+    window() {
+      return this.current;
+    },
     openWindow: vi.fn(() => other),
-    attach(win: Window) { this.current = win; this.attached(win); },
-    detach() { this.current = null; this.detached(); },
+    attach(win: Window) {
+      this.current = win;
+      this.attached(win);
+    },
+    detach() {
+      this.current = null;
+      this.detached();
+    },
     activeWindow: () => null,
     justUsed: () => false,
     bringTo: vi.fn(),
     subscribe: () => () => {},
   };
   return {
-    main, frame, other, bridge,
+    main,
+    frame,
+    other,
+    bridge,
     sidebar: byId('sidebar'),
     handle: byId('sidebar-resize-handle'),
     strip: must(document.querySelector<HTMLElement>('.sidebar-pages')),
@@ -88,7 +99,10 @@ beforeEach(() => {
   sidebarPage.ready = Promise.resolve();
   sidebarPage.build.mockImplementation(() => ({ ready: sidebarPage.ready, stop: sidebarPage.stop }));
   localStorage.clear();
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { callback(0); return 0; });
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(0);
+    return 0;
+  });
   fx = fixture();
   undock = new SidebarUndock(fx.bridge, fx.sidebar, fx.handle);
 });
@@ -134,7 +148,9 @@ describe('the controller', () => {
     expect(closers.closeTaskPopover).toHaveBeenCalledOnce();
     expect(closers.closeSessionsViewPopover).toHaveBeenCalledOnce();
     expect(closers.hideSessionHoverPreview).toHaveBeenCalledOnce();
-    await vi.waitFor(() => { expect(undock.current.onTop).toBe(true); });
+    await vi.waitFor(() => {
+      expect(undock.current.onTop).toBe(true);
+    });
   });
 
   test('a detach while the window is open brings that window forward', async () => {
@@ -146,7 +162,9 @@ describe('the controller', () => {
 
   test('a second detach while the first one waits for the styles does nothing', async () => {
     let finish: () => void = () => {};
-    sidebarPage.ready = new Promise<void>((done) => { finish = done; });
+    sidebarPage.ready = new Promise<void>((done) => {
+      finish = done;
+    });
     const first = undock.detach();
     await undock.detach();
     expect(fx.bridge.openWindow).toHaveBeenCalledTimes(1);
@@ -174,7 +192,9 @@ describe('the controller', () => {
   });
 
   test('a storage that is off, a pin that cannot be read and a window without its container change nothing', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('storage off'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage off');
+    });
     api.getSidebarWindowOnTop.mockImplementation(() => Promise.reject(new Error('no answer')));
     fx.other.document.getElementById('app-container')?.remove();
     await undock.detach();
@@ -182,7 +202,7 @@ describe('the controller', () => {
     expect(undock.current.onTop).toBeNull();
   });
 
-  test('a window closed behind the page\'s back brings the sidebar home without forgetting the detach', async () => {
+  test("a window closed behind the page's back brings the sidebar home without forgetting the detach", async () => {
     await undock.detach();
     localStorage.setItem('sidebarDetached', '1');
     fx.other.dispatchEvent(new Event('pagehide'));
@@ -207,7 +227,9 @@ describe('the controller', () => {
 
   test('attach with a storage that is off still brings it home', async () => {
     await undock.detach();
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('storage off'); });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('storage off');
+    });
     undock.attach();
     expect(undock.isHere()).toBe(true);
   });
@@ -226,7 +248,9 @@ describe('the controller', () => {
 
   test('toggle detaches from the main window and attaches from the other', async () => {
     undock.toggle();
-    await vi.waitFor(() => { expect(undock.current.detached).toBe(true); });
+    await vi.waitFor(() => {
+      expect(undock.current.detached).toBe(true);
+    });
     undock.toggle();
     expect(undock.current.detached).toBe(false);
   });
@@ -258,7 +282,7 @@ describe('the buttons and the rail', () => {
 
   test('the pin and the detach button go last on the upper row, the rail before the sidebar', () => {
     controls();
-    expect([...fx.strip.children].map(el => el.id)).toEqual(['remote-access-devices-btn', 'sidebar-pin-btn', 'sidebar-detach-btn']);
+    expect([...fx.strip.children].map((el) => el.id)).toEqual(['remote-access-devices-btn', 'sidebar-pin-btn', 'sidebar-detach-btn']);
     expect(fx.sidebar.previousElementSibling?.id).toBe('sidebar-dock-rail');
     expect(document.querySelector('#sidebar-dock-rail')?.children).toHaveLength(2);
   });
@@ -269,11 +293,15 @@ describe('the buttons and the rail', () => {
     expect(pin().hasAttribute('aria-pressed')).toBe(false);
     expect(pin().title).toBe('Keep above other windows');
     expect(pin().className).toBe('sidebar-window-btn');
-    act(() => { undock.showPin(true); });
+    act(() => {
+      undock.showPin(true);
+    });
     expect(pin().getAttribute('aria-pressed')).toBe('true');
     expect(pin().title).toBe('Kept above other windows: click to let it go behind them');
     expect(pin().className).toBe('sidebar-window-btn on');
-    act(() => { undock.showPin(false); });
+    act(() => {
+      undock.showPin(false);
+    });
     expect(pin().getAttribute('aria-pressed')).toBe('false');
     expect(pin().title).toBe('Keep above other windows');
   });
@@ -281,7 +309,9 @@ describe('the buttons and the rail', () => {
   test('the pin button toggles the pin', async () => {
     controls();
     fireEvent.click(byId('sidebar-pin-btn'));
-    await vi.waitFor(() => { expect(api.setSidebarWindowOnTop).toHaveBeenCalledWith(true); });
+    await vi.waitFor(() => {
+      expect(api.setSidebarWindowOnTop).toHaveBeenCalledWith(true);
+    });
   });
 
   test('the detach button says what it will do, and does it', async () => {
@@ -290,7 +320,9 @@ describe('the buttons and the rail', () => {
     const button = () => must(fx.strip.querySelector<HTMLElement>('#sidebar-detach-btn'));
     expect(button().title).toBe('Detach sidebar into its own window');
     fireEvent.click(button());
-    await vi.waitFor(() => { expect(button().title).toBe('Attach the sidebar to the main window'); });
+    await vi.waitFor(() => {
+      expect(button().title).toBe('Attach the sidebar to the main window');
+    });
     fireEvent.click(button());
     expect(button().title).toBe('Detach sidebar into its own window');
   });
@@ -333,11 +365,15 @@ describe('startSidebarUndock', () => {
   test('a sidebar left detached opens detached again', async () => {
     localStorage.setItem('sidebarDetached', '1');
     const started = startSidebarUndock(fx.bridge);
-    await vi.waitFor(() => { expect(started?.current.detached).toBe(true); });
+    await vi.waitFor(() => {
+      expect(started?.current.detached).toBe(true);
+    });
   });
 
   test('a storage that is off starts attached', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('storage off'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage off');
+    });
     expect(startSidebarUndock(fx.bridge)?.current.detached).toBe(false);
   });
 });

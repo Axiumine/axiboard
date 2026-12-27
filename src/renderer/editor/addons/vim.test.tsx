@@ -21,9 +21,13 @@ beforeAll(async () => {
   const call = defineEx.mock.calls.find(([name]) => name === 'write');
   expect(call?.[1]).toBe('w');
   const write = must(call?.[2]);
-  writeCommand = (cm) => { write(partly<Cm>(cm), partly<Params>({})); };
+  writeCommand = (cm) => {
+    write(partly<Cm>(cm), partly<Params>({}));
+  };
 });
-afterEach(() => { document.body.replaceChildren(); });
+afterEach(() => {
+  document.body.replaceChildren();
+});
 
 describe('the :w command', () => {
   test('tells the panel around the editor to save', () => {

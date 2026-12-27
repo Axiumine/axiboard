@@ -31,9 +31,12 @@ test('globs: ? is one character, a brace that never closes is itself, a pattern 
   assert.deepEqual([ignored('x/file1.log'), ignored('x/file12.log'), ignored('a{b'), ignored('ab')], [true, false, true, false]);
 });
 
-test('the configuration is looked for in the file\'s folder and up to the top, or five folders up without a top, or to the disk root', posix, () => {
+test("the configuration is looked for in the file's folder and up to the top, or five folders up without a top, or to the disk root", posix, () => {
   const asked = [];
-  const readFile = (file) => { asked.push(path.dirname(file)); throw new Error('none'); };
+  const readFile = (file) => {
+    asked.push(path.dirname(file));
+    throw new Error('none');
+  };
   editorconfigOptions('/a/b/c/d/e/f/g.js', null, { readFile });
   assert.deepEqual(asked, ['/a/b/c/d/e/f', '/a/b/c/d/e', '/a/b/c/d', '/a/b/c', '/a/b']);
   asked.length = 0;
@@ -62,8 +65,19 @@ test('a configuration file that is damaged is an error naming the file, and one 
   const dir = path.join(os.tmpdir(), 'ax-format-data');
   const at = (name) => path.join(dir, name);
   const only = (name, text, extra = {}) => dataConfig(at('a.js'), dir, { exists: (file) => file === at(name), readFile: () => text, ...extra });
-  assert.throws(() => only('.prettierrc.json', '{ not json'), (err) => err.message.startsWith(`${at('.prettierrc.json')}: `));
-  assert.throws(() => only('.prettierrc', 'a: [', { parseYaml: () => { throw new Error('bad yaml'); } }), /\.prettierrc: bad yaml$/);
+  assert.throws(
+    () => only('.prettierrc.json', '{ not json'),
+    (err) => err.message.startsWith(`${at('.prettierrc.json')}: `),
+  );
+  assert.throws(
+    () =>
+      only('.prettierrc', 'a: [', {
+        parseYaml: () => {
+          throw new Error('bad yaml');
+        },
+      }),
+    /\.prettierrc: bad yaml$/,
+  );
   assert.deepEqual(only('.prettierrc', '', { parseYaml: () => null }).options, {});
   assert.deepEqual(only('.prettierrc.yaml', 'semi', { parseYaml: () => 'semi' }).options, {});
   assert.deepEqual(only('.prettierrc.yml', 'semi: false', { parseYaml: () => ({ semi: false }) }).options, { semi: false });
@@ -112,7 +126,7 @@ const prettierFiles = (esModule) => ({
   '.prettierignore': 'nothing-here\n',
 });
 
-test('a project\'s Prettier says a file is ignored, or is not a language of it, or has no configuration, and its module may be the object itself', async () => {
+test("a project's Prettier says a file is ignored, or is not a language of it, or has no configuration, and its module may be the object itself", async () => {
   for (const esModule of [false, true]) {
     await withProject(prettierFiles(esModule), async (dir, formatter) => {
       const format = (name) => formatter.format({ filePath: path.join(dir, name), text: 'x' });
@@ -124,7 +138,7 @@ test('a project\'s Prettier says a file is ignored, or is not a language of it, 
   }
 });
 
-test('a Prettier that is not inside the folder is not the project\'s: the app\'s formats, with the editor\'s line ending', async () => {
+test("a Prettier that is not inside the folder is not the project's: the app's formats, with the editor's line ending", async () => {
   const folder = path.join(ROOT, 'scripts');
   const formatter = createFormatter({ folderOf: () => ({ projectId: 'p', folder }), log: { warn() {} } });
   const result = await formatter.format({ filePath: path.join(folder, 'x.json'), text: '{"a":1,\n"b":2}', eol: '\r\n' });
@@ -143,7 +157,7 @@ test('a file in no folder of the project is formatted by the app, and its own fo
   }
 });
 
-test('a project\'s Prettier module that cannot format as Prettier does is an error, not a crash', async () => {
+test("a project's Prettier module that cannot format as Prettier does is an error, not a crash", async () => {
   const files = { ...prettierFiles(false), 'node_modules/prettier/index.js': 'module.exports = { format: async () => "x" };' };
   await withProject(files, async (dir, formatter) => {
     assert.deepEqual(await formatter.format({ filePath: path.join(dir, 'a.js'), text: 'x' }), { error: 'failed', message: 'Not a Prettier module' });

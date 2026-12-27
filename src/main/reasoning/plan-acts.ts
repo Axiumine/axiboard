@@ -27,7 +27,11 @@ const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
 const BEGAN: Readonly<Record<Began, string>> = { thinking: '', 'no-plan': NOT_NOW, 'at-work': 'The plan is being carried out. Pause or stop it first.' };
 const REMOVED = { removed: '', 'not-open': NOT_NOW, changed: 'The plan changed meanwhile: look at it again.', 'no-step': NOT_NOW, 'already-done': 'That step was already done.', 'only-step': 'It is the only step of the plan.' } as const;
 const APPROVED = {
-  approved: '', 'not-open': 'This plan is no longer open.', changed: 'The plan changed meanwhile: read it again.', 'click-only': NOT_NOW, 'too-soon': NOT_NOW,
+  approved: '',
+  'not-open': 'This plan is no longer open.',
+  changed: 'The plan changed meanwhile: read it again.',
+  'click-only': NOT_NOW,
+  'too-soon': NOT_NOW,
   'not-in-sight': 'All of the plan has to be in sight first: scroll to its end, or make the window larger.',
 } as const;
 const REWRITING = 'It is being thought through again: wait for the new text, or cancel.';
@@ -63,7 +67,7 @@ export class PlanActs {
     pause: () => said(this.#deps.plans.pause()),
     resume: () => said(this.#deps.plans.resume()),
     'step-done': ({ plan, stepId }) => said(this.#deps.work.stepDone(plan, stepId)),
-    'show-where': asked => this.#deps.where.show(asked),
+    'show-where': (asked) => this.#deps.where.show(asked),
     'try-again': () => said(this.#deps.work.tryAgain()),
     'open-session': async ({ sessionId }) => ((await this.#deps.openSession(sessionId)) ? '' : 'The session could not be shown now.'),
   };

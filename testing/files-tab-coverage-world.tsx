@@ -42,10 +42,20 @@ export class RecPanel {
     this.options = options;
     madePanels.push(this);
   }
-  open(title: string, filePath: string, content: unknown, options?: unknown): void { this.filePath = filePath; this.calls.push(['open', title, filePath, content, options]); }
-  confirmLeave(): Promise<boolean> { return Promise.resolve(this.leave); }
-  destroy(options?: unknown): void { this.filePath = null; this.calls.push(['destroy', options]); }
-  goToLocation(line: number, column?: number): void { this.calls.push(['goTo', line, column]); }
+  open(title: string, filePath: string, content: unknown, options?: unknown): void {
+    this.filePath = filePath;
+    this.calls.push(['open', title, filePath, content, options]);
+  }
+  confirmLeave(): Promise<boolean> {
+    return Promise.resolve(this.leave);
+  }
+  destroy(options?: unknown): void {
+    this.filePath = null;
+    this.calls.push(['destroy', options]);
+  }
+  goToLocation(line: number, column?: number): void {
+    this.calls.push(['goTo', line, column]);
+  }
 }
 
 type FakeTabs = InstanceType<ReturnType<typeof fakeClasses>['FakeEditorTabs']>;
@@ -53,12 +63,18 @@ const madeTabs: FakeTabs[] = [];
 
 /** The stand-in behind an editor's tabs, for what the tabs of the app do not show (what they were made with). */
 export function tabsOf(editor: { tabs: unknown }): FakeTabs {
-  return must(madeTabs.find((made) => Object.is(made, editor.tabs)), 'the fake tabs of the editor');
+  return must(
+    madeTabs.find((made) => Object.is(made, editor.tabs)),
+    'the fake tabs of the editor',
+  );
 }
 
 /** The recording panel a viewer of the tab is. */
 export function panelOf(viewer: unknown): RecPanel {
-  return must(madePanels.find((made) => Object.is(made, viewer)), 'the recording panel');
+  return must(
+    madePanels.find((made) => Object.is(made, viewer)),
+    'the recording panel',
+  );
 }
 
 export interface TabWorld {
@@ -115,6 +131,6 @@ export async function loadTab(over: Record<string, unknown> = {}, project: Proje
   localStorage.clear();
   const tab = await import('../src/renderer/views/project-files/files-tab');
   const { pointFilesEnvAt } = await import('../src/renderer/views/project-files/files-tab-world');
-  pointFilesEnvAt(name => globals[name]);
+  pointFilesEnvAt((name) => globals[name]);
   return { tab, project, log, globals, viewer };
 }

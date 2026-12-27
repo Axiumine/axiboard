@@ -17,7 +17,11 @@ export function installOverviewGrid(): void {
   gridDeps.readGraphStyle = readGraphStyle;
   gridDeps.TrackCards = TrackCards;
   gridDeps.addFiles = addFiles;
-  gridDeps.newTrack = (project) => { void call.promptNewTrack(project); };
+  gridDeps.newTrack = (project) => {
+    void call.promptNewTrack(project);
+  };
   installOverviewLeaving();
-  optionalApi()?.onTabWindowAction?.((action, sources) => { void runForOverview(action, sources); });
+  optionalApi()?.onTabWindowAction?.((action, sources) => {
+    void runForOverview(action, sources);
+  });
 }

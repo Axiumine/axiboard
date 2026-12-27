@@ -3,10 +3,7 @@
 // The small pieces the detail view draws with (commits-checks-helpers.ts): escaping, relative times, durations, label colours,
 // the checks' roll-up, a day's heading and a job's log.
 import { describe, expect, test } from 'vitest';
-import {
-  attr, checkDotKind, checkIconName, checkWord, checksSummaryText, day, duration, escapeHtml, formatRelative, labelStyle, labelStyleVars,
-  logHtml, relative,
-} from './commits-checks-helpers';
+import { attr, checkDotKind, checkIconName, checkWord, checksSummaryText, day, duration, escapeHtml, formatRelative, labelStyle, labelStyleVars, logHtml, relative } from './commits-checks-helpers';
 import { pageHas } from './page-has';
 
 describe('escaping', () => {
@@ -78,7 +75,9 @@ describe('durations', () => {
 describe('label colours', () => {
   test('a dark colour gets a lighter text, a light one a barely lighter one', () => {
     expect(labelStyleVars('000000')).toEqual([
-      ['--label-bg', 'rgba(0,0,0,0.18)'], ['--label-border', 'rgba(0,0,0,0.45)'], ['--label-text', 'rgb(128,128,128)'],
+      ['--label-bg', 'rgba(0,0,0,0.18)'],
+      ['--label-border', 'rgba(0,0,0,0.45)'],
+      ['--label-text', 'rgb(128,128,128)'],
     ]);
     expect(labelStyleVars('ffffff')[2]).toEqual(['--label-text', 'rgb(255,255,255)']);
     expect(labelStyle('ff0000')).toBe('--label-bg:rgba(255,0,0,0.18);--label-border:rgba(255,0,0,0.45);--label-text:rgb(255,128,128)');
@@ -129,18 +128,8 @@ describe('days and logs', () => {
   });
 
   test('a log marks groups, errors, warnings and commands, drops end marks and escapes the rest', () => {
-    const html = logHtml([
-      '##[group]Run <tests>', 'plain & text', '##[endgroup]', '##[error]boom', '##[warning]careful', '##[notice]fyi', '##[command]npm test', '##[debug]hidden detail',
-    ].join('\n'));
-    expect(html.split('\n')).toEqual([
-      '<span class="pr-log-group">▸ Run &lt;tests&gt;</span>',
-      'plain &amp; text',
-      '<span class="pr-log-error">boom</span>',
-      '<span class="pr-log-warning">careful</span>',
-      '<span class="pr-log-command">fyi</span>',
-      '<span class="pr-log-command">npm test</span>',
-      'hidden detail',
-    ]);
+    const html = logHtml(['##[group]Run <tests>', 'plain & text', '##[endgroup]', '##[error]boom', '##[warning]careful', '##[notice]fyi', '##[command]npm test', '##[debug]hidden detail'].join('\n'));
+    expect(html.split('\n')).toEqual(['<span class="pr-log-group">▸ Run &lt;tests&gt;</span>', 'plain &amp; text', '<span class="pr-log-error">boom</span>', '<span class="pr-log-warning">careful</span>', '<span class="pr-log-command">fyi</span>', '<span class="pr-log-command">npm test</span>', 'hidden detail']);
     expect(logHtml(null)).toBe('');
     expect(logHtml(undefined)).toBe('');
   });

@@ -32,12 +32,18 @@ function fakeConnection() {
 }
 
 /** The options connect is given: where onState reports. */
-interface ConnectOptions { file: string; readOnly: boolean; onState(state: unknown): void }
+interface ConnectOptions {
+  file: string;
+  readOnly: boolean;
+  onState(state: unknown): void;
+}
 
 /** A stand-in for the add-on's connect, that records what it is called with. */
 const connecting = (connection = fakeConnection()) => vi.fn<(view: EditorView, session: unknown, options: ConnectOptions) => typeof connection>(() => connection);
 
-const settle = async () => { for (let i = 0; i < 8; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const settle = async () => {
+  for (let i = 0; i < 8; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 function open(context: Record<string, unknown> = { file: FILE }): EditorView {
   const host = document.createElement('div');
@@ -76,7 +82,7 @@ afterEach(() => {
 });
 
 describe('attaching to a server', () => {
-  test('asks for the file\'s session, joins the client with it, and takes the server\'s diagnostics over the editor\'s own', async () => {
+  test("asks for the file's session, joins the client with it, and takes the server's diagnostics over the editor's own", async () => {
     const connection = fakeConnection();
     const connect = connecting(connection);
     addons.registerLoadedAddon('lsp', { connect });
@@ -105,7 +111,7 @@ describe('attaching to a server', () => {
   });
 
   test.each([
-    ['no file on disk', { }],
+    ['no file on disk', {}],
     ['one side of a diff', { file: FILE, merge: true }],
     ['a small box', { file: FILE, compact: true }],
   ])('%s: no server is asked for', async (_name, context) => {
@@ -167,14 +173,14 @@ describe('when there is no server to join', () => {
 
   test('the client that cannot be loaded says why, and the editor can try again', async () => {
     vi.resetModules();
-    const failing = vi.fn(() => Promise.reject(new Error('Could not load the editor\'s lsp (no such add-on)')));
+    const failing = vi.fn(() => Promise.reject(new Error("Could not load the editor's lsp (no such add-on)")));
     vi.doMock('./addons', () => ({ loadAddon: failing, loadedAddon: () => null }));
     prefs = await import('./prefs');
     lint = await import('./syntax-lint');
     hook = await import('./lsp-hook');
     const view = open();
     await settle();
-    expect(status(view)).toEqual({ ...SESSION, state: 'error', message: 'Could not load the editor\'s lsp (no such add-on)' });
+    expect(status(view)).toEqual({ ...SESSION, state: 'error', message: "Could not load the editor's lsp (no such add-on)" });
     expect(hook.languageServerOf(view)?.connection).toBeNull();
     await hook.languageServerOf(view)?.retry();
     expect(lspOpen).toHaveBeenCalledTimes(2);
@@ -186,7 +192,12 @@ describe('an editor that is closed on the way', () => {
     const connect = connecting();
     addons.registerLoadedAddon('lsp', { connect });
     let answer: (session: LspOpenAnswer | null) => void = () => {};
-    lspOpen.mockImplementationOnce(() => new Promise<LspOpenAnswer | null>((resolve) => { answer = resolve; }));
+    lspOpen.mockImplementationOnce(
+      () =>
+        new Promise<LspOpenAnswer | null>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const first = open();
     await settle();
     first.destroy();
@@ -203,7 +214,13 @@ describe('an editor that is closed on the way', () => {
     vi.resetModules();
     const connect = connecting();
     let loaded: (addon: unknown) => void = () => {};
-    vi.doMock('./addons', () => ({ loadAddon: () => new Promise((resolve) => { loaded = resolve; }), loadedAddon: () => null }));
+    vi.doMock('./addons', () => ({
+      loadAddon: () =>
+        new Promise((resolve) => {
+          loaded = resolve;
+        }),
+      loadedAddon: () => null,
+    }));
     prefs = await import('./prefs');
     lint = await import('./syntax-lint');
     hook = await import('./lsp-hook');
@@ -290,7 +307,12 @@ describe('two editors on one file', () => {
     const connect = connecting();
     addons.registerLoadedAddon('lsp', { connect });
     let answer: (session: LspOpenAnswer | null) => void = () => {};
-    lspOpen.mockImplementationOnce(() => new Promise<LspOpenAnswer | null>((resolve) => { answer = resolve; }));
+    lspOpen.mockImplementationOnce(
+      () =>
+        new Promise<LspOpenAnswer | null>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const first = open();
     await settle();
     prefs.setPref('languageServers', false);
@@ -319,7 +341,7 @@ describe('two editors on one file', () => {
 });
 
 describe('the language servers preference', () => {
-  test('off lets the server go and brings the editor\'s own diagnostics back; on joins again', async () => {
+  test("off lets the server go and brings the editor's own diagnostics back; on joins again", async () => {
     const connection = fakeConnection();
     const connect = connecting(connection);
     addons.registerLoadedAddon('lsp', { connect });
@@ -370,7 +392,7 @@ describe('the language servers preference', () => {
   });
 });
 
-describe('finding an editor\'s link', () => {
+describe("finding an editor's link", () => {
   test('there is none for no editor, for a thing that is not one, or for an editor without language servers', () => {
     expect(hook.linkOf(null)).toBeNull();
     expect(hook.linkOf(undefined)).toBeNull();

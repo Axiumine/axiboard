@@ -9,7 +9,7 @@ const { pictureOf, windowOf } = require('../testing/screen-fakes');
 
 const OVER = /over a window of Axiboard/;
 const area = (x, y, width, height) => ({ x, y, width, height });
-const ours = place => windowOf({ id: '1', app: 'Axiboard', title: 'Axiboard', isOurs: true, area: place });
+const ours = (place) => windowOf({ id: '1', app: 'Axiboard', title: 'Axiboard', isOurs: true, area: place });
 /** Firefox is at 100,50 and 800 by 600; its image is 1270 by 952. */
 const TOP_LEFT = { kind: 'box', x: 0, y: 0, width: 127, height: 95 };
 
@@ -77,7 +77,7 @@ test('the drawing is told of every window of Axiboard that is over what it is ab
   assert.deepEqual(app.lastDrawn().clearOf, [front, area(0, 900, 100, 100)]);
 });
 
-test('while anything waits for the user\'s answer nothing is drawn, but what is there may be taken away', async () => {
+test("while anything waits for the user's answer nothing is drawn, but what is there may be taken away", async () => {
   const app = lookingWorld();
   const { shot } = await app.look();
   app.state.isAsking = true;
@@ -89,9 +89,15 @@ test('nor while the user is being asked by the system to unlock it', async () =>
   const app = lookingWorld();
   const { shot } = await app.look();
   let unlocked;
-  app.eyes.open = () => new Promise((resolve) => { unlocked = resolve; });
+  app.eyes.open = () =>
+    new Promise((resolve) => {
+      unlocked = resolve;
+    });
   const looking = app.look();
-  for (let turn = 0; turn < 20 && !unlocked; turn += 1) await new Promise((resolve) => { setImmediate(resolve); });
+  for (let turn = 0; turn < 20 && !unlocked; turn += 1)
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
   await assert.rejects(app.looks.annotate(app.looker, { shot, marks: [TOP_LEFT] }), saying(/question.*waits/));
   unlocked();
   await looking;
@@ -102,23 +108,38 @@ test('a question that opens while the marks are being checked comes first', asyn
   const app = lookingWorld();
   const { shot } = await app.look();
   const { windows } = app.eyes;
-  app.eyes.windows = () => { app.state.isAsking = true; return windows(); };
+  app.eyes.windows = () => {
+    app.state.isAsking = true;
+    return windows();
+  };
   await assert.rejects(app.looks.annotate(app.looker, { shot, marks: [TOP_LEFT] }), saying(/question.*waits/));
   assert.deepEqual(app.state.drawn, []);
 });
 
 test('what is drawn is looked after: it goes when Axiboard comes under it, or a password manager opens', async (t) => {
   for (const change of [
-    screen => { screen.windows = [ours(area(100, 50, 300, 200)), windowOf()]; },
+    (screen) => {
+      screen.windows = [ours(area(100, 50, 300, 200)), windowOf()];
+    },
     // The window that covered it was closed.
-    screen => { screen.windows = [ours(area(0, 0, 1920, 1080))]; },
-    screen => { screen.windows = [windowOf(), windowOf({ id: '9', app: 'KeePassXC' })]; },
+    (screen) => {
+      screen.windows = [ours(area(0, 0, 1920, 1080))];
+    },
+    (screen) => {
+      screen.windows = [windowOf(), windowOf({ id: '9', app: 'KeePassXC' })];
+    },
   ]) {
     t.mock.timers.enable({ apis: ['setInterval'] });
     const app = lookingWorld({ windows: [windowOf(), ours(area(0, 0, 1920, 1080))] });
     const { shot } = await app.look();
     await app.looks.annotate(app.looker, { shot, marks: [TOP_LEFT] });
-    const tick = async () => { t.mock.timers.tick(1000); for (let i = 0; i < 5; i += 1) await new Promise((resolve) => { setImmediate(resolve); }); };
+    const tick = async () => {
+      t.mock.timers.tick(1000);
+      for (let i = 0; i < 5; i += 1)
+        await new Promise((resolve) => {
+          setImmediate(resolve);
+        });
+    };
     await tick();
     assert.equal(app.state.drawn.length, 1);
     change(app.screen);

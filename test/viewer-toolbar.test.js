@@ -31,7 +31,7 @@ test('the reveal button sits right before the close button and names the platfor
 test('the share button sits right after Save and before Reveal', () => {
   const toolbar = createToolbar('darwin', { preview: true, wrap: true, save: true, share: true, reveal: true, close: true });
   const controls = [...toolbar.el.children[1].children];
-  const at = button => controls.indexOf(button);
+  const at = (button) => controls.indexOf(button);
   assert.equal(at(toolbar.shareBtn), at(toolbar.saveBtn) + 1);
   assert.equal(at(toolbar.revealBtn), at(toolbar.shareBtn) + 1);
   assert.equal(toolbar.shareBtn.title, 'Share');

@@ -11,10 +11,7 @@ import { request, useConnection } from '@/store/connection';
 import { AUTOSAVE_MS, NOTE_FILE, NOTE_NEEDS_NEWER, saveOutcome } from './model';
 import type { NoteFlush } from './panel';
 
-export type NoteLoad =
-  | { phase: 'loading' }
-  | { phase: 'error'; message: string }
-  | { phase: 'ready'; text: string };
+export type NoteLoad = { phase: 'loading' } | { phase: 'error'; message: string } | { phase: 'ready'; text: string };
 
 type FileAnswer = { ok?: boolean; error?: string; content?: string; version?: string };
 
@@ -93,58 +90,61 @@ export function useNote(projectId: string) {
   }, [read]);
 
   /** Sends `text`; 'saved' also when there was a CHANGED the user settled. */
-  const send = useCallback(async (text: string, expected: string | undefined): Promise<'saved' | 'failed'> => {
-    let base = expected;
-    for (;;) {
-      let result: unknown;
-      try {
-        result = await request('save-project-file', [root, NOTE_FILE, text, ...(base ? [base] : [])]);
-      } catch (err: any) {
-        setProblem(err?.message || 'That did not work');
-        return 'failed';
+  const send = useCallback(
+    async (text: string, expected: string | undefined): Promise<'saved' | 'failed'> => {
+      let base = expected;
+      for (;;) {
+        let result: unknown;
+        try {
+          result = await request('save-project-file', [root, NOTE_FILE, text, ...(base ? [base] : [])]);
+        } catch (err: any) {
+          setProblem(err?.message || 'That did not work');
+          return 'failed';
+        }
+        const outcome = saveOutcome(result);
+        if (outcome.kind === 'saved') {
+          version.current = outcome.version ?? version.current;
+          onDisk.current = text;
+          setProblem(null);
+          editor.current?.saved(text);
+          return 'saved';
+        }
+        if (outcome.kind === 'failed') {
+          setProblem(outcome.message);
+          return 'failed';
+        }
+        // CHANGED: the file is not as this save last saw it. Nothing new here: read it again.
+        let overwrite = false;
+        if (text !== onDisk.current) {
+          overwrite = await new Promise<boolean>((resolve) => {
+            Alert.alert(
+              'The note changed on the computer',
+              'Keep the computer’s version and lose your edits, or overwrite it with this one?',
+              [
+                { text: 'Keep the computer’s', onPress: () => resolve(false) },
+                { text: 'Overwrite', style: 'destructive', onPress: () => resolve(true) },
+              ],
+              { cancelable: false },
+            );
+          });
+        }
+        if (overwrite) {
+          // The same text again, on the version that is there now.
+          base = outcome.version;
+          continue;
+        }
+        try {
+          await reload();
+          setProblem(null);
+          return 'saved';
+        } catch (err: any) {
+          setProblem(err?.message || 'Could not read the note');
+          return 'failed';
+        }
       }
-      const outcome = saveOutcome(result);
-      if (outcome.kind === 'saved') {
-        version.current = outcome.version ?? version.current;
-        onDisk.current = text;
-        setProblem(null);
-        editor.current?.saved(text);
-        return 'saved';
-      }
-      if (outcome.kind === 'failed') {
-        setProblem(outcome.message);
-        return 'failed';
-      }
-      // CHANGED: the file is not as this save last saw it. Nothing new here: read it again.
-      let overwrite = false;
-      if (text !== onDisk.current) {
-        overwrite = await new Promise<boolean>((resolve) => {
-          Alert.alert(
-            'The note changed on the computer',
-            'Keep the computer’s version and lose your edits, or overwrite it with this one?',
-            [
-              { text: 'Keep the computer’s', onPress: () => resolve(false) },
-              { text: 'Overwrite', style: 'destructive', onPress: () => resolve(true) },
-            ],
-            { cancelable: false },
-          );
-        });
-      }
-      if (overwrite) {
-        // The same text again, on the version that is there now.
-        base = outcome.version;
-        continue;
-      }
-      try {
-        await reload();
-        setProblem(null);
-        return 'saved';
-      } catch (err: any) {
-        setProblem(err?.message || 'Could not read the note');
-        return 'failed';
-      }
-    }
-  }, [root, reload]);
+    },
+    [root, reload],
+  );
 
   const write = useCallback(async (): Promise<'saved' | 'failed'> => {
     if (!ready.current || !dirty.current || !editor.current) return 'saved';
@@ -164,7 +164,10 @@ export function useNote(projectId: string) {
 
   /** Saves what is unsaved, after the save in progress (one at a time). */
   const flush: NoteFlush = useCallback(() => {
-    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
     const next = queue.current.then(write);
     queue.current = next;
     return next;
@@ -173,7 +176,10 @@ export function useNote(projectId: string) {
   // Every edit puts the save off by a second: it comes when the typing stops.
   const onChange = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { timer.current = null; flush(); }, AUTOSAVE_MS);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      flush();
+    }, AUTOSAVE_MS);
   }, [flush]);
 
   const onState = useCallback((state: EditorState) => {
@@ -183,14 +189,19 @@ export function useNote(projectId: string) {
 
   // Leaving the app must not lose the last second of typing.
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => { if (state !== 'active') flush(); });
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush();
+    });
     return () => subscription.remove();
   }, [flush]);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
 
-  const error = note.phase === 'error' ? note
-    : note.phase === 'loading' && !project && !projectLoading && online ? { phase: 'error' as const, message: 'This project is gone.' }
-    : null;
+  const error = note.phase === 'error' ? note : note.phase === 'loading' && !project && !projectLoading && online ? { phase: 'error' as const, message: 'This project is gone.' } : null;
 
   return { project, note: error ?? note, retry: load, editor, edit, saving, problem, onState, onChange, flush };
 }

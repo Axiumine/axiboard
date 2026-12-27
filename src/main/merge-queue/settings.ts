@@ -51,8 +51,7 @@ const SENT_KEY = 'mergeQueueSent:';
 const AUTO_KEY = 'mergeQueueAutoFixer:';
 const LANDINGS: readonly Landing[] = ['direct', 'integration', 'approve'];
 
-const textsOf = (value: unknown): Record<string, string> =>
-  Object.fromEntries(Object.entries(fieldsOf(value)).filter((row): row is [string, string] => typeof row[1] === 'string'));
+const textsOf = (value: unknown): Record<string, string> => Object.fromEntries(Object.entries(fieldsOf(value)).filter((row): row is [string, string] => typeof row[1] === 'string'));
 
 function writtenOf(value: unknown): Written | null {
   if (!value) return null;
@@ -67,7 +66,7 @@ export function readSettings(store: SettingsStore, projectId: string): QueueSett
     ...(saved.engine === 'native' ? { engine: 'native' as const } : {}),
     enabled: saved.enabled === true && repository !== null,
     repository,
-    landing: LANDINGS.find(landing => landing === saved.landing) ?? 'direct',
+    landing: LANDINGS.find((landing) => landing === saved.landing) ?? 'direct',
     strategy: saved.strategy === 'cherry-pick' ? 'cherry-pick' : 'merge',
     target: typeof saved.target === 'string' ? saved.target : null,
     written: writtenOf(saved.written),

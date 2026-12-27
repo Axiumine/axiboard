@@ -19,16 +19,24 @@ class FakeWorker extends EventEmitter {
     Object.assign(this, { script, options, posted: [], isHeld: true });
     FakeWorker.instances.push(this);
   }
-  postMessage(message) { this.posted.push(message); }
-  ref() { this.isHeld = true; }
-  unref() { this.isHeld = false; }
+  postMessage(message) {
+    this.posted.push(message);
+  }
+  ref() {
+    this.isHeld = true;
+  }
+  unref() {
+    this.isHeld = false;
+  }
 }
 
 function setup(t) {
   FakeWorker.instances = [];
   const real = workerThreads.Worker;
   workerThreads.Worker = FakeWorker;
-  t.after(() => { workerThreads.Worker = real; });
+  t.after(() => {
+    workerThreads.Worker = real;
+  });
   return createMessageSearch(() => '/demo/axiboard.db');
 }
 
@@ -39,7 +47,10 @@ test('one worker serves the searches, and does not keep the app running between 
   const [worker, ...others] = FakeWorker.instances;
   assert.deepEqual(others, []);
   assert.deepEqual(worker.options, { workerData: { dbPath: '/demo/axiboard.db' } });
-  assert.deepEqual(worker.posted, [{ id: 1, query: 'alpha', options: { which: 'first', n: 1 } }, { id: 2, query: 'omega', options: { which: 'last' } }]);
+  assert.deepEqual(worker.posted, [
+    { id: 1, query: 'alpha', options: { which: 'first', n: 1 } },
+    { id: 2, query: 'omega', options: { which: 'last' } },
+  ]);
   worker.emit('message', { id: 1, result: ['a'] });
   assert.equal(worker.isHeld, true, 'a search still waits');
   worker.emit('message', { id: 2, error: 'database is locked' });
@@ -62,7 +73,8 @@ test('a worker that fails or stops fails what waits for it, and the next search 
 });
 
 test('the worker answers from the database what the main thread would', async () => {
-  await assert.doesNotReject(underElectron(`
+  await assert.doesNotReject(
+    underElectron(`
     const { createMessageSearch } = require(${file('message-search')});
     const { searchMessageWindows } = require(${file('message-windows')});
     const add = database.prepare('INSERT INTO session_cache (sessionId, folder, headTexts, tailTexts) VALUES (?, ?, ?, ?)');
@@ -75,7 +87,8 @@ test('the worker answers from the database what the main thread would', async ()
     }
     assert.deepEqual((await search.search('alpha', { which: 'first' })).sort(), ['indexed', 'unindexed']);
     await assert.rejects(createMessageSearch(() => path).search('alpha', {}), /unable to open|does not exist/i);
-  `));
+  `),
+  );
 });
 
 test('the worker file cannot be run outside a worker thread', () => {

@@ -22,7 +22,7 @@ function propName(name: string): string {
 }
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#39;': "'" };
-const decode = (value: string): string => value.replace(/&(?:amp|quot|lt|gt|#39);/g, entity => ENTITIES[entity]);
+const decode = (value: string): string => value.replace(/&(?:amp|quot|lt|gt|#39);/g, (entity) => ENTITIES[entity]);
 
 interface Parsed {
   tag: string;

@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const { createControlTokens } = require(srcPaths.file('session-control-tokens'));
 
-const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
+const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
 /** What db.js keeps of the tokens: one hash for each session. */
 function createDb() {
@@ -22,7 +22,9 @@ function createDb() {
   return {
     hashes,
     lookups,
-    setControlTokenHash: (id, hash) => { hashes.set(id, hash); },
+    setControlTokenHash: (id, hash) => {
+      hashes.set(id, hash);
+    },
     sessionIdForTokenHash(hash) {
       lookups.push(hash);
       return [...hashes].find(([, saved]) => saved === hash)?.[0] ?? null;
@@ -34,7 +36,13 @@ test('a token is 32 random bytes in base64url, and only its hash is stored', () 
   const db = createDb();
   const sizes = [];
   const bytes = Buffer.alloc(32, 0xfb);
-  const tokens = createControlTokens({ db, randomBytes: (size) => { sizes.push(size); return bytes; } });
+  const tokens = createControlTokens({
+    db,
+    randomBytes: (size) => {
+      sizes.push(size);
+      return bytes;
+    },
+  });
   const token = tokens.issue('s1');
   assert.deepEqual(sizes, [32]);
   assert.equal(token, bytes.toString('base64url'));
@@ -65,10 +73,34 @@ test('what does not look like a token is refused before the database is asked', 
   const tokens = createControlTokens({ db });
   const token = tokens.issue('s1');
   const wrong = [
-    undefined, null, true, 0, 1n, Symbol('token'), () => token, {}, [], [token], Buffer.from(token), Object(token),
-    { toString: () => token, length: 43 }, '', ' ', token.slice(1), `${token}A`, `${token}\n`, ` ${token}`, `Bearer ${token}`,
-    `${token.slice(1)}=`, `${token.slice(1)}+`, `${token.slice(1)}/`, `${token.slice(1)}é`, `${token.slice(1)}\0`,
-    db.hashes.get('s1'), `${token},${token}`, 's1',
+    undefined,
+    null,
+    true,
+    0,
+    1n,
+    Symbol('token'),
+    () => token,
+    {},
+    [],
+    [token],
+    Buffer.from(token),
+    Object(token),
+    { toString: () => token, length: 43 },
+    '',
+    ' ',
+    token.slice(1),
+    `${token}A`,
+    `${token}\n`,
+    ` ${token}`,
+    `Bearer ${token}`,
+    `${token.slice(1)}=`,
+    `${token.slice(1)}+`,
+    `${token.slice(1)}/`,
+    `${token.slice(1)}é`,
+    `${token.slice(1)}\0`,
+    db.hashes.get('s1'),
+    `${token},${token}`,
+    's1',
   ];
   for (const value of wrong) assert.equal(tokens.resolve(value), null, typeof value === 'symbol' ? 'a symbol' : `${typeof value} ${value}`);
   assert.deepEqual(db.lookups, []);
@@ -84,7 +116,11 @@ test('what does not look like a token is refused before the database is asked', 
 function onRealDatabase(body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-tokens-db-'));
   try {
-    const result = spawnSync(require('electron'), ['-e', `
+    const result = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
       const path = require('node:path');
@@ -97,15 +133,20 @@ function onRealDatabase(body) {
       };
       ${body}
       db.closeDb();
-    `], {
-      cwd: path.join(__dirname, '..'),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
-      encoding: 'utf8',
-      timeout: 30_000,
-      killSignal: 'SIGKILL',
-    });
+    `,
+      ],
+      {
+        cwd: path.join(__dirname, '..'),
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
+        encoding: 'utf8',
+        timeout: 30_000,
+        killSignal: 'SIGKILL',
+      },
+    );
     assert.equal(result.status, 0, result.error?.message || result.stderr || result.stdout);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test('with the real database, a token follows its session to a new id and works after a restart', () => {

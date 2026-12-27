@@ -13,7 +13,17 @@ describe('the options of a call', () => {
   test('each filter that is on is named, and the newest-first sort is left to main', () => {
     const filters = { ...emptyFilters('merged'), author: 'ann', assignee: 'None', reviewer: 'bob', labels: ['bug'], milestone: '1.0', draft: 'no' as const, target: 'main', search: 'cart', sort: 'updated-asc' };
     expect(listOptions(filters, 3)).toEqual({
-      state: 'merged', page: 3, author: 'ann', assignee: 'None', reviewer: 'bob', labels: ['bug'], milestone: '1.0', draft: 'no', target: 'main', search: 'cart', sort: 'updated-asc',
+      state: 'merged',
+      page: 3,
+      author: 'ann',
+      assignee: 'None',
+      reviewer: 'bob',
+      labels: ['bug'],
+      milestone: '1.0',
+      draft: 'no',
+      target: 'main',
+      search: 'cart',
+      sort: 'updated-asc',
     });
   });
 });

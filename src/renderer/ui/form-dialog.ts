@@ -117,8 +117,7 @@ function busyToggle(dialog: HTMLDivElement, primaryBtn: HTMLButtonElement, prima
     dialog.setAttribute('aria-busy', on ? 'true' : 'false');
     if (on) {
       // An action that can be stopped (onBusyCancel) keeps its Cancel button.
-      disabledWhileBusy = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button'))
-        .filter(el => !el.disabled && !(onBusyCancel && String(el.className).includes('gg-dialog-cancel')));
+      disabledWhileBusy = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((el) => !el.disabled && !(onBusyCancel && String(el.className).includes('gg-dialog-cancel')));
       for (const el of disabledWhileBusy) el.disabled = true;
       primaryBtn.innerHTML = `<span class="gg-dialog-spinner" aria-hidden="true"></span>${primaryHtml}`;
     } else {
@@ -162,10 +161,17 @@ function dialogKeys(state: DialogState, options: FormDialogOptions, cancel: () =
     if (state.closed) return;
     // A confirmation opened by the running action answers its own keys.
     if (state.busy) {
-      if (e.key === 'Escape' && onBusyCancel) { e.stopPropagation(); onBusyCancel(); }
+      if (e.key === 'Escape' && onBusyCancel) {
+        e.stopPropagation();
+        onBusyCancel();
+      }
       return;
     }
-    if (e.key === 'Escape') { e.stopPropagation(); cancel(); return; }
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      cancel();
+      return;
+    }
     if (e.key === 'Enter') {
       if (!isSubmitKey(e, modifierEnterOnly)) return;
       if (e.preventDefault) e.preventDefault();
@@ -185,7 +191,11 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
     overlay.remove();
     stopKeys();
   }
-  function cancel() { if (state.busy) return; close(); if (onCancel) onCancel(); }
+  function cancel() {
+    if (state.busy) return;
+    close();
+    if (onCancel) onCancel();
+  }
 
   const primaryBtn = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), 'primary button');
   const toggleFields = busyToggle(dialog, primaryBtn, primaryLabel, onBusyCancel);
@@ -196,8 +206,14 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
   const stopKeys = listenOnBothWindows('document', 'keydown', dialogKeys(state, options, cancel, submit), { capture: true });
 
   const cancelBtn = dialog.querySelector<HTMLButtonElement>('.gg-dialog-cancel');
-  if (cancelBtn) cancelBtn.onclick = () => { if (state.busy && onBusyCancel) onBusyCancel(); else cancel(); };
-  primaryBtn.onclick = () => { void submit(); };
+  if (cancelBtn)
+    cancelBtn.onclick = () => {
+      if (state.busy && onBusyCancel) onBusyCancel();
+      else cancel();
+    };
+  primaryBtn.onclick = () => {
+    void submit();
+  };
 
   const toFocus = dialog.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
   if (toFocus) focusAndSelect(toFocus);
@@ -237,7 +253,10 @@ export function confirmDestructive(message: string): Promise<boolean> {
       resolve(value);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        finish(false);
+      }
     }
     const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     const cancelBtn = present(dialog.querySelector<HTMLButtonElement>('.add-project-cancel-btn'), 'Cancel');

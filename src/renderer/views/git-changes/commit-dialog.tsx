@@ -69,8 +69,7 @@ export async function gitCommitReadTarget(projectId: string, repoPath: string): 
   const repo = (result.repositories || []).find((item) => item.path === repoPath);
   if (!repo || !repo.git) throw new Error('This folder is not a Git repository.');
   if (repo.error) throw new Error(repo.error);
-  const stagedFiles = (maybe(repo.changes) || []).filter((change) => change.status !== 'conflicted'
-    && !!change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?');
+  const stagedFiles = (maybe(repo.changes) || []).filter((change) => change.status !== 'conflicted' && !!change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?');
   return { branch: repo.branch || '', detached: !!repo.detached, head: repo.head || '', stagedFiles };
 }
 
@@ -92,7 +91,11 @@ export function gitCommitErrorText(error: unknown): string {
 }
 
 export function gitCommitDoneText(result: { hash?: string; branch?: string }, message: unknown): string {
-  const subject = String(message).split('\n').map((line) => line.trim()).find(Boolean) || '';
+  const subject =
+    String(message)
+      .split('\n')
+      .map((line) => line.trim())
+      .find(Boolean) || '';
   const short = subject.length > 72 ? `${subject.slice(0, 71)}…` : subject;
   const where = result.branch ? `to ${result.branch}` : '(detached HEAD)';
   return `Committed ${String(result.hash || '').slice(0, 8)} ${where}: ${short}`;
@@ -113,7 +116,16 @@ export function gitCommitToast(text: string): void {
     toastRoot = null;
     unmountIsland(root, { sync: true });
   };
-  mountIsland(root, createPortal(<div className="git-commit-toast" role="status" onClick={close}>{text}</div>, pageBody()), { sync: true });
+  mountIsland(
+    root,
+    createPortal(
+      <div className="git-commit-toast" role="status" onClick={close}>
+        {text}
+      </div>,
+      pageBody(),
+    ),
+    { sync: true },
+  );
   const timer: { unref?: () => void } = setTimeout(close, 6000);
   timer?.unref?.();
 }
@@ -140,7 +152,9 @@ function partOf(dialog: HTMLElement, selector: string): HTMLElement {
 
 /** `value`, kept as it is, for the calls that take text: a dialog opened with nothing says so (the overload says these are text). */
 function asText(value: string | undefined): string;
-function asText(value: string | undefined): unknown { return value; }
+function asText(value: string | undefined): unknown {
+  return value;
+}
 
 /** Who hears how the dialog ended. */
 type Done = (result: CommitResult | null) => void;
@@ -190,7 +204,10 @@ class CommitDialog {
     this.primary = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
     this.input.value = gitCommitDrafts.get(this.key) || '';
     if (this.input.setSelectionRange) this.input.setSelectionRange(this.input.value.length, this.input.value.length);
-    this.input.oninput = () => { this.remember(); this.sync(); };
+    this.input.oninput = () => {
+      this.remember();
+      this.sync();
+    };
     this.sync();
   }
 
@@ -198,8 +215,15 @@ class CommitDialog {
   start(): void {
     const ready = this.readTarget();
     const context: CommitInputContext = {
-      projectId: this.pid, repoPath: this.path, input: this.input, slot: this.slot,
-      getMessage: () => this.input.value, setMessage: (text) => { this.setMessage(text); }, ready,
+      projectId: this.pid,
+      repoPath: this.path,
+      input: this.input,
+      slot: this.slot,
+      getMessage: () => this.input.value,
+      setMessage: (text) => {
+        this.setMessage(text);
+      },
+      ready,
     };
     addInputActions(context);
   }
@@ -261,10 +285,10 @@ class CommitDialog {
     let result: CommitResult | null | undefined;
     try {
       const current = present(this.target, 'target of the commit');
-      result = (await window.api.runGitGraphAction(this.pid, this.path, 'commitStaged', {
+      result = await window.api.runGitGraphAction(this.pid, this.path, 'commitStaged', {
         message,
         expectedBranch: current.detached ? 'HEAD' : current.branch || undefined,
-      }));
+      });
     } catch (err) {
       result = { error: errorMessage(err) };
     }

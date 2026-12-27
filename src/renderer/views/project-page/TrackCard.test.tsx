@@ -8,7 +8,11 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('archivedSessionsOf', 'buildSessionRow', 'groupState', 'launchFromTrack', 'saveProjectsUi', 'sessionEventTime', 'sessionState', 'showContextMenu', 'stateDot', 'trackColors', 'trackMenuItems'), state: spyBag('visibleSessionCount'), own: spyBag('buildTrackCard', 'cardSessionKey', 'refreshProjectViews', 'sessionsOfTrack', 'showTrackInDrawer') };
+  return {
+    call: spyBag('archivedSessionsOf', 'buildSessionRow', 'groupState', 'launchFromTrack', 'saveProjectsUi', 'sessionEventTime', 'sessionState', 'showContextMenu', 'stateDot', 'trackColors', 'trackMenuItems'),
+    state: spyBag('visibleSessionCount'),
+    own: spyBag('buildTrackCard', 'cardSessionKey', 'refreshProjectViews', 'sessionsOfTrack', 'showTrackInDrawer'),
+  };
 });
 const mocks = vi.hoisted(() => ({ ui: { doneCardsOpen: {}, archivedOpen: {} } }));
 
@@ -26,9 +30,7 @@ vi.mock('../projects/list-env', () => ({
   }),
 }));
 
-import {
-  TrackCard, TrackCards, buildCardSessionRow, buildTrackCard, cardSessionKey, redrawTrackCard, sessionsOfTrack,
-} from './TrackCard';
+import { TrackCard, TrackCards, buildCardSessionRow, buildTrackCard, cardSessionKey, redrawTrackCard, sessionsOfTrack } from './TrackCard';
 import { sessionsLater } from '../../state/session-later';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -64,12 +66,12 @@ describe('what a card shows', () => {
   test('sessionsOfTrack is the live sessions of the track, the most recent first and those set aside last, or of the project for General', () => {
     project.sessions = [session('g1', { time: 1 }), session('g2', { time: 9 }), session('g3', { archived: true, time: 5 })];
     project.tracks = [track('t1', { sessions: [session('a', { time: 1 }), session('b', { time: 2 })] })];
-    expect(sessionsOfTrack(project, 'general').map(s => s.sessionId)).toEqual(['g2', 'g1']);
-    expect(sessionsOfTrack(project, '').map(s => s.sessionId)).toEqual(['g2', 'g1']);
-    expect(sessionsOfTrack(project, 't1').map(s => s.sessionId)).toEqual(['b', 'a']);
+    expect(sessionsOfTrack(project, 'general').map((s) => s.sessionId)).toEqual(['g2', 'g1']);
+    expect(sessionsOfTrack(project, '').map((s) => s.sessionId)).toEqual(['g2', 'g1']);
+    expect(sessionsOfTrack(project, 't1').map((s) => s.sessionId)).toEqual(['b', 'a']);
     expect(sessionsOfTrack(project, 'gone')).toEqual([]);
     sessionsLater.set({ isOn: true, bySession: { g2: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
-    expect(sessionsOfTrack(project, 'general').map(s => s.sessionId)).toEqual(['g1', 'g2']);
+    expect(sessionsOfTrack(project, 'general').map((s) => s.sessionId)).toEqual(['g1', 'g2']);
     sessionsLater.set({ isOn: false, bySession: {} });
   });
 
@@ -100,7 +102,9 @@ describe('the card of General', () => {
     const { container } = render(<TrackCard project={project} track={null} />);
     expect(first(container, '.tcard-empty').textContent).toBe('Nothing here. Sessions started from the header land here.');
     const button = first(container, '.tcard-new');
-    act(() => { button.click(); });
+    act(() => {
+      button.click();
+    });
     expect(call.launchFromTrack).toHaveBeenCalledWith(project, null, button);
   });
 });
@@ -139,8 +143,10 @@ describe('the card of a track', () => {
   test('lists as many sessions as the page shows and opens the rest in the drawer', () => {
     project.tracks = [live(session('a', { time: 3 }), session('b', { time: 2 }), session('c', { time: 1 }))];
     const { container } = render(<TrackCard project={project} track={must(project.tracks[0])} />);
-    expect([...container.querySelectorAll<HTMLElement>('.tcard-session')].map(row => row.dataset.sid)).toEqual(['a', 'b']);
-    act(() => { first(container, '.tcard-more-sessions').click(); });
+    expect([...container.querySelectorAll<HTMLElement>('.tcard-session')].map((row) => row.dataset.sid)).toEqual(['a', 'b']);
+    act(() => {
+      first(container, '.tcard-more-sessions').click();
+    });
     expect(first(container, '.tcard-more-sessions').textContent).toBe('+ 1 more');
     expect(own.showTrackInDrawer).toHaveBeenCalledWith(project, 't1');
   });
@@ -149,10 +155,14 @@ describe('the card of a track', () => {
     project.tracks = [live(session('a'))];
     const target = must(project.tracks[0]);
     const { container } = render(<TrackCard project={project} track={target} />);
-    act(() => { first(container, '.tcard-new').click(); });
+    act(() => {
+      first(container, '.tcard-new').click();
+    });
     expect(call.launchFromTrack).toHaveBeenCalledWith(project, target, first(container, '.tcard-new'));
     const button = first(container, '.tcard-more');
-    act(() => { button.click(); });
+    act(() => {
+      button.click();
+    });
     expect(call.trackMenuItems).toHaveBeenCalledWith(project, target);
     expect(call.showContextMenu).toHaveBeenCalledWith([{ label: 'Rename' }], { anchor: button });
   });
@@ -161,7 +171,9 @@ describe('the card of a track', () => {
     project.tracks = [live(session('a'))];
     const { container } = render(<TrackCard project={project} track={must(project.tracks[0])} />);
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 34 });
-    act(() => { first(container, '.tcard').dispatchEvent(event); });
+    act(() => {
+      first(container, '.tcard').dispatchEvent(event);
+    });
     expect(event.defaultPrevented).toBe(true);
     expect(call.showContextMenu).toHaveBeenCalledWith([{ label: 'Rename' }], { x: 12, y: 34 });
   });
@@ -173,14 +185,20 @@ describe('the card of a track', () => {
     const button = first(container, '.tcard-archived');
     expect(button.textContent).toBe('2 archived');
     expect(container.querySelector('.tcard-archived-list')).toBeNull();
-    act(() => { button.click(); });
+    act(() => {
+      button.click();
+    });
     expect(mocks.ui.archivedOpen).toEqual({ 'card:p1:t1': true });
     expect(call.saveProjectsUi).toHaveBeenCalledTimes(1);
     expect(own.refreshProjectViews).toHaveBeenCalledTimes(1);
-    act(() => { redrawTrackCard(first(container, '.tcard')); });
+    act(() => {
+      redrawTrackCard(first(container, '.tcard'));
+    });
     expect(container.querySelectorAll('.tcard-archived-list .pane-session--archived')).toHaveLength(2);
     expect(first(container, '.tcard-archived').classList.contains('open')).toBe(true);
-    act(() => { first(container, '.tcard-archived').click(); });
+    act(() => {
+      first(container, '.tcard-archived').click();
+    });
     expect(mocks.ui.archivedOpen).toEqual({});
   });
 });
@@ -210,13 +228,19 @@ describe('a track that is done', () => {
 
   test('opens and closes when its heading is pressed, but not when one of its buttons is', () => {
     const { container } = render(<TrackCard project={project} track={done(session('a'))} />);
-    act(() => { first(container, '.tcard-new').click(); });
+    act(() => {
+      first(container, '.tcard-new').click();
+    });
     expect(mocks.ui.doneCardsOpen).toEqual({});
-    act(() => { first(container, '.tcard-h').click(); });
+    act(() => {
+      first(container, '.tcard-h').click();
+    });
     expect(mocks.ui.doneCardsOpen).toEqual({ 'p1:t9': true });
     expect(first(container, '.tcard').className).toBe('tcard tcard--done');
     expect(container.querySelectorAll('.tcard-session')).toHaveLength(1);
-    act(() => { first(container, '.tcard-h').click(); });
+    act(() => {
+      first(container, '.tcard-h').click();
+    });
     expect(mocks.ui.doneCardsOpen).toEqual({});
     expect(first(container, '.tcard').className).toContain('tcard--collapsed');
   });
@@ -226,7 +250,7 @@ describe('TrackCards and redrawTrackCard', () => {
   test('draws General first, then the live tracks, then the finished ones', () => {
     project.tracks = [track('d', { status: 'done' }), track('a'), track('b')];
     const { container } = render(<TrackCards project={project} />);
-    expect([...container.querySelectorAll<HTMLElement>('.tcard')].map(card => card.dataset.trackKey)).toEqual(['general', 'a', 'b', 'd']);
+    expect([...container.querySelectorAll<HTMLElement>('.tcard')].map((card) => card.dataset.trackKey)).toEqual(['general', 'a', 'b', 'd']);
   });
 
   test('a project with no tracks list has only the card of General', () => {
@@ -251,12 +275,16 @@ describe('TrackCards and redrawTrackCard', () => {
     const { container, rerender } = render(<TrackCard project={project} track={null} />);
     const card = first(container, '.tcard');
     const given = (id: string): ShellProject => ({ ...project, sessions: [session(id)] });
-    act(() => { redrawTrackCard(card, { project: given('now'), track: null }); });
+    act(() => {
+      redrawTrackCard(card, { project: given('now'), track: null });
+    });
     expect(card.dataset.sessionKey).toBe('now:state-now');
     // The page drawn again around it, still with the project it had.
     rerender(<TrackCard project={project} track={null} />);
     expect(card.dataset.sessionKey).toBe('now:state-now');
-    act(() => { redrawTrackCard(card); });
+    act(() => {
+      redrawTrackCard(card);
+    });
     expect(card.dataset.sessionKey).toBe('now:state-now');
     rerender(<TrackCard project={given('read')} track={null} />);
     expect(card.dataset.sessionKey).toBe('read:state-read');
@@ -290,7 +318,9 @@ describe('buildTrackCard', () => {
     host.append(card);
     const fresh = document.createElement('div');
     own.buildTrackCard.mockReturnValue(fresh);
-    act(() => { first(card, '.tcard-h').click(); });
+    act(() => {
+      first(card, '.tcard-h').click();
+    });
     expect(mocks.ui.doneCardsOpen).toEqual({ 'p1:t9': true });
     expect(own.buildTrackCard).toHaveBeenCalledWith(project, target);
     expect(host.firstChild).toBe(fresh);
@@ -301,7 +331,9 @@ describe('buildTrackCard', () => {
     const target = track('t1', { sessions: [session('a')] });
     project.tracks = [target];
     const card = buildTrackCard(project, target);
-    act(() => { first(card, '.tcard-archived').click(); });
+    act(() => {
+      first(card, '.tcard-archived').click();
+    });
     expect(own.refreshProjectViews).toHaveBeenCalledTimes(1);
     expect(mocks.ui.archivedOpen).toEqual({ 'card:p1:t1': true });
   });

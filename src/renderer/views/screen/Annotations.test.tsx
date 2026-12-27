@@ -12,7 +12,7 @@ import { installAnnotations } from './island';
 const at = { x: 100, y: 60 };
 const about = { x: 0, y: 0, width: 1600, height: 1000 };
 const draw = (marks: Mark[], keys: string | null = 'Ctrl+Shift+Backspace', within: Area[] = [about]) => render(<Annotations drawing={{ by: '"Fix the parser"', keys, about, within, marks }} />).container;
-const attributes = (element: Element | null, ...names: string[]) => names.map(name => element?.getAttribute(name));
+const attributes = (element: Element | null, ...names: string[]) => names.map((name) => element?.getAttribute(name));
 
 afterEach(cleanup);
 
@@ -42,16 +42,33 @@ describe('a drawing', () => {
   test('has its words beside the mark, clear of its shape', () => {
     const text = 'Here';
     const page = draw([
-      { kind: 'circle', at, radius: { width: 30, height: 20 }, text }, { kind: 'box', area: { ...at, width: 50, height: 40 }, text }, { kind: 'arrow', from: at, to: { x: 300, y: 200 }, text },
-      { kind: 'pointer', at, text }, { kind: 'step', at, number: 3, text }, { kind: 'label', at, text },
+      { kind: 'circle', at, radius: { width: 30, height: 20 }, text },
+      { kind: 'box', area: { ...at, width: 50, height: 40 }, text },
+      { kind: 'arrow', from: at, to: { x: 300, y: 200 }, text },
+      { kind: 'pointer', at, text },
+      { kind: 'step', at, number: 3, text },
+      { kind: 'label', at, text },
     ]);
     const places = [...page.querySelectorAll<HTMLElement>('.annotation-text')].map(({ style, textContent }) => [style.left, style.top, textContent]);
-    expect(places).toEqual([['100px', '88px', text], ['100px', '108px', text], ['100px', '68px', text], ['116px', '68px', text], ['120px', '48px', text], ['100px', '60px', text]]);
+    expect(places).toEqual([
+      ['100px', '88px', text],
+      ['100px', '108px', text],
+      ['100px', '68px', text],
+      ['116px', '68px', text],
+      ['120px', '48px', text],
+      ['100px', '60px', text],
+    ]);
   });
 
   test('keeps its words in what it is about, and says whose it is at its foot', () => {
-    const page = draw([{ kind: 'label', at: { x: 1590, y: 995 }, text: 'Far' }, { kind: 'label', at: { x: -5, y: -9 }, text: 'Near' }]);
-    expect([...page.querySelectorAll<HTMLElement>('.annotation-text')].map(({ style }) => [style.left, style.top, style.maxWidth])).toEqual([['1527px', '962px', '65px'], ['8px', '8px', '80px']]);
+    const page = draw([
+      { kind: 'label', at: { x: 1590, y: 995 }, text: 'Far' },
+      { kind: 'label', at: { x: -5, y: -9 }, text: 'Near' },
+    ]);
+    expect([...page.querySelectorAll<HTMLElement>('.annotation-text')].map(({ style }) => [style.left, style.top, style.maxWidth])).toEqual([
+      ['1527px', '962px', '65px'],
+      ['8px', '8px', '80px'],
+    ]);
     const { left, top } = page.querySelector<HTMLElement>('.annotations-tag')?.style ?? {};
     expect([left, top]).toEqual(['800px', '958px']);
   });
@@ -59,7 +76,10 @@ describe('a drawing', () => {
 
 describe('where it may be seen', () => {
   test('is cut out of all that is drawn, its words and its name too', () => {
-    const page = draw([{ kind: 'label', at, text: 'Here' }], null, [{ x: 0, y: 0, width: 1600, height: 100 }, { x: 0, y: 300, width: 20, height: 700 }]);
+    const page = draw([{ kind: 'label', at, text: 'Here' }], null, [
+      { x: 0, y: 0, width: 1600, height: 100 },
+      { x: 0, y: 300, width: 20, height: 700 },
+    ]);
     const layer = page.querySelector<HTMLElement>('.annotations');
     expect(layer?.style.clipPath).toBe('path("M0 0h1600v100h-1600zM0 300h20v700h-20z")');
     expect(page.children).toHaveLength(1);

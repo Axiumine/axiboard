@@ -51,15 +51,15 @@ export class ClientSessions {
     await this.room(view, plan);
     if (signal?.aborted) refuse(CANCELLED);
     const shown = sealOf(plan);
-    const id = this.requests.ask(client, { projectId: plan.project.id, tool: 'start_session', title: titleOf(plan), details: detailsOf(plan, prompt, args.name) }, () => (
+    const id = this.requests.ask(client, { projectId: plan.project.id, tool: 'start_session', title: titleOf(plan), details: detailsOf(plan, prompt, args.name) }, () =>
       this.sources.core.inTurn(async () => {
         const now = viewNow();
         const planNow = this.planOf(now, args);
         if (sealOf(planNow) !== shown) refuse(CHANGED);
         await this.room(now, planNow);
         return this.launch(now, planNow, { name: args.name, prompt });
-      })
-    ));
+      }),
+    );
     return this.requests.stateOf(client.id, id, { seconds: LONGEST_WAIT_SECONDS, signal });
   }
 
@@ -68,7 +68,7 @@ export class ClientSessions {
   }
 
   async wait(view: ClientView, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until: string; timeoutSeconds: number }, signal?: AbortSignal) {
-    const ids = sessionIds.map(id => this.own(view, id));
+    const ids = sessionIds.map((id) => this.own(view, id));
     const result = await this.sources.core.live.waitFor(ids, { until, seconds: timeoutSeconds, ...(signal ? { signal } : {}) });
     return result ?? refuse(CANCELLED);
   }
@@ -83,14 +83,19 @@ export class ClientSessions {
   /** Where it would run and with what, or the call ends. */
   private planOf(view: ClientView, { project, model, effort }: StartArgs): AskedStart {
     return askedStart(this.sources.host, {
-      project: view.project(project), model, effort,
-      choose: settings => (settings.agentSessions ? { cli: CLI, settings } : refuse(TURNED_OFF)),
+      project: view.project(project),
+      model,
+      effort,
+      choose: (settings) => (settings.agentSessions ? { cli: CLI, settings } : refuse(TURNED_OFF)),
     });
   }
 
   /** Whether one more may run now, or the call ends. */
   private async room({ client }: ClientView, { project, folder }: AskedStart): Promise<void> {
-    const { core: { limits }, host } = this.sources;
+    const {
+      core: { limits },
+      host,
+    } = this.sources;
     const own = clientIdOf(client.id);
     const running = host.liveStates().filter(({ sessionId, exited }) => !exited && host.db.getMeta(sessionId)?.launchedBy === own).length;
     if (running >= MAX_RUNNING) refuse(`${running} sessions you started are already running (limit ${MAX_RUNNING}). Wait for one to end, or stop it.`);
@@ -106,9 +111,18 @@ export class ClientSessions {
     const name = this.links.chooseName(wanted, CLI, client.id);
     // The sessions of an app are a squad of their own, whose lead is no session.
     const launch: LaunchLink = { launchedBy: clientIdOf(client.id), squadId: client.id, squadName: name };
-    const launched = await host.launcher.launch({
-      mode: 'new', projectPath: folder, projectId: project.id, trackId: null, runtime: CLI, initialPrompt: startingPrompt(prompt), options,
-    }, { launch });
+    const launched = await host.launcher.launch(
+      {
+        mode: 'new',
+        projectPath: folder,
+        projectId: project.id,
+        trackId: null,
+        runtime: CLI,
+        initialPrompt: startingPrompt(prompt),
+        options,
+      },
+      { launch },
+    );
     if (launched.error) refuse(launched.error);
     return { sessionId: core.live.noteStarted(launched.sessionId), name, project: project.name, folder };
   }

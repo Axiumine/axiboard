@@ -8,7 +8,10 @@ import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { partly } from '../../../../testing/stand-in';
 import { takeStartedHere } from './started-here';
 
-afterEach(() => { openSessions.clear(); pendingSessions.clear(); });
+afterEach(() => {
+  openSessions.clear();
+  pendingSessions.clear();
+});
 
 const born = (id: string) => {
   const entry = partly<TerminalEntry>({});

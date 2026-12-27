@@ -21,7 +21,4 @@ export const sidesOf = (at: Point): Point[] => [from(at, -BESIDE, -BESIDE), from
 export const filledBy = (middle: Point): Point[] => [middle, from(middle, -NUMBER, -NUMBER), from(middle, NUMBER, -NUMBER), from(middle, -NUMBER, NUMBER), from(middle, NUMBER, NUMBER)];
 
 /** `side`: where the number is; without one the place is marked alone. */
-export const marksAt = (at: Point, side: Point | undefined, number: number): Mark[] => [
-  { kind: 'pointer', at, text: null },
-  ...(side ? [{ kind: 'step' as const, at: side, number, text: null }] : []),
-];
+export const marksAt = (at: Point, side: Point | undefined, number: number): Mark[] => [{ kind: 'pointer', at, text: null }, ...(side ? [{ kind: 'step' as const, at: side, number, text: null }] : [])];

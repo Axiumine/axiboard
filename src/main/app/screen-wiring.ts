@@ -85,35 +85,63 @@ class ScreenAccess {
   private readonly users = new Set<() => boolean>();
   /** Of those, what uses the mouse and the keyboard. */
   private readonly actors = new Set<() => boolean>();
-  private touched: () => void = () => { /* Nobody has the hands yet. */ };
+  private touched: () => void = () => {
+    /* Nobody has the hands yet. */
+  };
   private wereOn: readonly string[];
 
   constructor(deps: ScreenDeps) {
     this.deps = deps;
-    const { platform, electron, sessionTools: { host }, db, log } = deps;
+    const {
+      platform,
+      electron,
+      sessionTools: { host },
+      db,
+      log,
+    } = deps;
     this.keys = new StopKeys({
-      platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); }, isNeeded: () => this.isInUse(),
+      platform,
+      shortcuts: electron.globalShortcut,
+      pressed: () => {
+        this.stop();
+      },
+      isNeeded: () => this.isInUse(),
     });
-    this.consents = new Consents({ changed: () => { this.follow(); } });
+    this.consents = new Consents({
+      changed: () => {
+        this.follow();
+      },
+    });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this });
     this.mac = this.ofThisMac();
     this.eyes = this.ofThisSystem();
     this.lockState = lockState({ platform, env: deps.env, powerMonitor: electron.powerMonitor, run: deps.run });
-    this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(), onChange: () => { /* It ended all of it already. */ } });
+    this.watch = new LockWatch({
+      isLocked: () => this.isLockedMeanwhile(),
+      onChange: () => {
+        /* It ended all of it already. */
+      },
+    });
     this.looks = new Looks({
-      eyes: this.eyes, isOn: () => this.isOn('agentsSeeScreen'), isLocked: () => this.isLocked(), drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
-      isSign: id => electron.BrowserWindow.getAllWindows().some(win => !win.isFocusable() && win.getMediaSourceId().split(':')[1] === id),
+      eyes: this.eyes,
+      isOn: () => this.isOn('agentsSeeScreen'),
+      isLocked: () => this.isLocked(),
+      drawings: this.drawings,
+      inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+      isSign: (id) => electron.BrowserWindow.getAllWindows().some((win) => !win.isFocusable() && win.getMediaSourceId().split(':')[1] === id),
       isAsking: () => host.app.confirmations().list().length > 0 || deps.isBoardAsking?.() === true,
       isActing: () => this.isActing(),
     });
-    const minutes = async (): Promise<number> => (await this.lockState() === 'unknown' ? SHORT_MINUTES : CONSENT_MINUTES);
+    const minutes = async (): Promise<number> => ((await this.lockState()) === 'unknown' ? SHORT_MINUTES : CONSENT_MINUTES);
     const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
     this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn('agentsSeeScreen'), sees: this.eyes.sees, log });
     this.wereOn = this.areOn();
   }
 
   /** Nothing is drawn, nothing that was seen is kept, what is going on ends, and nobody may look without a new yes. */
-  readonly stop = (): void => { this.end(false); };
+  readonly stop = (): void => {
+    this.end(false);
+  };
 
   private end(isTurnedOff: boolean): void {
     this.looks.stop();
@@ -139,12 +167,14 @@ class ScreenAccess {
   /** What the rest of the app may know of it. */
   forApp(): ScreenOfApp {
     return {
-      isOpenTo: id => this.consents.isOpenTo(id),
+      isOpenTo: (id) => this.consents.isOpenTo(id),
       looks: this.looks,
-      hands: deps => this.hands(deps),
+      hands: (deps) => this.hands(deps),
       onStop: (listener) => {
         this.stopped.add(listener);
-        return () => { this.stopped.delete(listener); };
+        return () => {
+          this.stopped.delete(listener);
+        };
       },
       holdKeysWhile: (isUsed, { acts = false } = {}) => {
         this.users.add(isUsed);
@@ -153,8 +183,8 @@ class ScreenAccess {
       },
       sees: this.eyes.sees,
       stopKeys: () => this.keys.name,
-      isShortcut: keys => this.deps.electron.globalShortcut.isRegistered(asAccelerator(keys, this.deps.platform)),
-      canTellLock: async () => await this.lockState() !== 'unknown',
+      isShortcut: (keys) => this.deps.electron.globalShortcut.isRegistered(asAccelerator(keys, this.deps.platform)),
+      canTellLock: async () => (await this.lockState()) !== 'unknown',
     };
   }
 
@@ -168,7 +198,7 @@ class ScreenAccess {
   /** One that was turned off ends all of it, whatever the other says, and what the user unlocked is locked again. */
   private lookAtSwitches(): void {
     const areOn = this.areOn();
-    const isLess = this.wereOn.some(name => !areOn.includes(name));
+    const isLess = this.wereOn.some((name) => !areOn.includes(name));
     // As the user turns it on, and never of itself.
     if (areOn.includes('axiboardUsesScreen') && !this.wereOn.includes('axiboardUsesScreen')) this.mac?.hands.askToAct();
     this.wereOn = areOn;
@@ -179,16 +209,16 @@ class ScreenAccess {
   }
 
   private areOn(): readonly string[] {
-    return SWITCHES.filter(name => this.isOn(name));
+    return SWITCHES.filter((name) => this.isOn(name));
   }
 
   /** Whether there is a yes or a question for one, or something else that uses it. */
   private isInUse(): boolean {
-    return this.consents.isAny || this.drawings.isShown || [...this.users].some(isUsed => isUsed());
+    return this.consents.isAny || this.drawings.isShown || [...this.users].some((isUsed) => isUsed());
   }
 
   private isActing(): boolean {
-    return [...this.actors].some(acts => acts());
+    return [...this.actors].some((acts) => acts());
   }
 
   private forget(sessionId: string): void {
@@ -202,7 +232,7 @@ class ScreenAccess {
   }
 
   /** Off until the user turns it on. */
-  private isOn(name: typeof SWITCHES[number]): boolean {
+  private isOn(name: (typeof SWITCHES)[number]): boolean {
     const settings = this.deps.db.getSetting('global');
     return name === 'axiboardUsesScreen' ? isActingOn(settings, hereOf(this.deps)) : fieldsOf(settings)[name] === true;
   }
@@ -211,7 +241,14 @@ class ScreenAccess {
     const { platform, macProgram = platform === 'darwin' ? foundProgram() : null } = this.deps;
     if (!macProgram) return null;
     const { name, start, isDebugged } = macProgram;
-    const program = new MacProgram({ start, isDebugged, stopped: this.stop, touched: () => { this.touched(); } });
+    const program = new MacProgram({
+      start,
+      isDebugged,
+      stopped: this.stop,
+      touched: () => {
+        this.touched();
+      },
+    });
     return { program, name, hands: new MacHands({ program, name }) };
   }
 
@@ -220,11 +257,15 @@ class ScreenAccess {
     if (this.mac) return new MacEyes({ program: this.mac.program, nativeImage: electron.nativeImage, name: this.mac.name });
     // What it prints goes nowhere: it knows the titles of the windows.
     const lister = new WindowLister({ fork: () => electron.utilityProcess.fork(worker('window-list'), [], { serviceName: 'Axiboard Windows', stdio: 'ignore' }) });
-    return eyesFor({ platform, arch, env, electron, lister, aside: look => this.drawings.aside(look) });
+    return eyesFor({ platform, arch, env, electron, lister, aside: (look) => this.drawings.aside(look) });
   }
 
   private hands({ touched }: { touched: () => void }): Hands | null {
-    const { env, electron: { screen }, spawn = spawnProcess } = this.deps;
+    const {
+      env,
+      electron: { screen },
+      spawn = spawnProcess,
+    } = this.deps;
     if (whyNotTried(hereOf(this.deps))) return null;
     if (this.mac) {
       this.touched = touched;
@@ -274,10 +315,16 @@ export interface ScreenOfApp {
 export function createScreen(deps: ScreenDeps): ScreenOfApp {
   turnOffWhatIsNotHere(deps);
   const access = new ScreenAccess(deps);
-  const { electron: { powerMonitor }, sessionTools, addSink } = deps;
+  const {
+    electron: { powerMonitor },
+    sessionTools,
+    addSink,
+  } = deps;
   powerMonitor.on('lock-screen', access.stop);
   powerMonitor.on('suspend', access.stop);
-  addSink((channel, args) => { access.hear(channel, args); });
+  addSink((channel, args) => {
+    access.hear(channel, args);
+  });
   sessionTools.serveScreen(access.tools);
   return access.forApp();
 }

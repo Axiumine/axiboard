@@ -21,7 +21,7 @@ export function at<T>(list: ArrayLike<T>, index: number): T {
   return found;
 }
 
-export const project = (folders: string[] = ['/work/api', '/work/web']): KnProject => ({ id: 'p1', root: '/work/proj', folders: folders.map(path => ({ path, mode: 'in-place' })) });
+export const project = (folders: string[] = ['/work/api', '/work/web']): KnProject => ({ id: 'p1', root: '/work/proj', folders: folders.map((path) => ({ path, mode: 'in-place' })) });
 
 export const BIN = { found: { path: '/opt/cbm', version: '0.12.1', source: 'agents', ok: true }, minimum: '0.12.1', pinned: '0.12.1', canDownload: true, installDir: '/h/.local/bin' };
 export const ready = (path: string, name: string, nodes = 10) => ({ path, name, indexed: true, index: { status: 'ready', nodes, edges: nodes * 2, indexed_at: '2026-01-02T03:04:05Z' }, job: null });
@@ -39,7 +39,10 @@ export interface KnowledgeHarness {
 }
 
 /** Settles the promises of a draw (a macrotask under act). */
-export const settle = (): Promise<void> => act(async () => { await new Promise(r => setTimeout(r, 0)); });
+export const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
 
 /** A body (#ws-body.kn-body) in the project page's viewer, as the project page makes one. */
 export function newBody(harness: KnowledgeHarness): HTMLElement {
@@ -68,22 +71,34 @@ export function knowledgeHarness(): KnowledgeHarness {
     vi.spyOn(pageDeps, 'projectViewer').mockImplementation(() => harness.viewer);
     vi.spyOn(pageDeps, 'selectedProject').mockImplementation(() => harness.page.selected);
     vi.spyOn(pageDeps, 'projectTab').mockImplementation(() => harness.page.tab);
-    vi.spyOn(pageDeps, 'showProjectTab').mockImplementation((p, tab) => { harness.page.tab = tab; harness.calls.push(['showProjectTab', [p.id, tab]]); });
-    vi.spyOn(pageDeps, 'findTreeProject').mockImplementation(id => (harness.page.selected && harness.page.selected.id === id ? harness.page.selected : null));
-    const api = new Proxy({ platform: 'linux' }, {
-      get: (target, name: string) => {
-        if (name in target) return (target as Record<string, unknown>)[name];
-        return (...args: unknown[]) => {
-          harness.calls.push([name, args]);
-          const answer = harness.answers[name] as ((...a: unknown[]) => unknown) | undefined;
-          return Promise.resolve(answer ? answer(...args) : {});
-        };
-      },
+    vi.spyOn(pageDeps, 'showProjectTab').mockImplementation((p, tab) => {
+      harness.page.tab = tab;
+      harness.calls.push(['showProjectTab', [p.id, tab]]);
     });
+    vi.spyOn(pageDeps, 'findTreeProject').mockImplementation((id) => (harness.page.selected && harness.page.selected.id === id ? harness.page.selected : null));
+    const api = new Proxy(
+      { platform: 'linux' },
+      {
+        get: (target, name: string) => {
+          if (name in target) return (target as Record<string, unknown>)[name];
+          return (...args: unknown[]) => {
+            harness.calls.push([name, args]);
+            const answer = harness.answers[name] as ((...a: unknown[]) => unknown) | undefined;
+            return Promise.resolve(answer ? answer(...args) : {});
+          };
+        },
+      },
+    );
     Object.assign(window, { api });
   });
   afterEach(() => {
-    for (const el of Array.from(document.body.children)) { try { unmountIsland(el, { sync: true }); } catch { /* none */ } }
+    for (const el of Array.from(document.body.children)) {
+      try {
+        unmountIsland(el, { sync: true });
+      } catch {
+        /* none */
+      }
+    }
     document.body.innerHTML = '';
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -99,13 +114,25 @@ export function renderKnowledgeView(View: ComponentType<KnowledgeViewProps>, opt
   const proj = options.project ?? project();
   const hostRef = createRef<HTMLDivElement>();
   let bump: () => void = () => undefined;
-  const redraw = vi.fn(() => { bump(); });
+  const redraw = vi.fn(() => {
+    bump();
+  });
   const props: KnowledgeViewProps = {
-    project: proj, folder: options.folder ?? '/work/api', body: options.body ?? document.createElement('div'), state: knState(proj), hostRef, redraw, redrawTab: vi.fn(),
+    project: proj,
+    folder: options.folder ?? '/work/api',
+    body: options.body ?? document.createElement('div'),
+    state: knState(proj),
+    hostRef,
+    redraw,
+    redrawTab: vi.fn(),
   };
   function Host() {
     const [, setTick] = useState(0);
-    useLayoutEffect(() => { bump = () => { setTick(t => t + 1); }; });
+    useLayoutEffect(() => {
+      bump = () => {
+        setTick((t) => t + 1);
+      };
+    });
     return createElement(View, props);
   }
   const result = render(createElement('div', { ref: hostRef, id: 'kn-view' }, createElement(Host)));

@@ -7,7 +7,9 @@ import { wantedRuns, wasRunRead } from './wanted-run';
 
 test('only its own page answers, once, and only a run that GitHub does not have is gone', () => {
   const onGone = vi.fn();
-  const want = (): void => { wantedRuns.want('p1', '/demo', { runId: 7, onGone }); };
+  const want = (): void => {
+    wantedRuns.want('p1', '/demo', { runId: 7, onGone });
+  };
   wasRunRead('p1', '/demo', { runId: 7, code: 'not-found' });
   want();
   wasRunRead('p1', '/demo', { runId: 8, code: 'not-found' });

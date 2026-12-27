@@ -8,8 +8,13 @@ import { pageDeps } from './page-deps';
 import { must } from '../../../../testing/must';
 
 const calls = vi.hoisted(() => ({
-  prRepoPaths: vi.fn(() => ['/code/widgets']), prLoadRepositories: vi.fn(async () => {}), prSavedRemote: vi.fn(() => 'upstream'),
-  prSaveRemote: vi.fn(), showStartItemMenu: vi.fn(), openWebPagePanel: vi.fn(), LinkedBadge: vi.fn(() => null),
+  prRepoPaths: vi.fn(() => ['/code/widgets']),
+  prLoadRepositories: vi.fn(async () => {}),
+  prSavedRemote: vi.fn(() => 'upstream'),
+  prSaveRemote: vi.fn(),
+  showStartItemMenu: vi.fn(),
+  openWebPagePanel: vi.fn(),
+  LinkedBadge: vi.fn(() => null),
 }));
 vi.mock('../pull-requests/tab', () => calls);
 vi.mock('../project-page/start-menu', () => calls);

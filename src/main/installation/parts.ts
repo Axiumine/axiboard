@@ -12,6 +12,4 @@ import { voiceParts, type VoiceDeps } from './voice';
 
 export type PartsDeps = AgentDeps & HostingDeps & ProgramDeps & VoiceDeps & ScreenDeps & PlaceDeps;
 
-export const installationParts = (deps: PartsDeps): PartCheck[] => [
-  ...agentParts(deps), ...hostingParts(deps), ...programParts(deps), ...voiceParts(deps), ...screenParts(deps), ...placeParts(deps),
-];
+export const installationParts = (deps: PartsDeps): PartCheck[] => [...agentParts(deps), ...hostingParts(deps), ...programParts(deps), ...voiceParts(deps), ...screenParts(deps), ...placeParts(deps)];

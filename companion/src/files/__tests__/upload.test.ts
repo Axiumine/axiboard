@@ -25,7 +25,7 @@ function fakeFile(bytes: number[]): PieceReader {
 /** A computer that takes the pieces as upload-project-file-chunk does, or answers what `answer` says. */
 function fakeComputer(answer?: (piece: any, call: number) => unknown) {
   const calls: any[][] = [];
-  const request = async <T,>(method: string, params: unknown[] = []): Promise<T> => {
+  const request = async <T>(method: string, params: unknown[] = []): Promise<T> => {
     expect(method).toBe('upload-project-file-chunk');
     calls.push(params);
     const piece = params[3] as any;
@@ -78,14 +78,19 @@ describe('sendFile', () => {
   it('stops on an error the computer sends back, or on a dropped connection with nothing to wait for', async () => {
     const refused = fakeComputer(() => ({ ok: false, error: 'A folder called "report.pdf" is already there' }));
     await expect(sendFile(fakeFile([1]), target, { request: refused.request })).rejects.toThrow('A folder called "report.pdf" is already there');
-    const dropped = fakeComputer(() => { throw new ConnectionError('lost'); });
+    const dropped = fakeComputer(() => {
+      throw new ConnectionError('lost');
+    });
     await expect(sendFile(fakeFile([1]), target, { request: dropped.request })).rejects.toThrow('lost');
     expect(dropped.calls).toHaveLength(1);
   });
 
   it('stops before the next piece once cancelled', async () => {
     let cancelled = false;
-    const { request, calls } = fakeComputer(() => { cancelled = true; return undefined; });
+    const { request, calls } = fakeComputer(() => {
+      cancelled = true;
+      return undefined;
+    });
     const bytes = Array.from({ length: UPLOAD_CHUNK_BYTES + 1 }, () => 7);
     await expect(sendFile(fakeFile(bytes), target, { request, cancelled: () => cancelled })).rejects.toBeInstanceOf(DownloadCancelled);
     expect(calls).toHaveLength(1);

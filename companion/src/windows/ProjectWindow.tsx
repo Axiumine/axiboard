@@ -40,7 +40,12 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
   useProjectVisit(project ? projectId : null);
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
   const run = async (method: RemoteMethod, params: unknown[], after?: () => void) => {
-    try { await act(method, params); after?.(); } catch (err: any) { Alert.alert('That did not work', err.message); }
+    try {
+      await act(method, params);
+      after?.();
+    } catch (err: any) {
+      Alert.alert('That did not work', err.message);
+    }
     refresh();
   };
 
@@ -49,7 +54,20 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
   }
 
   const bodies: Record<WindowTab, ReactNode> = {
-    overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabs} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
+    overview: (
+      <OverviewTab
+        project={project}
+        active={tab === 'overview'}
+        tabs={tabs}
+        now={now}
+        run={run}
+        onRename={setRename}
+        onRefresh={refresh}
+        onSelectTab={(next) => {
+          if (next !== 'session') onTab(next);
+        }}
+      />
+    ),
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
@@ -61,13 +79,24 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
     env: <EnvTab project={project} active={tab === 'env'} />,
     queue: <QueueTab project={project} active={tab === 'queue'} />,
     // Another tab chosen from here shows in this window; Session stays in the main one.
-    settings: <SettingsTab project={project} now={now} run={run} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
+    settings: (
+      <SettingsTab
+        project={project}
+        now={now}
+        run={run}
+        onSelectTab={(next) => {
+          if (next !== 'session') onTab(next);
+        }}
+      />
+    ),
   };
 
   return (
     <View style={styles.fill}>
       {WINDOW_TABS.filter((key) => key === tab || visited.includes(key)).map((key) => (
-        <View key={key} style={[styles.fill, key !== tab && styles.hidden]}>{bodies[key]}</View>
+        <View key={key} style={[styles.fill, key !== tab && styles.hidden]}>
+          {bodies[key]}
+        </View>
       ))}
       <TextPrompt
         visible={!!rename}

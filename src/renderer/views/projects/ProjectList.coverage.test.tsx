@@ -9,22 +9,39 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { later: { projectPath: 'later', sessions: [] }, env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'), model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'), render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'), menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'), rows: spyBag('map', 'toggleProjectStar') };
+  return {
+    later: { projectPath: 'later', sessions: [] },
+    env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'),
+    model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'),
+    render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'),
+    menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'),
+    rows: spyBag('map', 'toggleProjectStar'),
+  };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));
 vi.mock('./drawers-model', () => ({
-  LATER_FOLDER: bags.later, NO_PROJECT: { id: '' }, PANE_GROUP_LIMIT: 2, groupSessions: bags.model.groupSessions, otherFolderOpen: bags.model.otherFolderOpen,
-  paneGroupMode: bags.model.paneGroupMode, sessionsWithoutProject: bags.model.sessionsWithoutProject,
+  LATER_FOLDER: bags.later,
+  NO_PROJECT: { id: '' },
+  PANE_GROUP_LIMIT: 2,
+  groupSessions: bags.model.groupSessions,
+  otherFolderOpen: bags.model.otherFolderOpen,
+  paneGroupMode: bags.model.paneGroupMode,
+  sessionsWithoutProject: bags.model.sessionsWithoutProject,
 }));
 vi.mock('./drawers-render', () => ({
-  refreshProjectDrawer: bags.render.refreshProjectDrawer, refreshProjectDrawers: bags.render.refreshProjectDrawers,
-  selectProject: bags.render.selectProject, toggleOtherSessions: bags.render.toggleOtherSessions, toggleProjectDrawer: bags.render.toggleProjectDrawer,
+  refreshProjectDrawer: bags.render.refreshProjectDrawer,
+  refreshProjectDrawers: bags.render.refreshProjectDrawers,
+  selectProject: bags.render.selectProject,
+  toggleOtherSessions: bags.render.toggleOtherSessions,
+  toggleProjectDrawer: bags.render.toggleProjectDrawer,
 }));
 vi.mock('./list-rows', () => ({ toggleProjectStar: bags.rows.toggleProjectStar }));
 vi.mock('./list-render', () => ({ renderProjectList: bags.render.renderProjectList }));
 vi.mock('./menus-items', () => ({
-  projectMenuItems: bags.menus.projectMenuItems, sessionMenuItems: bags.menus.sessionMenuItems, showNewSessionMenu: bags.menus.showNewSessionMenu,
+  projectMenuItems: bags.menus.projectMenuItems,
+  sessionMenuItems: bags.menus.sessionMenuItems,
+  showNewSessionMenu: bags.menus.showNewSessionMenu,
   trackMenuItems: bags.menus.trackMenuItems,
 }));
 vi.mock('./order-drag', () => ({ setPinnedOrder: vi.fn(), setStarredOrder: vi.fn() }));
@@ -43,14 +60,36 @@ const project = partly<PProject>({ id: 'p1', name: 'Alpha' });
 const session = (sessionId: string, extra: Record<string, unknown> = {}): PSession => ({ sessionId, ...extra });
 
 function SessionRowStub({ session: row, className, rowProps, children }: Readonly<{ session: PSession; className: string; rowProps?: Record<string, unknown>; children?: ReactNode }>): ReactElement {
-  return <div className={className} data-sid={row.sessionId} {...rowProps}>{children}</div>;
+  return (
+    <div className={className} data-sid={row.sessionId} {...rowProps}>
+      {children}
+    </div>
+  );
 }
 
 function rowData(extra: Partial<RowData> = {}): RowData {
   return {
-    id: 'p1', project, bound: null, title: '/demo', name: 'Alpha', done: false, snoozed: false, expanded: false, markHtml: '<i class="mark"></i>',
-    starred: false, starSvg: '<i></i>', stats: [], tail: '', subline: '', taskCount: 0, dotHtml: '<i class="dot"></i>', runningCount: 0,
-    hasStatus: false, searching: false, ordered: false, ...extra,
+    id: 'p1',
+    project,
+    bound: null,
+    title: '/demo',
+    name: 'Alpha',
+    done: false,
+    snoozed: false,
+    expanded: false,
+    markHtml: '<i class="mark"></i>',
+    starred: false,
+    starSvg: '<i></i>',
+    stats: [],
+    tail: '',
+    subline: '',
+    taskCount: 0,
+    dotHtml: '<i class="dot"></i>',
+    runningCount: 0,
+    hasStatus: false,
+    searching: false,
+    ordered: false,
+    ...extra,
   };
 }
 
@@ -69,7 +108,9 @@ describe('a project row the tree does not hold', () => {
   test('takes no click: not the row, the chevron, the square, the + or the leave-out button', () => {
     const { container } = render(<ProjectRowView data={rowData({ searching: true })} selected={false} />);
     for (const selector of ['.proj-row', '.proj-expand', '.mark', '.proj-new', '.proj-exclude-btn']) {
-      act(() => { first(container, selector).click(); });
+      act(() => {
+        first(container, selector).click();
+      });
     }
     expect(env.chooseProjectIcon).not.toHaveBeenCalled();
     expect(env.leaveOutOfSearch).not.toHaveBeenCalled();
@@ -79,25 +120,35 @@ describe('a project row the tree does not hold', () => {
 
   test('one the tree holds leaves its project out of a search', () => {
     const { container } = render(<ProjectRowView data={rowData({ searching: true, bound: project })} selected />);
-    act(() => { first(container, '.proj-exclude-btn').click(); });
+    act(() => {
+      first(container, '.proj-exclude-btn').click();
+    });
     expect(env.leaveOutOfSearch).toHaveBeenCalledWith({ projectId: 'p1' });
     expect(first(container, '.proj-row').classList.contains('selected')).toBe(true);
   });
 });
 
 describe('a project row the tree holds', () => {
-  test('acts on the tree\'s copy of the project for its picture and its + menu, or on the row\'s own when the tree has none', () => {
+  test("acts on the tree's copy of the project for its picture and its + menu, or on the row's own when the tree has none", () => {
     const copy = partly<PProject>({ id: 'p1', name: 'Copy' });
     const { container } = render(<ProjectRowView data={rowData({ bound: project })} selected={false} />);
     env.findTreeProject.mockReturnValue(copy);
-    act(() => { first(container, '.mark').click(); });
+    act(() => {
+      first(container, '.mark').click();
+    });
     expect(env.chooseProjectIcon).toHaveBeenLastCalledWith(copy);
-    act(() => { first(container, '.proj-new').click(); });
+    act(() => {
+      first(container, '.proj-new').click();
+    });
     expect(menus.showNewSessionMenu).toHaveBeenLastCalledWith(copy, null, first(container, '.proj-new'));
     env.findTreeProject.mockReturnValue(null);
-    act(() => { first(container, '.mark').click(); });
+    act(() => {
+      first(container, '.mark').click();
+    });
     expect(env.chooseProjectIcon).toHaveBeenLastCalledWith(project);
-    act(() => { first(container, '.proj-new').click(); });
+    act(() => {
+      first(container, '.proj-new').click();
+    });
     expect(menus.showNewSessionMenu).toHaveBeenLastCalledWith(project, null, first(container, '.proj-new'));
   });
 });
@@ -106,8 +157,12 @@ describe('SearchSessionRow', () => {
   test('a session of a project the tree no longer holds is a row with no click and no leave-out', () => {
     env.findTreeProject.mockReturnValue(null);
     const { container } = render(<SearchSessionRow project={project} session={session('s1')} />);
-    act(() => { first(container, '.proj-search-session').click(); });
-    act(() => { first(container, '.proj-search-exclude').click(); });
+    act(() => {
+      first(container, '.proj-search-session').click();
+    });
+    act(() => {
+      first(container, '.proj-search-exclude').click();
+    });
     expect(env.selectSession).not.toHaveBeenCalled();
     expect(env.leaveOutOfSearch).not.toHaveBeenCalled();
   });
@@ -119,13 +174,19 @@ describe('SearchSessionRow', () => {
     menus.sessionMenuItems.mockReturnValue([{ label: 'Rename' }]);
     const { container } = render(<SearchSessionRow project={project} session={session('s1')} />);
     const row = first(container, '.proj-search-session');
-    act(() => { row.click(); });
+    act(() => {
+      row.click();
+    });
     expect(env.selectSession).toHaveBeenCalledWith(found);
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 4 });
-    act(() => { row.dispatchEvent(event); });
+    act(() => {
+      row.dispatchEvent(event);
+    });
     expect(event.defaultPrevented).toBe(true);
     expect(env.showContextMenu).toHaveBeenCalledWith([{ label: 'Rename' }], { x: 3, y: 4 });
-    act(() => { first(container, '.proj-search-exclude').click(); });
+    act(() => {
+      first(container, '.proj-search-exclude').click();
+    });
     expect(env.leaveOutOfSearch).toHaveBeenCalledWith({ sessionId: 's1' });
   });
 });
@@ -140,12 +201,16 @@ describe('SessionPaneList', () => {
     const { container } = render(<SessionPaneList project={project} />);
     const heading = first(container, '.pane-sec');
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 7, clientY: 8 });
-    act(() => { heading.dispatchEvent(event); });
+    act(() => {
+      heading.dispatchEvent(event);
+    });
     expect(event.defaultPrevented).toBe(true);
     expect(menus.trackMenuItems).toHaveBeenCalledWith(project, track);
     expect(env.showContextMenu).toHaveBeenCalledWith([{ label: 'Rename track' }], { x: 7, y: 8 });
     expect(first(container, '.pane-sec-plus').title).toBe('New session in Alpha track');
-    act(() => { first(container, '.pane-sec-plus').click(); });
+    act(() => {
+      first(container, '.pane-sec-plus').click();
+    });
     expect(env.launchFromTrack).toHaveBeenCalledWith(project, track, first(container, '.pane-sec-plus'));
   });
 
@@ -154,7 +219,7 @@ describe('SessionPaneList', () => {
     env.archivedSessionsOf.mockReturnValue([session('x')]);
     const { container } = render(<SessionPaneList project={project} />);
     const rows = [...container.querySelectorAll<HTMLElement>('[data-sid]')];
-    expect(rows.map(row => row.className)).toEqual(['pane-session', 'pane-session pane-session--archived']);
+    expect(rows.map((row) => row.className)).toEqual(['pane-session', 'pane-session pane-session--archived']);
     expect(container.querySelector('.archived-section')).not.toBeNull();
   });
 
@@ -174,20 +239,26 @@ describe('OtherSessionsList', () => {
     model.otherFolderOpen.mockImplementation((folder: { projectPath: string }) => folder.projectPath === '/demo/loose');
     const { container } = render(<OtherSessionsList rev={1} />);
     const rows = [...container.querySelectorAll<HTMLElement>('[data-sid]')];
-    expect(rows.map(row => row.className)).toEqual(['pane-session', 'pane-session pane-session--archived', 'pane-session']);
-    act(() => { first(container, '.pane-more').click(); });
+    expect(rows.map((row) => row.className)).toEqual(['pane-session', 'pane-session pane-session--archived', 'pane-session']);
+    act(() => {
+      first(container, '.pane-more').click();
+    });
     expect(first(container, '.pane-more').textContent).toBe('+ 1 older');
     expect(env.projectsUi).toMatchObject({ expandedLists: { 'other:/demo/loose': true } });
     expect(bags.render.refreshProjectDrawers).toHaveBeenCalledTimes(1);
   });
 
   test('those set aside have a heading that is no folder: no path, and no session to start', () => {
-    model.sessionsWithoutProject.mockReturnValue([{ folder: { projectPath: '/demo/loose' }, sessions: [session('a')] }, { folder: bags.later, sessions: [session('z')] }]);
+    model.sessionsWithoutProject.mockReturnValue([
+      { folder: { projectPath: '/demo/loose' }, sessions: [session('a')] },
+      { folder: bags.later, sessions: [session('z')] },
+    ]);
     model.otherFolderOpen.mockReturnValue(true);
     const { container } = render(<OtherSessionsList rev={1} />);
     const heads = [...container.querySelectorAll<HTMLElement>('.pane-sec--folder')];
-    expect(heads.map(head => [head.querySelector('.pane-sec-title')?.textContent, head.title, head.querySelector('.pane-sec-plus') !== null])).toEqual([
-      ['demo/loose', '/demo/loose', true], ['Later', 'Set aside until later', false],
+    expect(heads.map((head) => [head.querySelector('.pane-sec-title')?.textContent, head.title, head.querySelector('.pane-sec-plus') !== null])).toEqual([
+      ['demo/loose', '/demo/loose', true],
+      ['Later', 'Set aside until later', false],
     ]);
   });
 });

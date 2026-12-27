@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import {
-  createRecolor,
-  editorPalette,
-  getAppTheme,
-  regionColors,
-  terminalPalette,
-} from '@axiboard/shared/app-themes';
+import { createRecolor, editorPalette, getAppTheme, regionColors, terminalPalette } from '@axiboard/shared/app-themes';
 import { lookOf } from './look';
 import { readSaved } from './saved';
 

@@ -54,7 +54,10 @@ test('a job is saved whole, listed by number and found by id', () => {
   store.saveJob(job(2, { item: { title: 'Two', nested: [1, 2] } }));
   store.saveJob(job(1));
   store.saveJob({ ...job(1), id: 'other', projectId: 'project-2' });
-  assert.deepEqual(store.listJobs(P).map(({ seq }) => seq), [1, 2]);
+  assert.deepEqual(
+    store.listJobs(P).map(({ seq }) => seq),
+    [1, 2],
+  );
   assert.deepEqual(store.getJob(P, '002-job'), job(2, { item: { title: 'Two', nested: [1, 2] } }));
   assert.equal(store.getJob(P, 'other'), null);
   assert.equal(store.getJob('project-2', 'other').projectId, 'project-2');
@@ -85,7 +88,10 @@ test('a row with broken JSON is skipped in the list and is null for the job', ()
   db.prepare("UPDATE factory_jobs SET data = '{broken' WHERE seq = 1").run();
   db.prepare("INSERT INTO factory_jobs (projectId, id, seq, stage, data, updatedAt) VALUES (?, 'scalar', 2, 'queued', '42', '')").run(P);
   db.prepare("INSERT INTO factory_jobs (projectId, id, seq, stage, data, updatedAt) VALUES (?, 'nothing', 4, 'queued', 'null', '')").run(P);
-  assert.deepEqual(store.listJobs(P).map(({ seq }) => seq), [3]);
+  assert.deepEqual(
+    store.listJobs(P).map(({ seq }) => seq),
+    [3],
+  );
   assert.equal(store.getJob(P, '001-job'), null);
   assert.equal(store.getJob(P, 'scalar'), null);
   assert.equal(store.getJob(P, 'nothing'), null);
@@ -101,10 +107,16 @@ test('events come back oldest first, the last ones when there are many', () => {
   store.addEvent(P, 'a', 'note', undefined);
   store.addEvent(P, 'a', 'text', 'done');
   const all = store.events(P, 'a');
-  assert.deepEqual(all.map(({ kind }) => kind), ['stage', 'cost', 'note', 'text']);
+  assert.deepEqual(
+    all.map(({ kind }) => kind),
+    ['stage', 'cost', 'note', 'text'],
+  );
   assert.deepEqual(all[0], { at: '2026-12-18T10:00:01.000Z', kind: 'stage', data: { from: 'queued', to: 'intake' } });
   assert.equal(all[2].data, null);
-  assert.deepEqual(store.events(P, 'a', 2).map(({ kind }) => kind), ['note', 'text']);
+  assert.deepEqual(
+    store.events(P, 'a', 2).map(({ kind }) => kind),
+    ['note', 'text'],
+  );
   assert.deepEqual(store.events('project-2', 'a'), []);
 });
 
@@ -183,7 +195,10 @@ test('deleted jobs go with their events; their items stay known, and their numbe
     store.addEvent(P, `00${seq}-job`, 'k', null);
   }
   store.deleteJobs(P, store.listJobs(P).slice(1));
-  assert.deepEqual(store.listJobs(P).map(({ seq }) => seq), [1]);
+  assert.deepEqual(
+    store.listJobs(P).map(({ seq }) => seq),
+    [1],
+  );
   assert.deepEqual([store.events(P, '001-job').length, store.events(P, '003-job').length], [1, 0]);
   assert.deepEqual(store.knownItems(P), ['todo:2', 'todo:3']);
   assert.equal(store.nextSeq(P), 4);
@@ -205,6 +220,13 @@ test('a project that is forgotten leaves nothing, and the others stay', () => {
   }
   store.forgetProject(P);
   for (const table of ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known']) {
-    assert.deepEqual(db.prepare(`SELECT projectId FROM ${table}`).all().map(({ projectId }) => projectId), ['other'], table);
+    assert.deepEqual(
+      db
+        .prepare(`SELECT projectId FROM ${table}`)
+        .all()
+        .map(({ projectId }) => projectId),
+      ['other'],
+      table,
+    );
   }
 });

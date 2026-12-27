@@ -23,7 +23,7 @@ function todosView(plan: ProjectPlan): WidgetView {
   const count = [open.length ? `${open.length} open` : '', done ? `${done} done` : ''].filter(Boolean).join(' · ');
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: open.map(todo => entryRow(todo, { file: 'todos', canChange })), none, ...(canChange && { addTodo: true }) },
+    body: { kind: 'rows', rows: open.map((todo) => entryRow(todo, { file: 'todos', canChange })), none, ...(canChange && { addTodo: true }) },
     ...(count && { count }),
     total: open.length,
     ...(!canChange && { note: readOnlyNote('todos') }),
@@ -41,7 +41,11 @@ function quickView(plan: ProjectPlan): WidgetView {
 /** How many weeks a chart shows, with this one. */
 const SHOWN = 8;
 
-interface Counted { week: PlanWeek; opened: number; closed: number }
+interface Counted {
+  week: PlanWeek;
+  opened: number;
+  closed: number;
+}
 
 /**
  * What was opened and closed in each of the weeks there is all of, or at least a part. A todo that was closed before the
@@ -51,11 +55,14 @@ function countWeeks({ todos, weeks, since }: PlanSource, now: number): Counted[]
   const start = since?.at ?? Infinity;
   const times = todos.filter(({ done, doneAt }) => !done || doneAt).map(({ createdAt, doneAt }) => ({ opened: Date.parse(createdAt ?? ''), closed: Date.parse(doneAt ?? '') }));
   const ended = weeks.slice(0, weekAt(weeks, now) + 1).map((week, index) => ({ week, end: weeks[index + 1]?.at ?? Infinity }));
-  return ended.filter(({ end }) => end > start).slice(-SHOWN).map(({ week, end }) => {
-    // Those read from the files when the counting began were there before.
-    const isIn = (at: number): boolean => at > start && at >= week.at && at < end;
-    return { week, opened: times.filter(({ opened }) => isIn(opened)).length, closed: times.filter(({ closed }) => isIn(closed)).length };
-  });
+  return ended
+    .filter(({ end }) => end > start)
+    .slice(-SHOWN)
+    .map(({ week, end }) => {
+      // Those read from the files when the counting began were there before.
+      const isIn = (at: number): boolean => at > start && at >= week.at && at < end;
+      return { week, opened: times.filter(({ opened }) => isIn(opened)).length, closed: times.filter(({ closed }) => isIn(closed)).length };
+    });
 }
 
 /** All that a week's columns say. */
@@ -73,7 +80,8 @@ function trendView(plan: PlanSource, now: number): WidgetView {
   const bars = weeks.map((counted, index): Bar => ({
     key: String(counted.week.at),
     label: weekLabel(counted.week, weeks[index - 1]?.week, weeks[index + 1]?.week),
-    share: counted.opened / most, text: String(counted.opened),
+    share: counted.opened / most,
+    text: String(counted.opened),
     second: { share: counted.closed / most, text: String(counted.closed) },
     title: titleOf(counted, index === weeks.length - 1),
   }));
@@ -89,21 +97,21 @@ const todos: WidgetDef = {
   ...CATALOG.todos,
   sources: ['plan'],
   shape: 'rows',
-  view: input => fromSources(input, ['plan'], ({ plan }) => todosView(plan)),
+  view: (input) => fromSources(input, ['plan'], ({ plan }) => todosView(plan)),
 };
 
 const quicktodo: WidgetDef = {
   ...CATALOG.quicktodo,
   sources: ['plan'],
   shape: 'own',
-  view: input => fromSources(input, ['plan'], ({ plan }) => quickView(plan)),
+  view: (input) => fromSources(input, ['plan'], ({ plan }) => quickView(plan)),
 };
 
 const todotrend: WidgetDef = {
   ...CATALOG.todotrend,
   sources: ['plan'],
   shape: 'bars',
-  view: input => fromSources(input, ['plan'], ({ plan }) => trendView(plan, input.now)),
+  view: (input) => fromSources(input, ['plan'], ({ plan }) => trendView(plan, input.now)),
 };
 
 export { quicktodo, todos, todotrend };

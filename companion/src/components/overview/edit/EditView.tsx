@@ -39,7 +39,9 @@ function onArrow(store: EditStore, isGrid: boolean, id: string, { to, isShift }:
 /** While the edit is on screen: what leaves it asks first, Back is Cancel, and another layout that was found is asked about. */
 function useOnPage(open: OpenEdit, inView: boolean, found: EditState['found']): void {
   useEffect(() => (inView ? setInSight(open) : undefined), [open, inView]);
-  useEffect(() => { if (inView && found) askWhichStays(open); }, [open, inView, found]);
+  useEffect(() => {
+    if (inView && found) askWhichStays(open);
+  }, [open, inView, found]);
   useEffect(() => {
     if (!inView) return undefined;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {

@@ -44,9 +44,15 @@ const fsp = fs.promises;
 export const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 export const MAX_MEDIA_PREVIEW_BYTES = 32 * 1024 * 1024;
 const IMAGE_MIME_TYPES: Record<string, string> = {
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-  '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.avif': 'image/avif',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.bmp': 'image/bmp',
+  '.ico': 'image/x-icon',
+  '.avif': 'image/avif',
 };
 
 export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').update(bytes).digest('hex');
@@ -64,20 +70,57 @@ function previewLimit(filePath: string): number {
   return ['image', 'pdf', 'pptx'].includes(previewType(filePath)) ? MAX_MEDIA_PREVIEW_BYTES : MAX_PREVIEW_BYTES;
 }
 export const BINARY_EXTENSIONS = new Set([
-  '.7z', '.a', '.avi', '.bin', '.bmp', '.class', '.db', '.dmg', '.dll', '.doc',
-  '.docx', '.dylib', '.eot', '.exe', '.gif', '.gz', '.ico', '.jar', '.jpeg',
-  '.jpg', '.mov', '.mp3', '.mp4', '.o', '.otf', '.pdf', '.png', '.ppt', '.pptx',
-  '.pyc', '.rar', '.so', '.sqlite', '.sqlite3', '.tar', '.tiff', '.ttf', '.wav',
-  '.webm', '.webp', '.woff', '.woff2', '.xls', '.xlsx', '.xz', '.zip',
+  '.7z',
+  '.a',
+  '.avi',
+  '.bin',
+  '.bmp',
+  '.class',
+  '.db',
+  '.dmg',
+  '.dll',
+  '.doc',
+  '.docx',
+  '.dylib',
+  '.eot',
+  '.exe',
+  '.gif',
+  '.gz',
+  '.ico',
+  '.jar',
+  '.jpeg',
+  '.jpg',
+  '.mov',
+  '.mp3',
+  '.mp4',
+  '.o',
+  '.otf',
+  '.pdf',
+  '.png',
+  '.ppt',
+  '.pptx',
+  '.pyc',
+  '.rar',
+  '.so',
+  '.sqlite',
+  '.sqlite3',
+  '.tar',
+  '.tiff',
+  '.ttf',
+  '.wav',
+  '.webm',
+  '.webp',
+  '.woff',
+  '.woff2',
+  '.xls',
+  '.xlsx',
+  '.xz',
+  '.zip',
 ]);
 
 function isWithinRoot(root: string, target: string): boolean {
   const relative = path.relative(root, target);
-  return relative === '' || (
-    relative !== '..' &&
-    !relative.startsWith('..' + path.sep) &&
-    !path.isAbsolute(relative)
-  );
+  return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
 }
 
 export function resolveProjectEntry(projectPath: string, relativePath: string = ''): { root: string; resolved: string } {
@@ -152,7 +195,11 @@ async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promi
   const type: ProjectEntry['type'] = stat.isDirectory() ? 'directory' : stat.isFile() ? 'file' : 'other';
   let viewable = false;
   if (type === 'file') {
-    try { viewable = await isViewableFileAsync(absolutePath, stat); } catch { /* a file that cannot be read is not one to preview */ }
+    try {
+      viewable = await isViewableFileAsync(absolutePath, stat);
+    } catch {
+      /* a file that cannot be read is not one to preview */
+    }
   }
   return {
     name: dirent.name,
@@ -172,11 +219,13 @@ export async function listProjectDirectory(projectPath: string, relativePath: st
 
   const dirents = await fsp.readdir(resolved, { withFileTypes: true });
   const entries = await mapLimit(dirents, LIST_AT_ONCE, (dirent) => entryOf(root, resolved, dirent));
-  return entries.filter((entry) => entry !== null).sort((a, b) => {
-    if (a.type === 'directory' && b.type !== 'directory') return -1;
-    if (a.type !== 'directory' && b.type === 'directory') return 1;
-    return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-  });
+  return entries
+    .filter((entry) => entry !== null)
+    .sort((a, b) => {
+      if (a.type === 'directory' && b.type !== 'directory') return -1;
+      if (a.type !== 'directory' && b.type === 'directory') return 1;
+      return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    });
 }
 
 export function readProjectFile(projectPath: string, relativePath: string, options?: PreviewOptions): PreviewFileResult {
@@ -188,9 +237,7 @@ export function readProjectFile(projectPath: string, relativePath: string, optio
 export function readPreviewFile(filePath: string, projectRoot: string, { withVersion = false }: PreviewOptions = {}): PreviewFileResult {
   const stat = fs.statSync(filePath);
   if (!isViewableFile(filePath, stat)) {
-    const error: Error & { code?: string } = new Error(stat.size > previewLimit(filePath)
-      ? 'File is too large to preview'
-      : 'File type cannot be previewed');
+    const error: Error & { code?: string } = new Error(stat.size > previewLimit(filePath) ? 'File is too large to preview' : 'File type cannot be previewed');
     if (stat.isFile()) error.code = 'PREVIEW_UNAVAILABLE';
     throw error;
   }
@@ -199,9 +246,7 @@ export function readPreviewFile(filePath: string, projectRoot: string, { withVer
   if (type === 'html') result.previewUrl = createPreviewAssetUrl(filePath, projectRoot);
   if (type === 'pptx') result.previewUrl = createPreviewAssetUrl((require('./app-paths') as typeof import('./app-paths')).page('pptx-preview.html'));
   if (type === 'image' || type === 'pdf' || type === 'pptx') {
-    const mimeType = type === 'pdf' ? 'application/pdf'
-      : type === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-      : IMAGE_MIME_TYPES[path.extname(filePath).toLowerCase()];
+    const mimeType = type === 'pdf' ? 'application/pdf' : type === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : IMAGE_MIME_TYPES[path.extname(filePath).toLowerCase()];
     const bytes = fs.readFileSync(filePath);
     return { ...result, mimeType, base64: bytes.toString('base64'), ...(withVersion && { version: sha1Hex(bytes) }) };
   }
@@ -229,7 +274,9 @@ export async function openFileExternally(filePath: string, projectRoot: string |
   const opening = Promise.resolve(shell.openPath(resolved));
   opening.catch(() => undefined);
   let timer: NodeJS.Timeout | undefined;
-  const waited = new Promise<null>(resolve => { timer = setTimeout(resolve, waitMs, null); });
+  const waited = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, waitMs, null);
+  });
   const error = await Promise.race([opening, waited]).finally(() => clearTimeout(timer));
   if (error) throw new Error(error);
   return error === null ? { filePath: resolved, unconfirmed: true } : { filePath: resolved };

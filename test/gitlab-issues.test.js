@@ -21,19 +21,44 @@ test('a page of issues comes with the counts, the next page and the project it i
     [STATS, counts(251, 1920)],
   ]);
   const result = await issues.list(kit.DIR, { filter: { labels: ['backend'], search: 'a&b' } });
-  assert.deepEqual(calls.map(call => call.endpoint), [
-    '/issues?state=opened&search=a%26b&in=title%2Cdescription&labels=backend&order_by=created_at&sort=desc&with_labels_details=true&per_page=30&page=1',
-    '/issues_statistics?search=a%26b&in=title%2Cdescription&labels=backend',
-  ]);
+  assert.deepEqual(
+    calls.map((call) => call.endpoint),
+    ['/issues?state=opened&search=a%26b&in=title%2Cdescription&labels=backend&order_by=created_at&sort=desc&with_labels_details=true&per_page=30&page=1', '/issues_statistics?search=a%26b&in=title%2Cdescription&labels=backend'],
+  );
   assert.equal(calls[0].method, 'GET');
   assert.equal(result.ok, true);
   assert.deepEqual([result.page, result.nextPage, result.totalCount, result.openCount, result.closedCount], [1, 2, 251, 251, 1920]);
-  assert.deepEqual([result.remote, result.nameWithOwner, result.host, result.remotes], ['origin', 'acme/widgets', 'gitlab.com', [{ name: 'origin', slug: 'acme/widgets' }, { name: 'fork', slug: 'ann/widgets' }]]);
+  assert.deepEqual(
+    [result.remote, result.nameWithOwner, result.host, result.remotes],
+    [
+      'origin',
+      'acme/widgets',
+      'gitlab.com',
+      [
+        { name: 'origin', slug: 'acme/widgets' },
+        { name: 'fork', slug: 'ann/widgets' },
+      ],
+    ],
+  );
   const [first, second] = result.items;
   assert.deepEqual(first, {
-    number: 8, title: 'Count installs', url: 'https://gitlab.com/acme/widgets/-/issues/8', state: 'OPEN', createdAt: '2026-12-18T06:50:01.067Z', closedAt: null,
-    updatedAt: '2026-12-18T08:38:33.556Z', author: 'ann', authorAvatar: 'https://gitlab.com/uploads/-/system/user/avatar/10/avatar.png', comments: 2, upvotes: 3,
-    mergeRequests: 1, confidential: false, locked: false, dueDate: '2027-02-01', weight: null, type: 'issue',
+    number: 8,
+    title: 'Count installs',
+    url: 'https://gitlab.com/acme/widgets/-/issues/8',
+    state: 'OPEN',
+    createdAt: '2026-12-18T06:50:01.067Z',
+    closedAt: null,
+    updatedAt: '2026-12-18T08:38:33.556Z',
+    author: 'ann',
+    authorAvatar: 'https://gitlab.com/uploads/-/system/user/avatar/10/avatar.png',
+    comments: 2,
+    upvotes: 3,
+    mergeRequests: 1,
+    confidential: false,
+    locked: false,
+    dueDate: '2027-02-01',
+    weight: null,
+    type: 'issue',
     labels: [
       { id: 'backend', name: 'backend', color: 'e44d2a', textColor: 'FFFFFF', description: 'Backend work', scoped: false },
       { id: 'type::feature', name: 'type::feature', color: 'a8d695', textColor: '1F1E24', description: '', scoped: true },
@@ -54,13 +79,22 @@ test('the pages after the first keep their counts: only the list is asked for', 
 });
 
 test('a list whose counts cannot be read is still a list', async () => {
-  kit.setUp([[LIST, kit.answer([kit.issue()])], [STATS, kit.refusal(500, '500 Internal Server Error')]]);
+  kit.setUp([
+    [LIST, kit.answer([kit.issue()])],
+    [STATS, kit.refusal(500, '500 Internal Server Error')],
+  ]);
   const unreadable = await issues.list(kit.DIR);
   assert.deepEqual([unreadable.ok, unreadable.items.length, unreadable.openCount], [true, 1, null]);
-  kit.setUp([[LIST, kit.answer([])], [STATS, kit.answer({ statistics: 'none' })]]);
+  kit.setUp([
+    [LIST, kit.answer([])],
+    [STATS, kit.answer({ statistics: 'none' })],
+  ]);
   assert.equal((await issues.list(kit.DIR)).closedCount, null);
-  kit.setUp([[LIST, kit.answer({ not: 'a list' })], [STATS, counts(0, 0)]]);
-  assert.deepEqual(await issues.list(kit.DIR).then(r => [r.items, r.openCount]), [[], 0]);
+  kit.setUp([
+    [LIST, kit.answer({ not: 'a list' })],
+    [STATS, counts(0, 0)],
+  ]);
+  assert.deepEqual(await issues.list(kit.DIR).then((r) => [r.items, r.openCount]), [[], 0]);
 });
 
 test('a request that is not a filter or a page is refused before GitLab is asked', async () => {
@@ -71,7 +105,10 @@ test('a request that is not a filter or a page is refused before GitLab is asked
 });
 
 test('a project without its issues, a refusal and a folder without a GitLab remote are said in words', async () => {
-  kit.setUp([[LIST, kit.refusal(403, '403 Forbidden')], [STATS, kit.refusal(403, '403 Forbidden')]]);
+  kit.setUp([
+    [LIST, kit.refusal(403, '403 Forbidden')],
+    [STATS, kit.refusal(403, '403 Forbidden')],
+  ]);
   const off = await issues.list(kit.DIR);
   assert.equal(off.code, 'forbidden');
   assert.match(off.error, /may be turned off/);
@@ -89,13 +126,24 @@ test('a project without its issues, a refusal and a folder without a GitLab remo
 test('the hosts glab is signed in to are read once for a while, and trusted as GitLab', async () => {
   const remotes = [{ name: 'origin', url: 'git@git.example.com:acme/widgets.git' }];
   let asked = 0;
-  const calls = kit.setUp([[LIST, kit.answer([])], [STATS, counts(0, 0)]], remotes);
+  const calls = kit.setUp(
+    [
+      [LIST, kit.answer([])],
+      [STATS, counts(0, 0)],
+    ],
+    remotes,
+  );
   const glab = require(srcPaths.file('src/main/gitlab/glab'));
-  glab.init({ runGlab: async (args) => {
-    if (args[0] === 'auth') { asked++; return { stdout: JSON.stringify({ hosts: [{ host: 'git.example.com', state: 'success', token_source: 'config' }] }), stderr: '', code: 0 }; }
-    calls.push(args);
-    return args[1].includes('statistics') ? counts(0, 0) : kit.answer([]);
-  } });
+  glab.init({
+    runGlab: async (args) => {
+      if (args[0] === 'auth') {
+        asked++;
+        return { stdout: JSON.stringify({ hosts: [{ host: 'git.example.com', state: 'success', token_source: 'config' }] }), stderr: '', code: 0 };
+      }
+      calls.push(args);
+      return args[1].includes('statistics') ? counts(0, 0) : kit.answer([]);
+    },
+  });
   assert.equal((await issues.list(kit.DIR)).host, 'git.example.com');
   await issues.list(kit.DIR);
   assert.equal(asked, 1);
@@ -129,10 +177,15 @@ test('when no project is found the hosts are asked for again next time: a host s
   let asked = 0;
   kit.setUp([], [{ name: 'origin', url: 'git@example.org:acme/widgets.git' }]);
   const glab = require(srcPaths.file('src/main/gitlab/glab'));
-  glab.init({ runGlab: async (args) => {
-    if (args[0] === 'auth') { asked++; return { stdout: JSON.stringify({ hosts: [] }), stderr: '', code: 0 }; }
-    return kit.refusal(404, '404 Not Found');
-  } });
+  glab.init({
+    runGlab: async (args) => {
+      if (args[0] === 'auth') {
+        asked++;
+        return { stdout: JSON.stringify({ hosts: [] }), stderr: '', code: 0 };
+      }
+      return kit.refusal(404, '404 Not Found');
+    },
+  });
   await issues.list(kit.DIR);
   await issues.list(kit.DIR);
   assert.equal(asked, 2);

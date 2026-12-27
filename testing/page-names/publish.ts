@@ -33,10 +33,21 @@ export function publishAccessor(target: Target, name: string, get: () => unknown
 export function publishVariable<T>(target: Target, name: string, initial: () => T): void {
   let value: T | undefined;
   let made = false;
-  publishAccessor(target, name, () => {
-    if (!made) { value = initial(); made = true; }
-    return value;
-  }, (next: T) => { value = next; made = true; });
+  publishAccessor(
+    target,
+    name,
+    () => {
+      if (!made) {
+        value = initial();
+        made = true;
+      }
+      return value;
+    },
+    (next: T) => {
+      value = next;
+      made = true;
+    },
+  );
 }
 
 /**
@@ -50,7 +61,9 @@ export function defineOwnFunctions(target: object, own: object): void {
       configurable: true,
       enumerable: true,
       get: () => calls[name],
-      set: (value: unknown) => { calls[name] = value; },
+      set: (value: unknown) => {
+        calls[name] = value;
+      },
     });
   }
 }

@@ -17,15 +17,15 @@ export function WindowFrame({ title, children }: { title: string; children: Reac
   const paired = useConnection((s) => !!s.desktop);
   const problem = useConnection((s) => s.unreadable);
   const downloading = useDownload((s) => !!s.current);
-  useEffect(() => { needShell().windows.setTitle(title); }, [title]);
+  useEffect(() => {
+    needShell().windows.setTitle(title);
+  }, [title]);
   // The scroll bars and fields the system draws, as ThemeSync does in the main window.
-  useEffect(() => { showSystemColors(); }, []);
+  useEffect(() => {
+    showSystemColors();
+  }, []);
   if (!paired) {
-    return (
-      <View style={styles.center}>
-        {loaded || problem ? <Text style={styles.text}>{problem ?? 'No computer is paired. Pair with one in the main window.'}</Text> : <ActivityIndicator color={colors.accent} />}
-      </View>
-    );
+    return <View style={styles.center}>{loaded || problem ? <Text style={styles.text}>{problem ?? 'No computer is paired. Pair with one in the main window.'}</Text> : <ActivityIndicator color={colors.accent} />}</View>;
   }
   return (
     <View style={styles.fill}>

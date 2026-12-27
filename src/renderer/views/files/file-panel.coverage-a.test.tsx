@@ -20,7 +20,10 @@ function ready(sessionId = 's1'): void {
   panel.initFilePanel();
   panel.switchPanel(sessionId);
 }
-const settle = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
 
 describe('building the panel', () => {
   test('nothing without the terminal area or its terminals', () => {
@@ -46,7 +49,7 @@ describe('building the panel', () => {
     chat.id = 'chat-view';
     q('#terminal-area').appendChild(chat);
     panel.initFilePanel();
-    expect([...q('#terminal-split').children].slice(0, 2).map(el => el.id)).toEqual(['terminals', 'chat-view']);
+    expect([...q('#terminal-split').children].slice(0, 2).map((el) => el.id)).toEqual(['terminals', 'chat-view']);
   });
 
   test('the header gets the browser button and the IDE Emulation mark before its stop button; without a stop button, at the end', () => {
@@ -94,7 +97,11 @@ describe('building the panel', () => {
   });
 
   test('a panel that was never built has nothing to show or hide', () => {
-    expect(() => { panel.switchPanel('s1'); panel.switchPanel(null); panel.toggleProjectBrowser(); }).not.toThrow();
+    expect(() => {
+      panel.switchPanel('s1');
+      panel.switchPanel(null);
+      panel.toggleProjectBrowser();
+    }).not.toThrow();
     expect(document.getElementById('file-panel')).toBeNull();
   });
 });
@@ -311,7 +318,7 @@ describe('closing and saving a diff', () => {
     expect(() => panel.handleClose()).not.toThrow();
   });
 
-  test('the x of a file closes its tab in the session\'s tabs; with the tab gone, the panel closes', () => {
+  test("the x of a file closes its tab in the session's tabs; with the tab gone, the panel closes", () => {
     ready();
     panel.openFileTab('s1', { filePath: '/p/a.ts', content: 'a' });
     panel.handleClose();

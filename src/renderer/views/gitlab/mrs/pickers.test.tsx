@@ -87,7 +87,10 @@ describe('labels and people in the popover', () => {
     const { done } = pick('labels', unchecked<never>([bug]));
     await opened().read('');
     opened().onClose(new Set(['ui', 'bug', 'ghost']));
-    expect(done).toHaveBeenCalledWith([{ name: 'ui', color: '0000ff', description: '' }, { name: 'bug', color: 'd9534f', description: 'Broken' }]);
+    expect(done).toHaveBeenCalledWith([
+      { name: 'ui', color: '0000ff', description: '' },
+      { name: 'bug', color: 'd9534f', description: 'Broken' },
+    ]);
   });
 
   test('candidates that cannot be read pass the error on; a person with no avatar or a label with no colour is as it is', async () => {
@@ -103,14 +106,17 @@ describe('labels and people in the popover', () => {
 });
 
 describe('a milestone in a menu', () => {
-  const items = [{ id: 4, iid: 1, title: '1.0', state: 'active', dueDate: '2027-01-01' }, { id: 5, iid: 2, title: '2.0', state: 'active', dueDate: null }];
+  const items = [
+    { id: 4, iid: 1, title: '1.0', state: 'active', dueDate: '2027-01-01' },
+    { id: 5, iid: 2, title: '2.0', state: 'active', dueDate: null },
+  ];
 
   test('lists "No milestone" and the active ones, the current ticked, and a choice is handed over', async () => {
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true, items });
     const done = vi.fn();
     await pickMilestone(ctl, document.createElement('button'), { id: 5 }, done);
-    expect(rows().map(row => row.label ?? row.head)).toEqual(['Set milestone', 'No milestone', '1.0', '2.0']);
-    expect(rows().map(row => Boolean(row.icon))).toEqual([false, false, false, true]);
+    expect(rows().map((row) => row.label ?? row.head)).toEqual(['Set milestone', 'No milestone', '1.0', '2.0']);
+    expect(rows().map((row) => Boolean(row.icon))).toEqual([false, false, false, true]);
     expect(rows()[2]?.hint).toMatch(/^due /);
     expect(rows()[3]?.hint).toBeUndefined();
     rows()[2]?.onClick?.();
@@ -122,7 +128,7 @@ describe('a milestone in a menu', () => {
   test('with no milestone held, "No milestone" is ticked; a milestone list that is missing is an empty one', async () => {
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true });
     await pickMilestone(ctl, document.createElement('button'), null, vi.fn());
-    expect(rows().map(row => Boolean(row.icon))).toEqual([false, true]);
+    expect(rows().map((row) => Boolean(row.icon))).toEqual([false, true]);
   });
 
   test('milestones that cannot be read are said over the view', async () => {
@@ -138,12 +144,18 @@ describe('a milestone in a menu', () => {
 
 describe('a branch in a menu', () => {
   test('lists the branches, the default one marked and the current ticked, and a choice is handed over', async () => {
-    world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true, items: [{ name: 'main', default: true }, { name: 'dev', default: false }] });
+    world.api.getGitlabMergeRequestCandidates.mockResolvedValue({
+      ok: true,
+      items: [
+        { name: 'main', default: true },
+        { name: 'dev', default: false },
+      ],
+    });
     const done = vi.fn();
     await pickBranch({ ctl, anchor: document.createElement('button'), current: 'dev', done, head: 'Source branch' });
-    expect(rows().map(row => row.label ?? row.head)).toEqual(['Source branch', 'main', 'dev']);
-    expect(rows().map(row => row.hint)).toEqual([undefined, 'default', undefined]);
-    expect(rows().map(row => Boolean(row.icon))).toEqual([false, false, true]);
+    expect(rows().map((row) => row.label ?? row.head)).toEqual(['Source branch', 'main', 'dev']);
+    expect(rows().map((row) => row.hint)).toEqual([undefined, 'default', undefined]);
+    expect(rows().map((row) => Boolean(row.icon))).toEqual([false, false, true]);
     rows()[1]?.onClick?.();
     expect(done).toHaveBeenCalledWith('main');
   });
@@ -157,7 +169,6 @@ describe('a branch in a menu', () => {
     expect(ctl.data.notice?.text).toBe('Nope');
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true });
     await pickBranch({ ctl, anchor: document.createElement('button'), current: '', done: vi.fn(), head: 'Branch' });
-    expect(rows().map(row => row.head)).toEqual(['Branch']);
+    expect(rows().map((row) => row.head)).toEqual(['Branch']);
   });
 });
-

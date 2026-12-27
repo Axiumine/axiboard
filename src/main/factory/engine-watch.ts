@@ -82,9 +82,17 @@ async function watchBases(ctx: EngineCtx, projectId: string): Promise<void> {
   if (watched.length === 0 || now - (ctx.reconciled.get(key) ?? 0) < LOOK_MS) return;
   ctx.reconciled.set(key, now);
   const done = new Set<string>();
-  for (const one of watched) await guard(ctx, `checks after the merge of ${one.jobId}`, async () => { if (await lookAt(ctx, projectId, one)) done.add(one.commit); });
+  for (const one of watched)
+    await guard(ctx, `checks after the merge of ${one.jobId}`, async () => {
+      if (await lookAt(ctx, projectId, one)) done.add(one.commit);
+    });
   // Read again: another merge may have ended meanwhile.
-  if (done.size > 0) keep(ctx, projectId, watchedOf(ctx, projectId).filter(({ commit }) => !done.has(commit)));
+  if (done.size > 0)
+    keep(
+      ctx,
+      projectId,
+      watchedOf(ctx, projectId).filter(({ commit }) => !done.has(commit)),
+    );
 }
 
 export { watchBases, watchMerge };

@@ -38,7 +38,10 @@ type FileIconHtmlOptions = {
  * -rust, __rust__); the data keeps one, and a name is looked up the same way.
  */
 function folderBaseName(name: string | null | undefined): string {
-  return String(name || '').toLowerCase().replace(/^(?:__|\.|_|-)/, '').replace(/__$/, '');
+  return String(name || '')
+    .toLowerCase()
+    .replace(/^(?:__|\.|_|-)/, '')
+    .replace(/__$/, '');
 }
 
 /** The icon's name in `theme` for a file, or a folder with { dir: true, open }. */
@@ -85,9 +88,4 @@ function fileIconHtml(name: string | null | undefined, opts: FileIconHtmlOptions
 
 export type { FileIconTheme, FileIconHtmlOptions };
 
-export {
-  folderBaseName,
-  fileIconName,
-  fileIconFile,
-  fileIconHtml,
-};
+export { folderBaseName, fileIconName, fileIconFile, fileIconHtml };

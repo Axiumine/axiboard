@@ -32,7 +32,12 @@ interface HandProcessDeps {
   touched: () => void;
 }
 
-interface Question { answer: (answer: Answer) => void; fail: (err: Error) => void; timer: NodeJS.Timeout; isAct: boolean }
+interface Question {
+  answer: (answer: Answer) => void;
+  fail: (err: Error) => void;
+  timer: NodeJS.Timeout;
+  isAct: boolean;
+}
 type IsOne = (question: Question) => boolean;
 interface Running {
   child: HandChild;
@@ -57,7 +62,9 @@ const ACT_MS = MOST_MS + AFTER_ACT_MS;
 const GONE = 'What moves the mouse here has ended';
 
 /** Nothing else ends one that hangs in a call of the system's. */
-const end = ({ child }: Pick<Running, 'child'>): void => { child.kill('SIGKILL'); };
+const end = ({ child }: Pick<Running, 'child'>): void => {
+  child.kill('SIGKILL');
+};
 const isMessage = (message: unknown): message is FromHands => isRecord(message) && (typeof message.id === 'number' || typeof message.event === 'string');
 
 export class HandProcess implements Hands {
@@ -78,7 +85,9 @@ export class HandProcess implements Hands {
     if (!running) return;
     this.running = null;
     running.child.stdin.end();
-    running.ending = setTimeout(() => { end(running); }, ANSWER_MS);
+    running.ending = setTimeout(() => {
+      end(running);
+    }, ANSWER_MS);
     // An act ends too, and it still says how far it came.
     this.failAll(running, new Refusal(CANCELLED), ({ isAct }) => !isAct);
   }
@@ -109,7 +118,10 @@ export class HandProcess implements Hands {
   }
 
   stop(): void {
-    if (this.running) this.ask({ do: 'stop' }, AFTER_ACT_MS).catch(() => { /* It ended, so it does nothing. */ });
+    if (this.running)
+      this.ask({ do: 'stop' }, AFTER_ACT_MS).catch(() => {
+        /* It ended, so it does nothing. */
+      });
   }
 
   private targetOf(answer: Answer): Target | null {
@@ -131,7 +143,9 @@ export class HandProcess implements Hands {
     const id = this.last;
     const answer = await new Promise<Answer>((resolve, fail) => {
       // One that does not answer may hold something down: it ends, and another lets go.
-      const timer = setTimeout(() => { end(running); }, within);
+      const timer = setTimeout(() => {
+        end(running);
+      }, within);
       running.asked.set(id, { answer: resolve, fail, timer, isAct: asked.do === 'act' });
       running.child.stdin.write(`${JSON.stringify({ id, ...asked })}\n`);
     });
@@ -148,11 +162,20 @@ export class HandProcess implements Hands {
     const child = this.deps.start();
     const running: Running = { child, asked: new Map(), lent: [], held: [], key: null, isGone: false, isLast };
     child.stdout.setEncoding('utf8');
-    child.stdout.on('data', linesOf((line) => { this.hear(running, JSON.parse(line)); }));
+    child.stdout.on(
+      'data',
+      linesOf((line) => {
+        this.hear(running, JSON.parse(line));
+      }),
+    );
     // Writing to one that is gone is no error of its own: that it is gone is told by its end.
     child.stdin.on('error', () => {});
-    child.on('error', () => { this.gone(running, null); });
-    child.on('close', (code) => { this.gone(running, code); });
+    child.on('error', () => {
+      this.gone(running, null);
+    });
+    child.on('close', (code) => {
+      this.gone(running, code);
+    });
     return running;
   }
 
@@ -170,10 +193,17 @@ export class HandProcess implements Hands {
 
   private hearOf(running: Running, message: Extract<FromHands, { event: string }>): void {
     switch (message.event) {
-      case 'lends': running.lent = message.lent; break;
-      case 'holds': running.held = message.held; break;
-      case 'waits': clearTimeout(running.ending); break;
-      case 'touched': if (running === this.running) this.deps.touched();
+      case 'lends':
+        running.lent = message.lent;
+        break;
+      case 'holds':
+        running.held = message.held;
+        break;
+      case 'waits':
+        clearTimeout(running.ending);
+        break;
+      case 'touched':
+        if (running === this.running) this.deps.touched();
     }
   }
 
@@ -189,7 +219,9 @@ export class HandProcess implements Hands {
     const last = this.follow(true);
     last.child.stdin.write(`${JSON.stringify({ id: 0, do: 'let-go', key: running.key, lent: running.lent, held: running.held })}\n`);
     last.child.stdin.end();
-    last.ending = setTimeout(() => { end(last); }, ANSWER_MS);
+    last.ending = setTimeout(() => {
+      end(last);
+    }, ANSWER_MS);
   }
 
   private failAll(running: Running, why: Error, which: IsOne = () => true): void {

@@ -15,10 +15,19 @@ import { fields, isBool, isInt, isString, optional } from './remote-checks';
 const isId = isString(200);
 const isCondition = fields({ commits: isBool, checks: isBool, pulls: isBool, command: optional(isString(4000)) });
 
-allow('test-schedule-check', [fields({
-  projectId: optional(isId), trackId: optional(isId), cwd: optional(isString(4096)), cli: optional(isString(40)),
-  scheduleId: optional(isId), condition: isCondition,
-}, ['condition'])]);
+allow('test-schedule-check', [
+  fields(
+    {
+      projectId: optional(isId),
+      trackId: optional(isId),
+      cwd: optional(isString(4096)),
+      cli: optional(isString(40)),
+      scheduleId: optional(isId),
+      condition: isCondition,
+    },
+    ['condition'],
+  ),
+]);
 
 /** A task as 'list-schedules' gives it: a row of the database. */
 const isTask = (value: unknown): value is ScheduleRow & CalendarSchedule => typeof fieldsOf(value)['id'] === 'string';

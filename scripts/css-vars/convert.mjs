@@ -19,11 +19,7 @@ const palette = existsSync(PALETTE_CSS) ? readPalette(read(PALETTE_CSS)) : {};
 const originals = Object.fromEntries(SHEETS.map((sheet) => [sheet, substitute(read(join(LEGACY, sheet)), palette)]));
 const { converted, variables } = convertSheets(originals);
 
-const outputs = [
-  ...SHEETS.map((sheet) => [join(LEGACY, sheet), converted[sheet]]),
-  [PALETTE_CSS, paletteCss(variables)],
-  [MANIFEST, manifestJson(variables)],
-];
+const outputs = [...SHEETS.map((sheet) => [join(LEGACY, sheet), converted[sheet]]), [PALETTE_CSS, paletteCss(variables)], [MANIFEST, manifestJson(variables)]];
 let stale = 0;
 for (const [path, text] of outputs) {
   if (existsSync(path) && read(path) === text) continue;

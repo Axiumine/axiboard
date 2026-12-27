@@ -26,9 +26,7 @@ const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): s
 // Without the legacy file (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'dialogs.js'));
 
-const PAGE = '<!doctype html><html><body><button id="anchor"></button>'
-  + ['icons.js', 'session-config.js', 'session-config-form.js', 'utils.js', 'dialogs.js'].map(src => `<script src="${src}"></script>`).join('')
-  + '</body></html>';
+const PAGE = '<!doctype html><html><body><button id="anchor"></button>' + ['icons.js', 'session-config.js', 'session-config-form.js', 'utils.js', 'dialogs.js'].map((src) => `<script src="${src}"></script>`).join('') + '</body></html>';
 
 type Fn = (...args: unknown[]) => unknown;
 const isFn = (v: unknown): v is Fn => typeof v === 'function';
@@ -47,7 +45,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     installLayout(win);
     const steps: unknown[] = [];
     const outcomes: Promise<unknown>[] = [];
-    const htmlOf = (selector: string) => [...legacy.document.querySelectorAll(selector)].map(el => golden.normalizeHtml(el));
+    const htmlOf = (selector: string) => [...legacy.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(el));
 
     const run = (op: Op): unknown => {
       const rec = world.rec;
@@ -60,40 +58,62 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
           const onAdded = op.onAdded === true ? (path: unknown) => rec('onAdded', path) : op.onAdded;
           return op.onAdded === undefined ? page('showAddProjectDialog') : page('showAddProjectDialog', { onAdded });
         }
-        case 'popover': return page('showNewSessionPopover', op.project, placeAnchor(win, op));
-        case 'launchTerminal': return op.show === undefined ? page('launchTerminalSession', op.project) : page('launchTerminalSession', op.project, { show: op.show });
-        case 'openRaw': return op.noOptions ? page('openRawTerminalSession', op.session) : page('openRawTerminalSession', op.session, op.show === undefined ? {} : { show: op.show });
-        case 'fork': return page('forkSession', op.session, op.project);
-        case 'resolveDefaults': return page('resolveDefaultSessionOptions', op.project);
-        case 'runtimeLabel': return page('runtimeLabel', op.runtime);
+        case 'popover':
+          return page('showNewSessionPopover', op.project, placeAnchor(win, op));
+        case 'launchTerminal':
+          return op.show === undefined ? page('launchTerminalSession', op.project) : page('launchTerminalSession', op.project, { show: op.show });
+        case 'openRaw':
+          return op.noOptions ? page('openRawTerminalSession', op.session) : page('openRawTerminalSession', op.session, op.show === undefined ? {} : { show: op.show });
+        case 'fork':
+          return page('forkSession', op.session, op.project);
+        case 'resolveDefaults':
+          return page('resolveDefaultSessionOptions', op.project);
+        case 'runtimeLabel':
+          return page('runtimeLabel', op.runtime);
       }
     };
 
     const driver: Driver = {
       world,
       async call(op) {
-        await legacy.run(() => { outcomes.push(outcomeOf(() => run(op))); });
+        await legacy.run(() => {
+          outcomes.push(outcomeOf(() => run(op)));
+        });
       },
-      click: async sel => { await legacy.click(sel); },
-      input: async (sel, value) => { await legacy.input(sel, value); },
-      change: async (sel, value) => { await legacy.change(sel, value); },
-      keydown: async (sel, key, mods) => { await legacy.keydown(sel, key, mods); },
-      dispatch: async (sel, type) => { await legacy.dispatch(sel, type, {}, 'MouseEvent'); },
-      tick: ms => legacy.tick(ms),
+      click: async (sel) => {
+        await legacy.click(sel);
+      },
+      input: async (sel, value) => {
+        await legacy.input(sel, value);
+      },
+      change: async (sel, value) => {
+        await legacy.change(sel, value);
+      },
+      keydown: async (sel, key, mods) => {
+        await legacy.keydown(sel, key, mods);
+      },
+      dispatch: async (sel, type) => {
+        await legacy.dispatch(sel, type, {}, 'MouseEvent');
+      },
+      tick: (ms) => legacy.tick(ms),
       settle: () => golden.settle(),
       setResult: (method, result) => legacy.fake.setResult(method, result),
-      removeGlobal: name => { win[name] = undefined; },
+      removeGlobal: (name) => {
+        win[name] = undefined;
+      },
       snap(label) {
         const active = legacy.document.activeElement;
-        steps.push(stepOf(label, {
-          overlayHtml: htmlOf('.new-session-overlay'),
-          addProjectHtml: htmlOf('.add-project-overlay'),
-          popoverHtml: htmlOf('.new-session-popover'),
-          calls: legacy.fake.take(),
-          effects: world.effects.splice(0),
-          world: world.state(),
-          focus: active && active !== legacy.document.body ? (active.id || active.className) : null,
-        }));
+        steps.push(
+          stepOf(label, {
+            overlayHtml: htmlOf('.new-session-overlay'),
+            addProjectHtml: htmlOf('.add-project-overlay'),
+            popoverHtml: htmlOf('.new-session-popover'),
+            calls: legacy.fake.take(),
+            effects: world.effects.splice(0),
+            world: world.state(),
+            focus: active && active !== legacy.document.body ? active.id || active.className : null,
+          }),
+        );
       },
     };
     await scenario.run(driver);

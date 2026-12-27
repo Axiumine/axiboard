@@ -17,7 +17,7 @@ const ICON: Record<Kind, string> = { ok: 'pass', fail: 'fail', wait: 'pending', 
 /** The jobs grouped by stage, in the order GitLab lists them. */
 export function byStage(jobs: JobView[]): [stage: string, jobs: JobView[]][] {
   const stages = new Map<string, JobView[]>();
-  for (const job of jobs) stages.set(job.stage, [...stages.get(job.stage) ?? [], job]);
+  for (const job of jobs) stages.set(job.stage, [...(stages.get(job.stage) ?? []), job]);
   return [...stages];
 }
 
@@ -31,17 +31,55 @@ function Job({ job }: Readonly<{ job: JobView }>): ReactElement {
       <span className="pr-check-name">{job.name}</span>
       <span className="pr-check-title">{`${words}${job.allowFailure && kind === 'fail' ? ' (allowed to fail)' : ''}`}</span>
       <span className="pr-check-time">{durationText(job.duration)}</span>
-      {job.url ? <button type="button" className="pr-link-btn" onClick={() => { void window.api.openExternal(job.url); }}>View</button> : null}
+      {job.url ? (
+        <button
+          type="button"
+          className="pr-link-btn"
+          onClick={() => {
+            void window.api.openExternal(job.url);
+          }}
+        >
+          View
+        </button>
+      ) : null}
     </div>
   );
 }
 
 function Jobs({ ctx, pipeline }: Readonly<{ ctx: MrCtx; pipeline: PipelineView }>): ReactElement {
   const part = ctx.detail.jobs.get(pipeline.id);
-  if (!part) return <div className="pr-muted"><span className="git-loading-dot"></span>Reading the jobs…</div>;
+  if (!part)
+    return (
+      <div className="pr-muted">
+        <span className="git-loading-dot"></span>Reading the jobs…
+      </div>
+    );
   return (
-    <PartShell part={part} what="jobs" retry={() => { void loadJobs(ctx.ctl, ctx.iid, pipeline.id); }}>
-      {jobs => <>{jobs.length ? byStage(jobs).map(([stage, list]) => <div key={stage} className="pr-check-group"><div className="pr-check-group-head"><span>{stage}</span></div>{list.map(job => <Job key={job.id} job={job} />)}</div>) : <div className="pr-muted">No jobs.</div>}</>}
+    <PartShell
+      part={part}
+      what="jobs"
+      retry={() => {
+        void loadJobs(ctx.ctl, ctx.iid, pipeline.id);
+      }}
+    >
+      {(jobs) => (
+        <>
+          {jobs.length ? (
+            byStage(jobs).map(([stage, list]) => (
+              <div key={stage} className="pr-check-group">
+                <div className="pr-check-group-head">
+                  <span>{stage}</span>
+                </div>
+                {list.map((job) => (
+                  <Job key={job.id} job={job} />
+                ))}
+              </div>
+            ))
+          ) : (
+            <div className="pr-muted">No jobs.</div>
+          )}
+        </>
+      )}
     </PartShell>
   );
 }
@@ -56,7 +94,19 @@ function Pipeline({ ctx, pipeline }: Readonly<{ ctx: MrCtx; pipeline: PipelineVi
         <button type="button" className="pr-link-btn" aria-expanded={open} onClick={() => togglePipeline(ctx.ctl, ctx.iid, pipeline.id)}>{`Pipeline #${pipeline.iid || pipeline.id}`}</button>
         <span>{[words, pipeline.source.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</span>
         <When iso={pipeline.updatedAt ?? pipeline.createdAt} />
-        {pipeline.url ? <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" title="Open the pipeline on GitLab" aria-label="Open the pipeline on GitLab" onClick={() => { void window.api.openExternal(pipeline.url); }}><Icon name="globe" size={12} /></button> : null}
+        {pipeline.url ? (
+          <button
+            type="button"
+            className="ws-btn ws-btn--sm ws-btn--icon"
+            title="Open the pipeline on GitLab"
+            aria-label="Open the pipeline on GitLab"
+            onClick={() => {
+              void window.api.openExternal(pipeline.url);
+            }}
+          >
+            <Icon name="globe" size={12} />
+          </button>
+        ) : null}
       </div>
       {open ? <Jobs ctx={ctx} pipeline={pipeline} /> : null}
     </div>
@@ -66,8 +116,14 @@ function Pipeline({ ctx, pipeline }: Readonly<{ ctx: MrCtx; pipeline: PipelineVi
 export function Pipelines({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
   const { ctl, iid, detail } = ctx;
   return (
-    <PartShell part={detail.pipelines} what="pipelines" retry={() => { void loadPart(ctl, iid, 'pipelines'); }}>
-      {pipelines => <div className="pr-checks">{pipelines.length ? pipelines.map(pipeline => <Pipeline key={pipeline.id} ctx={ctx} pipeline={pipeline} />) : <div className="pr-muted">This merge request has no pipelines.</div>}</div>}
+    <PartShell
+      part={detail.pipelines}
+      what="pipelines"
+      retry={() => {
+        void loadPart(ctl, iid, 'pipelines');
+      }}
+    >
+      {(pipelines) => <div className="pr-checks">{pipelines.length ? pipelines.map((pipeline) => <Pipeline key={pipeline.id} ctx={ctx} pipeline={pipeline} />) : <div className="pr-muted">This merge request has no pipelines.</div>}</div>}
     </PartShell>
   );
 }

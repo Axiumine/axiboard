@@ -21,7 +21,15 @@ export function storedSettingsOf(over: Partial<FactorySettings> = {}): FactorySe
 
 export function stateOf(over: Partial<FactoryState> = {}, settings: Partial<FactorySettings> = {}): FactoryState {
   return {
-    projectId: 'p1', settings: settingsOf(settings), paused: false, jobs: [], marks: [], quota: null, running: 0, startedToday: 0, ...over,
+    projectId: 'p1',
+    settings: settingsOf(settings),
+    paused: false,
+    jobs: [],
+    marks: [],
+    quota: null,
+    running: 0,
+    startedToday: 0,
+    ...over,
   };
 }
 

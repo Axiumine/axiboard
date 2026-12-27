@@ -8,7 +8,13 @@ import { closeOpenSidePicker, openPrSidePicker } from '../pull-requests/side-pic
 import type { PickItem } from '../pull-requests/side-picker';
 
 /** The labels or the people to choose from, with `current` ticked, read by `read`. A click on the button while it is open closes it. */
-export function openItemPicker<T extends PickItem>({ side, anchor, current, done, read }: {
+export function openItemPicker<T extends PickItem>({
+  side,
+  anchor,
+  current,
+  done,
+  read,
+}: {
   side: 'labels' | 'assignees';
   anchor: HTMLElement;
   current: T[];
@@ -18,15 +24,19 @@ export function openItemPicker<T extends PickItem>({ side, anchor, current, done
 }): void {
   if (closeOpenSidePicker()) return;
   // Every label or person seen, so what is chosen comes back whole.
-  const seen = new Map<string, T>(current.map(item => [String(item.id), item]));
+  const seen = new Map<string, T>(current.map((item) => [String(item.id), item]));
   openPrSidePicker({
-    side, anchor, current: new Map(seen),
+    side,
+    anchor,
+    current: new Map(seen),
     read: async (query) => {
       const result = await read(query);
       for (const item of result.items || []) seen.set(String(item.id), item);
       return result;
     },
-    onClose: (chosen) => { done([...chosen].map(id => seen.get(id)).filter((item): item is T => !!item)); },
+    onClose: (chosen) => {
+      done([...chosen].map((id) => seen.get(id)).filter((item): item is T => !!item));
+    },
   });
 }
 
@@ -35,13 +45,9 @@ const hintOf = (hint: string | undefined): { hint?: string } => (hint ? { hint }
 const dueText = (iso: string | null | undefined): string | undefined => (iso ? `due ${new Date(iso).toLocaleDateString()}` : undefined);
 
 /** The milestones in a menu, and "No milestone"; `done` gets the one chosen (null: none). */
-export function showMilestoneMenu<M extends { id: string | number; title: string; dueOn?: string | null }>(
-  milestones: readonly M[], current: { id: string | number } | null, anchor: Element, done: (chosen: M | null) => void,
-): void {
+export function showMilestoneMenu<M extends { id: string | number; title: string; dueOn?: string | null }>(milestones: readonly M[], current: { id: string | number } | null, anchor: Element, done: (chosen: M | null) => void): void {
   const check = PICONS.check(13);
-  showContextMenu([
-    { head: 'Set milestone' },
-    { label: 'No milestone', icon: current ? '' : check, onClick: () => done(null) },
-    ...milestones.map(milestone => ({ label: milestone.title, icon: current?.id === milestone.id ? check : '', ...hintOf(dueText(milestone.dueOn)), onClick: () => done(milestone) })),
-  ], { anchor });
+  showContextMenu([{ head: 'Set milestone' }, { label: 'No milestone', icon: current ? '' : check, onClick: () => done(null) }, ...milestones.map((milestone) => ({ label: milestone.title, icon: current?.id === milestone.id ? check : '', ...hintOf(dueText(milestone.dueOn)), onClick: () => done(milestone) }))], {
+    anchor,
+  });
 }

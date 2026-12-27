@@ -15,7 +15,7 @@ const { installWorktrees } = require('../testing/worktrees-vm');
 const cliTable = require('../testing/page-helpers').cliTableScript();
 
 function loadContext(extra = {}) {
-  const icon = name => () => `<svg data-icon="${name}"></svg>`;
+  const icon = (name) => () => `<svg data-icon="${name}"></svg>`;
   const context = vm.createContext({
     window: { api: { platform: 'darwin' } },
     ICONS: new Proxy({}, { get: (_t, name) => icon(name) }),
@@ -28,14 +28,29 @@ function loadContext(extra = {}) {
 
 // Values built in the vm are objects of its realm; a JSON round-trip makes
 // them comparable with deepEqual here.
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 function wt(p, extra = {}) {
   return {
-    path: p, head: 'abcdef1234567890', branch: '', detached: false, bare: false,
-    locked: false, lockReason: '', prunable: false, prunableReason: '', isMain: false,
-    exists: true, kind: 'classic', attached: false, dirty: false, ahead: null, behind: null,
-    lastCommit: null, created: null, ...extra,
+    path: p,
+    head: 'abcdef1234567890',
+    branch: '',
+    detached: false,
+    bare: false,
+    locked: false,
+    lockReason: '',
+    prunable: false,
+    prunableReason: '',
+    isMain: false,
+    exists: true,
+    kind: 'classic',
+    attached: false,
+    dirty: false,
+    ahead: null,
+    behind: null,
+    lastCommit: null,
+    created: null,
+    ...extra,
   };
 }
 
@@ -47,7 +62,7 @@ const claude = wt('/w/app/.claude/worktrees/fix', { branch: 'fix', kind: 'claude
 test('sorting keeps the main worktree first and puts unknown creation times last', () => {
   const ctx = loadContext();
   const list = [beta, main, claude, alpha];
-  const order = (o) => plain(ctx.wtSortWorktrees(list, o).map(item => item.branch));
+  const order = (o) => plain(ctx.wtSortWorktrees(list, o).map((item) => item.branch));
   assert.deepEqual(order('default'), ['main', 'beta', 'fix', 'alpha']);
   assert.deepEqual(order('nameAsc'), ['main', 'alpha', 'beta', 'fix']);
   assert.deepEqual(order('nameDesc'), ['main', 'fix', 'beta', 'alpha']);
@@ -62,7 +77,7 @@ test('sorting by last modification and by uncommitted changes', () => {
   const c = wt('/w/c', { branch: 'c', modified: null });
   const d = wt('/w/d', { branch: 'd', modified: 200, dirty: true });
   const list = [a, b, main, c, d];
-  const order = (o) => plain(ctx.wtSortWorktrees(list, o).map(item => item.branch));
+  const order = (o) => plain(ctx.wtSortWorktrees(list, o).map((item) => item.branch));
   assert.deepEqual(order('modifiedDesc'), ['main', 'a', 'd', 'b', 'c']);
   assert.deepEqual(order('modifiedAsc'), ['main', 'b', 'd', 'a', 'c']);
   // Those with changes first, each part newest first.
@@ -83,21 +98,26 @@ test('the filter keeps the worktrees it names, the main one included, and hides 
     { id: 'b', name: 'lib', mainPath: '/w/lib', worktrees: [wt('/w/lib', { isMain: true, branch: 'main', kind: 'main' })] },
   ];
   const running = new Map([['/w/app.worktrees/ahead', [{ sessionId: 's' }]]]);
-  const shown = (filter) => plain(ctx.wtVisibleRepositories(repos, '', 'default', filter, running)
-    .map(g => [g.repo.name, g.worktrees.map(w => w.branch)]));
-  assert.deepEqual(shown('all'), [['app', ['main', 'dirty', 'ahead', 'gone', 'fix', 'cx', 'pr']], ['lib', ['main']]]);
+  const shown = (filter) => plain(ctx.wtVisibleRepositories(repos, '', 'default', filter, running).map((g) => [g.repo.name, g.worktrees.map((w) => w.branch)]));
+  assert.deepEqual(shown('all'), [
+    ['app', ['main', 'dirty', 'ahead', 'gone', 'fix', 'cx', 'pr']],
+    ['lib', ['main']],
+  ]);
   assert.deepEqual(shown('changes'), [['app', ['main', 'dirty']]]);
   assert.deepEqual(shown('unpushed'), [['app', ['ahead']]]);
   assert.deepEqual(shown('running'), [['app', ['ahead']]]);
   assert.deepEqual(shown('attached'), [['app', ['ahead', 'pr']]]);
-  assert.deepEqual(shown('unattached'), [['app', ['main', 'dirty', 'gone', 'fix', 'cx']], ['lib', ['main']]]);
+  assert.deepEqual(shown('unattached'), [
+    ['app', ['main', 'dirty', 'gone', 'fix', 'cx']],
+    ['lib', ['main']],
+  ]);
   assert.deepEqual(shown('locked'), [['app', ['gone']]]);
   assert.deepEqual(shown('missing'), [['app', ['gone']]]);
   assert.deepEqual(shown('claude'), [['app', ['fix']]]);
   assert.deepEqual(shown('codex'), [['app', ['cx']]]);
   assert.deepEqual(shown('axiboard'), [['app', ['pr']]]);
   // The search narrows what the filter keeps.
-  assert.deepEqual(plain(ctx.wtVisibleRepositories(repos, 'pr', 'default', 'attached', running).map(g => g.worktrees.map(w => w.branch))), [['pr']]);
+  assert.deepEqual(plain(ctx.wtVisibleRepositories(repos, 'pr', 'default', 'attached', running).map((g) => g.worktrees.map((w) => w.branch))), [['pr']]);
   // Every filter the combo offers is one the list knows.
   for (const [key] of vm.runInContext('WT_FILTERS', ctx)) assert.equal(typeof ctx.wtFilterMatches(dirty, key, running), 'boolean');
 });
@@ -118,8 +138,11 @@ test('filtering matches branch, folder, kind and state, and a repository name ke
     { id: 'a', name: 'app', mainPath: '/w/app', worktrees: [main, beta, claude] },
     { id: 'b', name: 'lib', mainPath: '/w/lib', worktrees: [wt('/w/lib', { isMain: true, branch: 'main', kind: 'main' })] },
   ];
-  const visible = (q) => plain(ctx.wtVisibleRepositories(repos, q, 'default').map(g => [g.repo.name, g.worktrees.map(w => w.branch)]));
-  assert.deepEqual(visible(''), [['app', ['main', 'beta', 'fix']], ['lib', ['main']]]);
+  const visible = (q) => plain(ctx.wtVisibleRepositories(repos, q, 'default').map((g) => [g.repo.name, g.worktrees.map((w) => w.branch)]));
+  assert.deepEqual(visible(''), [
+    ['app', ['main', 'beta', 'fix']],
+    ['lib', ['main']],
+  ]);
   assert.deepEqual(visible('claude'), [['app', ['fix']]]);
   assert.deepEqual(visible('BETA'), [['app', ['beta']]]);
   assert.deepEqual(visible('lib'), [['lib', ['main']]]);
@@ -148,10 +171,19 @@ test('a running session counts for the deepest worktree it runs in', () => {
 
 test('a row shows the label, badges, state and the full path in its tooltip, escaped', () => {
   const ctx = loadContext();
-  const row = ctx.wtRowHtml(wt('/w/app.worktrees/"odd"', {
-    branch: 'feat/<x>', kind: 'claude', locked: true, lockReason: 'on "usb"', dirty: true, ahead: 2,
-    lastCommit: { subject: 'Fix it', time: Date.now() },
-  }), 'w0', [{ name: 'Session one' }]);
+  const row = ctx.wtRowHtml(
+    wt('/w/app.worktrees/"odd"', {
+      branch: 'feat/<x>',
+      kind: 'claude',
+      locked: true,
+      lockReason: 'on "usb"',
+      dirty: true,
+      ahead: 2,
+      lastCommit: { subject: 'Fix it', time: Date.now() },
+    }),
+    'w0',
+    [{ name: 'Session one' }],
+  );
   assert.match(row, /feat\/&lt;x&gt;/);
   assert.match(row, /title="\/w\/app\.worktrees\/&quot;odd&quot;/, 'the tooltip holds the full path');
   assert.match(row, />Claude</);
@@ -200,7 +232,7 @@ test('the row menu offers what fits: no remove or lock for the main worktree, un
   const ctx = loadContext();
   const project = { id: 'p', folders: [{ path: '/w/app.worktrees/beta' }] };
   const repo = { id: 'r', name: 'app', mainPath: '/w/app' };
-  const labels = items => plain(items.filter(i => i.label).map(i => i.label));
+  const labels = (items) => plain(items.filter((i) => i.label).map((i) => i.label));
   const mainItems = labels(ctx.wtRowMenuItems(project, repo, main));
   assert.ok(mainItems.includes('Attach to project'));
   assert.ok(!mainItems.includes('Remove…'));
@@ -208,13 +240,13 @@ test('the row menu offers what fits: no remove or lock for the main worktree, un
 
   const attached = ctx.wtRowMenuItems(project, repo, { ...beta, attached: true });
   assert.ok(labels(attached).includes('Detach from project'));
-  assert.equal(attached.find(i => i.label === 'Show in the Git tab').disabled, false);
+  assert.equal(attached.find((i) => i.label === 'Show in the Git tab').disabled, false);
   assert.ok(labels(attached).includes('Remove…'));
 
   const locked = ctx.wtRowMenuItems(project, repo, { ...alpha, locked: true });
   assert.ok(labels(locked).includes('Unlock'));
-  assert.equal(locked.find(i => i.label === 'Move…').disabled, true);
-  assert.equal(locked.find(i => i.label === 'Show in the Git tab').disabled, true, 'not attached');
+  assert.equal(locked.find((i) => i.label === 'Move…').disabled, true);
+  assert.equal(locked.find((i) => i.label === 'Show in the Git tab').disabled, true, 'not attached');
 
   const gone = labels(ctx.wtRowMenuItems(project, repo, { ...alpha, exists: false }));
   assert.ok(gone.includes('Remove record…'));
@@ -233,7 +265,10 @@ test('the settings preview fills the template like main does', () => {
 test('start points list HEAD first, then local and remote branches', () => {
   const ctx = loadContext();
   const items = plain(ctx.wtStartPointOptions({ mainBranch: 'main', local: [{ name: 'main' }, { name: 'dev' }], remote: [{ name: 'origin/main' }] }));
-  assert.deepEqual(items.map(i => i[0]), ['', 'main', 'dev', 'origin/main']);
+  assert.deepEqual(
+    items.map((i) => i[0]),
+    ['', 'main', 'dev', 'origin/main'],
+  );
   assert.match(items[0][1], /HEAD of the main worktree \(main\)/);
 });
 
@@ -251,11 +286,14 @@ test('the list says how to start when the project has no repository', () => {
 
 test('the merged list ticks what can go, but not a worktree with sessions running in it', () => {
   const ctx = loadContext();
-  const result = { base: 'main', worktrees: [
-    { path: '/w/app.worktrees/done', branch: 'done', eligible: true, reason: '' },
-    { path: '/w/app.worktrees/busy', branch: 'busy', eligible: true, reason: '' },
-    { path: '/w/app.worktrees/dirty', branch: 'dirty', eligible: false, reason: 'Uncommitted changes' },
-  ] };
+  const result = {
+    base: 'main',
+    worktrees: [
+      { path: '/w/app.worktrees/done', branch: 'done', eligible: true, reason: '' },
+      { path: '/w/app.worktrees/busy', branch: 'busy', eligible: true, reason: '' },
+      { path: '/w/app.worktrees/dirty', branch: 'dirty', eligible: false, reason: 'Uncommitted changes' },
+    ],
+  };
   const live = new Map([['/w/app.worktrees/busy', [{ sessionId: 's' }]]]);
   const html = ctx.wtMergedListHtml(result, { mainPath: '/w/app' }, live);
   const boxes = html.match(/<input[^>]*>/g);
@@ -275,16 +313,14 @@ test('a worktree attached through a symlink still matches its project folder and
     sessionMap: new Map([['s1', { sessionId: 's1', projectPath: '/links/beta/src' }]]),
   });
   const byPath = ctx.wtSessionsByWorktree([{ worktrees: [main, linked] }]);
-  assert.equal(byPath.get(beta.path).length, 1, 'counted under git\'s path');
+  assert.equal(byPath.get(beta.path).length, 1, "counted under git's path");
   const items = ctx.wtRowMenuItems({ id: 'p', folders: [{ path: '/links/beta' }] }, { mainPath: '/w/app' }, linked);
-  assert.equal(items.find(i => i.label === 'Show in the Git tab').disabled, false);
+  assert.equal(items.find((i) => i.label === 'Show in the Git tab').disabled, false);
 });
 
 test('a merged worktree with no commits of its own is offered but not ticked', () => {
   const ctx = loadContext();
-  const html = ctx.wtMergedListHtml({ base: 'main', worktrees: [
-    { path: '/w/app.worktrees/new', branch: 'new', eligible: true, reason: '', fresh: true },
-  ] }, { mainPath: '/w/app' });
+  const html = ctx.wtMergedListHtml({ base: 'main', worktrees: [{ path: '/w/app.worktrees/new', branch: 'new', eligible: true, reason: '', fresh: true }] }, { mainPath: '/w/app' });
   assert.doesNotMatch(html.match(/<input[^>]*>/)[0], /checked/);
   assert.match(html, /no commits of its own yet/);
 });
@@ -293,24 +329,22 @@ test('with the Git Graph present, an attached worktree can be shown there', () =
   const ctx = loadContext({ renderProjectGitGraphTab() {} });
   const project = { id: 'p', folders: [{ path: beta.path }] };
   const items = ctx.wtRowMenuItems(project, { mainPath: '/w/app' }, { ...beta, attached: true });
-  assert.equal(items.find(i => i.label === 'Show in the Git Graph').disabled, false);
+  assert.equal(items.find((i) => i.label === 'Show in the Git Graph').disabled, false);
   const loose = ctx.wtRowMenuItems(project, { mainPath: '/w/app' }, alpha);
-  assert.equal(loose.find(i => i.label === 'Show in the Git Graph').disabled, true);
-  assert.equal(loadContext().wtRowMenuItems(project, { mainPath: '/w/app' }, beta).some(i => i.label === 'Show in the Git Graph'), false);
+  assert.equal(loose.find((i) => i.label === 'Show in the Git Graph').disabled, true);
+  assert.equal(
+    loadContext()
+      .wtRowMenuItems(project, { mainPath: '/w/app' }, beta)
+      .some((i) => i.label === 'Show in the Git Graph'),
+    false,
+  );
 });
 
 test('hostile repository, branch, path and lock names render as text and stay inside their attributes', () => {
   const ctx = loadContext();
   const evil = `x"><img src=x onerror=alert(1)>'&`;
-  const repo = { id: 'r', name: `repo${evil}`, mainPath: `/w/${evil}`, worktrees: [
-    wt(`/w/${evil}`, { isMain: true, branch: `main${evil}`, kind: 'main' }),
-    wt(`/w/${evil}.worktrees/b`, { branch: `feat/${evil}`, locked: true, lockReason: evil,
-      lastCommit: { subject: evil, time: Date.now() } }),
-  ] };
-  const html = [
-    ctx.wtListHtml({ id: 'p' }, { repositories: [repo], query: '', settings: {} }),
-    ctx.wtMergedListHtml({ base: `main${evil}`, worktrees: [{ path: `/w/${evil}.worktrees/b`, branch: evil, eligible: false, reason: evil }] }, repo),
-  ].join('\n');
+  const repo = { id: 'r', name: `repo${evil}`, mainPath: `/w/${evil}`, worktrees: [wt(`/w/${evil}`, { isMain: true, branch: `main${evil}`, kind: 'main' }), wt(`/w/${evil}.worktrees/b`, { branch: `feat/${evil}`, locked: true, lockReason: evil, lastCommit: { subject: evil, time: Date.now() } })] };
+  const html = [ctx.wtListHtml({ id: 'p' }, { repositories: [repo], query: '', settings: {} }), ctx.wtMergedListHtml({ base: `main${evil}`, worktrees: [{ path: `/w/${evil}.worktrees/b`, branch: evil, eligible: false, reason: evil }] }, repo)].join('\n');
   assert.doesNotMatch(html, /<img/, 'no element comes out of a name');
   // Every quoted attribute value is closed by its own quote: nothing a name
   // holds can end it early and start a new attribute.
@@ -337,7 +371,12 @@ test('the git-graph button sits before the folder button and lights up for work 
   assert.doesNotMatch(loadContext().wtRowHtml(wt('/w/a', { branch: 'a' }), 'w0', []), /data-act="changes"/);
   const project = { id: 'p', folders: [] };
   const repo = { id: 'r', name: 'app', mainPath: '/w/app' };
-  const labels = plain(ctx.wtRowMenuItems(project, repo, wt('/w/a', { branch: 'a' })).filter(i => i.label).map(i => i.label));
+  const labels = plain(
+    ctx
+      .wtRowMenuItems(project, repo, wt('/w/a', { branch: 'a' }))
+      .filter((i) => i.label)
+      .map((i) => i.label),
+  );
   assert.ok(labels.includes('Uncommitted and unpushed…'));
 });
 
@@ -369,16 +408,16 @@ test('the panel lists the files and the unpushed commits, escaped', () => {
   const ctx = loadContext();
   const evil = '<img src=x onerror=alert(1)>';
   const html = ctx.wtChangesBodyHtml({
-    branch: `feat${evil}`, detached: false, head: 'abc1234',
+    branch: `feat${evil}`,
+    detached: false,
+    head: 'abc1234',
     changes: [
       { path: `src/${evil}.js`, status: 'modified', indexStatus: 'M', worktreeStatus: 'M' },
       { path: 'new.txt', status: 'untracked', indexStatus: '?', worktreeStatus: '?' },
     ],
     changesTotal: 2,
     stats: { insertions: 4, deletions: 1 },
-    unpushed: { kind: 'upstream', base: 'origin/feat', total: 1, truncated: false, commits: [
-      { hash: 'abc1234def', shortHash: 'abc1234', author: 'Ann', time: Date.now(), subject: `Fix ${evil}`, files: 2, insertions: 3, deletions: 0 },
-    ] },
+    unpushed: { kind: 'upstream', base: 'origin/feat', total: 1, truncated: false, commits: [{ hash: 'abc1234def', shortHash: 'abc1234', author: 'Ann', time: Date.now(), subject: `Fix ${evil}`, files: 2, insertions: 3, deletions: 0 }] },
   });
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /2 files · \+4 −1/);
@@ -396,10 +435,10 @@ test('the panel lists the files and the unpushed commits, escaped', () => {
 test('"N running" is a button listing the sessions running in the worktree; a click opens one', () => {
   const opened = [];
   const ctx = loadContext({
-    sessionTitle: s => s.name,
-    sessionActivity: s => ({ a: 'running', b: 'attention' })[s.sessionId] || 'idle',
-    cliIcon: s => `<svg data-cli="${s.runtime}"></svg>`,
-    selectSession: s => opened.push(s.sessionId),
+    sessionTitle: (s) => s.name,
+    sessionActivity: (s) => ({ a: 'running', b: 'attention' })[s.sessionId] || 'idle',
+    cliIcon: (s) => `<svg data-cli="${s.runtime}"></svg>`,
+    selectSession: (s) => opened.push(s.sessionId),
   });
   const live = [
     // Two days and an hour or two ago, so the real formatDate says "2d ago".
@@ -413,10 +452,14 @@ test('"N running" is a button listing the sessions running in the worktree; a cl
 
   const items = ctx.wtRunningMenuItems(wt('/w/a', { branch: 'a' }), live);
   assert.equal(items[0].head, 'Open a session running in a');
-  assert.deepEqual(plain(items.slice(1).map(i => [i.label, i.hint])), [
-    ['Review <it>', 'Needs you · 2d ago'],
-    ['Fix the cart', 'Working · 2d ago'],
-  ], 'the one that needs you first');
+  assert.deepEqual(
+    plain(items.slice(1).map((i) => [i.label, i.hint])),
+    [
+      ['Review <it>', 'Needs you · 2d ago'],
+      ['Fix the cart', 'Working · 2d ago'],
+    ],
+    'the one that needs you first',
+  );
   items[1].onClick();
   assert.deepEqual(opened, ['b']);
 
@@ -434,9 +477,11 @@ test('"N running" is a button listing the sessions running in the worktree; a cl
 test('a worktree can start an OpenCode session, right after Codex, now or once it is made', () => {
   const context = loadContext();
   const rows = context.wtSessionMenuItems({ id: 'p1', folders: [] }, { path: '/w/app' });
-  assert.deepEqual(plain(rows.filter(r => r.label).map(r => r.label)),
-    ['Claude', 'Codex', 'OpenCode', 'Terminal', 'Claude, configure…', 'Codex, configure…', 'OpenCode, configure…']);
+  assert.deepEqual(plain(rows.filter((r) => r.label).map((r) => r.label)), ['Claude', 'Codex', 'OpenCode', 'Terminal', 'Claude, configure…', 'Codex, configure…', 'OpenCode, configure…']);
   const startOptions = plain(vm.runInContext('WT_START_OPTIONS', context));
-  assert.deepEqual(startOptions.map(([value]) => value), ['none', 'claude', 'codex', 'opencode', 'terminal']);
+  assert.deepEqual(
+    startOptions.map(([value]) => value),
+    ['none', 'claude', 'codex', 'opencode', 'terminal'],
+  );
   assert.equal(startOptions.find(([value]) => value === 'opencode')[1], 'An OpenCode session');
 });

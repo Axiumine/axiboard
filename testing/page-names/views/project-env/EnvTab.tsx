@@ -22,7 +22,10 @@ export async function renderEnv<V>(golden: Golden<V>, opts: object): Promise<V> 
   let key = 0;
   env.window.renderEnvTab = (project: Project, body: HTMLElement) => {
     let root = roots.get(body);
-    if (!root) { root = createRoot(body); roots.set(body, root); }
+    if (!root) {
+      root = createRoot(body);
+      roots.set(body, root);
+    }
     const target = root;
     flushSync(() => target.render(<EnvTab key={++key} project={project} body={body} />));
   };

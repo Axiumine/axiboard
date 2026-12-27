@@ -20,7 +20,7 @@ function isEnvSample(name: string): boolean {
 
 /** The names the dialog ticks for the user: everything but the samples. */
 export function defaultEnvSelection(dir: unknown): string[] {
-  return listEnvFiles(dir).filter(name => !isEnvSample(name));
+  return listEnvFiles(dir).filter((name) => !isEnvSample(name));
 }
 
 /** Create the missing parents of `name` in `target`, never copying through a destination symlink: throws on one. */
@@ -28,7 +28,11 @@ function makeEnvParents(target: string, name: string): void {
   let parent = target;
   for (const part of name.split(path.sep).slice(0, -1)) {
     parent = path.join(parent, part);
-    try { fs.mkdirSync(parent); } catch (err) { if (codeOf(err) !== 'EEXIST') throw err; }
+    try {
+      fs.mkdirSync(parent);
+    } catch (err) {
+      if (codeOf(err) !== 'EEXIST') throw err;
+    }
     if (!fs.lstatSync(parent).isDirectory()) throw new Error('Unsafe destination directory'); // a symlink is not one
   }
 }

@@ -29,7 +29,10 @@ beforeEach(() => {
   searchActivity.mockReset().mockResolvedValue(makePage([]));
   restore = installApi({ writeClipboard, searchActivity });
 });
-afterEach(() => { restore(); vi.useRealTimers(); });
+afterEach(() => {
+  restore();
+  vi.useRealTimers();
+});
 
 /** Where makeAction() happened. */
 const CALL = { id: 'c1', at: makeAction().at };
@@ -37,7 +40,11 @@ const pages = (patch: Partial<ActionPages> = {}): ActionPages => ({ actions: [],
 
 describe('ActionRow', () => {
   test('the hour, the tool, the target, how it ended and how long it took', () => {
-    const { container } = render(<ul><ActionRow action={makeAction()} /></ul>);
+    const { container } = render(
+      <ul>
+        <ActionRow action={makeAction()} />
+      </ul>,
+    );
     const row = container.querySelector('.ac-action');
     expect(row?.querySelector('.ac-action-time')?.textContent).toBe('10:15:30');
     expect(row?.querySelector('.ac-action-tool')?.textContent).toBe('Bash');
@@ -50,7 +57,11 @@ describe('ActionRow', () => {
   });
 
   test('a subagent is marked, an MCP tool is named by its server, an open action has no duration, and no target has nothing to copy', () => {
-    const { container } = render(<ul><ActionRow action={makeAction({ agent: 'explorer', tool: 'mcp__plugin_demo_srv__find', target: '', state: 'open', durationMs: null })} /></ul>);
+    const { container } = render(
+      <ul>
+        <ActionRow action={makeAction({ agent: 'explorer', tool: 'mcp__plugin_demo_srv__find', target: '', state: 'open', durationMs: null })} />
+      </ul>,
+    );
     expect(container.querySelector('.ac-action-tool')?.textContent).toBe('srv: findsubagent');
     expect(screen.getByTitle('Done by the subagent explorer')).toBeInTheDocument();
     expect(container.querySelector('.ac-action-duration')?.textContent).toBe('');
@@ -60,7 +71,11 @@ describe('ActionRow', () => {
 
   test('in a list across sessions it writes the day and links to the session', () => {
     const onOpen = vi.fn();
-    const { container } = render(<ul><ActionRow action={makeAction({ state: 'error' })} session={{ title: 'Fix the export', onOpen }} /></ul>);
+    const { container } = render(
+      <ul>
+        <ActionRow action={makeAction({ state: 'error' })} session={{ title: 'Fix the export', onOpen }} />
+      </ul>,
+    );
     expect(container.querySelector('.ac-action-time')?.textContent).toBe('Dec 18, 10:15');
     expect(container.querySelector('.ac-action--error')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Fix the export' }));
@@ -69,7 +84,7 @@ describe('ActionRow', () => {
 });
 
 describe('the way to an action in its conversation', () => {
-  test('is on each action of the session itself, and not on a subagent\'s', () => {
+  test("is on each action of the session itself, and not on a subagent's", () => {
     const onShow = vi.fn();
     const mine = makeAction({ id: 1, callId: 'c1' });
     render(<ActionList onShow={onShow} pages={pages({ actions: [mine, makeAction({ id: 2, agent: 'explorer' })] })} empty="-" />);
@@ -80,7 +95,11 @@ describe('the way to an action in its conversation', () => {
   });
 
   test('a row with no way to it has no button', () => {
-    render(<ul><ActionRow action={makeAction()} /></ul>);
+    render(
+      <ul>
+        <ActionRow action={makeAction()} />
+      </ul>,
+    );
     expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
   });
 });
@@ -116,8 +135,11 @@ describe('ActionList', () => {
 });
 
 describe('Timeline', () => {
-  test('a session\'s actions from the first, the filter of the errors and the way into the conversation', async () => {
-    searchActivity.mockResolvedValueOnce(makePage([makeAction({ id: 1 })])).mockResolvedValueOnce(makePage([])).mockResolvedValueOnce(makePage([]));
+  test("a session's actions from the first, the filter of the errors and the way into the conversation", async () => {
+    searchActivity
+      .mockResolvedValueOnce(makePage([makeAction({ id: 1 })]))
+      .mockResolvedValueOnce(makePage([]))
+      .mockResolvedValueOnce(makePage([]));
     render(<Timeline projectId="p1" session={makeSession()} round={0} />);
     await waitFor(() => expect(document.querySelectorAll('.ac-action')).toHaveLength(1));
     expect(searchActivity).toHaveBeenCalledWith('p1', { sessionId: 's1', limit: 100 });
@@ -170,7 +192,10 @@ describe('SessionsSection', () => {
 });
 
 describe('SearchSection', () => {
-  const tools = [{ tool: 'Bash', count: 3, errors: 0 }, { tool: 'mcp__srv__find', count: 1, errors: 0 }];
+  const tools = [
+    { tool: 'Bash', count: 3, errors: 0 },
+    { tool: 'mcp__srv__find', count: 1, errors: 0 },
+  ];
   const sessions = [makeSession()];
   const props = () => ({ projectId: 'p1', tools, sessions, filter: NO_FILTER, onFilter: vi.fn(), since: undefined, onOpenSession: vi.fn(), round: 0 });
 
@@ -192,9 +217,7 @@ describe('SearchSection', () => {
   });
 
   test('a session the tab does not list has the title that came with the page, and with the next one', async () => {
-    searchActivity
-      .mockResolvedValueOnce({ ...makePage([makeAction({ id: 9, sessionId: 'old-1' })], true), titles: { 'old-1': 'Older work' } })
-      .mockResolvedValueOnce({ ...makePage([makeAction({ id: 8, sessionId: 'old-2' })]), titles: { 'old-2': 'Oldest work' } });
+    searchActivity.mockResolvedValueOnce({ ...makePage([makeAction({ id: 9, sessionId: 'old-1' })], true), titles: { 'old-1': 'Older work' } }).mockResolvedValueOnce({ ...makePage([makeAction({ id: 8, sessionId: 'old-2' })]), titles: { 'old-2': 'Oldest work' } });
     render(<SearchSection {...props()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Oldest work' }));
@@ -237,7 +260,9 @@ describe('SearchSection', () => {
     expect(screen.getByRole('option', { name: 'Edit' })).toBeInTheDocument();
     rerender(<SearchSection {...p} filter={{ ...NO_FILTER, tool: 'Bash' }} />);
     expect(screen.getAllByRole('option')).toHaveLength(3);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
   });
 
   test('typing waits before it asks, and a text set from outside replaces what was typed', async () => {
@@ -247,34 +272,59 @@ describe('SearchSection', () => {
     const input = screen.getByRole('searchbox', { name: 'Search the actions' });
     fireEvent.change(input, { target: { value: 'ls' } });
     fireEvent.change(input, { target: { value: 'lsof' } });
-    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1); });
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1);
+    });
     expect(p.onFilter).not.toHaveBeenCalled();
-    act(() => { vi.advanceTimersByTime(1); });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(p.onFilter).toHaveBeenCalledTimes(1);
     expect(p.onFilter).toHaveBeenCalledWith({ ...NO_FILTER, text: 'lsof' });
     rerender(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'lsof' }} />);
-    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2);
+    });
     expect(p.onFilter).toHaveBeenCalledTimes(1);
     rerender(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'npm run build' }} />);
     expect(instance(input, HTMLInputElement).value).toBe('npm run build');
-    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2);
+    });
     expect(p.onFilter).toHaveBeenCalledTimes(1);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
   });
 });
 
 describe('the subagents', () => {
-  const agents = [{ type: 'code-reviewer', count: 12, errors: 0 }, { type: 'Explore', count: 40, errors: 2 }, { type: null, count: 1, errors: 1 }];
+  const agents = [
+    { type: 'code-reviewer', count: 12, errors: 0 },
+    { type: 'Explore', count: 40, errors: 2 },
+    { type: null, count: 1, errors: 1 },
+  ];
   const withAgents = () => ({ ...makePage([makeAction({ id: 1 })]), agents });
-  const chips = (): (string | null)[] => within(screen.getByRole('group', { name: 'Agent' })).getAllByRole('button').map(button => button.textContent);
+  const chips = (): (string | null)[] =>
+    within(screen.getByRole('group', { name: 'Agent' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent);
 
   test('an action says the type of its subagent, with its task and model in the tooltip', () => {
-    render(<ul><ActionRow action={makeAction({ agent: 'ab12', subagent: { type: 'Explore', task: 'Find the parser', model: 'model-a' } })} /></ul>);
+    render(
+      <ul>
+        <ActionRow action={makeAction({ agent: 'ab12', subagent: { type: 'Explore', task: 'Find the parser', model: 'model-a' } })} />
+      </ul>,
+    );
     expect(screen.getByText('Explore').getAttribute('title')).toBe('Done by the Explore subagent ab12\nTask: Find the parser\nModel: model-a');
   });
 
   test('a subagent with no known type is marked as one', () => {
-    render(<ul><ActionRow action={makeAction({ agent: 'ab12', subagent: { type: null, task: null, model: 'model-a' } })} /></ul>);
+    render(
+      <ul>
+        <ActionRow action={makeAction({ agent: 'ab12', subagent: { type: null, task: null, model: 'model-a' } })} />
+      </ul>,
+    );
     expect(screen.getByText('subagent').getAttribute('title')).toBe('Done by the subagent ab12\nModel: model-a');
   });
 
@@ -282,7 +332,11 @@ describe('the subagents', () => {
     searchActivity.mockResolvedValue(withAgents());
     render(<Timeline projectId="p1" session={makeSession()} round={0} />);
     await waitFor(() => expect(chips()).toEqual(['All', 'Main agent', 'code-reviewer (12)', 'Explore (40, 2 errors)', 'subagent (1, 1 error)']));
-    for (const [name, agentType] of [['Explore (40, 2 errors)', 'Explore'], ['Main agent', ':main'], ['subagent (1, 1 error)', ':other']] as const) {
+    for (const [name, agentType] of [
+      ['Explore (40, 2 errors)', 'Explore'],
+      ['Main agent', ':main'],
+      ['subagent (1, 1 error)', ':other'],
+    ] as const) {
       fireEvent.click(screen.getByRole('button', { name }));
       await waitFor(() => expect(searchActivity).toHaveBeenLastCalledWith('p1', { sessionId: 's1', agentType, limit: 100 }));
       expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
@@ -318,7 +372,7 @@ describe('the subagents', () => {
 test('any part of a filter alone is a filter on', () => {
   const parts = [{ text: 'npm' }, { tool: 'Bash' }, { onlyErrors: true }, { agent: 'Explore' }, { signal: { kind: 'retried' as const, subject: 'npm' } }];
   expect(isFiltering(NO_FILTER)).toBe(false);
-  expect(parts.map(part => isFiltering({ ...NO_FILTER, ...part }))).toEqual(parts.map(() => true));
+  expect(parts.map((part) => isFiltering({ ...NO_FILTER, ...part }))).toEqual(parts.map(() => true));
 });
 
 test('the question for the engine names the agent that was chosen', () => {

@@ -35,8 +35,12 @@ function toldStraggler(projectId: string, { file, sessionId }: { file: PlanFile;
 
 /** The store and the move, made by init() from a db that has the plan tables. */
 export function startPlans(planDb: ProjectsDb): void {
-  if (!hasPlanTables(planDb)) { state.planStore = null; state.planMigration = null; return; }
-  state.planStore = createPlanStore({ db: planDb, onChange: id => state.planCtx?.send?.('project-plan-changed', id) });
+  if (!hasPlanTables(planDb)) {
+    state.planStore = null;
+    state.planMigration = null;
+    return;
+  }
+  state.planStore = createPlanStore({ db: planDb, onChange: (id) => state.planCtx?.send?.('project-plan-changed', id) });
   state.planMigration = createPlanMigration({
     db: planDb,
     store: state.planStore,
@@ -45,7 +49,11 @@ export function startPlans(planDb: ProjectsDb): void {
   });
 }
 
-export interface PlanParts { project: ProjectRow; store: PlanStore; migration: PlanMigration }
+export interface PlanParts {
+  project: ProjectRow;
+  store: PlanStore;
+  migration: PlanMigration;
+}
 
 /**
  * A project left in its files because its folder was not there at startup (an

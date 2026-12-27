@@ -30,7 +30,9 @@ const DRAWN_MS = 60;
 export function useKeepInSight(scroll: RefObject<ScrollViewInstance | null>, view: RefObject<Viewport>, aim: Aim, placeOf: (id: string) => Place | null): void {
   const isStill = useReducedMotion();
   const latest = useRef(placeOf);
-  useEffect(() => { latest.current = placeOf; });
+  useEffect(() => {
+    latest.current = placeOf;
+  });
   const shown = useRef(aim);
   useEffect(() => {
     if (shown.current === aim) return undefined;

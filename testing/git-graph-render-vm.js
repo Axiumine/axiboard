@@ -44,10 +44,13 @@ function installGitGraphRender(context, render = require(srcPaths.file('src/rend
   /** @returns {value is import('./vm').Fn} */
   const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
   for (const [name, value] of Object.entries(render)) {
-    if (!isFn(value)) { context[name] = value; continue; }
+    if (!isFn(value)) {
+      context[name] = value;
+      continue;
+    }
     /** @this {unknown} @param {unknown[]} args */
     wrapped[name] = function (...args) {
-      const restores = READS.map(key => override(key, context[key]));
+      const restores = READS.map((key) => override(key, context[key]));
       if (typeof context.Date === 'function') restores.push(override('Date', context.Date));
       try {
         return value.apply(this, args);

@@ -42,8 +42,5 @@ export function refExtras(projectId: string, folder: string, row: Row): SheetOpt
     ...refs.tags.map((name) => ({ ref: name, refType: 'tag' as const, suggestedName: name })),
   ];
   if (!targets.length) targets.push({ ref: row.hash, refType: 'hash', suggestedName: row.shortHash });
-  return [
-    ...refs.tags.map((name) => ({ label: `Tag ${name}: view details`, onPress: () => tagDetails(projectId, folder, name) })),
-    ...targets.map((target) => ({ label: `Create archive of ${target.suggestedName}…`, onPress: () => archive(projectId, folder, target) })),
-  ];
+  return [...refs.tags.map((name) => ({ label: `Tag ${name}: view details`, onPress: () => tagDetails(projectId, folder, name) })), ...targets.map((target) => ({ label: `Create archive of ${target.suggestedName}…`, onPress: () => archive(projectId, folder, target) }))];
 }

@@ -18,12 +18,16 @@ function setup(t, { ready = true } = {}) {
     projects: {
       dueSchedules: (now, isBusy) => {
         state.busyAsked.push(isBusy);
-        if (state.dueError) { throw state.dueError; }
+        if (state.dueError) {
+          throw state.dueError;
+        }
         return state.due;
       },
       missedSchedules: (now, isBusy) => {
         state.busyAsked.push(isBusy);
-        if (state.missedError) { throw state.missedError; }
+        if (state.missedError) {
+          throw state.missedError;
+        }
         return state.missed;
       },
       resolveScheduleLaunch: (id) => {
@@ -74,7 +78,10 @@ test('a schedule that cannot be resolved is warned about, and the others go on',
   clock.start();
   state.due = ['bad', 'a'];
   tick(MINUTE);
-  assert.deepEqual(seen.events.map(([, id]) => id), ['a']);
+  assert.deepEqual(
+    seen.events.map(([, id]) => id),
+    ['a'],
+  );
   assert.ok(seen.lines.some(([level, text]) => level === 'warn' && text === '[schedule] bad: folder is gone'));
 });
 
@@ -84,7 +91,10 @@ test('one launch that throws is logged, and the next one still goes', (t) => {
   state.resolveError = 'a';
   state.due = ['a', 'b'];
   tick(MINUTE);
-  assert.deepEqual(seen.events.map(([, id]) => id), ['b']);
+  assert.deepEqual(
+    seen.events.map(([, id]) => id),
+    ['b'],
+  );
   const failed = seen.lines.find(([level]) => level === 'error');
   assert.equal(failed[1], '[schedule] launching a failed');
   assert.equal(failed[2].message, 'db locked');
@@ -120,7 +130,10 @@ test('a launch that comes due while the page is not loaded is kept, once each, a
   state.due = ['a', 'b'];
   tick(MINUTE);
   assert.deepEqual(seen.events, []);
-  assert.deepEqual(seen.lines.filter(([, text]) => /wait/.test(text)).map(([, text]) => text), ['[schedule] 2 launch(es) wait for the main window to be loaded']);
+  assert.deepEqual(
+    seen.lines.filter(([, text]) => /wait/.test(text)).map(([, text]) => text),
+    ['[schedule] 2 launch(es) wait for the main window to be loaded'],
+  );
   state.due = ['a'];
   tick(MINUTE);
   assert.deepEqual(seen.events, [], 'a came due again: still one launch');
@@ -130,8 +143,14 @@ test('a launch that comes due while the page is not loaded is kept, once each, a
   assert.equal(seen.lines.filter(([, text]) => /wait/.test(text)).length, 2);
   state.ready = true;
   clock.pageLoaded();
-  assert.deepEqual(seen.events.map(([, id]) => id), ['a', 'b', 'c']);
-  assert.ok(seen.lines.some(([, text]) => text === '[schedule] due: schedule a'), 'with the reason it came due for');
+  assert.deepEqual(
+    seen.events.map(([, id]) => id),
+    ['a', 'b', 'c'],
+  );
+  assert.ok(
+    seen.lines.some(([, text]) => text === '[schedule] due: schedule a'),
+    'with the reason it came due for',
+  );
   clock.pageLoaded();
   assert.equal(seen.events.length, 3, 'nothing left to go');
 });

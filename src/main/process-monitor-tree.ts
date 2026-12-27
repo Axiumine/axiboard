@@ -34,7 +34,8 @@ export function collectTree(table: ProcessTable, rootPid: number | null | undefi
   for (const proc of table.values()) {
     if (proc.pid === proc.ppid) continue;
     const siblings = children.get(proc.ppid);
-    if (siblings) siblings.push(proc); else children.set(proc.ppid, [proc]);
+    if (siblings) siblings.push(proc);
+    else children.set(proc.ppid, [proc]);
   }
   const out: TreeProcess[] = [];
   const seen = new Set<number>();
@@ -74,7 +75,10 @@ export function summarizeTree(procs: ReadonlyArray<{ rssBytes?: number; cpu?: nu
   let hasCpu = false;
   for (const proc of procs) {
     rssBytes += proc.rssBytes || 0;
-    if (typeof proc.cpu === 'number') { cpu += proc.cpu; hasCpu = true; }
+    if (typeof proc.cpu === 'number') {
+      cpu += proc.cpu;
+      hasCpu = true;
+    }
   }
   return { rssBytes, cpu: hasCpu ? Math.round(cpu * 10) / 10 : null, processCount: procs.length };
 }

@@ -83,7 +83,12 @@ test('files older than 7 days are pruned on the next save, newer ones stay', () 
   clock = start + 5 * day;
   const recent = attachments.save('s1', 'recent.txt', Buffer.from('recent')).path;
   // Files get their age from the modification time, which the test sets to the fake clock.
-  for (const [file, time] of [[old, start], [oldOther, start], [recent, clock]]) fs.utimesSync(file, time / 1000, time / 1000);
+  for (const [file, time] of [
+    [old, start],
+    [oldOther, start],
+    [recent, clock],
+  ])
+    fs.utimesSync(file, time / 1000, time / 1000);
   clock = start + 8 * day;
   const fresh = attachments.save('s3', 'fresh.txt', Buffer.from('fresh')).path;
   assert.equal(fs.existsSync(old), false);

@@ -10,10 +10,25 @@ import { DiffHead, DiffShell, EditorMessage, FilesHead, TimelineView, filesHeadM
 import type { FilesHeadProps, TimelineRowView } from './FilesParts';
 
 const row = (over: Partial<TimelineRowView> = {}): TimelineRowView => ({
-  key: 'c1', working: false, title: 'abc', subject: 'Fix it', meta: 'Ada, now', onOpen: vi.fn(), onContextMenu: vi.fn(), ...over,
+  key: 'c1',
+  working: false,
+  title: 'abc',
+  subject: 'Fix it',
+  meta: 'Ada, now',
+  onOpen: vi.fn(),
+  onContextMenu: vi.fn(),
+  ...over,
 });
 const timeline = (over: { note?: string | null; rows?: TimelineRowView[] } = {}) => ({
-  rel: 'a/b.ts', name: 'b.ts', refreshIcon: '<i class="r"></i>', closeIcon: '<i class="x"></i>', onRefresh: vi.fn(), onClose: vi.fn(), note: null, rows: [], ...over,
+  rel: 'a/b.ts',
+  name: 'b.ts',
+  refreshIcon: '<i class="r"></i>',
+  closeIcon: '<i class="x"></i>',
+  onRefresh: vi.fn(),
+  onClose: vi.fn(),
+  note: null,
+  rows: [],
+  ...over,
 });
 
 describe('the Timeline', () => {
@@ -64,19 +79,38 @@ describe('the diff view', () => {
   });
 
   test('the editor message is its text', () => {
-    expect(render(<div><EditorMessage text="Nothing to show" /></div>).container.textContent).toBe('Nothing to show');
+    expect(
+      render(
+        <div>
+          <EditorMessage text="Nothing to show" />
+        </div>,
+      ).container.textContent,
+    ).toBe('Nothing to show');
   });
 });
 
 describe('the markup helpers', () => {
   const head: FilesHeadProps = {
-    viewButtons: [{ name: 'files', label: 'Files', icon: '<i class="f"></i>', on: true }, { name: 'search', label: 'Search', icon: '<i class="s"></i>', on: false }],
-    title: 'demo', root: '/work/demo', actions: [{ act: 'collapse', label: 'Collapse', icon: '<i class="c"></i>' }, { act: 'new', label: 'New', icon: '<i class="n"></i>', fold: true }],
-    search: false, moreIcon: '<i class="m"></i>', find: { label: 'Go to File (⌘P)', icon: '<i class="g"></i>' },
+    viewButtons: [
+      { name: 'files', label: 'Files', icon: '<i class="f"></i>', on: true },
+      { name: 'search', label: 'Search', icon: '<i class="s"></i>', on: false },
+    ],
+    title: 'demo',
+    root: '/work/demo',
+    actions: [
+      { act: 'collapse', label: 'Collapse', icon: '<i class="c"></i>' },
+      { act: 'new', label: 'New', icon: '<i class="n"></i>', fold: true },
+    ],
+    search: false,
+    moreIcon: '<i class="m"></i>',
+    find: { label: 'Go to File (⌘P)', icon: '<i class="g"></i>' },
   };
 
   test('the root tabs and the head are strings of the same markup', () => {
-    const tabs = rootTabsMarkup([{ path: '/work/demo', label: 'demo', icon: '<i class="d"></i>', active: true }, { path: '/work/libs', label: 'libs', icon: '', active: false }]);
+    const tabs = rootTabsMarkup([
+      { path: '/work/demo', label: 'demo', icon: '<i class="d"></i>', active: true },
+      { path: '/work/libs', label: 'libs', icon: '', active: false },
+    ]);
     expect(tabs).toContain('class="ws-files-root active"');
     expect(tabs).toContain('data-root="/work/libs"');
     const html = filesHeadMarkup(head);
@@ -90,7 +124,7 @@ describe('the markup helpers', () => {
     const onView = vi.fn();
     const onAct = vi.fn();
     const { container } = render(<FilesHead {...head} search onView={onView} onAct={onAct} />);
-    const acts = [...container.querySelectorAll('[data-act]')].map(b => b.getAttribute('data-act'));
+    const acts = [...container.querySelectorAll('[data-act]')].map((b) => b.getAttribute('data-act'));
     expect(acts).toEqual(['go-to-file', 'collapse', 'new', 'more']);
     const find = must(container.querySelector('[data-view="search"]')).parentElement?.nextElementSibling;
     expect(find?.getAttribute('aria-label')).toBe('Go to File (⌘P)');

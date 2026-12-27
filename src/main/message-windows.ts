@@ -42,12 +42,11 @@ export interface MessageWindowDb {
   getUnindexedSessionIds: () => string[];
 }
 
-
 /** `text` cut at `max` characters, never between the two halves of a surrogate pair. */
 function cut(text: string, max: number): string {
   if (text.length <= max) return text;
   const code = text.charCodeAt(max - 1);
-  return text.slice(0, code >= 0xD800 && code <= 0xDBFF ? max - 1 : max);
+  return text.slice(0, code >= 0xd800 && code <= 0xdbff ? max - 1 : max);
 }
 
 export function emptyMessageWindows(): MessageWindows {
@@ -97,11 +96,13 @@ export function parseMessageWindows(row: MessageWindowRow | null | undefined): M
  * characters, once trimmed, matches nothing.
  */
 export function matchesMessageWindow(windows: MessageWindows, query: unknown, { which, n }: MessageWindowOptions = {}): boolean {
-  const q = String(query ?? '').trim().toLowerCase();
+  const q = String(query ?? '')
+    .trim()
+    .toLowerCase();
   if (q.length < MESSAGE_SEARCH_MIN) return false;
   const count = Math.min(MESSAGE_WINDOW, Math.max(1, Math.floor(Number(n)) || 1));
   const texts = which === 'last' ? windows.tail.slice(-count) : windows.head.slice(0, count);
-  return texts.some(text => text.toLowerCase().includes(q));
+  return texts.some((text) => text.toLowerCase().includes(q));
 }
 
 /** The ids of the cached rows ({ sessionId, headTexts, tailTexts }) whose first or last `n` texts hold `query`. */
@@ -110,10 +111,18 @@ export function sessionsMatchingMessages(rows: MessageWindowRow[], query: unknow
   if (q.length < MESSAGE_SEARCH_MIN) return [];
   // Only the window searched is parsed: every row is read on each search.
   const last = options.which === 'last';
-  return rows.filter(row => matchesMessageWindow({
-    head: last ? [] : parseTexts(row.headTexts),
-    tail: last ? parseTexts(row.tailTexts) : [],
-  }, q, options)).map(row => row.sessionId);
+  return rows
+    .filter((row) =>
+      matchesMessageWindow(
+        {
+          head: last ? [] : parseTexts(row.headTexts),
+          tail: last ? parseTexts(row.tailTexts) : [],
+        },
+        q,
+        options,
+      ),
+    )
+    .map((row) => row.sessionId);
 }
 
 // Read the windows of this many sessions at a time.
@@ -127,7 +136,7 @@ const MESSAGE_WINDOW_BATCH = 500;
 // code point against the real index.
 function trustedInIndex(char: string): boolean {
   const cp = Number(char.codePointAt(0));
-  if (cp === 0x019B || cp === 0x03F3 || cp === 0x0307) return false;
+  if (cp === 0x019b || cp === 0x03f3 || cp === 0x0307) return false;
   if (cp < 0x0250 || (cp >= 0x0370 && cp < 0x0500)) return true;
   return char.toUpperCase() === char && char.toLowerCase() === char;
 }

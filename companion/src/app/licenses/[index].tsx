@@ -17,8 +17,20 @@ export default function LicenseScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: licenseTitle(entry) }} />
-      {url ? <Text style={styles.link} accessibilityRole="link" onPress={() => { Linking.openURL(url).catch(() => {}); }}>{url}</Text> : null}
-      <Text style={styles.text} selectable>{entry.text}</Text>
+      {url ? (
+        <Text
+          style={styles.link}
+          accessibilityRole="link"
+          onPress={() => {
+            Linking.openURL(url).catch(() => {});
+          }}
+        >
+          {url}
+        </Text>
+      ) : null}
+      <Text style={styles.text} selectable>
+        {entry.text}
+      </Text>
     </ScrollView>
   );
 }

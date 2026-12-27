@@ -48,25 +48,41 @@ export function ensureProjectEditor(projectId: string): ProjectEditor {
   host.className = 'ws-editor-panel';
   let tabs: EditorTabsClass | null = null; // made below: its callbacks take the editor
   const ed: ProjectEditor = {
-    id: projectId, host,
-    get tabs(): EditorTabsClass { return present(tabs, 'editor tabs'); },
-    get panel(): ViewerPanelClass | null { return viewerOf(this.tabs.active?.panel); },
-    get root(): string | null { return this.tabs.active?.data.root || null; },
-    get rel(): string | null { return this.tabs.active?.data.rel || null; },
+    id: projectId,
+    host,
+    get tabs(): EditorTabsClass {
+      return present(tabs, 'editor tabs');
+    },
+    get panel(): ViewerPanelClass | null {
+      return viewerOf(this.tabs.active?.panel);
+    },
+    get root(): string | null {
+      return this.tabs.active?.data.root || null;
+    },
+    get rel(): string | null {
+      return this.tabs.active?.data.rel || null;
+    },
   };
   tabs = new env.EditorTabs(host, {
     storageKey: projectEditorStorageKey(projectId),
-    createPanel: (element, tab, shared) => new env.ViewerPanel(element, {
-      ...shared,
-      copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
-      onSave: (filePath, content, options) => saveProjectEditorFile({ ...tab.data, panel: tab.panel }, filePath, content, options),
-      // Go to Definition into another file: in a tab of its own.
-      openFile: (filePath, at) => openProjectEditorLocation(ed, filePath, at),
-    }),
+    createPanel: (element, tab, shared) =>
+      new env.ViewerPanel(element, {
+        ...shared,
+        copyPath: true,
+        copyContent: true,
+        language: 'auto',
+        storageKey: 'markdownPreviewMode',
+        previewByDefault: true,
+        onSave: (filePath, content, options) => saveProjectEditorFile({ ...tab.data, panel: tab.panel }, filePath, content, options),
+        // Go to Definition into another file: in a tab of its own.
+        openFile: (filePath, at) => openProjectEditorLocation(ed, filePath, at),
+      }),
     // A tab picked cannot be while a diff is up, so this one follows a tab closed by a file action: the diff stays.
     onSelect: (tab) => showProjectEditorTab(ed, tab, { keepDiff: true }),
     projectName: (tab) => env.findTreeProject(tab.data.projectId)?.name || editorProjectName(tab.path),
-    onActivate: (tab) => { followProjectEditorTab(ed, tab); },
+    onActivate: (tab) => {
+      followProjectEditorTab(ed, tab);
+    },
     onRemove: unselectClosed,
   });
   projectEditors.set(projectId, ed);
@@ -76,9 +92,7 @@ export function ensureProjectEditor(projectId: string): ProjectEditor {
 /** The editors of every project with files open, of pages not shown since the start too. */
 export function allProjectEditors(): ProjectEditor[] {
   const own = env.projectWindow();
-  const projects = own
-    ? [own.projectId]
-    : (env.cachedProjectTreeAll?.projects || []).map(p => p.id);
+  const projects = own ? [own.projectId] : (env.cachedProjectTreeAll?.projects || []).map((p) => p.id);
   for (const id of projects) {
     if (localStorage.getItem(projectEditorStorageKey(id))) ensureProjectEditor(id);
   }
@@ -145,7 +159,7 @@ function bringForward(ed: ProjectEditor, keepDiff: boolean): void {
 
 /** A tab picked, or brought back with the page: read when needed, then shown. */
 export async function showProjectEditorTab(ed: ProjectEditor, tab: EditorTab, { keepDiff = false }: { keepDiff?: boolean } = {}): Promise<void> {
-  const request = ed.request = (ed.request || 0) + 1;
+  const request = (ed.request = (ed.request || 0) + 1);
   if (!tab.loaded && !(await loadProjectEditorTab(ed, tab))) return;
   if (request !== ed.request) return;
   bringForward(ed, keepDiff);
@@ -208,7 +222,13 @@ export async function readForEditor(project: Project, root: string, rel: string 
 
 /** A file being opened from a tree. */
 interface Opening {
-  project: Project; root: string; rel: string; state: FilesState; host: HTMLElement; ed: ProjectEditor; filePath: string;
+  project: Project;
+  root: string;
+  rel: string;
+  state: FilesState;
+  host: HTMLElement;
+  ed: ProjectEditor;
+  filePath: string;
   /** Still the last file asked for, on the same page. */
   current(): boolean;
 }
@@ -217,12 +237,12 @@ interface Opening {
 function startOpening(project: Project, root: string, rel: string): Opening | null {
   const state = filesState(project, root);
   state.selected = rel;
-  const request = state.openRequest = (state.openRequest || 0) + 1;
+  const request = (state.openRequest = (state.openRequest || 0) + 1);
   const host = env.projectViewer?.querySelector<HTMLElement>('#ws-editor');
   if (!host) return null;
   markSelectedRow(rel);
   const ed = ensureProjectEditor(project.id);
-  const shown = ed.request = (ed.request || 0) + 1;
+  const shown = (ed.request = (ed.request || 0) + 1);
   const current = (): boolean => state.openRequest === request && ed.request === shown && host.isConnected && env.selectedProject()?.id === project.id;
   return { project, root, rel, state, host, ed, filePath: projectEntryPath(root, rel), current };
 }
@@ -253,7 +273,10 @@ function showReadFile(at: Opening, tab: EditorTab | null | undefined, result: Re
   const { project, root, rel, host, ed, filePath } = at;
   const path = tab?.path || result?.filePath || filePath;
   const fill = fillOf(path, result);
-  if (!fill) { showOpenFailure(at, tab, result?.error || 'Could not open the file.'); return; }
+  if (!fill) {
+    showOpenFailure(at, tab, result?.error || 'Could not open the file.');
+    return;
+  }
   closeDiffView({ restore: false });
   host.replaceChildren(ed.host);
   const added = ed.tabs.add(path, { projectId: project.id, root, rel });
@@ -263,17 +286,17 @@ function showReadFile(at: Opening, tab: EditorTab | null | undefined, result: Re
 
 /** The tab that has the file already, if one does. */
 function tabOf({ ed, root, rel, filePath }: Opening): EditorTab | null | undefined {
-  return ed.tabs.tabs.find(t => t.data.root === root && t.data.rel === rel) || ed.tabs.find(filePath);
+  return ed.tabs.tabs.find((t) => t.data.root === root && t.data.rel === rel) || ed.tabs.find(filePath);
 }
 
-export async function openFileInProjectEditor(
-  project: Project, rel: string,
-  { allowExternal = false, root = currentFilesRoot(project) }: { allowExternal?: boolean; root?: string } = {},
-): Promise<void> {
+export async function openFileInProjectEditor(project: Project, rel: string, { allowExternal = false, root = currentFilesRoot(project) }: { allowExternal?: boolean; root?: string } = {}): Promise<void> {
   const at = startOpening(project, root, rel);
   if (!at) return;
   const tab = tabOf(at);
-  if (tab?.loaded) { showOpenTab(at, tab); return; }
+  if (tab?.loaded) {
+    showOpenTab(at, tab);
+    return;
+  }
   const result = await readForEditor(project, root, rel);
   if (!at.current()) return;
   if (result?.code === 'PREVIEW_UNAVAILABLE') await keepOutOfEditor(at, result, allowExternal);
@@ -285,7 +308,14 @@ function folderTabData(project: Project | null | undefined, filePath: string): E
   const root = project ? env.filesRootFor(project, filePath) : null;
   if (!project || !root) return {};
   const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/';
-  return { projectId: project.id, root, rel: filePath.slice(root.length + 1).split(sep).join('/') };
+  return {
+    projectId: project.id,
+    root,
+    rel: filePath
+      .slice(root.length + 1)
+      .split(sep)
+      .join('/'),
+  };
 }
 
 /** Go to Definition into another file: its tab, at { line, column }. Resolves to the tab's viewer. */

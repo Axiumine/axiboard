@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted((): { alerts: unknown[] } => ({ alerts: [] }));
 
-vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', async (original) => ({
+  ...(await original<typeof import('../../ui/overlay-target')>()),
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 
 import { must, pick } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab, madePanels, tabsOf, panelOf } from '../../../../testing/files-tab-coverage-world';
@@ -21,7 +26,9 @@ beforeEach(async () => {
   Object.assign(app, { cachedProjectTreeAll: null });
   world = await loadTab();
 });
-afterEach(() => { Object.assign(app, { cachedProjectTreeAll: null }); });
+afterEach(() => {
+  Object.assign(app, { cachedProjectTreeAll: null });
+});
 
 describe('ensureProjectEditor', () => {
   test('one editor per project: a host, tabs stored under the project, no file shown yet', () => {
@@ -94,7 +101,7 @@ describe('allProjectEditors', () => {
     expect(world.tab.allProjectEditors()).toEqual([]);
     localStorage.setItem('editorTabs:project:p2', '[]');
     const editors = world.tab.allProjectEditors();
-    expect(editors.map(ed => ed.id)).toEqual(['p2']);
+    expect(editors.map((ed) => ed.id)).toEqual(['p2']);
     expect(world.tab.allProjectEditors()[0]).toBe(must(editors.at(0)));
   });
 
@@ -103,11 +110,11 @@ describe('allProjectEditors', () => {
     expect(world.tab.inProjectWindow()).toBe(true);
     expect(world.tab.projectEditorStorageKey('p1')).toBe('editorTabs:project-window:p1');
     localStorage.setItem('editorTabs:project-window:p1', '[]');
-    expect(world.tab.allProjectEditors().map(ed => ed.id)).toEqual(['p1']);
+    expect(world.tab.allProjectEditors().map((ed) => ed.id)).toEqual(['p1']);
     world.globals.PROJECT_WINDOW = null;
     world.globals.cachedProjectTreeAll = null;
     expect(world.tab.inProjectWindow()).toBe(false);
-    expect(world.tab.allProjectEditors().map(ed => ed.id)).toEqual(['p1']);
+    expect(world.tab.allProjectEditors().map((ed) => ed.id)).toEqual(['p1']);
   });
 });
 
@@ -146,12 +153,16 @@ describe('loadProjectEditorTab', () => {
     const tab = tabOf(ed, '/elsewhere/x.md', { projectId: 'p1' });
     expect(await world.tab.loadProjectEditorTab(ed, tab)).toBe(true);
     expect(api.readFileForPanel).toHaveBeenCalledWith('/elsewhere/x.md');
-    const broken = installApi({ readFileForPanel: () => { throw new Error('gone'); } });
+    const broken = installApi({
+      readFileForPanel: () => {
+        throw new Error('gone');
+      },
+    });
     const second = tabOf(ed, '/elsewhere/y.md', {});
     expect(await world.tab.loadProjectEditorTab(ed, second)).toBe(false);
     expect(broken.readFileForPanel).toHaveBeenCalled();
     expect(h.alerts).toEqual(['gone']);
-    expect(ed.tabs.tabs.map(t => t.path)).toEqual(['/elsewhere/x.md']);
+    expect(ed.tabs.tabs.map((t) => t.path)).toEqual(['/elsewhere/x.md']);
   });
 
   test('a tab closed while it was read is not filled; unsaved text of a gone file is shown', async () => {
@@ -181,7 +192,12 @@ describe('loadProjectEditorTab', () => {
 
   test('a tab filled by someone else while the read ran is left as it is', async () => {
     const gate: { finish(value: unknown): void } = { finish: () => undefined };
-    installApi({ readProjectFile: () => new Promise(resolve => { gate.finish = resolve; }) });
+    installApi({
+      readProjectFile: () =>
+        new Promise((resolve) => {
+          gate.finish = resolve;
+        }),
+    });
     const ed = world.tab.ensureProjectEditor('p1');
     const tab = tabOf(ed, `${ROOT}/a.md`, { projectId: 'p1', root: ROOT, rel: 'a.md' });
     const pending = world.tab.loadProjectEditorTab(ed, tab);
@@ -214,7 +230,12 @@ describe('showProjectEditorTab', () => {
     expect(ed.tabs.active).toBeNull();
     const second = ed.tabs.add(`${ROOT}/b.md`, { projectId: 'p1', root: ROOT, rel: 'b.md' });
     const gate: { finish(value: unknown): void } = { finish: () => undefined };
-    api.readProjectFile.mockImplementationOnce(() => new Promise(resolve => { gate.finish = resolve; }));
+    api.readProjectFile.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          gate.finish = resolve;
+        }),
+    );
     const older = world.tab.showProjectEditorTab(ed, second);
     ed.request = (ed.request ?? 0) + 1;
     gate.finish({ ok: true, content: 'late' });
@@ -323,8 +344,7 @@ describe('saveProjectEditorFile', () => {
     expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v1' })).toEqual({ ok: true, version: 'v2' });
     expect(api.saveFileForPanel).toHaveBeenCalledWith(`${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v1' });
     api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v3' });
-    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v2' }))
-      .toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
+    expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v2' })).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
     api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED' });
     expect(await world.tab.saveProjectEditorFile(target('src/a.ts'), `${ROOT}/src/a.ts`, 'code', { expectedVersion: 'v2' })).toEqual({ ok: false, code: 'CHANGED' });
     expect(h.alerts).toEqual([]);

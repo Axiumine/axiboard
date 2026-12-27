@@ -7,7 +7,9 @@ import { takeWantedEnvFolder } from '../project-env/wanted-folder';
 
 const REPO = '/work/shop-api';
 
-beforeEach(() => { openPage(); });
+beforeEach(() => {
+  openPage();
+});
 
 test('Node Knowledge opens on the view and on the folder that are named, else as it was left', async () => {
   await press({ op: 'open-tab', tab: 'knowledge', view: 'coverage', repoPath: REPO });

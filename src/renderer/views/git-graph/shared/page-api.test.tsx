@@ -9,7 +9,7 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'api');
 });
 
-test('the page\'s own api, read each time it is asked for', () => {
+test("the page's own api, read each time it is asked for", () => {
   expect(pageApi()).toBeUndefined();
   const api = { gitGraph: () => 1 };
   Reflect.set(window, 'api', api);

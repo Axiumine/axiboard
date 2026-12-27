@@ -39,7 +39,10 @@ function migrationSetup(t, files = {}) {
   projects.push({ id: 'p', name: 'Demo', root, planStore: 'files' });
   const errors = [];
   const migration = createPlanMigration({
-    db, store, now: () => '2026-12-12T10:00:00.000Z', log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
+    db,
+    store,
+    now: () => '2026-12-12T10:00:00.000Z',
+    log: { info() {}, error: (...args) => errors.push(args.map(String).join(' ')) },
   });
   return { db, store, projects, root, migration, errors };
 }
@@ -77,7 +80,10 @@ test('a plan.md waiting that cannot go into the note is said, and stays waiting'
   fs.mkdirSync(path.join(root, 'note.md'));
   migration.migrateAll();
   assert.match(errors.join('\n'), /could not move a plan\.md of Demo into its note/);
-  assert.deepEqual(db.listPlanImports('p').map((row) => row.kind), ['pending']);
+  assert.deepEqual(
+    db.listPlanImports('p').map((row) => row.kind),
+    ['pending'],
+  );
 });
 
 test('a straggler that cannot be renamed is copied, then deleted', (t) => {
@@ -121,12 +127,28 @@ test('a straggler ticks what the plan has already: a todo, a phase and an item t
   migration.importStraggler(projects[0], 'todos.md', 's');
   migration.importStraggler(projects[0], 'plan-tracker.md', 's');
   const now = store.snapshot('p');
-  assert.deepEqual(now.todos.map((todo) => [todo.text, todo.done]), [['t1', false], ['added todo', true]]);
-  assert.deepEqual(now.plan.phases.map((phase) => [phase.title, phase.headingDone ?? null, phase.items.map((item) => [item.text, item.done])]), [
-    ['P1', null, [['a', false], ['added item', true]]],
-    ['P2', true, [['b', false]]],
-    ['P3', true, []],
-  ]);
+  assert.deepEqual(
+    now.todos.map((todo) => [todo.text, todo.done]),
+    [
+      ['t1', false],
+      ['added todo', true],
+    ],
+  );
+  assert.deepEqual(
+    now.plan.phases.map((phase) => [phase.title, phase.headingDone ?? null, phase.items.map((item) => [item.text, item.done])]),
+    [
+      [
+        'P1',
+        null,
+        [
+          ['a', false],
+          ['added item', true],
+        ],
+      ],
+      ['P2', true, [['b', false]]],
+      ['P3', true, []],
+    ],
+  );
 });
 
 test('which store a project is in: its files until it moves, the database after, and files for a project that is not known', (t) => {
@@ -157,17 +179,64 @@ const { readPlanSteps } = require(srcPaths.file('src/main/plan-migration'));
 
 test('a plan written as text: its headings with items are phases, its loose items take the name of its title, code is skipped', () => {
   const text = [
-    '# The big plan', '', '- first loose item', '1. numbered loose', '',
-    '## [x] Phase A', '- [ ] one', '  - [x] nested', '* two', '',
-    '```', '## Not a heading', '- not an item', '```', '',
-    '## Empty phase', '',
-    '### Phase B ###', '1) step', '- [X] done step', '',
-    '#', '- under a line that is no heading', '~~~~', '- hidden', '~~~', '- still hidden', '~~~~', '- visible',
+    '# The big plan',
+    '',
+    '- first loose item',
+    '1. numbered loose',
+    '',
+    '## [x] Phase A',
+    '- [ ] one',
+    '  - [x] nested',
+    '* two',
+    '',
+    '```',
+    '## Not a heading',
+    '- not an item',
+    '```',
+    '',
+    '## Empty phase',
+    '',
+    '### Phase B ###',
+    '1) step',
+    '- [X] done step',
+    '',
+    '#',
+    '- under a line that is no heading',
+    '~~~~',
+    '- hidden',
+    '~~~',
+    '- still hidden',
+    '~~~~',
+    '- visible',
   ].join('\n');
   assert.deepEqual(readPlanSteps(text, 'fallback'), [
-    { text: 'The big plan', done: null, items: [{ text: 'first loose item', done: false }, { text: 'numbered loose', done: false }] },
-    { text: 'Phase A', done: true, items: [{ text: 'one', done: false }, { text: 'nested', done: true }, { text: 'two', done: false }] },
-    { text: 'Phase B', done: null, items: [{ text: 'step', done: false }, { text: 'done step', done: true }, { text: 'under a line that is no heading', done: false }, { text: 'visible', done: false }] },
+    {
+      text: 'The big plan',
+      done: null,
+      items: [
+        { text: 'first loose item', done: false },
+        { text: 'numbered loose', done: false },
+      ],
+    },
+    {
+      text: 'Phase A',
+      done: true,
+      items: [
+        { text: 'one', done: false },
+        { text: 'nested', done: true },
+        { text: 'two', done: false },
+      ],
+    },
+    {
+      text: 'Phase B',
+      done: null,
+      items: [
+        { text: 'step', done: false },
+        { text: 'done step', done: true },
+        { text: 'under a line that is no heading', done: false },
+        { text: 'visible', done: false },
+      ],
+    },
   ]);
   assert.deepEqual(readPlanSteps('- only items\n', 'My notes'), [{ text: 'My notes', done: null, items: [{ text: 'only items', done: false }] }]);
   assert.deepEqual(readPlanSteps('- only items\n', ''), [{ text: 'Plan', done: null, items: [{ text: 'only items', done: false }] }]);

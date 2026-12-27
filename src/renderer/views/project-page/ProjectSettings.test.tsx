@@ -13,8 +13,13 @@ const h = vi.hoisted(() => ({
   shell: { folderSettingsText: vi.fn((_p: unknown, folder: { path: string }) => `text of ${folder.path}`) },
   own: { flashSaved: vi.fn(), chooseProjectIcon: vi.fn(), saveProjectIcon: vi.fn(), shortPathLabel: vi.fn((path: string) => `~${path}`) },
   more: {
-    loadProjects: vi.fn(), fileManagerName: vi.fn(() => 'Files'), isProjectSnoozed: vi.fn(() => false), snoozeWakeDescription: vi.fn(() => 'tomorrow'),
-    wakeProject: vi.fn(), toggleProjectDone: vi.fn(), removeProjectFlow: vi.fn(),
+    loadProjects: vi.fn(),
+    fileManagerName: vi.fn(() => 'Files'),
+    isProjectSnoozed: vi.fn(() => false),
+    snoozeWakeDescription: vi.fn(() => 'tomorrow'),
+    wakeProject: vi.fn(),
+    toggleProjectDone: vi.fn(),
+    removeProjectFlow: vi.fn(),
   },
   picker: vi.fn(),
 }));
@@ -24,7 +29,11 @@ vi.mock('./shell-calls', () => ({ own: h.shell }));
 vi.mock('./tabs-calls', () => ({ own: h.own }));
 vi.mock('./tabs-page', () => ({ more: h.more }));
 vi.mock('./TrackSettingsRow', () => ({ TrackSettingsRow: ({ track }: { track: { id: string } }) => <div className="stub-track">{track.id}</div> }));
-vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', () => ({
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 vi.mock('../claude-account/ClaudeDirPicker', () => ({ openProjectAccountPicker: h.picker }));
 
 import { claudeAccounts } from '../../state/claude-accounts';
@@ -35,11 +44,23 @@ import { must, pick, pickOf } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
 
 let api: { updateProject: Mock; openPath: Mock };
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
 function makeProject(over: Record<string, unknown> = {}): ShellProject {
   return partly<ShellProject>({
-    id: 'p1', name: 'Alpha', root: '/demo/alpha', slug: 'alpha', folders: [], tracks: [], status: 'active', defaultCwd: null, ...over,
+    id: 'p1',
+    name: 'Alpha',
+    root: '/demo/alpha',
+    slug: 'alpha',
+    folders: [],
+    tracks: [],
+    status: 'active',
+    defaultCwd: null,
+    ...over,
   });
 }
 
@@ -56,7 +77,9 @@ beforeEach(() => {
   window.api = partly<typeof window.api>(api);
   claudeAccounts.set([]);
 });
-afterEach(() => { Reflect.deleteProperty(window, 'api'); });
+afterEach(() => {
+  Reflect.deleteProperty(window, 'api');
+});
 
 const q = (view: { container: HTMLElement }, selector: string): HTMLElement => pick(view.container, selector);
 
@@ -185,12 +208,15 @@ describe('folders, branch and tracks', () => {
 
   test('a folder row per folder: worktree or not, open and detach', () => {
     const project = makeProject({
-      folders: [{ path: '/demo/beta', mode: 'direct' }, { path: '/demo/gamma', mode: 'worktree', branch: 'feat' }],
+      folders: [
+        { path: '/demo/beta', mode: 'direct' },
+        { path: '/demo/gamma', mode: 'worktree', branch: 'feat' },
+      ],
       tracks: [{ id: 't1' }, { id: 't2' }],
     });
     const view = render(<ProjectSettings project={project} />);
     const rows = [...view.container.querySelectorAll<HTMLElement>('.ws-frow')];
-    expect(rows.map(row => row.dataset.path)).toEqual(['/demo/beta', '/demo/gamma']);
+    expect(rows.map((row) => row.dataset.path)).toEqual(['/demo/beta', '/demo/gamma']);
     expect(pick(must(rows.at(0)), '.ws-frow-icon').className).not.toContain('is-worktree');
     expect(pick(must(rows.at(1)), '.ws-frow-icon').className).toContain('is-worktree');
     expect(must(rows.at(1)).querySelector('.ws-frow-name')?.textContent).toBe('gamma');
@@ -199,7 +225,7 @@ describe('folders, branch and tracks', () => {
     expect(api.openPath).toHaveBeenCalledWith('/demo/gamma');
     fireEvent.click(pick(must(rows.at(0)), '.ws-item-x'));
     expect(h.call.detachFolderFlow).toHaveBeenCalledWith(project, must(project.folders?.at(0)));
-    expect([...view.container.querySelectorAll('.stub-track')].map(node => node.textContent)).toEqual(['t1', 't2']);
+    expect([...view.container.querySelectorAll('.stub-track')].map((node) => node.textContent)).toEqual(['t1', 't2']);
   });
 
   test('the branch: Enter saves a new name; an unchanged row saves nothing; the project slug is the placeholder', async () => {
@@ -250,8 +276,8 @@ describe('folders, branch and tracks', () => {
   test('a project that opted out of the shared branch starts with the switch off; no slug means no placeholder', () => {
     const project = makeProject({ sharedBranch: false, slug: undefined });
     const view = render(<ProjectSettings project={project} />);
-    expect((pickOf(view.container, '#ws-set-shared', HTMLInputElement)).checked).toBe(false);
-    expect((pickOf(view.container, '#ws-set-branch', HTMLInputElement)).placeholder).toBe('');
+    expect(pickOf(view.container, '#ws-set-shared', HTMLInputElement).checked).toBe(false);
+    expect(pickOf(view.container, '#ws-set-branch', HTMLInputElement).placeholder).toBe('');
   });
 });
 

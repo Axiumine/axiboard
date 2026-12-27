@@ -13,9 +13,7 @@ const MAX_IDS = 500;
 
 const isId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 200;
 
-const ids = (list: unknown): string[] => (isList(list)
-  ? [...new Set(list.filter(isId))].slice(-MAX_IDS)
-  : []);
+const ids = (list: unknown): string[] => (isList(list) ? [...new Set(list.filter(isId))].slice(-MAX_IDS) : []);
 
 export interface SessionNoticesState {
   ready: string[];
@@ -60,7 +58,7 @@ function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
 
   /** A session changed id: those who had it on screen still do. */
   function follow(oldId: unknown, newId: unknown): void {
-    if (typeof newId !== 'string' || !newId || ![...viewing.values()].some(id => id === oldId)) return;
+    if (typeof newId !== 'string' || !newId || ![...viewing.values()].some((id) => id === oldId)) return;
     changeViewing(() => {
       for (const [client, id] of viewing) if (id === oldId) viewing.set(client, newId);
     });

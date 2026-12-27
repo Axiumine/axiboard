@@ -104,7 +104,11 @@ function withoutBuiltinSqlite(code, fn, opened = []) {
     }
     return Reflect.apply(load, this, [request, ...rest]);
   };
-  try { return fn(); } finally { Module._load = load; }
+  try {
+    return fn();
+  } finally {
+    Module._load = load;
+  }
 }
 
 test('the third CLI database is read with better-sqlite3 where the built-in module is missing', () => {
@@ -115,7 +119,11 @@ test('the third CLI database is read with better-sqlite3 where the built-in modu
   for (const code of ['ERR_UNKNOWN_BUILTIN_MODULE', 'MODULE_NOT_FOUND']) {
     opencode.closeDb();
     const opened = [];
-    assert.deepEqual(withoutBuiltinSqlite(code, () => opencode.listFolders(), opened), ['opencode/p1'], code);
+    assert.deepEqual(
+      withoutBuiltinSqlite(code, () => opencode.listFolders(), opened),
+      ['opencode/p1'],
+      code,
+    );
     assert.deepEqual(opened, [[file, { readonly: true, fileMustExist: true, timeout: 500 }]]);
   }
 });
@@ -127,19 +135,32 @@ test('any other failure to open the database is not taken for a missing module',
   setEnv('OPENCODE_DB', file);
   opencode.closeDb();
   const opened = [];
-  const result = withoutBuiltinSqlite('EACCES', () => {
-    try { return opencode.listFolders(); } catch (err) { return err; }
-  }, opened);
+  const result = withoutBuiltinSqlite(
+    'EACCES',
+    () => {
+      try {
+        return opencode.listFolders();
+      } catch (err) {
+        return err;
+      }
+    },
+    opened,
+  );
   assert.deepEqual(opened, [], 'better-sqlite3 is not tried');
   assert.ok(Array.isArray(result) || result.code === 'EACCES');
 });
 
 test('a question tool call that carries no list of questions is shown as it came, and a list gets multiSelect', () => {
   const T0 = Date.parse('2026-11-21T10:00:00.000Z');
-  const call = input => opencode.toViewerEntries([{
-    type: 'assistant', seq: 1, time_created: T0,
-    data: { time: { created: T0, completed: T0 + 1 }, agent: 'build', model: { id: 'm', providerID: 'p' }, content: [{ type: 'tool', id: 'c', name: 'question', state: { status: 'running', input } }] },
-  }])[0].message.content[0];
+  const call = (input) =>
+    opencode.toViewerEntries([
+      {
+        type: 'assistant',
+        seq: 1,
+        time_created: T0,
+        data: { time: { created: T0, completed: T0 + 1 }, agent: 'build', model: { id: 'm', providerID: 'p' }, content: [{ type: 'tool', id: 'c', name: 'question', state: { status: 'running', input } }] },
+      },
+    ])[0].message.content[0];
   assert.deepEqual(call({ questions: 'none' }), { type: 'tool_use', id: 'c', name: 'AskUserQuestion', input: { questions: 'none' } });
   assert.deepEqual(call({ header: 'h' }).input, { header: 'h', questions: undefined });
   assert.deepEqual(call({ questions: [{ question: 'q', multiple: false }] }).input.questions, [{ question: 'q', multiSelect: false }]);

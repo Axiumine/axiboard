@@ -56,15 +56,21 @@ export class ExternalControl {
     if (!client) return { ok: false, error: GONE };
     const outcome = await this.outcomeOf(client, { name, args }, signal);
     // Never what was asked, or answered.
-    this.deps.log.info(`[external] ${JSON.stringify(client.name)} called ${toolsFor(client).some(tool => tool.name === name) ? name : 'an unknown tool'}: ${outcome.ok ? 'done' : 'refused'}`);
+    this.deps.log.info(`[external] ${JSON.stringify(client.name)} called ${toolsFor(client).some((tool) => tool.name === name) ? name : 'an unknown tool'}: ${outcome.ok ? 'done' : 'refused'}`);
     return outcome;
   };
 
   private outcomeOf(client: ExternalClient, { name, args }: { name: string; args: unknown }, signal: AbortSignal | undefined): Promise<CallOutcome> {
-    const tool = toolsFor(client).find(candidate => candidate.name === name);
+    const tool = toolsFor(client).find((candidate) => candidate.name === name);
     const run = tool && this.runs(viewFor(this.deps, client)).get(name);
     if (!run) return Promise.resolve({ ok: false, error: `Unknown tool: ${name}.` });
-    return runTool({ tool, args, run }, (err) => { this.deps.log.error('[external] call failed:', name, err); }, signal);
+    return runTool(
+      { tool, args, run },
+      (err) => {
+        this.deps.log.error('[external] call failed:', name, err);
+      },
+      signal,
+    );
   }
 
   private clientOf(id: string | null): ExternalClient | null {

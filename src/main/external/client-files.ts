@@ -16,14 +16,17 @@ interface Projects {
   listProjectFolders(projectId: string): ProjectFolder[];
 }
 
-interface Holder { folder: string; isSeen: boolean }
+interface Holder {
+  folder: string;
+  isSeen: boolean;
+}
 
 /** As the disk writes it, the case of its letters too, for a file and for the folders it is compared with; null when it is not there. */
 const realOf = (place: string): Promise<string | null> => fs.promises.realpath(place).catch(() => null);
 
 /** The folders of every project that are there, and whether the app sees the project. */
 async function holdersOf(all: Projects, seen: Set<string>): Promise<Holder[]> {
-  const folders = all.listProjects().flatMap(({ id, root }) => [root, ...all.listProjectFolders(id).map(own => own.path)].map(own => ({ own, isSeen: seen.has(id) })));
+  const folders = all.listProjects().flatMap(({ id, root }) => [root, ...all.listProjectFolders(id).map((own) => own.path)].map((own) => ({ own, isSeen: seen.has(id) })));
   const real = await Promise.all(folders.map(async ({ own, isSeen }) => ({ folder: await realOf(own), isSeen })));
   return real.flatMap(({ folder, isSeen }) => (folder === null ? [] : [{ folder, isSeen }]));
 }
@@ -39,9 +42,10 @@ function isSeenIn(holders: Holder[], file: string): boolean {
 export async function filesToSend(all: Projects, own: Pick<Projects, 'listProjects'>, files: string[]): Promise<string[]> {
   if (!files.length) return [];
   const holders = await holdersOf(all, new Set(own.listProjects().map(({ id }) => id)));
-  return Promise.all(files.map(async (file) => {
-    const real = path.isAbsolute(file) ? await realOf(file) : null;
-    return real !== null && isSeenIn(holders, real) ? real
-      : refuse(`There is no file ${JSON.stringify(file)} in the projects you may see. Give its absolute path: list_projects has the folders.`);
-  }));
+  return Promise.all(
+    files.map(async (file) => {
+      const real = path.isAbsolute(file) ? await realOf(file) : null;
+      return real !== null && isSeenIn(holders, real) ? real : refuse(`There is no file ${JSON.stringify(file)} in the projects you may see. Give its absolute path: list_projects has the folders.`);
+    }),
+  );
 }

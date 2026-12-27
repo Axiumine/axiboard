@@ -27,20 +27,28 @@ function createApp({ folders = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'schedule-control-'));
   const app = { schedules: [], launches: [], clisOff: new Set(), fails: null, errors: [] };
   const live = new Map([['lead', { sessionId: 'lead', type: 'cli', runtime: 'claude', projectPath: '/work/app', projectId: 'p1', trackId: 't1', exited: false }]]);
-  const tracksOf = id => (PROJECTS.find(p => p.id === id)?.tracks || []).map(t => ({ ...t, projectId: id }));
+  const tracksOf = (id) => (PROJECTS.find((p) => p.id === id)?.tracks || []).map((t) => ({ ...t, projectId: id }));
   app.control = createSessionControl({
-    launcher: { launch: async spec => { app.launches.push(spec); return { sessionId: 'x' }; } },
+    launcher: {
+      launch: async (spec) => {
+        app.launches.push(spec);
+        return { sessionId: 'x' };
+      },
+    },
     db: {
-      getMeta: id => (id === 'lead' ? { projectId: 'p1', trackId: 't1', launchedBy: null, squadId: null } : null),
-      getCachedSessionInfo: () => null, setSessionLaunch: () => {}, countLaunchedBy: () => 0, squadMembers: () => [],
+      getMeta: (id) => (id === 'lead' ? { projectId: 'p1', trackId: 't1', launchedBy: null, squadId: null } : null),
+      getCachedSessionInfo: () => null,
+      setSessionLaunch: () => {},
+      countLaunchedBy: () => 0,
+      squadMembers: () => [],
     },
     projects: {
       listProjects: () => PROJECTS.map(({ id, name, root, status, defaultCwd }) => ({ id, name, root, status, defaultCwd })),
       listProjectFolders: () => [],
       listTracks: tracksOf,
       resolveScheduleContext: ({ projectId, trackId }) => {
-        const project = PROJECTS.find(p => p.id === projectId);
-        const track = tracksOf(projectId).find(t => t.id === trackId);
+        const project = PROJECTS.find((p) => p.id === projectId);
+        const track = tracksOf(projectId).find((t) => t.id === trackId);
         return { target: { projectPath: track?.cwd || project.defaultCwd || project.root } };
       },
       isInside: (folder, parent) => folder === parent || folder.startsWith(`${parent}/`),
@@ -53,12 +61,12 @@ function createApp({ folders = {} } = {}) {
         return { ok: true, schedule: { id: `task-${app.schedules.length}`, runAt: spec.runAt } };
       },
     },
-    liveState: id => live.get(id) || null,
+    liveState: (id) => live.get(id) || null,
     liveStates: () => [...live.values()],
     readTail: async () => ({ messages: [] }),
     stopSession: async () => ({ ok: true }),
-    settingsFor: folder => ({ ...SETTINGS, ...folders[folder] }),
-    isCliEnabled: cli => !app.clisOff.has(cli),
+    settingsFor: (folder) => ({ ...SETTINGS, ...folders[folder] }),
+    isCliEnabled: (cli) => !app.clisOff.has(cli),
     newId: () => 'squad-1',
     app: { unread: () => [], runningTasks: () => [], findText: () => [], markAgentPrompt: () => {} },
     log: { error: (...args) => app.errors.push(args) },
@@ -80,10 +88,20 @@ test("schedule_task makes a one-shot task in the caller's project and track, and
   const at = IN_A_WEEK();
   const result = await app.call('lead', { name: 'Digest', prompt: 'Write the digest.', at });
   assert.deepEqual(result, { ok: true, value: { scheduleId: 'task-1', runsAt: at, project: 'App', folder: '/work/app', cli: 'claude' } });
-  assert.deepEqual(app.schedules, [{
-    name: 'Digest', prompt: 'Write the digest.', every: 'once', runAt: at, cli: 'claude', catchUp: true,
-    projectId: 'p1', trackId: 't1', enabled: true, lastRunAt: null,
-  }]);
+  assert.deepEqual(app.schedules, [
+    {
+      name: 'Digest',
+      prompt: 'Write the digest.',
+      every: 'once',
+      runAt: at,
+      cli: 'claude',
+      catchUp: true,
+      projectId: 'p1',
+      trackId: 't1',
+      enabled: true,
+      lastRunAt: null,
+    },
+  ]);
   assert.deepEqual(app.launches, [], 'nothing is started');
   assert.deepEqual(app.errors, []);
 });
@@ -121,7 +139,7 @@ test('schedule_task is refused when the tools are off, the CLI is off, or the ca
 test('schedule_task checks the date and what the schedules say', async (t) => {
   const app = createApp();
   t.after(app.cleanup);
-  const refused = async at => {
+  const refused = async (at) => {
     const result = await app.call('lead', { at });
     assert.equal(result.ok, false);
     return result.error;

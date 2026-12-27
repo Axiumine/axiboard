@@ -12,7 +12,12 @@ const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 /** The stages that write a log, and how far along the pipeline each is. */
 const RANK: Partial<Record<FactoryStage, number>> = { intake: 0, spec: 1, build: 2, gate: 2, review: 3, approve: 4, merging: 4 };
 
-const FIXED_LOGS: readonly (readonly [string, number])[] = [['intake.log', 0], ['spec.log', 1], ['build.log', 2], ['approve.log', 4]];
+const FIXED_LOGS: readonly (readonly [string, number])[] = [
+  ['intake.log', 0],
+  ['spec.log', 1],
+  ['build.log', 2],
+  ['approve.log', 4],
+];
 
 /**
  * The log to follow for a job in `stage`: the newest of intake.log, spec.log, build.log, the reviews of this
@@ -21,8 +26,8 @@ const FIXED_LOGS: readonly (readonly [string, number])[] = [['intake.log', 0], [
 function liveLogName(names: readonly string[], stage: FactoryStage, round: number): string | null {
   const limit = RANK[stage];
   if (limit === undefined) return null;
-  const reviews = names.filter(name => name.startsWith(`round-${round}/review-`) && name.endsWith('.log')).sort((a, b) => a.localeCompare(b));
-  const ordered = [...FIXED_LOGS.slice(0, 3), ...reviews.map(name => [name, 3] as const), ...FIXED_LOGS.slice(3)];
+  const reviews = names.filter((name) => name.startsWith(`round-${round}/review-`) && name.endsWith('.log')).sort((a, b) => a.localeCompare(b));
+  const ordered = [...FIXED_LOGS.slice(0, 3), ...reviews.map((name) => [name, 3] as const), ...FIXED_LOGS.slice(3)];
   const found = ordered.filter(([name, rank]) => rank <= limit && names.includes(name));
   return found.at(-1)?.[0] ?? null;
 }
@@ -56,7 +61,7 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
 function codexLines(event: Json): string[] {
   const { item } = event;
   if (!isObject(item)) return [];
-  if (event.type === 'item.completed' && item.type === 'agent_message') return (text(item.text) ?? '').split('\n').filter(line => line !== '');
+  if (event.type === 'item.completed' && item.type === 'agent_message') return (text(item.text) ?? '').split('\n').filter((line) => line !== '');
   if (event.type === 'item.started' && item.type === 'command_execution') return [clip(`> Shell: ${text(item.command) ?? ''}`.trimEnd().replace(/:$/, ''), 200)];
   return [];
 }
@@ -64,7 +69,7 @@ function codexLines(event: Json): string[] {
 /** An OpenCode event: the text of a step, or a tool it calls. */
 function opencodeLines(event: Json): string[] {
   const part = isObject(event.part) ? event.part : {};
-  if (event.type === 'text') return (text(part.text) ?? '').split('\n').filter(line => line !== '');
+  if (event.type === 'text') return (text(part.text) ?? '').split('\n').filter((line) => line !== '');
   const input = isObject(part.state) ? part.state.input : undefined;
   return [clip(`> ${String(part.tool)} ${briefOf(input)}`.trimEnd(), 200)];
 }
@@ -77,10 +82,13 @@ function errorLine(event: Json): string[] {
 
 /** What each type of event says: Claude Code's stream, then Codex's and OpenCode's; a type that is not here says nothing. */
 const SAYS = new Map<string, (event: Json) => string[]>([
-  ['assistant', (event) => {
-    const content = isObject(event.message) ? event.message.content : undefined;
-    return isList(content) ? content.flatMap(blockLines) : [];
-  }],
+  [
+    'assistant',
+    (event) => {
+      const content = isObject(event.message) ? event.message.content : undefined;
+      return isList(content) ? content.flatMap(blockLines) : [];
+    },
+  ],
   ['result', (event) => (typeof event.result === 'string' ? [`Result: ${clip(event.result, 400)}`] : [])],
   ['item.started', codexLines],
   ['item.completed', codexLines],
@@ -102,7 +110,10 @@ const RAW_LINES = 600;
 
 /** The last `count` readable lines of a log. */
 function logTail(text: string, count = 200): string[] {
-  const raw = text.split('\n').filter(line => line.trim() !== '').slice(-RAW_LINES);
+  const raw = text
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .slice(-RAW_LINES);
   return raw.flatMap(readable).slice(-count);
 }
 
@@ -117,7 +128,7 @@ const LOG_EMPTY = 'No output yet.';
 const LOG_WAITING = 'Waiting for output…';
 
 /** The text of the live log box: the lines, "No output yet." for a log with none, "Waiting for output…" until the first read. */
-const liveLogText = (text: string | null): string => (text === '' ? LOG_EMPTY : text ?? LOG_WAITING);
+const liveLogText = (text: string | null): string => (text === '' ? LOG_EMPTY : (text ?? LOG_WAITING));
 
 /** What a screen says of the files of a job while it reads them, and when there is nothing to show. */
 const FILE_NOTES = {
@@ -136,12 +147,7 @@ type FileAnswer = { names: string[]; text: string | null; truncated?: true } | {
  * that came after the view went), or the empty text when there is no log file yet or none with a line (which the view tells
  * from a read that has not come back). `read` asks the computer for a file ('' for the names), `tail` for the end of it only.
  */
-async function readLiveLog(
-  read: (name: string, tail?: number) => Promise<FileAnswer>,
-  job: { stage: FactoryStage; round: number },
-  isLive: () => boolean,
-  tail?: number,
-): Promise<string | undefined> {
+async function readLiveLog(read: (name: string, tail?: number) => Promise<FileAnswer>, job: { stage: FactoryStage; round: number }, isLive: () => boolean, tail?: number): Promise<string | undefined> {
   const listed = await read('');
   if (!isLive() || 'error' in listed) return undefined;
   const name = liveLogName(listed.names, job.stage, job.round);

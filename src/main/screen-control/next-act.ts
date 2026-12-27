@@ -18,7 +18,10 @@ import { refuse } from '../session-control-messages';
 import { filesMoveBy } from './file-managers';
 
 /** What was done so far, for whoever thinks: it sees one picture at a time, and remembers nothing. */
-export interface Before { what: string; how: string }
+export interface Before {
+  what: string;
+  how: string;
+}
 
 export interface NextAsked {
   goal: string;
@@ -30,11 +33,7 @@ export interface NextAsked {
 }
 
 /** `target`: what it is on, or does, in the words of whoever thinks. `into`: the click that puts the keyboard where a text is to go. */
-export type Next =
-  | { is: 'done' | 'wait' }
-  | { is: 'not-found' | 'other-app'; target: string }
-  | { is: 'go-to'; app: string }
-  | { is: 'act'; name: ActName; act: HandAct; target: string; into?: HandAct };
+export type Next = { is: 'done' | 'wait' } | { is: 'not-found' | 'other-app'; target: string } | { is: 'go-to'; app: string } | { is: 'act'; name: ActName; act: HandAct; target: string; into?: HandAct };
 
 const LONGEST_TARGET = 80;
 /** The last ones are what matters, and the whole of them would crowd out the picture. */
@@ -47,8 +46,19 @@ const whole = { type: 'integer' };
 /** Every field is there: a service that holds an answer to a schema wants it so. What an act does not use is 0 or ''. */
 export function nextSchema(apps: readonly string[]): object {
   const properties = {
-    see: text, done: { type: 'boolean' }, found: { type: 'boolean' }, act: { type: 'string', enum: MOVES }, target: text,
-    x: whole, y: whole, toX: whole, toY: whole, by: whole, text, keys: text, app: { type: 'string', enum: ['', ...apps] },
+    see: text,
+    done: { type: 'boolean' },
+    found: { type: 'boolean' },
+    act: { type: 'string', enum: MOVES },
+    target: text,
+    x: whole,
+    y: whole,
+    toX: whole,
+    toY: whole,
+    by: whole,
+    text,
+    keys: text,
+    app: { type: 'string', enum: ['', ...apps] },
   };
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
 }
@@ -87,12 +97,7 @@ export function nextMessage({ goal, step, app, before, frame }: NextAsked): stri
   const left = Math.max(0, before.length - MOST_BEFORE);
   const done = before.slice(left).map(({ what, how }, index) => `${left + index + 1}. ${what}: ${how}`);
   const by = filesMoveBy(app);
-  return [
-    `The step: ${step.text}`, `It is part of a plan whose goal is: ${goal}`,
-    `The apps you may use: ${step.apps.map(quoted).join(', ')}. The picture is of ${quoted(app)}.`,
-    ...(by ? [HOW_FILES_MOVE[by]] : []),
-    done.length ? `Done so far:\n${done.join('\n')}` : 'Nothing was done yet.', frame.units,
-  ].join('\n\n');
+  return [`The step: ${step.text}`, `It is part of a plan whose goal is: ${goal}`, `The apps you may use: ${step.apps.map(quoted).join(', ')}. The picture is of ${quoted(app)}.`, ...(by ? [HOW_FILES_MOVE[by]] : []), done.length ? `Done so far:\n${done.join('\n')}` : 'Nothing was done yet.', frame.units].join('\n\n');
 }
 
 const wordsIn = (value: unknown): string => (typeof value === 'string' ? value : '');
@@ -100,7 +105,7 @@ const numberIn = (value: unknown): number | undefined => (typeof value === 'numb
 const targetIn = (value: unknown): string => wordsIn(value).replace(/\s+/g, ' ').trim();
 /** A target to be read; what it may lead to is looked for in all of it. */
 export const cut = (target: string): string => (target.length > LONGEST_TARGET ? `${target.slice(0, LONGEST_TARGET)}…` : target);
-const isActName = (act: unknown): act is ActName => ACTS.some(each => each === act);
+const isActName = (act: unknown): act is ActName => ACTS.some((each) => each === act);
 
 /** What an answer says to do, or a Refusal with what is wrong with it, for whoever gave it. */
 export function readNext(answer: string, { apps, map }: { apps: readonly string[]; map: ShotMap }): Next {
@@ -110,7 +115,7 @@ export function readNext(answer: string, { apps, map }: { apps: readonly string[
   // What does not say that it was found was not.
   if (said.act === 'other-app') return { is: 'other-app', target };
   if (said.act === 'wait') return { is: 'wait' };
-  if (said.act === 'go-to') return { is: 'go-to', app: apps.find(app => app === said.app) ?? refuse(`"app" has to be one of these: ${apps.join(', ')}.`) };
+  if (said.act === 'go-to') return { is: 'go-to', app: apps.find((app) => app === said.app) ?? refuse(`"app" has to be one of these: ${apps.join(', ')}.`) };
   if (said.found !== true) return { is: 'not-found', target };
   if (!isActName(said.act)) return refuse(`"act" has to be one of these: ${MOVES.join(', ')}.`);
   return { is: 'act', name: said.act, act: readAct(argsIn(said.act, said), map), target: target || refuse('"target" says what the act is on.'), ...intoIn(said, map) };

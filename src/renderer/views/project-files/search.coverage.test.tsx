@@ -20,14 +20,20 @@ const h = vi.hoisted(() => ({
 vi.mock('./files-tab', () => ({
   filesState: (_project: unknown, root: string) => {
     let state = h.states.get(root);
-    if (!state) { state = {}; h.states.set(root, state); }
+    if (!state) {
+      state = {};
+      h.states.set(root, state);
+    }
     return state;
   },
   filesUi: () => h.ui,
   currentFilesRoot: () => '/demo/alpha',
   filesSideView: () => h.side,
   setFilesSideView: h.setSide,
-  openFileInProjectEditor: (...args: unknown[]) => { h.opened.push(args); return Promise.resolve(); },
+  openFileInProjectEditor: (...args: unknown[]) => {
+    h.opened.push(args);
+    return Promise.resolve();
+  },
   projectEditors: h.editors,
 }));
 vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer }));
@@ -111,8 +117,12 @@ describe('Include ignored files', () => {
     expect(button.textContent).toBe('Include ignored files');
     fireEvent.click(button);
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    await vi.waitFor(() => { expect(searchProjectFiles).toHaveBeenLastCalledWith(ROOT, expect.objectContaining({ includeIgnored: true })); });
-    await vi.waitFor(() => { expect(pick(container, '.ws-search-summary').textContent).toBe('No results found. Check the files to include and to exclude.'); });
+    await vi.waitFor(() => {
+      expect(searchProjectFiles).toHaveBeenLastCalledWith(ROOT, expect.objectContaining({ includeIgnored: true }));
+    });
+    await vi.waitFor(() => {
+      expect(pick(container, '.ws-search-summary').textContent).toBe('No results found. Check the files to include and to exclude.');
+    });
     expect(search.filesSearchState(project, '/demo/beta').includeIgnored).toBe(true);
     search.renderFilesSearch(project, ROOT, container);
     expect(pick(container, '.ws-search-ignored').classList.contains('on')).toBe(true);

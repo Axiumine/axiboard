@@ -5,11 +5,16 @@ import { type ActionResult, type DialogContext, type Outcome, gitGraphDefaultsFo
 
 // --- 5.7 Merge into current branch... (commit / local branch / remote branch) ---
 
-export interface MergeParams extends DialogContext { currentBranch?: string; ref?: string; refType?: string; remote?: string }
+export interface MergeParams extends DialogContext {
+  currentBranch?: string;
+  ref?: string;
+  refType?: string;
+  remote?: string;
+}
 
 export function gitGraphShowMergeDialog(params: MergeParams): Promise<Outcome> {
   const defaults = gitGraphDefaultsFor('merge', params.defaults);
-  return new Promise<Outcome>(resolve => {
+  return new Promise<Outcome>((resolve) => {
     const bodyHtml = `
       ${gitGraphFieldCheckbox('gg-merge-noff', 'Create a new commit even if fast-forward is possible', defaults.noFastForward)}
       ${gitGraphFieldCheckbox('gg-merge-squash', 'Squash Commits', defaults.squashCommits)}
@@ -18,20 +23,30 @@ export function gitGraphShowMergeDialog(params: MergeParams): Promise<Outcome> {
     `;
     const { dialog, close, showError } = gitGraphOpenDialog({
       title: `Merge into current branch${params.currentBranch ? ' ' + params.currentBranch : ''}`,
-      bodyHtml, primaryLabel: 'Merge', onCancel: () => resolve(null), onSubmit: () => submit(),
+      bodyHtml,
+      primaryLabel: 'Merge',
+      onCancel: () => resolve(null),
+      onSubmit: () => submit(),
     });
     const squashCheckbox = control(dialog, '#gg-merge-squash');
     const squashFormatBox = control(dialog, '.gg-merge-squashformat');
-    function syncSquash() { squashFormatBox.hidden = !squashCheckbox.checked; }
-    squashCheckbox.onchange = syncSquash; syncSquash();
+    function syncSquash() {
+      squashFormatBox.hidden = !squashCheckbox.checked;
+    }
+    squashCheckbox.onchange = syncSquash;
+    syncSquash();
     async function submit() {
       const noFastForward = control(dialog, '#gg-merge-noff').checked;
       const squash = squashCheckbox.checked;
       const noCommit = control(dialog, '#gg-merge-nocommit').checked;
       const squashMessageFormat = control(dialog, '#gg-merge-squashformat').value;
       const result = await gitGraphRunDialogAction(params, 'merge', { ref: params.ref, refType: params.refType, remote: params.remote, noFastForward, squash, noCommit, squashMessageFormat });
-      if (result.error) { showError(result.error); return; }
-      close(); resolve(result);
+      if (result.error) {
+        showError(result.error);
+        return;
+      }
+      close();
+      resolve(result);
     }
   });
 }
@@ -49,14 +64,17 @@ export interface RebaseParams extends DialogContext {
 
 export function gitGraphShowRebaseDialog(params: RebaseParams): Promise<Outcome> {
   const defaults = gitGraphDefaultsFor('rebase', params.defaults);
-  return new Promise<Outcome>(resolve => {
+  return new Promise<Outcome>((resolve) => {
     const bodyHtml = `
       ${gitGraphFieldCheckbox('gg-rebase-ignoredate', 'Ignore Date (non-interactive rebase only)', defaults.ignoreDate)}
       ${gitGraphFieldCheckbox('gg-rebase-interactive', 'Launch Interactive Rebase in new Terminal', defaults.launchInteractiveRebase)}
     `;
     const { dialog, close, showError } = gitGraphOpenDialog({
       title: `Rebase current branch${params.currentBranch ? ' ' + params.currentBranch : ''} on ${params.upstreamLabel || params.upstream || ''}`,
-      bodyHtml, primaryLabel: 'Rebase', onCancel: () => resolve(null), onSubmit: () => submit(),
+      bodyHtml,
+      primaryLabel: 'Rebase',
+      onCancel: () => resolve(null),
+      onSubmit: () => submit(),
     });
     async function submit() {
       const interactive = control(dialog, '#gg-rebase-interactive').checked;
@@ -65,7 +83,10 @@ export function gitGraphShowRebaseDialog(params: RebaseParams): Promise<Outcome>
         // into a shell or PTY: main opens a bare terminal and shows the exact
         // `git rebase -i <upstream>` text read-only, with a Copy Command button.
         const result = await gitGraphRunDialogAction(params, 'rebaseInteractive', { upstream: params.upstream, refType: params.upstreamRefType, remote: params.remote });
-        if (result.error) { showError(result.error); return; }
+        if (result.error) {
+          showError(result.error);
+          return;
+        }
         close();
         if (typeof params.onInteractiveRebase === 'function') params.onInteractiveRebase(result);
         resolve(result);
@@ -73,8 +94,12 @@ export function gitGraphShowRebaseDialog(params: RebaseParams): Promise<Outcome>
       }
       const ignoreDate = control(dialog, '#gg-rebase-ignoredate').checked;
       const result = await gitGraphRunDialogAction(params, 'rebase', { upstream: params.upstream, refType: params.upstreamRefType, remote: params.remote, ignoreDate });
-      if (result.error) { showError(result.error); return; }
-      close(); resolve(result);
+      if (result.error) {
+        showError(result.error);
+        return;
+      }
+      close();
+      resolve(result);
     }
   });
 }

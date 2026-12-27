@@ -16,7 +16,10 @@ import { isField, takesWords, writeInField } from './write-in-field';
 export type DictationTarget = { sessionId: string } | { field: Element };
 
 /** What to tell the user: why, and the words that are theirs to copy, '' when there are none. */
-export interface DictationNews { why: string; words: string }
+export interface DictationNews {
+  why: string;
+  words: string;
+}
 
 /** The dictation of this page, while it is open. */
 export const dictating = new ObservableValue<DictationTarget | null>(null);
@@ -57,7 +60,9 @@ export function stopDictating(): void {
 function start(target: DictationTarget): void {
   stopDictating();
   const mine = openDictation('sessionId' in target ? { sessionId: target.sessionId } : {}, {
-    onText: (text) => { if ('field' in target && !writeInField(target.field, text)) keep(text, 'The field is no longer there.'); },
+    onText: (text) => {
+      if ('field' in target && !writeInField(target.field, text)) keep(text, 'The field is no longer there.');
+    },
     onKept: keep,
     onEnd: (problem) => {
       // What else goes wrong is said by the sign of the microphone.
@@ -104,10 +109,17 @@ export function holdToDictate({ code, view }: KeyboardEvent): void {
     pressedIn.removeEventListener('blur', end);
     stopDictating();
   };
-  const stopKeys = registerKeys({ id: 'dictate-release', type: 'keyup', target: 'document', phase: 'capture', windows: 'both', handler: (event) => {
-    // While Cmd is held the Mac does not say that the letter was let go.
-    if (event.code === code || MODIFIERS.has(event.key)) end();
-    return false;
-  } });
+  const stopKeys = registerKeys({
+    id: 'dictate-release',
+    type: 'keyup',
+    target: 'document',
+    phase: 'capture',
+    windows: 'both',
+    handler: (event) => {
+      // While Cmd is held the Mac does not say that the letter was let go.
+      if (event.code === code || MODIFIERS.has(event.key)) end();
+      return false;
+    },
+  });
   pressedIn.addEventListener('blur', end);
 }

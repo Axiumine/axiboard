@@ -32,7 +32,6 @@ import { useReveal } from '../useReveal';
 import { useTabScroll } from '../useTabScroll';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
-
 const SAVED_MS = 1600;
 
 /**
@@ -41,7 +40,12 @@ const SAVED_MS = 1600;
  * and CLI, and finishing, waking or removing the project. Changes save as
  * they are made: a text when the field is left, a choice at once.
  */
-export function SettingsTab({ project, now, run, onSelectTab }: {
+export function SettingsTab({
+  project,
+  now,
+  run,
+  onSelectTab,
+}: {
   project: Project;
   now: number;
   run: Run;
@@ -71,7 +75,12 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
   const reset = (key: string) => setResets((r) => ({ ...r, [key]: (r[key] || 0) + 1 }));
   const [saved, setSaved] = useState<string | null>(null);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (savedTimer.current) clearTimeout(savedTimer.current); }, []);
+  useEffect(
+    () => () => {
+      if (savedTimer.current) clearTimeout(savedTimer.current);
+    },
+    [],
+  );
 
   const flash = (key: string) => {
     setSaved(key);
@@ -81,14 +90,22 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
   /** Save through the page's run (which says what went wrong); a text field `key` gets its "Saved", or its stored value back. */
   const save = (method: RemoteMethod, params: unknown[], key?: string) => {
     let ok = false;
-    return run(method, params, () => { ok = true; if (key) flash(key); }).then(() => { if (!ok && key) reset(key); });
+    return run(method, params, () => {
+      ok = true;
+      if (key) flash(key);
+    }).then(() => {
+      if (!ok && key) reset(key);
+    });
   };
   const update = (fields: Record<string, unknown>, key?: string) => save('update-project', [project.id, fields], key);
   const updateTrack = (track: Track, fields: Record<string, unknown>, key?: string) => save('update-track', [track.id, fields], key);
 
   const saveName = (text: string) => {
     const name = text.trim();
-    if (!name || name === project.name) { reset('name'); return; }
+    if (!name || name === project.name) {
+      reset('name');
+      return;
+    }
     update({ name }, 'name');
   };
 
@@ -115,7 +132,12 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
     const path = target === 'root' ? project.root : target.path;
     const options: SheetOption[] = [
       { label: 'Show in Files', onPress: () => showFiles(path, basename(path)) },
-      { label: 'Copy path', onPress: () => { Clipboard.setStringAsync(path).catch(() => {}); } },
+      {
+        label: 'Copy path',
+        onPress: () => {
+          Clipboard.setStringAsync(path).catch(() => {});
+        },
+      },
     ];
     if (canSetFolder) options.push({ label: 'Folder settings', hint: 'for sessions in this folder', onPress: () => openFolderSettings(path) });
     if (target !== 'root') options.push({ label: 'Detach…', hint: target.mode === 'worktree' ? 'its checkout can go too' : 'nothing on disk changes', destructive: true, onPress: () => detachFolder(project, target) });
@@ -131,19 +153,13 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
         <View ref={content} collapsable={false}>
           <Section title="Project">
             <FieldLabel title="Name" saved={saved === 'name'} />
-            <Field
-              key={`name:${project.name}:${resets.name || 0}`}
-              defaultValue={project.name}
-              onEndEditing={(e) => saveName(e.nativeEvent.text)}
-              returnKeyType="done"
-              autoCapitalize="sentences"
-              maxLength={200}
-              accessibilityLabel="Project name"
-            />
+            <Field key={`name:${project.name}:${resets.name || 0}`} defaultValue={project.name} onEndEditing={(e) => saveName(e.nativeEvent.text)} returnKeyType="done" autoCapitalize="sentences" maxLength={200} accessibilityLabel="Project name" />
 
             <FieldLabel title="Project folder" help="The brief, plan and todos live here." />
             <Pressable onPress={() => setFolderMenu('root')} style={({ pressed }) => [styles.pathRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Project folder, ${project.root}`}>
-              <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">{project.root}</Text>
+              <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">
+                {project.root}
+              </Text>
               <Ionicons name="ellipsis-horizontal" size={16} color={colors.textFaint} />
             </Pressable>
 
@@ -152,7 +168,9 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
               title="Sessions start in"
               choices={projectCwdChoices(project)}
               selected={project.defaultCwd || ''}
-              onSelect={(key) => { if (key !== (project.defaultCwd || '')) update({ defaultCwd: key || null }); }}
+              onSelect={(key) => {
+                if (key !== (project.defaultCwd || '')) update({ defaultCwd: key || null });
+              }}
             />
 
             {accounts.length ? (
@@ -162,7 +180,9 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
                   title="Claude account"
                   choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}
                   selected={project.claudeConfigDir || ''}
-                  onSelect={(key) => { if (key !== (project.claudeConfigDir || '')) update({ claudeConfigDir: key || null }); }}
+                  onSelect={(key) => {
+                    if (key !== (project.claudeConfigDir || '')) update({ claudeConfigDir: key || null });
+                  }}
                 />
               </>
             ) : null}
@@ -176,8 +196,12 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
                   <Pressable onPress={() => setFolderMenu(folder)} style={({ pressed }) => [styles.folderMain, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${basename(folder.path)}, ${folderDetail(folder, byPath[folder.path])}`}>
                     <Ionicons name={isWorktree ? 'git-branch-outline' : 'folder-outline'} size={16} color={isWorktree ? colors.accent : colors.textDim} />
                     <View style={styles.flex}>
-                      <Text style={styles.folderName} numberOfLines={1}>{basename(folder.path)}</Text>
-                      <Text style={styles.folderDetail} numberOfLines={2}>{folderDetail(folder, byPath[folder.path])}</Text>
+                      <Text style={styles.folderName} numberOfLines={1}>
+                        {basename(folder.path)}
+                      </Text>
+                      <Text style={styles.folderDetail} numberOfLines={2}>
+                        {folderDetail(folder, byPath[folder.path])}
+                      </Text>
                     </View>
                   </Pressable>
                   <Pressable onPress={() => detachFolder(project, folder)} hitSlop={6} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Detach ${basename(folder.path)}`}>
@@ -194,16 +218,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
               <Switch value={shared} onValueChange={(value) => saveBranch(value, project.branchName || '')} trackColor={{ true: colors.accent }} />
             </View>
             {shared ? (
-              <Field
-                key={`branch:${project.branchName || ''}:${resets.branch || 0}`}
-                defaultValue={project.branchName || ''}
-                placeholder={project.slug || 'branch-name'}
-                onEndEditing={(e) => saveBranch(true, e.nativeEvent.text)}
-                returnKeyType="done"
-                mono
-                maxLength={200}
-                accessibilityLabel="Worktree branch"
-              />
+              <Field key={`branch:${project.branchName || ''}:${resets.branch || 0}`} defaultValue={project.branchName || ''} placeholder={project.slug || 'branch-name'} onEndEditing={(e) => saveBranch(true, e.nativeEvent.text)} returnKeyType="done" mono maxLength={200} accessibilityLabel="Worktree branch" />
             ) : null}
           </Section>
 
@@ -234,14 +249,18 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
                   title={`${track.name}: sessions start in`}
                   choices={trackCwdChoices(project, track)}
                   selected={track.cwd || ''}
-                  onSelect={(key) => { if (key !== (track.cwd || '')) updateTrack(track, { cwd: key || null }); }}
+                  onSelect={(key) => {
+                    if (key !== (track.cwd || '')) updateTrack(track, { cwd: key || null });
+                  }}
                 />
                 <FieldLabel title="CLI for new sessions" />
                 <SelectRow
                   title={`${track.name}: CLI for new sessions`}
                   choices={cliChoices(harnesses.data, track.cli)}
                   selected={track.cli || ''}
-                  onSelect={(key) => { if (key !== (track.cli || '')) updateTrack(track, { cli: key || null }); }}
+                  onSelect={(key) => {
+                    if (key !== (track.cli || '')) updateTrack(track, { cli: key || null });
+                  }}
                 />
                 <View style={styles.trackActions}>
                   <TextButton label={track.status === 'done' ? 'Reopen' : 'Done'} onPress={() => toggleTrackDone(project, track)} />
@@ -253,28 +272,32 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
           </Section>
 
           <LanguageServers projectId={project.id} />
-          <Sought isWanted={wantedPart?.part === 'activity'} onReveal={(row) => { reveal(row); patchUi({ settingsPart: null }); }}>
+          <Sought
+            isWanted={wantedPart?.part === 'activity'}
+            onReveal={(row) => {
+              reveal(row);
+              patchUi({ settingsPart: null });
+            }}
+          >
             <ActivitySettings project={project} />
           </Sought>
           <ProjectData project={project} />
 
           <View style={styles.foot}>
-            {snoozed && project.status !== 'done' ? (
-              <FootButton label="Wake now" hint={`wakes ${snoozeWakeDescription(project.snoozedUntil!)}`} onPress={() => wakeProject(project)} />
-            ) : null}
-            <FootButton label={project.status === 'done' ? 'Reopen project' : 'Mark as done'} onPress={() => { toggleProjectDone(project); }} />
+            {snoozed && project.status !== 'done' ? <FootButton label="Wake now" hint={`wakes ${snoozeWakeDescription(project.snoozedUntil!)}`} onPress={() => wakeProject(project)} /> : null}
+            <FootButton
+              label={project.status === 'done' ? 'Reopen project' : 'Mark as done'}
+              onPress={() => {
+                toggleProjectDone(project);
+              }}
+            />
             <FootButton label="Remove project…" danger onPress={() => setRemoving(true)} />
             <Text style={styles.note}>Changes save as you make them.</Text>
           </View>
         </View>
       </ScrollView>
 
-      <Sheet
-        visible={!!folderMenu}
-        title={folderMenu === 'root' ? 'Project folder' : folderMenu ? basename(folderMenu.path) : ''}
-        options={folderMenu ? folderOptions(folderMenu) : []}
-        onClose={() => setFolderMenu(null)}
-      />
+      <Sheet visible={!!folderMenu} title={folderMenu === 'root' ? 'Project folder' : folderMenu ? basename(folderMenu.path) : ''} options={folderMenu ? folderOptions(folderMenu) : []} onClose={() => setFolderMenu(null)} />
       <RemoveProjectPrompt project={project} visible={removing} onClose={() => setRemoving(false)} after={() => router.back()} />
       <TextPrompt
         visible={newTrack}
@@ -283,7 +306,9 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
         placeholder="Build"
         confirm="Create"
         onClose={() => setNewTrack(false)}
-        onSubmit={(name) => { if (name) run('create-track', [project.id, { name, cwd: null }]); }}
+        onSubmit={(name) => {
+          if (name) run('create-track', [project.id, { name, cwd: null }]);
+        }}
       />
     </>
   );

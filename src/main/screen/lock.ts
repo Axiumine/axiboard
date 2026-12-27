@@ -29,14 +29,16 @@ async function hintOf({ env, run }: Pick<ScreenLockDeps, 'env' | 'run'>): Promis
 /** 'unknown': nobody would say so. It is on Linux, where there is no such service or it does not answer. */
 export type LockState = 'locked' | 'open' | 'unknown';
 
-export const lockState = ({ platform, env, powerMonitor, run }: ScreenLockDeps) => async (): Promise<LockState> => {
-  if (powerMonitor.getSystemIdleState(IDLE_SECONDS) === 'locked') return 'locked';
-  const hint = platform === 'linux' ? await hintOf({ env, run }) : 'no';
-  if (hint === 'yes') return 'locked';
-  return hint === 'no' ? 'open' : 'unknown';
-};
+export const lockState =
+  ({ platform, env, powerMonitor, run }: ScreenLockDeps) =>
+  async (): Promise<LockState> => {
+    if (powerMonitor.getSystemIdleState(IDLE_SECONDS) === 'locked') return 'locked';
+    const hint = platform === 'linux' ? await hintOf({ env, run }) : 'no';
+    if (hint === 'yes') return 'locked';
+    return hint === 'no' ? 'open' : 'unknown';
+  };
 
 export function screenLock(deps: ScreenLockDeps): () => Promise<boolean> {
   const state = lockState(deps);
-  return async () => await state() === 'locked';
+  return async () => (await state()) === 'locked';
 }

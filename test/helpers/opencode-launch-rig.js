@@ -9,9 +9,7 @@ const path = require('node:path');
 
 const launch = require(srcPaths.file('opencode-launch'));
 
-const {
-  SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, prepareOpencodeLaunch, NOT_STARTED,
-} = launch;
+const { SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, prepareOpencodeLaunch, NOT_STARTED } = launch;
 const onPosix = { skip: process.platform === 'win32' && 'it needs /bin/sh' };
 
 function tempDir(t) {
@@ -24,7 +22,9 @@ function tempDir(t) {
 function fakeOpencode(dir) {
   const file = path.join(dir, 'bin', 'opencode');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `#!${process.execPath}
+  fs.writeFileSync(
+    file,
+    `#!${process.execPath}
 const fs = require('fs');
 const args = process.argv.slice(2);
 const log = entry => fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ ...entry, at: Date.now() }) + '\\n');
@@ -48,13 +48,19 @@ if (args[0] === '--version') {
   if (process.env.FAKE_SIGNAL) process.kill(process.pid, process.env.FAKE_SIGNAL);
   else process.exit(Number(process.env.FAKE_EXIT ?? 0));
 }
-`, { mode: 0o755 });
+`,
+    { mode: 0o755 },
+  );
   return file;
 }
 
 function readLog(file) {
   if (!fs.existsSync(file)) return [];
-  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+  return fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
 }
 
 /** A launch folder and the script, as the app makes them, and an environment for the fake. */
@@ -66,7 +72,12 @@ function setUp(t, { env = {} } = {}) {
   const folder = createLaunchFolder(launchDir);
   const logFile = path.join(dir, 'log');
   return {
-    dir, opencode, script, folder, logFile, launchDir,
+    dir,
+    opencode,
+    script,
+    folder,
+    logFile,
+    launchDir,
     env: { PATH: `${path.dirname(opencode)}:/usr/bin:/bin`, HOME: path.join(dir, 'home'), FAKE_LOG: logFile, ...env },
     log: () => readLog(logFile),
   };
@@ -77,12 +88,20 @@ function runScript(shell, setup, { mode = 'optional', args = ['--session', 'ses_
   return new Promise((resolve, reject) => {
     const started = Date.now();
     const child = spawn(shell, [setup.script, setup.folder, mode, 'opencode', ...args], {
-      env: { ...setup.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...setup.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
     let [stdout, stderr] = ['', ''];
-    child.stdout.on('data', (chunk) => { stdout += chunk; });
-    child.stderr.on('data', (chunk) => { stderr += chunk; });
-    const limit = setTimeout(() => { child.kill('SIGKILL'); reject(new Error(`not in time: ${stderr}`)); }, 20_000);
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    const limit = setTimeout(() => {
+      child.kill('SIGKILL');
+      reject(new Error(`not in time: ${stderr}`));
+    }, 20_000);
     child.on('exit', (code, signal) => {
       clearTimeout(limit);
       const stateFile = path.join(setup.folder, 'state');
@@ -93,5 +112,17 @@ function runScript(shell, setup, { mode = 'optional', args = ['--session', 'ses_
 }
 
 module.exports = {
-  SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, prepareOpencodeLaunch, NOT_STARTED, onPosix, tempDir, fakeOpencode, setUp, runScript,
+  SCRIPT,
+  ensureWrapper,
+  createLaunchFolder,
+  removeLaunchFolder,
+  canUseScript,
+  launchCommand,
+  prepareOpencodeLaunch,
+  NOT_STARTED,
+  onPosix,
+  tempDir,
+  fakeOpencode,
+  setUp,
+  runScript,
 };

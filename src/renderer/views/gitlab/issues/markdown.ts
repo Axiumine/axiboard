@@ -7,7 +7,10 @@
 import { pageMarked } from '../../../app/page-vendors';
 
 /** The project's host and path, which an upload's address hangs from. */
-export interface MarkdownBase { host: string; path: string }
+export interface MarkdownBase {
+  host: string;
+  path: string;
+}
 
 /** `](/uploads/…)` made whole: the files of a project's issues are at `https://host/group/project/uploads/…`. */
 export function wholeUploads(text: string, base: MarkdownBase): string {
@@ -21,4 +24,7 @@ export function renderMarkdown(text: string, base: MarkdownBase): string {
 }
 
 /** The editors' Preview: the same drawing, as an answer the editor takes. */
-export const previewer = (base: MarkdownBase) => (text: string): Promise<{ ok: boolean; html: string }> => Promise.resolve({ ok: true, html: renderMarkdown(text, base) });
+export const previewer =
+  (base: MarkdownBase) =>
+  (text: string): Promise<{ ok: boolean; html: string }> =>
+    Promise.resolve({ ok: true, html: renderMarkdown(text, base) });

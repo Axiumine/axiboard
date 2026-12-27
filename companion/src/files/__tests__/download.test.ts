@@ -13,7 +13,7 @@ const decode = (pieces: string[]) => pieces.flatMap((piece) => [...atob(piece)].
 /** A desktop that hands out `bytes` `chunk` at a time, as read-project-file-chunk does. */
 function fakeDesktop(bytes: number[], { chunk = 4, modified = 1, changeAt = -1 }: { chunk?: number; modified?: number; changeAt?: number } = {}) {
   const calls: unknown[][] = [];
-  const request = async <T,>(method: string, params: unknown[] = []): Promise<T> => {
+  const request = async <T>(method: string, params: unknown[] = []): Promise<T> => {
     expect(method).toBe('read-project-file-chunk');
     calls.push(params);
     const offset = params[2] as number;
@@ -27,7 +27,16 @@ describe('readPieces', () => {
   it('reads from anywhere on the computer that gives the piece at an offset', async () => {
     const asked: number[] = [];
     const written: string[] = [];
-    const size = await readPieces(async (offset) => { asked.push(offset); return { ok: true, size: 3, modified: 1, base64: b64([7, 8, 9].slice(offset, offset + 2)) }; }, async (piece) => { written.push(piece); }, {});
+    const size = await readPieces(
+      async (offset) => {
+        asked.push(offset);
+        return { ok: true, size: 3, modified: 1, base64: b64([7, 8, 9].slice(offset, offset + 2)) };
+      },
+      async (piece) => {
+        written.push(piece);
+      },
+      {},
+    );
     expect([size, asked, decode(written)]).toEqual([3, [0, 2], [7, 8, 9]]);
   });
 });
@@ -38,19 +47,44 @@ describe('readFileChunks', () => {
     const { request, calls } = fakeDesktop(bytes);
     const written: string[] = [];
     const progress: [number, number][] = [];
-    const size = await readFileChunks('/code/web', 'dist/app.zip', async (piece) => { written.push(piece); }, {
-      request, onProgress: (received, total) => progress.push([received, total]),
-    });
+    const size = await readFileChunks(
+      '/code/web',
+      'dist/app.zip',
+      async (piece) => {
+        written.push(piece);
+      },
+      {
+        request,
+        onProgress: (received, total) => progress.push([received, total]),
+      },
+    );
     expect(size).toBe(11);
-    expect(calls).toEqual([['/code/web', 'dist/app.zip', 0], ['/code/web', 'dist/app.zip', 4], ['/code/web', 'dist/app.zip', 8]]);
+    expect(calls).toEqual([
+      ['/code/web', 'dist/app.zip', 0],
+      ['/code/web', 'dist/app.zip', 4],
+      ['/code/web', 'dist/app.zip', 8],
+    ]);
     expect(decode(written)).toEqual(bytes);
-    expect(progress).toEqual([[4, 11], [8, 11], [11, 11]]);
+    expect(progress).toEqual([
+      [4, 11],
+      [8, 11],
+      [11, 11],
+    ]);
   });
 
   it('reads an empty file with one call and writes nothing', async () => {
     const { request, calls } = fakeDesktop([]);
     const written: string[] = [];
-    expect(await readFileChunks('/r', 'empty.txt', async (piece) => { written.push(piece); }, { request })).toBe(0);
+    expect(
+      await readFileChunks(
+        '/r',
+        'empty.txt',
+        async (piece) => {
+          written.push(piece);
+        },
+        { request },
+      ),
+    ).toBe(0);
     expect(calls).toHaveLength(1);
     expect(written).toEqual([]);
   });
@@ -61,12 +95,12 @@ describe('readFileChunks', () => {
   });
 
   it('stops when the file got shorter than it said', async () => {
-    const request = async <T,>(): Promise<T> => ({ ok: true, size: 10, modified: 1, base64: '' }) as T;
+    const request = async <T>(): Promise<T> => ({ ok: true, size: 10, modified: 1, base64: '' }) as T;
     await expect(readFileChunks('/r', 'a.bin', async () => {}, { request })).rejects.toThrow(CHANGED);
   });
 
   it("passes on the computer's error", async () => {
-    const request = async <T,>(): Promise<T> => ({ ok: false, error: 'Not a folder of a project' }) as T;
+    const request = async <T>(): Promise<T> => ({ ok: false, error: 'Not a folder of a project' }) as T;
     await expect(readFileChunks('/r', 'a.bin', async () => {}, { request })).rejects.toThrow('Not a folder of a project');
   });
 
@@ -75,11 +109,18 @@ describe('readFileChunks', () => {
     const written: string[] = [];
     let cancel = false;
     // Cancel pressed while the second piece comes over.
-    const request = <T,>(method: string, params?: unknown[]) => {
+    const request = <T>(method: string, params?: unknown[]) => {
       if (desktop.calls.length === 1) cancel = true;
       return desktop.request<T>(method, params);
     };
-    const reading = readFileChunks('/r', 'a.bin', async (piece) => { written.push(piece); }, { request, cancelled: () => cancel });
+    const reading = readFileChunks(
+      '/r',
+      'a.bin',
+      async (piece) => {
+        written.push(piece);
+      },
+      { request, cancelled: () => cancel },
+    );
     await expect(reading).rejects.toBeInstanceOf(DownloadCancelled);
     expect(desktop.calls).toHaveLength(2);
     expect(written).toHaveLength(1);
@@ -90,7 +131,7 @@ describe('readFileChunks', () => {
     const desktop = fakeDesktop(bytes);
     let dropped = false;
     // The phone slept while the second piece came over.
-    const request = <T,>(method: string, params?: unknown[]) => {
+    const request = <T>(method: string, params?: unknown[]) => {
       if (desktop.calls.length === 1 && !dropped) {
         dropped = true;
         return Promise.reject(new ConnectionError('The connection was lost'));
@@ -100,9 +141,20 @@ describe('readFileChunks', () => {
     const written: string[] = [];
     const waiting: boolean[] = [];
     let waits = 0;
-    const size = await readFileChunks('/r', 'a.bin', async (piece) => { written.push(piece); }, {
-      request, waitForConnection: async () => { waits += 1; }, onWaiting: (on) => waiting.push(on),
-    });
+    const size = await readFileChunks(
+      '/r',
+      'a.bin',
+      async (piece) => {
+        written.push(piece);
+      },
+      {
+        request,
+        waitForConnection: async () => {
+          waits += 1;
+        },
+        onWaiting: (on) => waiting.push(on),
+      },
+    );
     expect(size).toBe(10);
     expect(waits).toBe(1);
     expect(waiting).toEqual([true, false]);
@@ -111,20 +163,36 @@ describe('readFileChunks', () => {
   });
 
   it('stops on a dropped connection when it cannot wait, and on an error the computer sent back', async () => {
-    const dropped = async <T,>(): Promise<T> => { throw new ConnectionError('Not connected to the computer'); };
+    const dropped = async <T>(): Promise<T> => {
+      throw new ConnectionError('Not connected to the computer');
+    };
     await expect(readFileChunks('/r', 'a.bin', async () => {}, { request: dropped })).rejects.toBeInstanceOf(ConnectionError);
     let waits = 0;
-    const refused = async <T,>(): Promise<T> => { throw new Error('read-project-file-chunk is not allowed'); };
-    await expect(readFileChunks('/r', 'a.bin', async () => {}, { request: refused, waitForConnection: async () => { waits += 1; } }))
-      .rejects.toThrow('read-project-file-chunk is not allowed');
+    const refused = async <T>(): Promise<T> => {
+      throw new Error('read-project-file-chunk is not allowed');
+    };
+    await expect(
+      readFileChunks('/r', 'a.bin', async () => {}, {
+        request: refused,
+        waitForConnection: async () => {
+          waits += 1;
+        },
+      }),
+    ).rejects.toThrow('read-project-file-chunk is not allowed');
     expect(waits).toBe(0);
   });
 
   it('stops when cancelled while it waits for the computer', async () => {
     let cancel = false;
-    const dropped = async <T,>(): Promise<T> => { throw new ConnectionError('The connection was lost'); };
+    const dropped = async <T>(): Promise<T> => {
+      throw new ConnectionError('The connection was lost');
+    };
     const reading = readFileChunks('/r', 'a.bin', async () => {}, {
-      request: dropped, cancelled: () => cancel, waitForConnection: async () => { cancel = true; },
+      request: dropped,
+      cancelled: () => cancel,
+      waitForConnection: async () => {
+        cancel = true;
+      },
     });
     await expect(reading).rejects.toBeInstanceOf(DownloadCancelled);
   });
@@ -145,7 +213,9 @@ describe('waitForComputer', () => {
     useDownload.setState({ current: download });
     useConnection.setState({ status: { state: 'offline', retryInMs: 1000, error: 'The connection was lost' } });
     let done = false;
-    const waiting = waitForComputer().then(() => { done = true; });
+    const waiting = waitForComputer().then(() => {
+      done = true;
+    });
     jest.advanceTimersByTime(5000);
     await Promise.resolve();
     expect(done).toBe(false);
@@ -159,7 +229,9 @@ describe('waitForComputer', () => {
     useDownload.setState({ current: download });
     useConnection.setState({ status: { state: 'online', address: '192.0.2.1', hello } });
     let done = false;
-    const waiting = waitForComputer().then(() => { done = true; });
+    const waiting = waitForComputer().then(() => {
+      done = true;
+    });
     await Promise.resolve();
     expect(done).toBe(false);
     jest.advanceTimersByTime(1000);

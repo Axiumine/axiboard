@@ -78,8 +78,13 @@ export function useLiveLog(projectId: string, job: Pick<FactoryJobDto, 'id' | 's
       }
     };
     void read();
-    const timer = setInterval(() => { void read(); }, LOG_POLL_MS);
-    return () => { live = false; clearInterval(timer); };
+    const timer = setInterval(() => {
+      void read();
+    }, LOG_POLL_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
   }, [projectId, id, stage, round, active, watching, key]);
   return liveLogText(got !== null && got.key === key ? got.text : null);
 }

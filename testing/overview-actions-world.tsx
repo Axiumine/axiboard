@@ -18,12 +18,53 @@ const spies = await vi.hoisted(async () => {
   return {
     /** The page's functions, whatever module they are of. */
     page: spyBag(
-      'showProjectTab', 'switchProjectWindowTab', 'showNewSessionMenu', 'showTaskPopover', 'taskPseudoProject', 'openProjectNote', 'promptNewTrack',
-      'showProjectScheduleMenu', 'projectTabSession', 'projectHasOpenSessions', 'loadProjectPlan', 'showStartItemMenu', 'todoPrompt', 'phasePrompt',
-      'selectFilesFolder', 'selectProjectFile', 'turnToPage', 'openConversation', 'openStartedSession', 'wantSignal', 'setProjectGitView', 'projectGitView', 'shownGitRepo',
-      'reload', 'merged', 'openNewPullRequest', 'prApi', 'openCommitDialog', 'gitCommitToast', 'showScheduleDialog', 'loadSchedules', 'openTaskManager',
-      'showStatsPage', 'applyTaskRun', 'showTaskLog', 'selectProject', 'openFileInProjectEditor', 'addTab', 'fillTab', 'knShowSymbol', 'openInApp',
-      'restartSession', 'openAgentSetup', 'showProjectCards', 'setOverviewPrefs', 'showContextMenu', 'chosenRemote',
+      'showProjectTab',
+      'switchProjectWindowTab',
+      'showNewSessionMenu',
+      'showTaskPopover',
+      'taskPseudoProject',
+      'openProjectNote',
+      'promptNewTrack',
+      'showProjectScheduleMenu',
+      'projectTabSession',
+      'projectHasOpenSessions',
+      'loadProjectPlan',
+      'showStartItemMenu',
+      'todoPrompt',
+      'phasePrompt',
+      'selectFilesFolder',
+      'selectProjectFile',
+      'turnToPage',
+      'openConversation',
+      'openStartedSession',
+      'wantSignal',
+      'setProjectGitView',
+      'projectGitView',
+      'shownGitRepo',
+      'reload',
+      'merged',
+      'openNewPullRequest',
+      'prApi',
+      'openCommitDialog',
+      'gitCommitToast',
+      'showScheduleDialog',
+      'loadSchedules',
+      'openTaskManager',
+      'showStatsPage',
+      'applyTaskRun',
+      'showTaskLog',
+      'selectProject',
+      'openFileInProjectEditor',
+      'addTab',
+      'fillTab',
+      'knShowSymbol',
+      'openInApp',
+      'restartSession',
+      'openAgentSetup',
+      'showProjectCards',
+      'setOverviewPrefs',
+      'showContextMenu',
+      'chosenRemote',
       'filesState',
     ),
     /** What the user has in front, and what the page knows. */
@@ -68,7 +109,7 @@ vi.mock('../src/renderer/views/project-page/shell-page', () => ({
   call: Object.assign(page, {
     selectedProject: () => at.selected,
     projectTab: () => at.tab,
-    findTreeProject: (id: string | null | undefined) => at.projects.find(project => project.id === id) ?? null,
+    findTreeProject: (id: string | null | undefined) => at.projects.find((project) => project.id === id) ?? null,
   }),
   maybe: { projectHasOpenSessions: page.projectHasOpenSessions },
 }));
@@ -78,9 +119,11 @@ vi.mock('../src/renderer/views/project-page/tabs-page', () => ({ lexical: {}, mo
 vi.mock('../src/renderer/views/project-page/project-window', () => ({ projectWindow: () => at.window }));
 vi.mock('../src/renderer/views/projects/helpers-island', () => ({ projectsUi: () => ({ working: at.isWorking }) }));
 vi.mock('../src/renderer/views/project-page/project-files', () => ({
-  selectFilesFolder: page.selectFilesFolder, selectProjectFile: page.selectProjectFile, rememberPlanFiles: vi.fn(),
+  selectFilesFolder: page.selectFilesFolder,
+  selectProjectFile: page.selectProjectFile,
+  rememberPlanFiles: vi.fn(),
 }));
-vi.mock('../src/renderer/views/project-page/plan-model', async (original) => ({ ...await original<object>(), loadProjectPlan: page.loadProjectPlan }));
+vi.mock('../src/renderer/views/project-page/plan-model', async (original) => ({ ...(await original<object>()), loadProjectPlan: page.loadProjectPlan }));
 vi.mock('../src/renderer/views/actions/tab/mount', () => ({ turnToPage: page.turnToPage }));
 vi.mock('../src/renderer/views/activity/open-session', () => ({ openConversation: page.openConversation, openStartedSession: page.openStartedSession }));
 vi.mock('../src/renderer/views/activity/wanted-signal', () => ({ wantSignal: page.wantSignal }));
@@ -101,7 +144,15 @@ vi.mock('../src/renderer/views/task-runner/task-runner', () => ({ applyTaskRun: 
 vi.mock('../src/renderer/views/projects/drawers-render', () => ({ selectProject: page.selectProject }));
 vi.mock('../src/renderer/views/project-files/files-tab', () => ({
   openFileInProjectEditor: page.openFileInProjectEditor,
-  ensureProjectEditor: () => ({ tabs: { add: (...args: unknown[]) => { page.addTab(...args); return { loaded: at.isTabLoaded }; }, fill: page.fillTab } }),
+  ensureProjectEditor: () => ({
+    tabs: {
+      add: (...args: unknown[]) => {
+        page.addTab(...args);
+        return { loaded: at.isTabLoaded };
+      },
+      fill: page.fillTab,
+    },
+  }),
 }));
 vi.mock('../src/renderer/views/knowledge/state', () => ({ knShowSymbol: page.knShowSymbol, knState: knowledgeOf }));
 vi.mock('../src/renderer/app/shell/open-in-app', () => ({ openInApp: page.openInApp }));
@@ -128,6 +179,8 @@ export const asked = (name: string): Mock => need(api[name], name);
 /** What the user was told. */
 export const alerts: Mock<(text: unknown) => void> = vi.fn();
 export const confirms: Mock<(text?: string) => boolean> = vi.fn();
+/** What the alerts said, in order. */
+export const said = (): unknown[] => alerts.mock.calls.map(([text]) => text);
 
 /** The user has the Overview of PROJECT in front, in the main window; `answers` are the main process's. */
 export function openPage(answers: Record<string, unknown> = {}): void {
@@ -145,7 +198,9 @@ export function openPage(answers: Record<string, unknown> = {}): void {
   for (const [name, answer] of Object.entries(all)) api[name] = vi.fn(() => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)));
   window.api = partly<typeof window.api>(api);
   confirms.mockReturnValue(true);
-  page.showProjectTab.mockImplementation((_project: unknown, tab: string) => { at.tab = tab; });
+  page.showProjectTab.mockImplementation((_project: unknown, tab: string) => {
+    at.tab = tab;
+  });
   page.switchProjectWindowTab.mockImplementation((_project: unknown, tab: string) => {
     at.window = at.window && { ...at.window, tab };
     return Promise.resolve();
@@ -158,8 +213,7 @@ export function openPage(answers: Record<string, unknown> = {}): void {
 export const button = (): HTMLElement => need(document.querySelector('button'), 'button');
 
 /** Presses a widget's button that does `action`; whether it was done. */
-export const press = (action: Action, { confirm, project = PROJECT }: { confirm?: string; project?: PProject } = {}): Promise<boolean> =>
-  runAction(project, action, { anchor: button(), confirm, sources: SOURCES });
+export const press = (action: Action, { confirm, project = PROJECT }: { confirm?: string; project?: PProject } = {}): Promise<boolean> => runAction(project, action, { anchor: button(), confirm, sources: SOURCES });
 
 /** The sources of PROJECT that were read again. */
 export const readAgain = (): unknown[] => callsOf(asked('readOverviewSource')).map(([, name]) => name);
@@ -173,26 +227,38 @@ export async function settled(): Promise<void> {
 
 /** The ways a user can be somewhere else by the time an answer comes. */
 export const LEFT: Record<string, () => void> = {
-  'another project': () => { at.selected = OTHER; },
-  'another tab': () => { at.tab = 'plan'; },
-  'a session': () => { at.isWorking = true; },
-  'a page of the app': () => { need(document.getElementById('project-viewer'), 'page').style.display = 'none'; },
-  'the editor of the Overview': () => { openEdit(PROJECT, { ...EMPTY, own: false, common: EMPTY }); },
+  'another project': () => {
+    at.selected = OTHER;
+  },
+  'another tab': () => {
+    at.tab = 'plan';
+  },
+  'a session': () => {
+    at.isWorking = true;
+  },
+  'a page of the app': () => {
+    need(document.getElementById('project-viewer'), 'page').style.display = 'none';
+  },
+  'the editor of the Overview': () => {
+    openEdit(PROJECT, { ...EMPTY, own: false, common: EMPTY });
+  },
 };
 
 /** What opens something, or says something, to the user. */
-const SEEN = [
-  'showProjectTab', 'switchProjectWindowTab', 'showContextMenu', 'showStartItemMenu', 'openCommitDialog', 'openNewPullRequest', 'showScheduleDialog',
-  'knShowSymbol', 'merged', 'openFileInProjectEditor', 'openInApp', 'openConversation', 'selectProject',
-] as const;
+const SEEN = ['showProjectTab', 'switchProjectWindowTab', 'showContextMenu', 'showStartItemMenu', 'openCommitDialog', 'openNewPullRequest', 'showScheduleDialog', 'knShowSymbol', 'merged', 'openFileInProjectEditor', 'openInApp', 'openConversation', 'selectProject'] as const;
 
 /** What was opened, by the name of what opens it. */
-export const seen = (): string[] => [...SEEN.filter(name => callsOf(page[name]).length > 0), ...(alerts.mock.calls.length ? ['alert'] : [])];
+export const seen = (): string[] => [...SEEN.filter((name) => callsOf(page[name]).length > 0), ...(alerts.mock.calls.length ? ['alert'] : [])];
 
 /** The main process, or the module of the page that reads it, answers `name` when the test says so. */
 export function later(name: string): { answer: (value: unknown) => void; fail: (error: Error) => void } {
   const { promise, resolve } = deferred<unknown>();
   if (name in page) need(unchecked<Record<string, Mock>>(page)[name], name).mockReturnValue(promise);
   else api[name] = vi.fn(() => promise);
-  return { answer: resolve, fail: (error) => { resolve(Promise.reject(error)); } };
+  return {
+    answer: resolve,
+    fail: (error) => {
+      resolve(Promise.reject(error));
+    },
+  };
 }

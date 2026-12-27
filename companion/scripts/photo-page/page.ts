@@ -19,11 +19,7 @@
 //   state { key, canUndo, canRedo, edited, cropped }   after every change
 //   part { key, data }, saved { key }   the JPEG in base64, in pieces, then its end
 
-import {
-  arrowHead, between, did, dragCrop, fit, handleAt, isDrawn, isEdited, pinch, redone, sameRect, startHistory, toPhoto, toScreen, turnEdits, turnedSize,
-  undone, whole, wholePixels,
-  type Edits, type Handle, type History, type Mark, type Point, type Shape, type Size, type View,
-} from './geometry';
+import { arrowHead, between, did, dragCrop, fit, handleAt, isDrawn, isEdited, pinch, redone, sameRect, startHistory, toPhoto, toScreen, turnEdits, turnedSize, undone, whole, wholePixels, type Edits, type Handle, type History, type Mark, type Point, type Shape, type Size, type View } from './geometry';
 
 type Open = { image: HTMLImageElement; type: string; pieces: string[]; history: History | null };
 type PageWindow = Window & { ReactNativeWebView?: { postMessage: (data: string) => void }; ax?: object };
@@ -134,8 +130,14 @@ function drawCrop(to: CanvasRenderingContext2D, edits: Edits) {
   to.lineCap = 'square';
   const arm = Math.min(20, w / 3, h / 3);
   to.beginPath();
-  for (const [x, dx] of [[a.x, 1], [a.x + w, -1]]) {
-    for (const [y, dy] of [[a.y, 1], [a.y + h, -1]]) {
+  for (const [x, dx] of [
+    [a.x, 1],
+    [a.x + w, -1],
+  ]) {
+    for (const [y, dy] of [
+      [a.y, 1],
+      [a.y + h, -1],
+    ]) {
       to.moveTo(x + dx * arm, y);
       to.lineTo(x, y);
       to.lineTo(x, y + dy * arm);
@@ -325,8 +327,12 @@ function save(which: string) {
 // --- What the app asks ---
 
 (window as PageWindow).ax = {
-  begin(which: string, type: string) { photos.set(which, { image: new Image(), type, pieces: [], history: null }); },
-  part(which: string, base64: string) { photos.get(which)?.pieces.push(base64); },
+  begin(which: string, type: string) {
+    photos.set(which, { image: new Image(), type, pieces: [], history: null });
+  },
+  part(which: string, base64: string) {
+    photos.get(which)?.pieces.push(base64);
+  },
   end(which: string) {
     const open = photos.get(which);
     if (!open) return;
@@ -357,11 +363,21 @@ function save(which: string) {
     if (other) refit();
     else redraw();
   },
-  color(next: string) { color = next; },
-  size(next: number) { size = next; },
-  undo() { change(undone); },
-  redo() { change(redone); },
-  turn() { change((history, open) => did(history, turnEdits(history.now, sizeOf(open, history.now)))); },
+  color(next: string) {
+    color = next;
+  },
+  size(next: number) {
+    size = next;
+  },
+  undo() {
+    change(undone);
+  },
+  redo() {
+    change(redone);
+  },
+  turn() {
+    change((history, open) => did(history, turnEdits(history.now, sizeOf(open, history.now))));
+  },
   uncrop() {
     change((history, open) => {
       const all = whole(sizeOf(open, history.now));

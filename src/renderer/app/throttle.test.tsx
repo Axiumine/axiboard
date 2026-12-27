@@ -4,8 +4,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { throttled } from './throttle';
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('throttled', () => {
   test('the first call runs at once, and a burst after it is one run when the time is over', () => {

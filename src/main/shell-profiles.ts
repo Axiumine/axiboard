@@ -16,7 +16,6 @@ export interface ShellProfile {
 // --- Cross-platform shell resolution ---
 export const isWindows: boolean = process.platform === 'win32';
 
-
 /** The profile of a WSL distribution: the name of the distribution is all that starts it. */
 const wslProfile = (distro: string): ShellProfile => ({ id: 'wsl:' + distro, name: 'WSL — ' + distro, path: 'wsl.exe', args: ['-d', distro] });
 
@@ -32,11 +31,7 @@ function firstInstalled(id: string, name: string, candidates: string[]): ShellPr
   return found ? [{ id, name, path: found }] : [];
 }
 
-const gitBashCandidates = (programFiles: string): string[] => [
-  path.join(programFiles, 'Git', 'bin', 'bash.exe'),
-  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'),
-  path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe'),
-];
+const gitBashCandidates = (programFiles: string): string[] => [path.join(programFiles, 'Git', 'bin', 'bash.exe'), path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'), path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe')];
 
 function windowsProfiles(wslList: string): ShellProfile[] {
   const comspec = process.env.COMSPEC || 'C:\\WINDOWS\\system32\\cmd.exe';
@@ -47,7 +42,11 @@ function windowsProfiles(wslList: string): ShellProfile[] {
   // Windows PowerShell 5.x
   const ps5 = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   // WSL distributions
-  const distros = wslList.replace(/\0/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const distros = wslList
+    .replace(/\0/g, '')
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   return [
     ...firstInstalled('cmd', 'Command Prompt', [comspec]),
     ...firstInstalled('pwsh', 'PowerShell 7', pwsh),
@@ -59,16 +58,25 @@ function windowsProfiles(wslList: string): ShellProfile[] {
 }
 
 const SHELL_NAMES: Record<string, string> = {
-  'zsh': 'Zsh', 'bash': 'Bash', 'sh': 'POSIX Shell',
-  'fish': 'Fish', 'nu': 'Nushell', 'pwsh': 'PowerShell',
-  'dash': 'Dash', 'ksh': 'Korn Shell', 'tcsh': 'tcsh', 'csh': 'C Shell',
+  zsh: 'Zsh',
+  bash: 'Bash',
+  sh: 'POSIX Shell',
+  fish: 'Fish',
+  nu: 'Nushell',
+  pwsh: 'PowerShell',
+  dash: 'Dash',
+  ksh: 'Korn Shell',
+  tcsh: 'tcsh',
+  csh: 'C Shell',
 };
 
 /** The shells of /etc/shells, the canonical list of macOS and Linux; throws when it cannot be read. */
 function listedShells(): ShellProfile[] {
   const profiles: ShellProfile[] = [];
   const seen = new Set<string>();
-  const lines = fs.readFileSync('/etc/shells', 'utf8').split('\n')
+  const lines = fs
+    .readFileSync('/etc/shells', 'utf8')
+    .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
   for (const shellPath of lines) {
@@ -141,10 +149,14 @@ export function getShellProfiles(): ShellProfile[] {
 let _refreshing: Promise<ShellProfile[]> | null = null;
 /** Discovers the profiles again, one discovery at a time, and keeps them for the callers that cannot wait (getShellProfiles). */
 export function refreshShellProfiles(): Promise<ShellProfile[]> {
-  _refreshing ??= discoverShellProfilesAsync(_shellProfiles ?? []).then((profiles) => {
-    _shellProfiles = profiles;
-    return profiles;
-  }).finally(() => { _refreshing = null; });
+  _refreshing ??= discoverShellProfilesAsync(_shellProfiles ?? [])
+    .then((profiles) => {
+      _shellProfiles = profiles;
+      return profiles;
+    })
+    .finally(() => {
+      _refreshing = null;
+    });
   return _refreshing;
 }
 
@@ -167,8 +179,7 @@ export async function shellProfileChoices(settings: unknown, again: boolean = is
 }
 
 /** The ids a saved shell profile is checked against. */
-export const shellProfileIdChoices = async (settings: unknown): Promise<string[]> =>
-  (await shellProfileChoices(settings, false)).map((p) => p.id);
+export const shellProfileIdChoices = async (settings: unknown): Promise<string[]> => (await shellProfileChoices(settings, false)).map((p) => p.id);
 
 // On Windows the list is made as the app starts, so that it is there, with its distributions, as soon as wsl.exe answers.
 if (isWindows) {
@@ -303,10 +314,16 @@ export function claudeConversationPrefix(shellPath: string, configDir: string | 
 export function loopbackProxyPrefix(shellPath: string, address: unknown): string {
   if (!isPosixShell(shellPath) && !isWslShell(shellPath)) return '';
   const suffix = quoteArgForShell(shellPath, address);
-  return '_ax_proxy_upper="${NO_PROXY:-${no_proxy:-}}" _ax_proxy_lower="${no_proxy:-${NO_PROXY:-}}"; ' +
-    'case "$_ax_proxy_upper" in "*") ;; *) _ax_proxy_upper="${_ax_proxy_upper:+$_ax_proxy_upper,}"' + suffix + ';; esac; ' +
-    'case "$_ax_proxy_lower" in "*") ;; *) _ax_proxy_lower="${_ax_proxy_lower:+$_ax_proxy_lower,}"' + suffix + ';; esac; ' +
-    'export NO_PROXY="$_ax_proxy_upper" no_proxy="$_ax_proxy_lower" && unset _ax_proxy_upper _ax_proxy_lower && ';
+  return (
+    '_ax_proxy_upper="${NO_PROXY:-${no_proxy:-}}" _ax_proxy_lower="${no_proxy:-${NO_PROXY:-}}"; ' +
+    'case "$_ax_proxy_upper" in "*") ;; *) _ax_proxy_upper="${_ax_proxy_upper:+$_ax_proxy_upper,}"' +
+    suffix +
+    ';; esac; ' +
+    'case "$_ax_proxy_lower" in "*") ;; *) _ax_proxy_lower="${_ax_proxy_lower:+$_ax_proxy_lower,}"' +
+    suffix +
+    ';; esac; ' +
+    'export NO_PROXY="$_ax_proxy_upper" no_proxy="$_ax_proxy_lower" && unset _ax_proxy_upper _ax_proxy_lower && '
+  );
 }
 
 // Returns spawn args appropriate for the resolved shell

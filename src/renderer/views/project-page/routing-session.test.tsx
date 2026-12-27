@@ -7,7 +7,12 @@ import { callsOf, byId, first } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('hideAllViewers', 'projectForSession', 'projectNavigation', 'projectTab', 'projectTabSession', 'refreshProjectDrawers', 'rememberProjectOverview', 'rememberProjectSession', 'runningTasksFor', 'saveProjectsUi', 'selectedProject', 'setProjectTab', 'showTabSession', 'updateProjectHeaderStatus'), maybe: spyBag('applyWorktreeSessionCounts', 'projectGitView', 'projectHasOpenSessions', 'sessionsTabMode', 'setSessionsTabMode', 'showProjectCards', 'showProjectChat', 'showProjectTerminal', 'syncSessionsBar'), own: spyBag('buildTrackCard', 'cardSessionKey', 'enterWorking', 'leaveWorking', 'renderOverview', 'sessionsOfTrack', 'showProjectOverview', 'syncWorkingHeaderHeight'), state: spyBag('activeTaskView') };
+  return {
+    call: spyBag('hideAllViewers', 'projectForSession', 'projectNavigation', 'projectTab', 'projectTabSession', 'refreshProjectDrawers', 'rememberProjectOverview', 'rememberProjectSession', 'runningTasksFor', 'saveProjectsUi', 'selectedProject', 'setProjectTab', 'showTabSession', 'updateProjectHeaderStatus'),
+    maybe: spyBag('applyWorktreeSessionCounts', 'projectGitView', 'projectHasOpenSessions', 'sessionsTabMode', 'setSessionsTabMode', 'showProjectCards', 'showProjectChat', 'showProjectTerminal', 'syncSessionsBar'),
+    own: spyBag('buildTrackCard', 'cardSessionKey', 'enterWorking', 'leaveWorking', 'renderOverview', 'sessionsOfTrack', 'showProjectOverview', 'syncWorkingHeaderHeight'),
+    state: spyBag('activeTaskView'),
+  };
 });
 const mocks = vi.hoisted(() => ({
   commit: vi.fn(),
@@ -24,9 +29,7 @@ vi.mock('./shell-state', async (original) => ({ ...(await original<object>()), u
 vi.mock('../../app/shell/state', async (original) => ({ ...(await original<object>()), sessionMap: () => mocks.sessions }));
 
 import { app, openSessions } from '../../app/shell/state';
-import {
-  applySessionStatus, enterWorking, leaveWorking, observeProjectViewer, onMessagesShown, onSessionShown, onTaskLogShown, showProjectOverview, showProjectTab, syncWorkingHeaderHeight, workingHeaderHeight,
-} from './routing';
+import { applySessionStatus, enterWorking, leaveWorking, observeProjectViewer, onMessagesShown, onSessionShown, onTaskLogShown, showProjectOverview, showProjectTab, syncWorkingHeaderHeight, workingHeaderHeight } from './routing';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
 
@@ -48,9 +51,14 @@ function div(id: string, display = ''): HTMLElement {
 
 /** Runs requestAnimationFrame callbacks at once and counts the `resize` events. */
 function resizes(): { count: () => number } {
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { callback(0); return 0; });
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(0);
+    return 0;
+  });
   let count = 0;
-  window.addEventListener('resize', () => { count += 1; });
+  window.addEventListener('resize', () => {
+    count += 1;
+  });
   return { count: () => count };
 }
 
@@ -123,7 +131,7 @@ describe('applySessionStatus', () => {
     expect(maybe.applyWorktreeSessionCounts).not.toHaveBeenCalled();
   });
 
-  test('the Mercurial tab\'s Worktrees view counts them too, under the scoped id', () => {
+  test("the Mercurial tab's Worktrees view counts them too, under the scoped id", () => {
     call.projectTab.mockReturnValue('hg');
     maybe.projectGitView.mockReturnValue('worktrees');
     applySessionStatus(project);
@@ -143,7 +151,10 @@ describe('applySessionStatus', () => {
     applySessionStatus(project);
     expect(own.sessionsOfTrack).toHaveBeenCalledWith(project, 't1');
     // With the project as it is now: the card may hold an older one.
-    expect(callsOf(mocks.redraw)).toEqual([[moved, { project, track: { id: 't1' } }], [standalone, { project, track: null }]]);
+    expect(callsOf(mocks.redraw)).toEqual([
+      [moved, { project, track: { id: 't1' } }],
+      [standalone, { project, track: null }],
+    ]);
     expect(own.buildTrackCard).toHaveBeenCalledTimes(1);
     expect(own.buildTrackCard).toHaveBeenCalledWith(project, null);
     expect(standalone.isConnected).toBe(false);
@@ -301,7 +312,15 @@ describe('observeProjectViewer', () => {
   test('refits the terminal when the header changes size', () => {
     let notify = (): void => undefined;
     const observe = vi.fn();
-    vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { notify = callback; } observe = observe; });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe = observe;
+      },
+    );
     const resized = resizes();
     observeProjectViewer();
     expect(observe).toHaveBeenCalledWith(viewer);
@@ -316,7 +335,12 @@ describe('observeProjectViewer', () => {
   test('does nothing without ResizeObserver or without the viewer', () => {
     observeProjectViewer();
     const observe = vi.fn();
-    vi.stubGlobal('ResizeObserver', class { observe = observe; });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observe;
+      },
+    );
     viewer.remove();
     observeProjectViewer();
     expect(observe).not.toHaveBeenCalled();
@@ -324,7 +348,12 @@ describe('observeProjectViewer', () => {
 
   test('waits for the page while it loads', () => {
     const observe = vi.fn();
-    vi.stubGlobal('ResizeObserver', class { observe = observe; });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = observe;
+      },
+    );
     viewer.remove();
     vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
     observeProjectViewer();

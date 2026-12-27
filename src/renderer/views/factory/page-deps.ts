@@ -16,6 +16,5 @@ export const pageDeps = {
  * selected one, the tab is the one it shows and the document is visible. A tab left mounted behind another is not in front.
  */
 export function factoryInFront(projectId: string, body: HTMLElement): boolean {
-  return body.isConnected && body.ownerDocument.visibilityState === 'visible'
-    && pageDeps.selectedProjectId() === projectId && pageDeps.projectTab(projectId) === 'factory';
+  return body.isConnected && body.ownerDocument.visibilityState === 'visible' && pageDeps.selectedProjectId() === projectId && pageDeps.projectTab(projectId) === 'factory';
 }

@@ -26,8 +26,13 @@ function makeControl() {
       squadMembers: (squadId) => (squadId === 'squad' ? [{ sessionId: 'lead', squadName: 'lead' }] : []),
     },
     projects: {
-      listProjects: () => [], listProjectFolders: () => [], listTracks: () => [], resolveScheduleContext: () => ({ target: { projectPath: APP } }),
-      isInside: () => false, listProjectSessions: () => [], hasSessions: () => false,
+      listProjects: () => [],
+      listProjectFolders: () => [],
+      listTracks: () => [],
+      resolveScheduleContext: () => ({ target: { projectPath: APP } }),
+      isInside: () => false,
+      listProjectSessions: () => [],
+      hasSessions: () => false,
     },
     liveState: (id) => live.get(id) ?? null,
     liveStates: () => [...live.values()],
@@ -42,7 +47,9 @@ function makeControl() {
     squads: {
       post: () => ({ number: 1, file: '/x' }),
       unread: () => [],
-      writeStory: () => { throw new Error('ENOSPC: no space left on device'); },
+      writeStory: () => {
+        throw new Error('ENOSPC: no space left on device');
+      },
       setStatus: (squadId, name, fields) => ({ ...fields, at: 't' }),
       statusOf: () => null,
       claim: () => ({ conflicts: [] }),
@@ -65,7 +72,7 @@ test("a status that is set is kept even when the squad's story cannot be written
   assert.match(errors[0], /could not write a squad's story.*ENOSPC/);
 });
 
-test("the story of a squad that cannot be written is an error for the window, and a session in no squad has none", () => {
+test('the story of a squad that cannot be written is an error for the window, and a session in no squad has none', () => {
   const { control, errors } = makeControl();
   assert.deepEqual(control.squadStory('lead'), { error: "Axiboard could not write the squad's messages." });
   assert.match(errors[0], /could not write a squad's story/);

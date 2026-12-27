@@ -9,7 +9,10 @@ import { Icon } from '../../../ui/Icon';
 import { WIDGET_ICONS } from '../widget-icons';
 
 /** Where an action comes from: the button, for a menu to open at, and the question to ask before it. */
-export interface ActionFrom { anchor: HTMLElement; confirm: string | undefined }
+export interface ActionFrom {
+  anchor: HTMLElement;
+  confirm: string | undefined;
+}
 
 /** Runs an action of a widget. It never rejects: false when it was not done, and then the user was told why. */
 export type RunAction = (action: Action, from: ActionFrom) => Promise<boolean>;
@@ -76,9 +79,17 @@ export const toneClass = (tone: Tone | undefined): string => (tone && tone !== '
 /** The figure of a row, in the colour of its tone: a ring that turns for what is at work. */
 export function Mark({ icon, tone }: Readonly<{ icon: IconName; tone: Tone | undefined }>): ReactElement {
   if (icon === 'dot' || (tone === 'busy' && icon === 'session')) {
-    return <span className={`ov-w-mark${toneClass(tone)}`} aria-hidden="true"><span className={tone === 'busy' ? 'ov-w-ring' : 'ov-w-dot'} /></span>;
+    return (
+      <span className={`ov-w-mark${toneClass(tone)}`} aria-hidden="true">
+        <span className={tone === 'busy' ? 'ov-w-ring' : 'ov-w-dot'} />
+      </span>
+    );
   }
-  return <span className={`ov-w-mark${toneClass(tone)}`} aria-hidden="true"><Icon svg={WIDGET_ICONS[icon]} /></span>;
+  return (
+    <span className={`ov-w-mark${toneClass(tone)}`} aria-hidden="true">
+      <Icon svg={WIDGET_ICONS[icon]} />
+    </span>
+  );
 }
 
 type MoreProps = Readonly<{
@@ -97,5 +108,9 @@ export function More({ more, shown, isLeast, title, opens, onAction }: MoreProps
   if (more <= 0) return null;
   const text = moreText({ more, shown, isLeast });
   if (!opens) return <p className="ov-w-more">{text}</p>;
-  return <ActionButton className="ov-w-more" action={opens} label={`${text}: open ${title}`} onAction={onAction}>{text}</ActionButton>;
+  return (
+    <ActionButton className="ov-w-more" action={opens} label={`${text}: open ${title}`} onAction={onAction}>
+      {text}
+    </ActionButton>
+  );
 }

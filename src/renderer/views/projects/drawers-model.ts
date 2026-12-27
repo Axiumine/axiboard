@@ -20,7 +20,13 @@ import type { PProject, PSession, PTrack } from './types';
 export const NO_PROJECT: SessionRowProject = { id: null, tracks: [], sessions: [] };
 
 export const PANE_GROUP_LIMIT = 8;
-export const GROUP_MODES: ReadonlyArray<readonly [string, string]> = [['time', 'Time'], ['track', 'Track'], ['state', 'State'], ['next', 'Next step'], ['launcher', 'Launched by']];
+export const GROUP_MODES: ReadonlyArray<readonly [string, string]> = [
+  ['time', 'Time'],
+  ['track', 'Track'],
+  ['state', 'State'],
+  ['next', 'Next step'],
+  ['launcher', 'Launched by'],
+];
 
 /** What the roll-up dot of a session says, as the next step reads it: a subagent at work is work. */
 const DOING: Partial<Record<string, 'attention' | 'working'>> = { attention: 'attention', running: 'working', subagent: 'working' };
@@ -42,22 +48,30 @@ export interface SessionGroup {
 }
 
 /** The sessions of one folder that no project claims. */
-interface FolderSessions { folder: SessionFolder; sessions: PSession[]; splits?: SplitGroup[] }
+interface FolderSessions {
+  folder: SessionFolder;
+  sessions: PSession[];
+  splits?: SplitGroup[];
+}
 
 /** Where the sessions no project claims are listed once set aside: after the folders, under a heading that is no folder. */
 export const LATER_FOLDER: SessionFolder = { projectPath: 'later', sessions: [] };
 
 /** The groups the saved layouts make of `sessions` (a window without splits has no layouts). One set aside leaves its page's group. */
-const pageSplits = (sessions: PSession[]): SplitGroup[] => splitsOf(E.splitLayouts?.() ?? [], sessions.filter(s => !isSetAside(s)));
+const pageSplits = (sessions: PSession[]): SplitGroup[] =>
+  splitsOf(
+    E.splitLayouts?.() ?? [],
+    sessions.filter((s) => !isSetAside(s)),
+  );
 const eventTime = (session: PSession): number => E.sessionEventTime(session);
 
 /** The project's sessions that match the sidebar search, active and archived. */
 export function projectSearchMatches(project: PProject): PSession[] {
   const matchIds = E.searchMatchIds;
   if (matchIds === null) return [];
-  const full = (E.cachedProjectTreeAll?.projects || []).find(p => p.id === project.id) || project;
+  const full = (E.cachedProjectTreeAll?.projects || []).find((p) => p.id === project.id) || project;
   return E.projectSessionsAll(full)
-    .filter(s => matchIds.has(s.sessionId))
+    .filter((s) => matchIds.has(s.sessionId))
     .sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
 }
 
@@ -81,7 +95,7 @@ export function projectDrawerStats(project: PProject): { planDone: number; planT
   return {
     planDone: plan.done + archive.phasesDone,
     planTotal: plan.phases.length + archive.phases,
-    todosOpen: todos.filter(t => !t.done).length,
+    todosOpen: todos.filter((t) => !t.done).length,
     todosTotal: todos.length + archive.todos,
   };
 }
@@ -90,22 +104,17 @@ export function projectDrawerStats(project: PProject): { planDone: number; planT
 export function sessionsWithoutProject(): FolderSessions[] {
   const matchIds = E.searchMatchIds;
   const searching = matchIds !== null;
-  const folders = (searching || E.showArchived) ? E.cachedAllProjects : E.cachedProjects;
+  const folders = searching || E.showArchived ? E.cachedAllProjects : E.cachedProjects;
   const groups: FolderSessions[] = [];
   for (const folder of folders || []) {
-    const sessions = (folder.sessions || [])
-      .filter(s => !E.projectForSession(s) && (!searching || (matchIds.has(s.sessionId) && !E.searchExcluded.sessions.has(s.sessionId))))
-      .sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
+    const sessions = (folder.sessions || []).filter((s) => !E.projectForSession(s) && (!searching || (matchIds.has(s.sessionId) && !E.searchExcluded.sessions.has(s.sessionId)))).sort((a, b) => E.sessionEventTime(b) - E.sessionEventTime(a));
     if (sessions.length) groups.push({ folder, sessions });
   }
   groups.sort((a, b) => E.sessionEventTime(b.sessions[0]) - E.sessionEventTime(a.sessions[0]));
   if (searching) return groups;
-  const aside = setAsideIn(groups.flatMap(group => group.sessions));
-  const listed = groups.map(group => ({ ...group, sessions: group.sessions.filter(s => !isSetAside(s)) })).filter(group => group.sessions.length);
-  return [
-    ...listed.flatMap(group => keepSplitsWhole([group], pageSplits(group.sessions), eventTime)),
-    ...(aside.length ? [{ folder: LATER_FOLDER, sessions: aside }] : []),
-  ];
+  const aside = setAsideIn(groups.flatMap((group) => group.sessions));
+  const listed = groups.map((group) => ({ ...group, sessions: group.sessions.filter((s) => !isSetAside(s)) })).filter((group) => group.sessions.length);
+  return [...listed.flatMap((group) => keepSplitsWhole([group], pageSplits(group.sessions), eventTime)), ...(aside.length ? [{ folder: LATER_FOLDER, sessions: aside }] : [])];
 }
 
 /** The "No project" row is open by its own toggle, or while a search finds sessions under it. */
@@ -164,13 +173,18 @@ export function timeBucket(session: PSession, now: number): 'today' | 'yesterday
 /** A session of a list before its groups: every grouping has the newest event first. */
 const newestFirst = (a: PSession, b: PSession): number => E.sessionEventTime(b) - E.sessionEventTime(a);
 /** The sessions the groupings list: not archived, not pinned or set aside (those have a group of their own), newest first. */
-const byEvent = (list: PSession[]): PSession[] => list.filter(s => !s.archived && !s.starred && !isSetAside(s)).sort(newestFirst);
+const byEvent = (list: PSession[]): PSession[] => list.filter((s) => !s.archived && !s.starred && !isSetAside(s)).sort(newestFirst);
 
 /** One group per track, General last; each with its +, also when it is empty. */
 function trackGroups(project: PProject): SessionGroup[] {
-  const groups: SessionGroup[] = (project.tracks || []).map(track => ({
-    key: track.id, title: track.name, color: E.trackColors(project, track).fg, track,
-    sessions: byEvent(track.sessions || []), plus: true, done: track.status === 'done',
+  const groups: SessionGroup[] = (project.tracks || []).map((track) => ({
+    key: track.id,
+    title: track.name,
+    color: E.trackColors(project, track).fg,
+    track,
+    sessions: byEvent(track.sessions || []),
+    plus: true,
+    done: track.status === 'done',
   }));
   if (project.sessions.length || !groups.length) {
     groups.push({ key: 'general', title: 'General', color: E.trackColors(project, null).fg, track: null, sessions: byEvent(project.sessions), plus: true });
@@ -190,21 +204,21 @@ function launcherGroups(all: PSession[]): SessionGroup[] {
     kept.sessions.push(s);
     if (group.last) others = kept;
   }
-  return [...[...groups.values()].filter(g => g !== others), ...(others ? [others] : [])];
+  return [...[...groups.values()].filter((g) => g !== others), ...(others ? [others] : [])];
 }
 
 function stateGroups(all: PSession[]): SessionGroup[] {
   return [
-    { key: 'attention', title: 'Needs input', color: '#f0b060', sessions: all.filter(s => E.sessionState(s) === 'attention') },
-    { key: 'running', title: 'Running', color: '#59d46d', sessions: all.filter(s => E.sessionState(s) === 'running') },
-    { key: 'idle', title: 'Idle', sessions: all.filter(s => !E.sessionState(s)) },
+    { key: 'attention', title: 'Needs input', color: '#f0b060', sessions: all.filter((s) => E.sessionState(s) === 'attention') },
+    { key: 'running', title: 'Running', color: '#59d46d', sessions: all.filter((s) => E.sessionState(s) === 'running') },
+    { key: 'idle', title: 'Idle', sessions: all.filter((s) => !E.sessionState(s)) },
   ];
 }
 
 /** What each waits for: the user, itself, the review of its pull requests, nothing (shared/src/session-next-step.ts). */
 function nextStepGroups(all: PSession[]): SessionGroup[] {
-  const steps = new Map(all.map(s => [s, nextStepOf(DOING[E.groupState([s])] ?? 'idle', pullRequestsOf(s.sessionId))]));
-  return NEXT_STEPS.map(([key, title]) => ({ key, title, sessions: all.filter(s => steps.get(s) === key), ...(STEP_COLORS[key] && { color: STEP_COLORS[key] }) }));
+  const steps = new Map(all.map((s) => [s, nextStepOf(DOING[E.groupState([s])] ?? 'idle', pullRequestsOf(s.sessionId))]));
+  return NEXT_STEPS.map(([key, title]) => ({ key, title, sessions: all.filter((s) => steps.get(s) === key), ...(STEP_COLORS[key] && { color: STEP_COLORS[key] }) }));
 }
 
 function timeGroups(all: PSession[]): SessionGroup[] {
@@ -212,7 +226,7 @@ function timeGroups(all: PSession[]): SessionGroup[] {
   const buckets: Record<'today' | 'yesterday' | 'week' | 'month' | 'older', PSession[]> = { today: [], yesterday: [], week: [], month: [], older: [] };
   for (const s of all) if (!E.sessionState(s)) buckets[timeBucket(s, now)].push(s);
   return [
-    { key: 'now', title: 'Now', sessions: all.filter(s => E.sessionState(s)), unlimited: true },
+    { key: 'now', title: 'Now', sessions: all.filter((s) => E.sessionState(s)), unlimited: true },
     { key: 'today', title: 'Today', sessions: buckets.today },
     { key: 'yesterday', title: 'Yesterday', sessions: buckets.yesterday },
     { key: 'week', title: 'Earlier this week', sessions: buckets.week },
@@ -239,10 +253,8 @@ function groupsOfMode(project: PProject, mode: string): SessionGroup[] {
  */
 export function groupSessions(project: PProject, mode: string): SessionGroup[] {
   const listed = E.projectSessionsAll(project);
-  const pinned = listed.filter(s => !s.archived && s.starred && !isSetAside(s))
-    .sort(compareByRank((s: PSession) => s.pinRank, newestFirst));
-  const groups: SessionGroup[] = [{ key: 'pinned', title: 'Pinned', sessions: pinned, unlimited: true, ordered: true }, ...groupsOfMode(project, mode),
-    { key: 'later', title: 'Later', sessions: setAsideIn(listed.filter(s => !s.archived)) }];
+  const pinned = listed.filter((s) => !s.archived && s.starred && !isSetAside(s)).sort(compareByRank((s: PSession) => s.pinRank, newestFirst));
+  const groups: SessionGroup[] = [{ key: 'pinned', title: 'Pinned', sessions: pinned, unlimited: true, ordered: true }, ...groupsOfMode(project, mode), { key: 'later', title: 'Later', sessions: setAsideIn(listed.filter((s) => !s.archived)) }];
   // A track keeps its heading when it is empty, with the + of a session in it.
-  return keepSplitsWhole(groups, pageSplits(listed), eventTime).filter(g => g.sessions.length || g.plus);
+  return keepSplitsWhole(groups, pageSplits(listed), eventTime).filter((g) => g.sessions.length || g.plus);
 }

@@ -27,8 +27,10 @@ const path = require('node:path');
 
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
-const { legacyOrClassic } = require('../../classic/pages'), { loadPage } = require('../r18a/page-helpers');
+const { legacyOrClassic } = require('../../classic/pages'),
+  { loadPage } = require('../r18a/page-helpers');
 const { plain } = require('./common');
+const { fakeTerminalFor } = require('./session-window-terminal');
 
 const PAGE = `<!doctype html><html><head></head><body>
 <div id="app-container">
@@ -46,13 +48,10 @@ SCRIPTS
 </body></html>`;
 
 /** The window.api subscriptions these scripts register. */
-const SUBSCRIPTIONS = [
-  'onTerminalReplayed', 'onMoveSessionToWindow', 'onSessionOwnerChanged', 'onProcessExited',
-  'onSessionWindowRun', 'onSessionDetected', 'onSessionForked',
-];
+const SUBSCRIPTIONS = ['onTerminalReplayed', 'onMoveSessionToWindow', 'onSessionOwnerChanged', 'onProcessExited', 'onSessionWindowRun', 'onSessionDetected', 'onSessionForked'];
 
 /** @param {string} name */
-const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
+const legacyExists = (name) => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 
 /** @param {string} name  'session-window.js' or 'session-window-host.js' */
 function sourceOf(name) {
@@ -72,21 +71,24 @@ async function loadSessionWindowPage(golden, opts = {}) {
   const kind = opts.window || 'main';
   const sessionId = opts.sessionId || 'S1';
   const names = [...(opts.hostOnly ? [] : ['session-window.js']), ...(opts.host || opts.hostOnly ? ['session-window-host.js'] : [])];
-  const sources = Object.fromEntries(names.map(n => [n, sourceOf(n)]));
-  const converted = names.filter(n => sources[n] === 'converted');
-  const convertedScript = converted.length === 0 ? '' : rendererScript({
-    modules: converted.flatMap(n => LEGACY[n].modules),
-    install: converted.flatMap(n => LEGACY[n].install || []),
-    globals: converted.flatMap(n => LEGACY[n].globals || []),
-  });
-  const tags = names.filter(n => sources[n] === 'legacy').map(n => `<script src="${n}"></script>`);
+  const sources = Object.fromEntries(names.map((n) => [n, sourceOf(n)]));
+  const converted = names.filter((n) => sources[n] === 'converted');
+  const convertedScript =
+    converted.length === 0
+      ? ''
+      : rendererScript({
+          modules: converted.flatMap((n) => LEGACY[n].modules),
+          install: converted.flatMap((n) => LEGACY[n].install || []),
+          globals: converted.flatMap((n) => LEGACY[n].globals || []),
+        });
+  const tags = names.filter((n) => sources[n] === 'legacy').map((n) => `<script src="${n}"></script>`);
   const html = PAGE.replace('SCRIPTS', tags.join('\n'));
   const url = opts.url || (kind === 'session' ? `http://localhost/index.html?sessionWindow=${encodeURIComponent(sessionId)}` : 'http://localhost/index.html');
 
   /** @type {string[]} */
   const log = [];
   /** @param {...unknown} parts */
-  const L = (...parts) => log.push(parts.map(p => (typeof p === 'string' ? p : JSON.stringify(p) ?? 'undefined')).join(' '));
+  const L = (...parts) => log.push(parts.map((p) => (typeof p === 'string' ? p : (JSON.stringify(p) ?? 'undefined'))).join(' '));
 
   /** What the scenarios change in what the stand-ins say and do. */
   /** @type {import('./types').WindowConfig} */
@@ -139,10 +141,14 @@ async function loadSessionWindowPage(golden, opts = {}) {
       define(w, 'close', () => L('window.close'));
       Object.defineProperty(doc, 'hidden', { configurable: true, get: () => config.hidden });
       const zero = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0 };
-      Reflect.set(w.HTMLElement.prototype, 'getBoundingClientRect', /** @this {import('./types').RectElement} */ function () {
-        const box = this.__rect;
-        return box ? { left: 0, top: 0, x: 0, y: 0, right: box.width, bottom: box.height, ...box } : { ...zero };
-      });
+      Reflect.set(
+        w.HTMLElement.prototype,
+        'getBoundingClientRect',
+        /** @this {import('./types').RectElement} */ function () {
+          const box = this.__rect;
+          return box ? { left: 0, top: 0, x: 0, y: 0, right: box.width, bottom: box.height, ...box } : { ...zero };
+        },
+      );
 
       // ---- the sessions and their terminals ----
       w.activePtyIds = new w.Set();
@@ -151,39 +157,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
       w.terminalWriteBuffers = new w.Map();
       w.activeSessionId = opts.active ?? null;
 
-      /** An xterm with what these files use; writes wait for parse(), as xterm parses later. */
-      const fakeTerminal = (/** @type {string} */ id, /** @type {import('../r18a/types').PageElement} */ textarea, /** @type {{cols?: number, rows?: number}} */ size = {}) => {
-        /** @type {import('./types').WindowTerminal['pending']} */
-        const pending = [];
-        /** @type {((size: import('./types').TermSize) => void)[]} */
-        const resized = [];
-        /** @type {import('./types').WindowTerminal} */
-        const terminal = {
-          options: { disableStdin: false },
-          cols: size.cols ?? 120,
-          rows: size.rows ?? 40,
-          textarea,
-          pending,
-          reset: () => L(`terminal ${id} reset`),
-          write: (data, done) => { L(`terminal ${id} write ${JSON.stringify(data)}${done ? ' (with callback)' : ''}`); pending.push({ data, done }); },
-          focus: () => textarea.focus(),
-          /** As xterm 6's: an unchanged size does nothing, a change reaches onResize. */
-          resize: (cols, rows) => {
-            if (cols === terminal.cols && rows === terminal.rows) return;
-            terminal.cols = cols;
-            terminal.rows = rows;
-            [...resized].forEach(fn => fn({ cols, rows }));
-          },
-          onResize: fn => {
-            resized.push(fn);
-            return { dispose: () => { resized.splice(resized.indexOf(fn), 1); } };
-          },
-          resizeListeners: () => resized.length,
-          /** xterm has read what was written: the callbacks run. */
-          parse: () => { while (pending.length) pending.shift()?.done?.(); },
-        };
-        return terminal;
-      };
+      const fakeTerminal = fakeTerminalFor(L);
 
       /** The terminal of a session, as createTerminalEntry leaves it in #terminals. */
       /** @type {import('./types').MakeEntry} */
@@ -215,7 +189,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
       let launched = 0;
       const nameEl = doc.getElementById('terminal-header-name');
       const idEl = doc.getElementById('terminal-header-id');
-      w.showSession = id => {
+      w.showSession = (id) => {
         L('showSession', id);
         if (!id) return;
         w.activeSessionId = id;
@@ -223,7 +197,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
         nameEl.textContent = s ? s.name || s.summary || id : id;
         idEl.textContent = id;
       };
-      w.openSession = async session => {
+      w.openSession = async (session) => {
         const id = session.sessionId;
         L('openSession', id);
         if (config.openMode === 'throw') throw new w.Error('open failed');
@@ -253,55 +227,72 @@ async function loadSessionWindowPage(golden, opts = {}) {
         return config.rawResult;
       };
       w.navigateSession = (...a) => L('navigateSession', a);
-      w.loadProjects = () => { L('loadProjects'); return Promise.resolve(); };
+      w.loadProjects = () => {
+        L('loadProjects');
+        return Promise.resolve();
+      };
       w.persistedTerminalSessions = () => config.persisted;
-      w.flushTerminalBuffer = id => L('flushTerminalBuffer', id);
+      w.flushTerminalBuffer = (id) => L('flushTerminalBuffer', id);
       w.destroySession = (id, o) => {
         L('destroySession', id, o);
         const entry = w.openSessions.get(id);
-        if (entry) { entry.element.remove(); w.openSessions.delete(id); }
+        if (entry) {
+          entry.element.remove();
+          w.openSessions.delete(id);
+        }
       };
-      w.createTerminalEntry = session => {
+      w.createTerminalEntry = (session) => {
         L('createTerminalEntry', session.sessionId);
         return makeEntry(session.sessionId, {}, { cols: 80, rows: 24 });
       };
-      w.safeFit = entry => L('safeFit', entry.session.sessionId);
+      w.safeFit = (entry) => L('safeFit', entry.session.sessionId);
       w.setSessionMcpActive = (id, on) => L('setSessionMcpActive', id, on);
-      w.setupWindowPin = button => { L('setupWindowPin', button.id); button.dataset.pin = 'set up'; };
+      w.setupWindowPin = (button) => {
+        L('setupWindowPin', button.id);
+        button.dataset.pin = 'set up';
+      };
       w.terminalGpu = { hold: (id, on, terminal) => L('terminalGpu.hold', id, on, terminal ? 'terminal' : 'no terminal') };
-      w.ICONS = { popOut: size => `<svg data-icon="popOut" width="${size}"></svg>` };
+      w.ICONS = { popOut: (size) => `<svg data-icon="popOut" width="${size}"></svg>` };
 
       // The split's tiles and the overview's dock: a store of layouts and trees that record what is done to them.
       w.tileState = { scope: 'main', tree: null };
       /** @type {import('./types').SessionWindow['tileIds']} */
-      const tileIds = tree => (!tree ? [] : tree.session ? [tree.session] : [...tileIds(tree.a), ...tileIds(tree.b)]);
+      const tileIds = (tree) => (!tree ? [] : tree.session ? [tree.session] : [...tileIds(tree.a), ...tileIds(tree.b)]);
       /** graftTile: the leaf of `anchor` becomes `sub`. */
       /** @type {import('./types').SessionWindow['graftTile']} */
-      const graft = (tree, anchor, sub) => (tree.a
-        ? { ...tree, a: graft(tree.a, anchor, sub), b: graft(tree.b, anchor, sub) }
-        : (tree.session === anchor ? sub : tree));
+      const graft = (tree, anchor, sub) => (tree.a ? { ...tree, a: graft(tree.a, anchor, sub), b: graft(tree.b, anchor, sub) } : tree.session === anchor ? sub : tree);
       w.tileIds = tileIds;
-      w.graftTile = (tree, anchor, sub) => { L('graftTile', tree, anchor, sub); return graft(tree, anchor, sub); };
+      w.graftTile = (tree, anchor, sub) => {
+        L('graftTile', tree, anchor, sub);
+        return graft(tree, anchor, sub);
+      };
       w.tileStore = () => ({
-        all: () => config.layouts.map(l => ({ ...l })),
-        drop: id => { L('tileStore.drop', id); config.layouts = config.layouts.filter(l => l.id !== id); },
+        all: () => config.layouts.map((l) => ({ ...l })),
+        drop: (id) => {
+          L('tileStore.drop', id);
+          config.layouts = config.layouts.filter((l) => l.id !== id);
+        },
         set: (id, tree, scope) => {
           L('tileStore.set', id, tree, scope);
-          const at = config.layouts.findIndex(l => l.id === id);
+          const at = config.layouts.findIndex((l) => l.id === id);
           const layout = { id, scope, tree };
-          if (at >= 0) config.layouts[at] = layout; else config.layouts.push(layout);
+          if (at >= 0) config.layouts[at] = layout;
+          else config.layouts.push(layout);
         },
       });
       let layoutIds = 0;
       w.newTileLayoutId = () => `L${++layoutIds}`;
-      w.tileCurrentId = id => config.tileRekeys[id] || id;
-      w.removeFromSplit = id => L('removeFromSplit', id);
+      w.tileCurrentId = (id) => config.tileRekeys[id] || id;
+      w.removeFromSplit = (id) => L('removeFromSplit', id);
       w.placeTileSplit = (a, b) => L('placeTileSplit', a, b);
       w.refreshTileView = () => L('refreshTileView');
-      w.syncTileLayout = id => L('syncTileLayout', id);
+      w.syncTileLayout = (id) => L('syncTileLayout', id);
       w.refreshTileHeaderButtons = () => L('refreshTileHeaderButtons');
       w.overviewDock = () => config.dock;
-      w.saveOverviewDock = tree => { L('saveOverviewDock', tree); config.dock = tree; };
+      w.saveOverviewDock = (tree) => {
+        L('saveOverviewDock', tree);
+        config.dock = tree;
+      };
       w.isSessionOverviewOpen = () => config.overviewOpen;
       w.refreshSessionOverview = () => L('refreshSessionOverview');
 
@@ -321,8 +312,10 @@ async function loadSessionWindowPage(golden, opts = {}) {
         else Reflect.deleteProperty(w, name);
       }
       kept.original = {
-        launchNewSession: w.launchNewSession, openRawTerminalSession: w.openRawTerminalSession,
-        showSession: w.showSession, navigateSession: w.navigateSession,
+        launchNewSession: w.launchNewSession,
+        openRawTerminalSession: w.openRawTerminalSession,
+        showSession: w.showSession,
+        navigateSession: w.navigateSession,
       };
       kept.tools = { makeEntry, know };
       if (convertedScript) w.eval(convertedScript);
@@ -341,35 +334,61 @@ async function loadSessionWindowPage(golden, opts = {}) {
   }
 
   /** A terminal whose options cannot be read says so. */
-  const stdin = (/** @type {import('./types').WindowEntry} */ e) => { try { return e.terminal.options.disableStdin; } catch { return 'throws'; } };
+  const stdin = (/** @type {import('./types').WindowEntry} */ e) => {
+    try {
+      return e.terminal.options.disableStdin;
+    } catch {
+      return 'throws';
+    }
+  };
 
   /** What the page's own state says, beside the HTML. */
-  const entries = () => Object.fromEntries([...w.openSessions].map(([id, e]) => [id, {
-    shadow: !!e.shadow,
-    closed: !!e.closed,
-    replaying: !!e.replaying,
-    reattaching: !!e.reattaching,
-    unfitted: e.unfitted === undefined ? 'unset' : e.unfitted,
-    disableStdin: stdin(e),
-    holdTimer: !!e.replayTimer,
-    resizeListeners: e.terminal.resizeListeners(),
-    classes: [...e.element.classList].filter(c => c !== 'terminal-container').sort(),
-    placeholder: !!e.popOutPlaceholder,
-    focusGuard: !!e.popOutFocusGuard,
-    pendingWrites: e.terminal.pending.length,
-  }]));
+  const entries = () =>
+    Object.fromEntries(
+      [...w.openSessions].map(([id, e]) => [
+        id,
+        {
+          shadow: !!e.shadow,
+          closed: !!e.closed,
+          replaying: !!e.replaying,
+          reattaching: !!e.reattaching,
+          unfitted: e.unfitted === undefined ? 'unset' : e.unfitted,
+          disableStdin: stdin(e),
+          holdTimer: !!e.replayTimer,
+          resizeListeners: e.terminal.resizeListeners(),
+          classes: [...e.element.classList].filter((c) => c !== 'terminal-container').sort(),
+          placeholder: !!e.popOutPlaceholder,
+          focusGuard: !!e.popOutFocusGuard,
+          pendingWrites: e.terminal.pending.length,
+        },
+      ]),
+    );
 
   /** The module's own variables, read as the page's globals (they are bare names others and the tests read). */
-  const state = () => JSON.parse(JSON.stringify(w.eval(`({
+  const state = () =>
+    JSON.parse(
+      JSON.stringify(
+        w.eval(`({
     sessionWindow: typeof SESSION_WINDOW === 'undefined' ? 'undefined' : SESSION_WINDOW,
     replayExpected: typeof replayExpected === 'undefined' ? null : [...replayExpected],
     quiet: typeof sessionWindowQuiet === 'undefined' ? null : [...sessionWindowQuiet],
     relays: typeof sessionWindowRelays === 'undefined' ? null : sessionWindowRelays.map(r => r.id),
-  })`)));
+  })`),
+      ),
+    );
 
-  const dumped = (/** @type {Record<string, string>} */ stored) => Object.fromEntries(Object.entries(stored).map(/** @returns {[string, unknown]} */ ([k, v]) => {
-    try { return [k, /^[[{]/.test(v) ? JSON.parse(v) : v]; } catch { return [k, v]; }
-  }));
+  const dumped = (/** @type {Record<string, string>} */ stored) =>
+    Object.fromEntries(
+      Object.entries(stored).map(
+        /** @returns {[string, unknown]} */ ([k, v]) => {
+          try {
+            return [k, /^[[{]/.test(v) ? JSON.parse(v) : v];
+          } catch {
+            return [k, v];
+          }
+        },
+      ),
+    );
 
   /** @type {Map<string, string>} the html of the step before, per selector */
   const lastHtml = new Map();
@@ -402,8 +421,8 @@ async function loadSessionWindowPage(golden, opts = {}) {
       html: same ? '= the html of the step before' : html,
       calls: env.fake.take(),
       log: log.splice(0),
-      warnings: env.console.splice(0).map(c => `${c.level}: ${c.args.join(' ')}`),
-      errors: env.errors.splice(0).map(e => String((e && e.message) || e)),
+      warnings: env.console.splice(0).map((c) => `${c.level}: ${c.args.join(' ')}`),
+      errors: env.errors.splice(0).map((e) => String((e && e.message) || e)),
       body: doc.body.className,
       title: doc.title,
       tileScope: w.tileState ? w.tileState.scope : 'no tileState',
@@ -431,12 +450,21 @@ async function loadSessionWindowPage(golden, opts = {}) {
   const start = async (/** @type {(w: import('./types').SessionWindow) => unknown} */ fn) => {
     /** @type {{ done: boolean, value: unknown, error: string | undefined }} */
     const box = { done: false, value: undefined, error: undefined };
-    Promise.resolve(fn(w)).then(v => { box.done = true; box.value = v; }, (/** @type {unknown} */ e) => { box.done = true; box.error = String(e); });
+    Promise.resolve(fn(w)).then(
+      (v) => {
+        box.done = true;
+        box.value = v;
+      },
+      (/** @type {unknown} */ e) => {
+        box.done = true;
+        box.error = String(e);
+      },
+    );
     await env.settle();
     return box;
   };
   /** How a started call stands now. @param {Awaited<ReturnType<typeof start>>} box */
-  const outcome = box => {
+  const outcome = (box) => {
     if (!box.done) return 'pending';
     if (box.error !== undefined) return { rejected: box.error };
     return { resolved: box.value === undefined ? 'undefined' : plain(box.value) };
@@ -450,7 +478,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
   };
 
   /** How many listeners each window.api subscription has. */
-  const listeners = () => Object.fromEntries(SUBSCRIPTIONS.map(m => [m, env.fake.listeners(m).length]));
+  const listeners = () => Object.fromEntries(SUBSCRIPTIONS.map((m) => [m, env.fake.listeners(m).length]));
 
   /** Which of the page's functions are still the stand-ins (or the originals the scripts replaced). */
   const untouched = () => Object.fromEntries(Object.entries(original).map(([name, fn]) => [name, Reflect.get(w, name) === fn]));

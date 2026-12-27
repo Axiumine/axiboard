@@ -47,9 +47,7 @@ function touchesOverlap(a: readonly string[] | undefined, b: readonly string[] |
 
 /** A job of the same folder, building now, that expects to change the paths `job` does (another repository cannot conflict). */
 function overlapping(ctx: EngineCtx, job: FactoryJob): FactoryJob | undefined {
-  return ctx.deps.store
-    .listJobs(job.projectId)
-    .find((other) => other.id !== job.id && other.folder === job.folder && BUILDING.has(other.stage) && touchesOverlap(job.touches, other.touches));
+  return ctx.deps.store.listJobs(job.projectId).find((other) => other.id !== job.id && other.folder === job.folder && BUILDING.has(other.stage) && touchesOverlap(job.touches, other.touches));
 }
 
 /** The move after the spec: a job that goes to its build waits instead while another job changes the same paths. */
@@ -76,9 +74,7 @@ function chainLength(ctx: EngineCtx, job: FactoryJob): number {
 
 /** The open jobs of the job's folder that one of `keys` names, other than `job`. */
 function openParents(ctx: EngineCtx, job: FactoryJob, keys: readonly string[]): FactoryJob[] {
-  return ctx.deps.store
-    .listJobs(job.projectId)
-    .filter((other) => other.id !== job.id && other.folder === job.folder && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
+  return ctx.deps.store.listJobs(job.projectId).filter((other) => other.id !== job.id && other.folder === job.folder && !FINAL_STAGES.has(other.stage) && keys.includes(other.item.key));
 }
 
 /** Whether a job may be stacked on `parent` now: the parent has its pull request and the chain stays within the limit. */

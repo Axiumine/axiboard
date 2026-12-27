@@ -14,21 +14,51 @@ function openWindows(over = {}) {
   let settings = 'settings' in over ? over.settings : { openWindows: [{ kind: 'tool-a' }] };
   const api = createOpenWindows(() => ({
     getSetting: () => settings,
-    setSetting: (key, value) => { calls.set.push([key, value]); if (over.setThrows) throw new Error('db locked'); },
-    describeOpenWindows: (_tools, _projects, sessions) => (over.describeThrows ? (() => { throw new Error('bad window'); })() : ['described', ...sessions]),
+    setSetting: (key, value) => {
+      calls.set.push([key, value]);
+      if (over.setThrows) throw new Error('db locked');
+    },
+    describeOpenWindows: (_tools, _projects, sessions) =>
+      over.describeThrows
+        ? (() => {
+            throw new Error('bad window');
+          })()
+        : ['described', ...sessions],
     windowsToRestore: (list, options) => {
       if (over.restoreThrows) throw new Error('bad list');
       calls.options = options;
       return over.entries || [];
     },
-    toolWindows: new Map(), projectWindows: new Map(), TOOL_WINDOWS: { git: {}, tasks: {} }, PROJECT_WINDOW_TABS: new Set(['plan']),
+    toolWindows: new Map(),
+    projectWindows: new Map(),
+    TOOL_WINDOWS: { git: {}, tasks: {} },
+    PROJECT_WINDOW_TABS: new Set(['plan']),
     dbModule: { getProject: (id) => (id === 'p1' ? { id } : null) },
-    openProjectWindow: (...args) => { calls.project.push(args); if (over.openThrows) throw new Error('no window'); },
-    openToolWindow: (...args) => { calls.tool.push(args); if (over.openThrows) throw new Error('no window'); },
-    sessionWindows: { describe: () => over.sessions || [], runs: (id) => id === 's1', openAgain: (entry) => { calls.session.push(entry); } },
+    openProjectWindow: (...args) => {
+      calls.project.push(args);
+      if (over.openThrows) throw new Error('no window');
+    },
+    openToolWindow: (...args) => {
+      calls.tool.push(args);
+      if (over.openThrows) throw new Error('no window');
+    },
+    sessionWindows: {
+      describe: () => over.sessions || [],
+      runs: (id) => id === 's1',
+      openAgain: (entry) => {
+        calls.session.push(entry);
+      },
+    },
     log: { info: (...a) => log.info.push(a.join(' ')), warn: (...a) => log.warn.push(a.join(' ')) },
   }));
-  return { api, log, calls, setSettings: (value) => { settings = value; } };
+  return {
+    api,
+    log,
+    calls,
+    setSettings: (value) => {
+      settings = value;
+    },
+  };
 }
 
 test('nothing is remembered until the saved windows have been opened again', () => {
@@ -39,7 +69,12 @@ test('nothing is remembered until the saved windows have been opened again', () 
 });
 
 test('opening again starts each saved window inactive, then the list follows every change', () => {
-  const o = openWindows({ entries: [{ kind: 'project', projectId: 'p1', tab: 'plan', bounds: { x: 1 } }, { kind: 'git', bounds: { x: 2 } }] });
+  const o = openWindows({
+    entries: [
+      { kind: 'project', projectId: 'p1', tab: 'plan', bounds: { x: 1 } },
+      { kind: 'git', bounds: { x: 2 } },
+    ],
+  });
   o.api.restoreOpenWindows();
   assert.deepEqual(o.calls.project, [['p1', 'plan', { bounds: { x: 1 }, inactive: true }]]);
   assert.deepEqual(o.calls.tool, [['git', { bounds: { x: 2 }, inactive: true }]]);
@@ -107,14 +142,19 @@ function improver(over = {}) {
       createPromptImproverWindows: (deps) => {
         made = deps;
         return {
-          open: (state) => ['open', state], take: (token) => ['take', token],
-          apply: async () => over.applyResult ?? { ok: true }, applied: (id, res) => applied.push([id, res]),
+          open: (state) => ['open', state],
+          take: (token) => ['take', token],
+          apply: async () => over.applyResult ?? { ok: true },
+          applied: (id, res) => applied.push([id, res]),
         };
       },
       bringForward: (w) => forward.push(w),
     },
     () => ({
-      createPageWindow: (kind, spec) => { pages.push([kind, spec.title]); return win(); },
+      createPageWindow: (kind, spec) => {
+        pages.push([kind, spec.title]);
+        return win();
+      },
       appPaths: { page: (name) => `/out/${name}` },
       sessionWindows: { ownerWindow: (id) => (id === 'owned' ? owner : null) },
       mainWindow: main,
@@ -128,7 +168,12 @@ test('the window is made from the page window, titled by the session when it has
   const { openWindow } = i.deps();
   openWindow({ token: 't1', title: 'Fix it' });
   openWindow({ token: 't2' });
-  assert.deepEqual(i.pages, [['prompt-improver', 'Improve prompt · Fix it'], ['/out/prompt-improver.html', { token: 't1' }], ['prompt-improver', 'Improve prompt'], ['/out/prompt-improver.html', { token: 't2' }]]);
+  assert.deepEqual(i.pages, [
+    ['prompt-improver', 'Improve prompt · Fix it'],
+    ['/out/prompt-improver.html', { token: 't1' }],
+    ['prompt-improver', 'Improve prompt'],
+    ['/out/prompt-improver.html', { token: 't2' }],
+  ]);
 });
 
 test('Insert and Replace go to the window that owns the session, else the main window', () => {

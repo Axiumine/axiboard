@@ -37,9 +37,7 @@ function contextShort(usage: ContextUsage): string {
 function contextText(usage: ContextUsage): string {
   const share = contextShare(usage);
   const used = contextTokens(usage.tokens);
-  return share === null || !usage.window
-    ? `Context: ${used} tokens`
-    : `Context: ${used} of ${contextTokens(usage.window)} tokens (${share}%)`;
+  return share === null || !usage.window ? `Context: ${used} tokens` : `Context: ${used} of ${contextTokens(usage.window)} tokens (${share}%)`;
 }
 
 export { contextLevel, contextShare, contextShort, contextText, contextTokens };

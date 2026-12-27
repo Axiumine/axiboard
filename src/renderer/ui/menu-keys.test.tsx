@@ -8,7 +8,13 @@ import { byId, first } from '../../../testing/must';
 import { callsOf } from '../../../testing/must';
 
 const chosen = vi.fn();
-const item = (label: string, over = {}) => ({ label, onClick: () => { chosen(label); }, ...over });
+const item = (label: string, over = {}) => ({
+  label,
+  onClick: () => {
+    chosen(label);
+  },
+  ...over,
+});
 const focused = () => document.activeElement?.querySelector('.ctx-label')?.textContent ?? document.activeElement?.id;
 const before = () => byId('before');
 const heard = vi.fn();
@@ -23,10 +29,7 @@ beforeEach(() => {
   document.body.innerHTML = '<button id="before"></button>';
   before().focus();
   document.addEventListener('keydown', heard);
-  showContextMenu([
-    { head: 'New' }, item('One'), item('Off', { disabled: true }), item('Two'), { sep: true },
-    { label: 'In a track', submenu: [item('A'), item('B')] },
-  ], { x: 0, y: 0 });
+  showContextMenu([{ head: 'New' }, item('One'), item('Off', { disabled: true }), item('Two'), { sep: true }, { label: 'In a track', submenu: [item('A'), item('B')] }], { x: 0, y: 0 });
   chooseWithKeys(openContextMenu, closeContextMenu);
 });
 afterEach(() => {
@@ -54,7 +57,7 @@ test('the arrows go through the rows that can be chosen, around the ends', () =>
   expect(heard).not.toHaveBeenCalled();
 });
 
-test('Enter chooses the row and the keys are the page\'s again', () => {
+test("Enter chooses the row and the keys are the page's again", () => {
   press('ArrowDown');
   press('Enter');
   expect(callsOf(chosen)).toEqual([['Two']]);

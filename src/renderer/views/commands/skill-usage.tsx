@@ -11,7 +11,11 @@ import { alertOnTarget } from '../../ui/overlay-target';
 /** Nothing for a shell, which has no skills. A read that fails leaves the palette as it is without it. */
 export async function readSkillUsage(sessionId: string, runtime: string): Promise<SkillUsageMap | null> {
   if (runtime === 'terminal') return null;
-  try { return (await window.api.getSkillUsage(sessionId, runtime)) ?? null; } catch { return null; }
+  try {
+    return (await window.api.getSkillUsage(sessionId, runtime)) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** The skill's file in the app's file window. */
@@ -27,7 +31,9 @@ const neverUsed = (usage: SkillUsageMap | null, id: string): boolean => usage?.[
 export function toggleUnused(controller: { palette: { unused: boolean; selected: number; confirm: unknown } | null; render(focusSearch: boolean): void }): void {
   const p = controller.palette;
   if (!p) return;
-  p.unused = !p.unused; p.selected = 0; p.confirm = null;
+  p.unused = !p.unused;
+  p.selected = 0;
+  p.confirm = null;
   controller.render(true);
 }
 
@@ -47,5 +53,9 @@ export function UsageLine({ usage, id }: Readonly<{ usage: SkillUsageMap | null;
 /** "Not used", where at least one entry has a count to go by. */
 export function UnusedToggle({ usage, on, onToggle }: Readonly<{ usage: SkillUsageMap; on: boolean; onToggle: () => void }>) {
   if (!Object.values(usage).some((own) => own.used)) return null;
-  return <button type="button" className={`cmdp-btn cmdp-unused${on ? ' on' : ''}`} aria-pressed={on} onClick={onToggle}>Not used</button>;
+  return (
+    <button type="button" className={`cmdp-btn cmdp-unused${on ? ' on' : ''}`} aria-pressed={on} onClick={onToggle}>
+      Not used
+    </button>
+  );
 }

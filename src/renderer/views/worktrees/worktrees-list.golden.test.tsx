@@ -14,9 +14,6 @@ process.env.TZ = 'UTC';
 
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import path from 'node:path';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { Badges, LiveButton, Notice, Status, WorktreeRow, WorktreesList } from './WorktreesList';
 import { cleanDisplayName } from '../../ui/utils';
 import { PICONS, WT_ICONS } from './worktrees-icons';
@@ -24,53 +21,16 @@ import * as twin from './worktrees-list';
 import { pageDeps } from './page-deps';
 import { pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
-import {
-  EXPORTS, NOW, HOME, SHOP, API, PKG, shopWorktrees, repoShop, repoApi, project, SESSIONS, setGlobals, allRepos, allWorktrees, ORDERS, FILTERS, QUERIES, ENVS, LIST_CASES, IDLE_CASES, NOTICES, shopApi, block, clone, norm, renderedHtml,
-} from './worktrees-list.golden.scenarios';
+import { EXPORTS, NOW, HOME, SHOP, API, PKG, shopWorktrees, repoShop, repoApi, project, SESSIONS, setGlobals, allRepos, allWorktrees, ORDERS, FILTERS, QUERIES, ENVS, LIST_CASES, IDLE_CASES, NOTICES, shopApi, clone, norm, renderedHtml } from './worktrees-list.golden.scenarios';
 import type { LegacyApi, FixtureSession } from './worktrees-list.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
+import { GOLDENS, hasLegacy, loadLegacyList, readLegacy as read } from '../../../../testing/worktrees-legacy';
 
 // Slow, not racy: the file renders every worktree in every env and order, on both sides,
 // synchronously (~0.4 s for the rows alone on an idle machine). With the whole suite running
 // beside it on a loaded machine, that passed vitest's 5 s default; the work is the same.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
-
-
-const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
-const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-// WORKTREES_GOLDENS_ONLY=1 runs the goldens alone, as when the legacy file is gone.
-const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-view.js')) && process.env.WORKTREES_GOLDENS_ONLY !== '1';
-
-// --- The legacy functions, loaded as classic scripts ---
-
-const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-function loadLegacy(): LegacyApi {
-  // The scripts that put themselves on window.
-  for (const file of ['session-config.js', 'repo-colors.js', 'repo-selection.js']) window.eval(read(file));
-  const view = read('project-worktrees-view.js');
-  const projects = read('projects-view.js');
-  // lexical declarations of one eval are not seen by the next: one program.
-  const program = [
-    read('utils.js'),
-    block(projects, 'const PICONS = {', '\n};\n'),
-    block(projects, 'function pathBasename(', '\n}\n'),
-    block(projects, 'function isPathInside(', '\n}\n'),
-    block(projects, 'function sessionTitle(', '\n}\n'),
-    // sessionActivity and cliIcon read the live app's state: stand-ins that read what the fixture says.
-    'function sessionActivity(session) { return session.fixtureActivity || ""; }',
-    'function cliIcon(session, size) { return `<i data-cli="${session.runtime}" data-size="${size}"></i>`; }',
-    read('git-repo-tabs.js'),
-    // up to the focus listener and the module.exports block
-    view.slice(0, view.indexOf('// A worktree made outside the app')),
-    `;window.__legacy = { ${EXPORTS.join(', ')}, setHome: (dir) => { wtHomeDir = dir; } };`,
-  ].join('\n');
-  window.eval(program);
-  return unchecked<LegacyApi>(Reflect.get(window, '__legacy')); // the global the eval'd script sets
-}
 
 /**
  * What the page gives the view besides its own code: the icons (ICONS with the
@@ -79,11 +39,11 @@ function loadLegacy(): LegacyApi {
  */
 function installPage() {
   for (const file of ['action-icons.js', 'icons.js']) window.eval(read(file));
-  Reflect.set(window, 'sessionTitle', (session: LiveSession) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
+  Reflect.set(window, 'sessionTitle', (session: LiveSession) => cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session');
   Reflect.set(window, 'sessionActivity', (session: FixtureSession) => session.fixtureActivity || '');
   Reflect.set(window, 'cliIcon', (session: FixtureSession, size: number) => `<i data-cli="${session.runtime}" data-size="${size}"></i>`);
   // The twin reads them through the view's page seams.
-  pointPage('sessionTitle', (session) => (cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session'));
+  pointPage('sessionTitle', (session) => cleanDisplayName(session.name || session.aiTitle || session.summary) || 'New session');
   pointPage('sessionActivity', (session) => (typeof session.fixtureActivity === 'string' ? session.fixtureActivity : ''));
   pointPage('cliIcon', (session, size) => `<i data-cli="${String(session.runtime)}" data-size="${size}"></i>`);
 }
@@ -103,12 +63,14 @@ beforeAll(() => {
   vi.setSystemTime(NOW);
   // The same text on every machine.
   const toLocaleString = Date.prototype.toLocaleString;
-  spies.push(vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date) {
-    return toLocaleString.call(this, 'en-US', { timeZone: 'UTC' });
-  }));
+  spies.push(
+    vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (this: Date) {
+      return toLocaleString.call(this, 'en-US', { timeZone: 'UTC' });
+    }),
+  );
   installPage();
   setGlobals();
-  if (hasLegacy) legacy = loadLegacy();
+  if (hasLegacy) legacy = unchecked<LegacyApi>(loadLegacyList(EXPORTS));
 });
 
 afterAll(() => {
@@ -139,13 +101,27 @@ const L = (): LegacyApi => {
 describe('constants', () => {
   test('are the legacy ones', () => {
     const out = {
-      sortOrders: twin.WT_SORT_ORDERS, filters: twin.WT_FILTERS, start: twin.WT_START_OPTIONS, kindLabels: twin.WT_KIND_LABELS,
-      kindHelp: twin.WT_KIND_HELP, activityLabels: twin.WT_ACTIVITY_LABELS, activityOrder: twin.WT_ACTIVITY_ORDER,
+      sortOrders: twin.WT_SORT_ORDERS,
+      filters: twin.WT_FILTERS,
+      start: twin.WT_START_OPTIONS,
+      kindLabels: twin.WT_KIND_LABELS,
+      kindHelp: twin.WT_KIND_HELP,
+      activityLabels: twin.WT_ACTIVITY_LABELS,
+      activityOrder: twin.WT_ACTIVITY_ORDER,
     };
-    check('worktrees-constants', () => ({
-      sortOrders: L().WT_SORT_ORDERS, filters: L().WT_FILTERS, start: L().WT_START_OPTIONS, kindLabels: L().WT_KIND_LABELS,
-      kindHelp: L().WT_KIND_HELP, activityLabels: L().WT_ACTIVITY_LABELS, activityOrder: L().WT_ACTIVITY_ORDER,
-    }), () => out);
+    check(
+      'worktrees-constants',
+      () => ({
+        sortOrders: L().WT_SORT_ORDERS,
+        filters: L().WT_FILTERS,
+        start: L().WT_START_OPTIONS,
+        kindLabels: L().WT_KIND_LABELS,
+        kindHelp: L().WT_KIND_HELP,
+        activityLabels: L().WT_ACTIVITY_LABELS,
+        activityOrder: L().WT_ACTIVITY_ORDER,
+      }),
+      () => out,
+    );
   });
 
   test('the icons are the same strings', () => {
@@ -167,8 +143,8 @@ describe('pure helpers', () => {
   test('wtLabel, wtPlural, wtSummaryText, wtGroupKey', () => {
     const run = (h: Pick<LegacyApi, 'wtLabel' | 'wtPlural' | 'wtSummaryText' | 'wtGroupKey'>) => ({
       labels: allWorktrees.map(h.wtLabel),
-      plural: [0, 1, 2, 11].map(n => h.wtPlural(n, 'commit')),
-      summary: [[], [repoShop], [repoShop, repoApi], allRepos].map(repos => h.wtSummaryText(repos)),
+      plural: [0, 1, 2, 11].map((n) => h.wtPlural(n, 'commit')),
+      summary: [[], [repoShop], [repoShop, repoApi], allRepos].map((repos) => h.wtSummaryText(repos)),
       summaryNull: h.wtSummaryText(unchecked<WorktreeRepo[]>(null)),
       keys: allRepos.map(h.wtGroupKey),
     });
@@ -176,10 +152,7 @@ describe('pure helpers', () => {
   });
 
   test('wtSortWorktrees: every order, the main one stays first', () => {
-    const run = (h: Pick<LegacyApi, 'wtSortWorktrees'>) => Object.fromEntries(allRepos.map(repo => [
-      repo.name,
-      Object.fromEntries([...ORDERS, 'unknown', unchecked<string>(undefined)].map(order => [String(order), h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map(w => w.path)])),
-    ]));
+    const run = (h: Pick<LegacyApi, 'wtSortWorktrees'>) => Object.fromEntries(allRepos.map((repo) => [repo.name, Object.fromEntries([...ORDERS, 'unknown', unchecked<string>(undefined)].map((order) => [String(order), h.wtSortWorktrees(clone(repo.worktrees ?? []), order).map((w) => w.path)]))]));
     check('worktrees-sort', legacy ? () => run(L()) : null, () => run(twin));
     // the main worktree first, whatever the order
     for (const order of ORDERS) expect(twin.wtSortWorktrees(shopWorktrees, order)[0].isMain).toBe(true);
@@ -189,9 +162,9 @@ describe('pure helpers', () => {
     const run = (h: Pick<LegacyApi, 'wtFilterMatches' | 'wtMatches' | 'wtSessionsByWorktree'>) => {
       const running = h.wtSessionsByWorktree(allRepos);
       return {
-        filters: Object.fromEntries([...FILTERS, 'bogus'].map(filter => [filter, allWorktrees.filter(w => h.wtFilterMatches(w, filter, running)).map(w => w.path)])),
-        noRunning: allWorktrees.filter(w => h.wtFilterMatches(w, 'running', null)).map(w => w.path),
-        queries: Object.fromEntries(QUERIES.map(q => [q, allWorktrees.filter(w => h.wtMatches(w, q.toLowerCase())).map(w => w.path)])),
+        filters: Object.fromEntries([...FILTERS, 'bogus'].map((filter) => [filter, allWorktrees.filter((w) => h.wtFilterMatches(w, filter, running)).map((w) => w.path)])),
+        noRunning: allWorktrees.filter((w) => h.wtFilterMatches(w, 'running', null)).map((w) => w.path),
+        queries: Object.fromEntries(QUERIES.map((q) => [q, allWorktrees.filter((w) => h.wtMatches(w, q.toLowerCase())).map((w) => w.path)])),
       };
     };
     check('worktrees-filters', legacy ? () => run(L()) : null, () => run(twin));
@@ -204,7 +177,7 @@ describe('pure helpers', () => {
       for (const query of QUERIES) {
         for (const filter of [...FILTERS, unchecked<string>(undefined)]) {
           const order = ORDERS[(QUERIES.indexOf(query) + FILTERS.indexOf(filter)) % ORDERS.length];
-          out[`${JSON.stringify(query)}|${filter}|${order}`] = h.wtVisibleRepositories(clone(allRepos), query, order, filter, running).map(g => [g.repo.id, g.worktrees.map(w => w.path)]);
+          out[`${JSON.stringify(query)}|${filter}|${order}`] = h.wtVisibleRepositories(clone(allRepos), query, order, filter, running).map((g) => [g.repo.id, g.worktrees.map((w) => w.path)]);
         }
       }
       return out;
@@ -219,7 +192,7 @@ describe('pure helpers', () => {
     const run = (h: Pick<LegacyApi, 'wtSessionsByWorktree'>) => {
       const out: Record<string, unknown> = {};
       for (const [name, repos] of Object.entries({ all: allRepos, shop: [repoShop], api: [repoApi], none: [] as WorktreeRepo[] })) {
-        out[name] = [...h.wtSessionsByWorktree(repos)].map(([p, list]) => [p, list.map(s => s.sessionId)]);
+        out[name] = [...h.wtSessionsByWorktree(repos)].map(([p, list]) => [p, list.map((s) => s.sessionId)]);
       }
       return out;
     };
@@ -244,24 +217,30 @@ describe('pure helpers', () => {
       const out: Record<string, unknown> = {};
       for (const home of ['', HOME, `${HOME}/projects/shop`]) {
         h.home(home);
-        out[`short ${home}`] = [...allWorktrees.map(w => w.path), HOME, `${HOME}x/y`, '', `${HOME}/`].map(p => h.wtShortPath(p));
-        out[`row ${home}`] = allRepos.flatMap(repo => (repo.worktrees ?? []).map(w => h.wtRowPath(w, repo)));
+        out[`short ${home}`] = [...allWorktrees.map((w) => w.path), HOME, `${HOME}x/y`, '', `${HOME}/`].map((p) => h.wtShortPath(p));
+        out[`row ${home}`] = allRepos.flatMap((repo) => (repo.worktrees ?? []).map((w) => h.wtRowPath(w, repo)));
       }
       h.home('');
-      out.rowNoRepo = allWorktrees.slice(0, 4).map(w => h.wtRowPath(w, null));
-      out.shown = states.map(s => h.wtShownGroups(clone(s)).map(g => g.id));
-      out.tabRepos = states.map(s => h.wtTabRepos(clone(s.repositories ?? [])));
-      out.tabSelection = states.map(s => h.wtTabSelection(clone(s)));
-      out.selected = allRepos.map(g => h.wtGroupSelected(g, [SHOP, `${PKG}/.git`]));
+      out.rowNoRepo = allWorktrees.slice(0, 4).map((w) => h.wtRowPath(w, null));
+      out.shown = states.map((s) => h.wtShownGroups(clone(s)).map((g) => g.id));
+      out.tabRepos = states.map((s) => h.wtTabRepos(clone(s.repositories ?? [])));
+      out.tabSelection = states.map((s) => h.wtTabSelection(clone(s)));
+      out.selected = allRepos.map((g) => h.wtGroupSelected(g, [SHOP, `${PKG}/.git`]));
       return out;
     };
     let twinHome = '';
     const twinHelpers = {
-      wtShortPath: (p: string) => twin.wtShortPath(p, twinHome), wtRowPath: (w: Worktree, r: WorktreeRepo | null) => twin.wtRowPath(w, r, twinHome),
-      wtShownGroups: twin.wtShownGroups, wtTabRepos: twin.wtTabRepos, wtTabSelection: twin.wtTabSelection, wtGroupSelected: twin.wtGroupSelected,
-      home: (dir: string) => { twinHome = dir; },
+      wtShortPath: (p: string) => twin.wtShortPath(p, twinHome),
+      wtRowPath: (w: Worktree, r: WorktreeRepo | null) => twin.wtRowPath(w, r, twinHome),
+      wtShownGroups: twin.wtShownGroups,
+      wtTabRepos: twin.wtTabRepos,
+      wtTabSelection: twin.wtTabSelection,
+      wtGroupSelected: twin.wtGroupSelected,
+      home: (dir: string) => {
+        twinHome = dir;
+      },
     };
-    check('worktrees-paths', legacy ? () => run({ ...L(), home: dir => L().setHome(dir) }) : null, () => run(twinHelpers));
+    check('worktrees-paths', legacy ? () => run({ ...L(), home: (dir) => L().setHome(dir) }) : null, () => run(twinHelpers));
   });
 
   test('colors of the repositories', () => {
@@ -298,9 +277,9 @@ describe('pure helpers', () => {
       for (const active of ['s2', 's1', null]) {
         setGlobals({ active });
         out[`active ${active}`] = {
-          titles: sessions.map(s => h.wtSessionTitle(clone(s))),
-          activity: sessions.map(s => h.wtSessionActivity(clone(s))),
-          hints: sessions.map(s => h.wtSessionHint(clone(s))),
+          titles: sessions.map((s) => h.wtSessionTitle(clone(s))),
+          activity: sessions.map((s) => h.wtSessionActivity(clone(s))),
+          hints: sessions.map((s) => h.wtSessionHint(clone(s))),
           items: h.wtRunningSessionItems(clone(sessions)).map(({ label, icon, hint }) => ({ label, icon, hint })),
         };
       }
@@ -317,13 +296,18 @@ describe('pure helpers', () => {
 function inMachine<T>(machine: { platform?: string; changesApi?: boolean; home?: string }, fn: () => T): T {
   setGlobals({ platform: machine.platform ?? 'darwin', changesApi: machine.changesApi ?? true });
   if (legacy) L().setHome(machine.home ?? '');
-  try { return fn(); } finally { setGlobals(); if (legacy) L().setHome(''); }
+  try {
+    return fn();
+  } finally {
+    setGlobals();
+    if (legacy) L().setHome('');
+  }
 }
 
 describe('rows', () => {
   test('every worktree, with and without sessions, in each env and order', () => {
     const out: Record<string, { html: string }> = {};
-    const liveOf = (w: Worktree): LiveSession[] => [...twin.wtSessionsByWorktree(allRepos).get(w.path) ?? []];
+    const liveOf = (w: Worktree): LiveSession[] => [...(twin.wtSessionsByWorktree(allRepos).get(w.path) ?? [])];
     for (const [envName, env, machine] of ENVS) {
       for (const repo of allRepos) {
         (repo.worktrees ?? []).forEach((w, i) => {
@@ -350,7 +334,7 @@ describe('rows', () => {
 
   test('every row of the React side matches the golden', () => {
     const out: Record<string, { html: string }> = {};
-    const liveOf = (w: Worktree): LiveSession[] => [...twin.wtSessionsByWorktree(allRepos).get(w.path) ?? []];
+    const liveOf = (w: Worktree): LiveSession[] => [...(twin.wtSessionsByWorktree(allRepos).get(w.path) ?? [])];
     for (const [envName, env, machine] of ENVS) {
       for (const repo of allRepos) {
         (repo.worktrees ?? []).forEach((w, i) => {
@@ -369,7 +353,7 @@ describe('rows', () => {
     const reactPieces: Record<string, { html: string }> = {};
     const liveByPath = twin.wtSessionsByWorktree(allRepos);
     allWorktrees.forEach((w, i) => {
-      const live = [...liveByPath.get(w.path) ?? []];
+      const live = [...(liveByPath.get(w.path) ?? [])];
       const order = ORDERS[i % ORDERS.length];
       const cases: [string, React.ReactElement, (() => string) | null][] = [
         ['badges', <Badges wt={clone(w)} />, legacy ? () => L().wtBadgesHtml(clone(w)) : null],
@@ -438,7 +422,11 @@ describe('the whole list', () => {
         test(name, () => {
           const react = (() => {
             setGlobals({ sessions: withSessions, platform: machine.platform ?? 'darwin', changesApi: machine.changesApi ?? true });
-            try { return renderedHtml(<WorktreesList project={project} state={clone(state)} env={env} />); } finally { setGlobals(); }
+            try {
+              return renderedHtml(<WorktreesList project={project} state={clone(state)} env={env} />);
+            } finally {
+              setGlobals();
+            }
           })();
           // query "FEAT" and query "feat" are one golden (a Mac's file system does not tell them apart; a Linux one does).
           const slug = name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -475,7 +463,9 @@ describe('the whole list', () => {
         project={project}
         state={{ repositories: [repoShop], query: '', filter: 'all' }}
         env={{ live: new Map([[SHOP, [SESSIONS.s2]]]) }}
-        onAction={(action, target) => { calls.push([action, target.repo?.name, target.wt?.path]); }}
+        onAction={(action, target) => {
+          calls.push([action, target.repo?.name, target.wt?.path]);
+        }}
       />,
     );
     const click = (selector: string) => container.querySelector<HTMLElement>(selector)?.click();
@@ -485,7 +475,11 @@ describe('the whole list', () => {
     click('[data-repo="0"] [data-act="toggle"]');
     click('[data-repo="0"] [data-act="repo-new"]');
     expect(calls).toEqual([
-      ['session', 'shop', SHOP], ['running', 'shop', SHOP], ['more', 'shop', SHOP], ['toggle', 'shop', undefined], ['repo-new', 'shop', undefined],
+      ['session', 'shop', SHOP],
+      ['running', 'shop', SHOP],
+      ['more', 'shop', SHOP],
+      ['toggle', 'shop', undefined],
+      ['repo-new', 'shop', undefined],
     ]);
   });
 });

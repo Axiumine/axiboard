@@ -38,7 +38,11 @@ function Refs({ refs, most }: { refs: readonly CommitRef[]; most: number }) {
   if (!shown.length) return null;
   return (
     <View style={styles.refs}>
-      {shown.map(({ kind, name }) => <CardText key={`${kind} ${name}`} style={[styles.pill, PILLS[kind]]} numberOfLines={1}>{name}</CardText>)}
+      {shown.map(({ kind, name }) => (
+        <CardText key={`${kind} ${name}`} style={[styles.pill, PILLS[kind]]} numberOfLines={1}>
+          {name}
+        </CardText>
+      ))}
       {more > 0 ? <CardText style={styles.meta}>+{more}</CardText> : null}
     </View>
   );
@@ -63,11 +67,23 @@ function Commit({ commit, row, lanes, colours, repoPath, folder, width, now, onA
   const isWide = width >= detailFrom;
   return (
     <ActionArea action={{ op: 'open-commit', vcs: 'git', repoPath, hash }} label={commitTitle(commit, now)} style={[styles.row, { height: fit.heights.row }]} onAction={onAction}>
-      {row ? <View style={styles.lanes}><GraphLines row={row} lanes={lanes} palette={colours} isHead={refs.some(({ kind }) => kind === 'head')} height={fit.heights.row} /></View> : null}
+      {row ? (
+        <View style={styles.lanes}>
+          <GraphLines row={row} lanes={lanes} palette={colours} isHead={refs.some(({ kind }) => kind === 'head')} height={fit.heights.row} />
+        </View>
+      ) : null}
       <Refs refs={refs} most={fit.isNarrow(width) ? 1 : 2} />
-      <CardText style={styles.text} numberOfLines={1}>{subject || hash.slice(0, 7)}</CardText>
-      {isWide ? <CardText style={styles.author} numberOfLines={1}>{author}</CardText> : null}
-      <CardText style={styles.meta} numberOfLines={1}>{[folder, agoText(at, now)].filter(Boolean).join(' · ')}</CardText>
+      <CardText style={styles.text} numberOfLines={1}>
+        {subject || hash.slice(0, 7)}
+      </CardText>
+      {isWide ? (
+        <CardText style={styles.author} numberOfLines={1}>
+          {author}
+        </CardText>
+      ) : null}
+      <CardText style={styles.meta} numberOfLines={1}>
+        {[folder, agoText(at, now)].filter(Boolean).join(' · ')}
+      </CardText>
     </ActionArea>
   );
 }
@@ -80,22 +96,13 @@ function Picker({ graphs, shown, onPick }: PickerProps) {
   const name = graphs.find(({ repoPath }) => repoPath === shown)?.name ?? '';
   return (
     <>
-      <Pressable
-        onPress={() => setIsOpen(true)}
-        style={({ pressed }) => [styles.picker, { height: fit.heights.more }, pressed && styles.pressed]}
-        accessibilityRole="button"
-        accessibilityLabel={`Repository: ${name}`}
-        accessibilityHint="Chooses another one"
-      >
-        <CardText style={styles.name} numberOfLines={1}>{name}</CardText>
+      <Pressable onPress={() => setIsOpen(true)} style={({ pressed }) => [styles.picker, { height: fit.heights.more }, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Repository: ${name}`} accessibilityHint="Chooses another one">
+        <CardText style={styles.name} numberOfLines={1}>
+          {name}
+        </CardText>
         <Ionicons name="chevron-down" size={16} color={colors.textDim} />
       </Pressable>
-      <Sheet
-        visible={isOpen}
-        title="Repository"
-        options={graphs.map(({ repoPath, name: label }) => ({ label, ...(repoPath === shown && { hint: 'shown now' }), onPress: () => onPick(repoPath) }))}
-        onClose={() => setIsOpen(false)}
-      />
+      <Sheet visible={isOpen} title="Repository" options={graphs.map(({ repoPath, name: label }) => ({ label, ...(repoPath === shown && { hint: 'shown now' }), onPress: () => onPick(repoPath) }))} onClose={() => setIsOpen(false)} />
     </>
   );
 }
@@ -110,7 +117,13 @@ export function Graph({ project, sources, now, room, width, onAction }: OwnProps
   if (!graph) return null;
   const { row, more } = fit.heights;
   const hasPicker = graphs.length > 1 && room >= more + row;
-  const commits = graph.items.slice(0, rowsThatFit(room - (hasPicker ? more : 0), graph.items.map(() => row)));
+  const commits = graph.items.slice(
+    0,
+    rowsThatFit(
+      room - (hasPicker ? more : 0),
+      graph.items.map(() => row),
+    ),
+  );
   const folder = graphs.length > 1 && !hasPicker ? graph.name : undefined;
   const { rows, lanes } = graphRows(commits);
   const pick = (path: string) => {
@@ -121,10 +134,7 @@ export function Graph({ project, sources, now, room, width, onAction }: OwnProps
     <>
       {hasPicker ? <Picker graphs={graphs} shown={graph.repoPath} onPick={pick} /> : null}
       {commits.map((commit, index) => (
-        <Commit
-          key={commit.hash} commit={commit} row={rows[index]} lanes={lanes} colours={colours}
-          repoPath={graph.repoPath} folder={folder} width={width} now={now} onAction={onAction}
-        />
+        <Commit key={commit.hash} commit={commit} row={rows[index]} lanes={lanes} colours={colours} repoPath={graph.repoPath} folder={folder} width={width} now={now} onAction={onAction} />
       ))}
     </>
   );

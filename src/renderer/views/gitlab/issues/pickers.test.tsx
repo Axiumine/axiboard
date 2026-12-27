@@ -50,7 +50,7 @@ test('candidates ask main for the kind and the query of the repository, on the r
 });
 
 test('the scoped labels are offered with one wildcard for each scope, before the labels', () => {
-  expect(withScopes([bug, typed, typedToo, { id: 'x', color: '' }]).map(item => item.id)).toEqual(['type::*', 'bug', 'type::feature', 'type::bug', 'x']);
+  expect(withScopes([bug, typed, typedToo, { id: 'x', color: '' }]).map((item) => item.id)).toEqual(['type::*', 'bug', 'type::feature', 'type::bug', 'x']);
   expect(withScopes([bug])).toEqual([bug]);
 });
 
@@ -72,7 +72,7 @@ describe('pickItems', () => {
   test('a filter of labels also offers the scopes, and an error is passed on', async () => {
     world.api.getGitlabIssueCandidates.mockResolvedValue({ ok: true, items: [typed] });
     pickItems({ ctl, side: 'labels', anchor: document.createElement('i'), current: [], done: vi.fn(), scopes: true });
-    expect((await opened().read('')).items?.map(item => item.id)).toEqual(['type::*', 'type::feature']);
+    expect((await opened().read('')).items?.map((item) => item.id)).toEqual(['type::*', 'type::feature']);
     expect(world.api.getGitlabIssueCandidates).toHaveBeenLastCalledWith('p1', PATH, { remote: 'origin', kind: 'labels', query: null });
     world.api.getGitlabIssueCandidates.mockResolvedValue({ ok: true });
     expect((await opened().read('')).items).toEqual([]);
@@ -99,8 +99,11 @@ describe('pickMilestone', () => {
     const done = vi.fn();
     await pickMilestone(ctl, document.createElement('i'), { id: '5' }, done);
     const check = PICONS.check(13);
-    expect(rows().map(row => [row.label, row.icon, row.hint])).toEqual([
-      [undefined, undefined, undefined], ['No milestone', '', undefined], ['v1', check, `due ${new Date('2027-01-15').toLocaleDateString()}`], ['v2', '', undefined],
+    expect(rows().map((row) => [row.label, row.icon, row.hint])).toEqual([
+      [undefined, undefined, undefined],
+      ['No milestone', '', undefined],
+      ['v1', check, `due ${new Date('2027-01-15').toLocaleDateString()}`],
+      ['v2', '', undefined],
     ]);
     rows()[3]?.onClick?.();
     rows()[1]?.onClick?.();

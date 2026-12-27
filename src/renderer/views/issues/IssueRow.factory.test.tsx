@@ -12,8 +12,14 @@ const key = vi.hoisted(() => ({ useIssueFactoryKey: vi.fn((): string | null => n
 vi.mock('../factory/issue-key', () => key);
 
 let world: ReturnType<typeof setUpWorld>;
-beforeEach(() => { world = setUpWorld(); });
-afterEach(() => { tearDownWorld(); key.useIssueFactoryKey.mockReset(); key.useIssueFactoryKey.mockReturnValue(null); });
+beforeEach(() => {
+  world = setUpWorld();
+});
+afterEach(() => {
+  tearDownWorld();
+  key.useIssueFactoryKey.mockReset();
+  key.useIssueFactoryKey.mockReturnValue(null);
+});
 
 const source = { project: PROJECT, repoPath: PATH, nameWithOwner: NWO };
 

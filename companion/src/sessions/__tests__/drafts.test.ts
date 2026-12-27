@@ -13,8 +13,12 @@ function fakeTerminal() {
   return {
     writes,
     pauses,
-    write: async (data: string) => { writes.push(data); },
-    wait: async (ms: number) => { pauses.push(ms); },
+    write: async (data: string) => {
+      writes.push(data);
+    },
+    wait: async (ms: number) => {
+      pauses.push(ms);
+    },
   };
 }
 
@@ -61,7 +65,9 @@ describe('drafts', () => {
 
   it('keeps the draft when the computer cannot be reached', async () => {
     setDraftText('s1', 'hello');
-    const failing = async () => { throw new Error('Not connected'); };
+    const failing = async () => {
+      throw new Error('Not connected');
+    };
     await expect(sendDraft('s1', failing, { wait: async () => {} })).rejects.toThrow('Not connected');
     expect(getDraft('s1').text).toBe('hello');
   });

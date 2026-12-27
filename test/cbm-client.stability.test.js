@@ -48,7 +48,11 @@ function fakeSpawn(handlers, serial) {
       const say = (body) => child.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, ...body }) + '\n');
       const answerIt = async () => {
         if (!handler) return say({ error: { code: -32601, message: 'Method not found' } });
-        try { say({ result: await handler(msg.params, { child, index }) }); } catch (err) { say({ error: { code: -32000, message: err.message } }); }
+        try {
+          say({ result: await handler(msg.params, { child, index }) });
+        } catch (err) {
+          say({ error: { code: -32000, message: err.message } });
+        }
       };
       if (serial) line = line.then(answerIt);
       else void answerIt();
@@ -72,10 +76,14 @@ function makeClient(handlers, options = {}, serial = false) {
 }
 
 test('a request that times out on a session busy with a call is only rejected: the session is not asked, not ended, and answers on', async () => {
-  const { client, spawned } = makeClient({
-    'tools/call': (params) => (params.name === 'slow' ? wait(120).then(() => answer({ slow: true })) : answer({ fast: true })),
-    ping: () => ({}),
-  }, {}, true);
+  const { client, spawned } = makeClient(
+    {
+      'tools/call': (params) => (params.name === 'slow' ? wait(120).then(() => answer({ slow: true })) : answer({ fast: true })),
+      ping: () => ({}),
+    },
+    {},
+    true,
+  );
   await assert.rejects(client.call('slow'), (err) => err.code === 'cbm-timeout');
   await wait(20);
   assert.equal(spawned.length, 1);
@@ -128,9 +136,12 @@ test('a session that says nothing to a request is ended when that request times 
 });
 
 test('a session that is ended for saying nothing starts again at the next call, and an ended one is not a crash', async () => {
-  const { client, spawned, clock } = makeClient({
-    'tools/call': (_params, { index }) => (index < 4 ? forever() : answer({ ok: true })),
-  }, { hungAfterMs: 1000 });
+  const { client, spawned, clock } = makeClient(
+    {
+      'tools/call': (_params, { index }) => (index < 4 ? forever() : answer({ ok: true })),
+    },
+    { hungAfterMs: 1000 },
+  );
   for (let i = 0; i < 4; i++) {
     const call = client.call('search_graph');
     await wait(10);
@@ -159,9 +170,12 @@ test('a request with a longer time limit of its own that is still waiting keeps 
 });
 
 test('a session that answered another request meanwhile is not hung, however long its slow call takes', async () => {
-  const { client, spawned, clock } = makeClient({
-    'tools/call': (params) => (params.name === 'slow' ? forever() : answer({ fast: true })),
-  }, { hungAfterMs: 1000 });
+  const { client, spawned, clock } = makeClient(
+    {
+      'tools/call': (params) => (params.name === 'slow' ? forever() : answer({ fast: true })),
+    },
+    { hungAfterMs: 1000 },
+  );
   const slow = client.call('slow');
   await wait(5);
   clock.t = 500;

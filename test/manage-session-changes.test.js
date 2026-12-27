@@ -18,16 +18,24 @@ function appWith(settings) {
   return { ...app, change, only };
 }
 
-test('rename, star and archive go through the window\'s handlers, and the log has both values', async () => {
+test("rename, star and archive go through the window's handlers, and the log has both values", async () => {
   const { world, change, only } = appWith();
-  const results = await change(
-    { sessionId: 'done', op: 'rename', name: '  Parser work ' }, { sessionId: 'done', op: 'star' }, { sessionId: 'done', op: 'archive' },
+  const results = await change({ sessionId: 'done', op: 'rename', name: '  Parser work ' }, { sessionId: 'done', op: 'star' }, { sessionId: 'done', op: 'archive' });
+  assert.deepEqual(
+    results.map((row) => [row.sessionId, row.op, typeof row.changeId]),
+    [
+      ['done', 'rename', 'number'],
+      ['done', 'star', 'number'],
+      ['done', 'archive', 'number'],
+    ],
   );
-  assert.deepEqual(results.map(row => [row.sessionId, row.op, typeof row.changeId]), [['done', 'rename', 'number'], ['done', 'star', 'number'], ['done', 'archive', 'number']]);
-  assert.deepEqual(world.asked, [['rename-session', 'done', 'Parser work'], ['toggle-star', 'done'], ['archive-session', 'done', true]]);
+  assert.deepEqual(world.asked, [
+    ['rename-session', 'done', 'Parser work'],
+    ['toggle-star', 'done'],
+    ['archive-session', 'done', true],
+  ]);
   const row = world.changes.get(results[0].changeId);
-  assert.deepEqual([row.sessionId, row.projectId, row.tool, row.op, row.targetType, row.targetId, row.before, row.after, row.confirmed],
-    ['lead', 'app', 'update_sessions', 'rename', 'session', 'done', { name: null }, { name: 'Parser work' }, false]);
+  assert.deepEqual([row.sessionId, row.projectId, row.tool, row.op, row.targetType, row.targetId, row.before, row.after, row.confirmed], ['lead', 'app', 'update_sessions', 'rename', 'session', 'done', { name: null }, { name: 'Parser work' }, false]);
   assert.deepEqual((await only('done', 'unarchive')).op, 'unarchive');
   assert.deepEqual((await only('done', 'unstar')).op, 'unstar');
   assert.equal((await only('done', 'rename', { name: ' ' })).op, 'rename');
@@ -141,12 +149,12 @@ test('undo_change takes one by its id, puts a session back where it was, and onl
 test('undo_change never writes over a change made since', async () => {
   const { world, only, refused } = appWith();
   await only('done', 'rename', { name: 'Mine' });
-  world.rows.get('done').name = 'The user\'s';
+  world.rows.get('done').name = "The user's";
   assert.equal(await refused('undo_change'), 'It was changed since, so it is left as it is.');
-  assert.equal(world.rows.get('done').name, 'The user\'s');
+  assert.equal(world.rows.get('done').name, "The user's");
 });
 
-test('undo_change keeps the rules: no archive of a session that runs now, and no handler\'s no', async () => {
+test("undo_change keeps the rules: no archive of a session that runs now, and no handler's no", async () => {
   const { world, only, refused } = appWith();
   world.rows.get('done').archived = 1;
   await only('done', 'unarchive');
@@ -208,7 +216,7 @@ test('an agent undoes only what it may still change; the user undoes it all', as
   assert.equal(world.rows.get('done').archived, 0);
   world.rows.get('lead').projectId = 'app';
   await only('done', 'move', { project: 'Shop' });
-  assert.equal((await use('undo_change')).undone.op, 'move', 'a move is taken back into a project that is the caller\'s');
+  assert.equal((await use('undo_change')).undone.op, 'move', "a move is taken back into a project that is the caller's");
   await only('done', 'move', { project: 'Shop' });
   world.rows.get('lead').projectId = 'old';
   assert.equal(await refused('undo_change'), NOT_YOURS);
@@ -222,12 +230,20 @@ test('a name is one line of plain text', async () => {
   assert.deepEqual(world.asked, []);
 });
 
-test('a move from no project is taken back only while the session is in the caller\'s reach', async () => {
+test("a move from no project is taken back only while the session is in the caller's reach", async () => {
   const { world, use, only } = appWith();
   await only('done', 'star');
   world.changes.record({
-    sessionId: 'lead', projectId: 'app', tool: 'update_sessions', op: 'move', targetType: 'session', targetId: 'elsewhere', targetProjectId: 'gone',
-    before: { projectId: null, trackId: null }, after: { projectId: 'gone', trackId: null }, confirmed: false,
+    sessionId: 'lead',
+    projectId: 'app',
+    tool: 'update_sessions',
+    op: 'move',
+    targetType: 'session',
+    targetId: 'elsewhere',
+    targetProjectId: 'gone',
+    before: { projectId: null, trackId: null },
+    after: { projectId: 'gone', trackId: null },
+    confirmed: false,
   });
   await assert.rejects(use('undo_change'));
 });

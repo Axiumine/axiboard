@@ -21,7 +21,8 @@ const { spawnSync } = require('node:child_process');
 const VIEWS = path.resolve(__dirname, '../src/renderer/views');
 
 /** The bundle's entry: the Projects view's islands, and the project page's install (carried, run by r20bIslandsScript). */
-const ISLANDS_ENTRY = "import { publishOpenRawTerminalSession } from '../../../testing/page-names/views/dialogs/session-launch';\nimport { installProjectHelpers } from './projects/helpers-island';\nimport { installProjectList } from './projects/list-island';\nimport { installProjectPage } from './project-page/install';\nimport { installOverviewGrid } from './overview/grid-island';\nimport { installProjectPage as publishProjectPage } from '../../../testing/page-names/views/project-page/install';\nimport { pageHelpersEnv } from './projects/env';\nimport { pageListEnv } from './projects/list-page-env';\nimport { pageFlowsEnv } from './project-flows/flows-env';\n// What the page's environments read from the modules that define it, these pages' tests stub on window: point each name at window.\nconst own = new Set(['SessionRow', 'ArchivedSection']);\nfor (const env of [pageHelpersEnv, pageListEnv, pageFlowsEnv]) {\n  for (const name of Object.keys(env)) {\n    if (own.has(name)) continue;\n    Object.defineProperty(env, name, { get: () => (window as unknown as Record<string, unknown>)[name], configurable: true, enumerable: true });\n  }\n}\n// The page global openRawTerminalSession is an accessor over the chain the project window wraps (installDialogs does it on the real page); the stand-in a test page already put there stays the chain's current function.\nconst rawStub = (window as unknown as Record<string, unknown>).openRawTerminalSession;\npublishOpenRawTerminalSession();\nif (typeof rawStub === 'function') (window as unknown as Record<string, unknown>).openRawTerminalSession = rawStub;\ninstallProjectHelpers();\ninstallProjectList();\nObject.defineProperty(globalThis, '__installProjectPageShared', { value: () => { installProjectPage(); installOverviewGrid(); publishProjectPage(window as unknown as Record<string, unknown>); }, configurable: true });\n";
+const ISLANDS_ENTRY =
+  "import { publishOpenRawTerminalSession } from '../../../testing/page-names/views/dialogs/session-launch';\nimport { installProjectHelpers } from './projects/helpers-island';\nimport { installProjectList } from './projects/list-island';\nimport { installProjectPage } from './project-page/install';\nimport { installOverviewGrid } from './overview/grid-island';\nimport { installProjectPage as publishProjectPage } from '../../../testing/page-names/views/project-page/install';\nimport { pageHelpersEnv } from './projects/env';\nimport { pageListEnv } from './projects/list-page-env';\nimport { pageFlowsEnv } from './project-flows/flows-env';\n// What the page's environments read from the modules that define it, these pages' tests stub on window: point each name at window.\nconst own = new Set(['SessionRow', 'ArchivedSection']);\nfor (const env of [pageHelpersEnv, pageListEnv, pageFlowsEnv]) {\n  for (const name of Object.keys(env)) {\n    if (own.has(name)) continue;\n    Object.defineProperty(env, name, { get: () => (window as unknown as Record<string, unknown>)[name], configurable: true, enumerable: true });\n  }\n}\n// The page global openRawTerminalSession is an accessor over the chain the project window wraps (installDialogs does it on the real page); the stand-in a test page already put there stays the chain's current function.\nconst rawStub = (window as unknown as Record<string, unknown>).openRawTerminalSession;\npublishOpenRawTerminalSession();\nif (typeof rawStub === 'function') (window as unknown as Record<string, unknown>).openRawTerminalSession = rawStub;\ninstallProjectHelpers();\ninstallProjectList();\nObject.defineProperty(globalThis, '__installProjectPageShared', { value: () => { installProjectPage(); installOverviewGrid(); publishProjectPage(window as unknown as Record<string, unknown>); }, configurable: true });\n";
 // R23g: followed by the publishers of the installs' page globals (testing/page-names).
 const ISLANDS_SOURCE = require('./page-names').withPublishers(ISLANDS_ENTRY, VIEWS);
 
@@ -65,7 +66,8 @@ function r20aIslandsScript() {
   // react-dom/server (a module the list's page environment reaches) wants this at load; a jsdom window has none.
   // R23e: through forward-globals: the page modules reach the page's globals, and the project page's boundaries (views/project-page shell-page,
   // tabs-page, shell-calls, tabs-calls) are the doubles that look the page's functions up on window, as these tests' stubs expect.
-  if (!built) built = `if (typeof MessageChannel === 'undefined') globalThis.MessageChannel = class { constructor() { this.port1 = {}; this.port2 = { postMessage() {} }; } };\n${require('./forward-globals').buildClassic({ contents: ISLANDS_SOURCE, resolveDir: VIEWS, define: { 'process.env.NODE_ENV': '"development"' } })}`;
+  if (!built)
+    built = `if (typeof MessageChannel === 'undefined') globalThis.MessageChannel = class { constructor() { this.port1 = {}; this.port2 = { postMessage() {} }; } };\n${require('./forward-globals').buildClassic({ contents: ISLANDS_SOURCE, resolveDir: VIEWS, define: { 'process.env.NODE_ENV': '"development"' } })}`;
   return built;
 }
 
@@ -80,10 +82,15 @@ const some = new Map();
 function r20aGlobalsScript(names) {
   const key = names.join(',');
   if (!some.has(key)) {
-    some.set(key, build(BUILD.replace(
-      /contents: ".*",\n/,
-      `contents: "import { PICONS } from '../ui/icons';\\nimport { pathBasename, isPathInside } from './projects/helpers';\\nconst all = { PICONS, pathBasename, isPathInside };\\nfor (const name of ${JSON.stringify(names).replace(/"/g, "'")}) (window as unknown as Record<string, unknown>)[name] = all[name as keyof typeof all];\\n",\n`,
-    )));
+    some.set(
+      key,
+      build(
+        BUILD.replace(
+          /contents: ".*",\n/,
+          `contents: "import { PICONS } from '../ui/icons';\\nimport { pathBasename, isPathInside } from './projects/helpers';\\nconst all = { PICONS, pathBasename, isPathInside };\\nfor (const name of ${JSON.stringify(names).replace(/"/g, "'")}) (window as unknown as Record<string, unknown>)[name] = all[name as keyof typeof all];\\n",\n`,
+        ),
+      ),
+    );
   }
   return /** @type {string} */ (some.get(key));
 }

@@ -5,7 +5,10 @@
 import path from 'node:path';
 
 const MADE_FOR: Readonly<Record<string, string>> = {
-  'darwin-arm64': 'metal', 'linux-arm64': 'cpu-vulkan', 'linux-x64': 'cpu-vulkan', 'win32-x64': 'cpu-vulkan',
+  'darwin-arm64': 'metal',
+  'linux-arm64': 'cpu-vulkan',
+  'linux-x64': 'cpu-vulkan',
+  'win32-x64': 'cpu-vulkan',
 };
 
 /** The npm package with the library for this kind of computer, or null when it is not made for it. */
@@ -23,7 +26,7 @@ const PACKED = /app\.asar(?=[\\/])/;
  */
 export const nativeIn = (folder: string, platform: string, named?: string): string =>
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed words with nothing repeated
-  (named && !PACKED.test(folder) ? named : path.join(folder.replace(PACKED, 'app.asar.unpacked'), NATIVE_NAMES[platform] ?? 'libtranscribe.so'));
+  named && !PACKED.test(folder) ? named : path.join(folder.replace(PACKED, 'app.asar.unpacked'), NATIVE_NAMES[platform] ?? 'libtranscribe.so');
 
 /** The library of this kind of computer, or null when the app has none. `resolve` is require's. */
 export function speechLibraryFile({ platform, arch }: { platform: string; arch: string }, resolve: (name: string) => string): string | null {

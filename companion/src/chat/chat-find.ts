@@ -39,7 +39,12 @@ const SUMMARY_PREAMBLE = /^This session is being continued from a previous conve
 
 /** A compaction summary without the sentence that only says it is one. */
 export function summaryBody(text: string): string {
-  return text.replace(SUMMARY_PREAMBLE, '').replace(/^Summary:\s*\n/, '').trim() || text;
+  return (
+    text
+      .replace(SUMMARY_PREAMBLE, '')
+      .replace(/^Summary:\s*\n/, '')
+      .trim() || text
+  );
 }
 
 /** The text of an edit's changed lines as the details show them, one line each: "+  text". */
@@ -71,12 +76,17 @@ function toolHead(tool: ToolItem, folds: string[]): ChatText[] {
 /** A question card's texts (QuestionCard), none folded. */
 function questionTexts(tool: ToolItem, questions: Question[]): ChatText[] {
   const reply = replyOf(tool, questions);
-  return questions.flatMap((question, i) => [
-    ['header', question.header],
-    ['text', question.text],
-    ...question.options.flatMap((option, j) => [[`option${j}`, option.label], [`description${j}`, option.description]]),
-    ['written', reply?.answers[i]?.written ?? ''],
-  ].map(([what, text]) => ({ key: `${tool.id}:q${i}:${what}`, text, folds: [] })));
+  return questions.flatMap((question, i) =>
+    [
+      ['header', question.header],
+      ['text', question.text],
+      ...question.options.flatMap((option, j) => [
+        [`option${j}`, option.label],
+        [`description${j}`, option.description],
+      ]),
+      ['written', reply?.answers[i]?.written ?? ''],
+    ].map(([what, text]) => ({ key: `${tool.id}:q${i}:${what}`, text, folds: [] })),
+  );
 }
 
 /** The texts of one row, in the order it shows them. `questionCards`: a question shows as a card. */
@@ -97,17 +107,27 @@ export function rowTexts(row: ChatRow, questionCards = true): ChatText[] {
     case 'assistant':
       return [{ key: `${id}:text`, text: item.text, folds: [] }];
     case 'command':
-      return [{ key: `${id}:text`, text: item.text, folds: [] }, { key: `${id}:output`, text: item.output ?? '', folds: [] }];
+      return [
+        { key: `${id}:text`, text: item.text, folds: [] },
+        { key: `${id}:output`, text: item.output ?? '', folds: [] },
+      ];
     case 'compact':
       // Folded, the card shows its first lines only: More shows the rest.
       return [{ key: `${id}:text`, text: summaryBody(item.text), folds: [id] }];
     case 'notice':
-      return [{ key: `${id}:text`, text: item.text, folds: [] }, { key: `${id}:detail`, text: item.detail ?? '', folds: [id] }];
+      return [
+        { key: `${id}:text`, text: item.text, folds: [] },
+        { key: `${id}:detail`, text: item.detail ?? '', folds: [id] },
+      ];
     case 'thinking':
       return [{ key: `${id}:text`, text: item.text, folds: [id] }];
     case 'tool': {
       const plan = planOf(item);
-      if (plan) return [{ key: `${id}:title`, text: plan.title, folds: [] }, { key: `${id}:plan`, text: plan.text, folds: [id] }];
+      if (plan)
+        return [
+          { key: `${id}:title`, text: plan.title, folds: [] },
+          { key: `${id}:plan`, text: plan.text, folds: [id] },
+        ];
       const questions = questionCards ? questionsOf(item) : null;
       if (questions) return questionTexts(item, questions);
       return [...toolHead(item, []), ...toolDetailTexts(item, [id])];
@@ -171,7 +191,10 @@ export function marksByText(matches: readonly ChatMatch[], active: number): Map<
   const out = new Map<string, FindMark[]>();
   matches.forEach((m, i) => {
     let list = out.get(m.key);
-    if (!list) { list = []; out.set(m.key, list); }
+    if (!list) {
+      list = [];
+      out.set(m.key, list);
+    }
     list.push({ from: m.from, to: m.to, active: i === active });
   });
   return out;

@@ -12,7 +12,8 @@ const shownJob = ({ store, page }: ActContext): JobInfo | null => (page.kind ===
 
 function toggleSet(map: Map<string, Set<number>>, key: string, n: number): void {
   const set = map.get(key) || new Set<number>();
-  if (set.has(n)) set.delete(n); else set.add(n);
+  if (set.has(n)) set.delete(n);
+  else set.add(n);
   map.set(key, set);
 }
 
@@ -29,8 +30,20 @@ function expandAll({ store, loadStepLog, repaint }: ActContext, job: JobInfo): v
 /** The downloads of a job's page: the job's log, and the whole run's. */
 function downloadItems({ run, page, saveLog }: ActContext, job: JobInfo): MenuItem[] {
   return [
-    { label: 'Download log', disabled: AM.isActive(job.status), onClick: () => { void saveLog({ jobId: job.id, suggestedName: job.name }); } },
-    { label: 'Download log archive', disabled: !run || AM.isActive(run.status), onClick: () => { void saveLog({ runId: page.runId, attempt: page.attempt || null, suggestedName: `logs_${page.runId}` }); } },
+    {
+      label: 'Download log',
+      disabled: AM.isActive(job.status),
+      onClick: () => {
+        void saveLog({ jobId: job.id, suggestedName: job.name });
+      },
+    },
+    {
+      label: 'Download log archive',
+      disabled: !run || AM.isActive(run.status),
+      onClick: () => {
+        void saveLog({ runId: page.runId, attempt: page.attempt || null, suggestedName: `logs_${page.runId}` });
+      },
+    },
   ];
 }
 
@@ -38,13 +51,34 @@ const jobMore: Act = (ctx, target) => {
   const { store, host, repaint } = ctx;
   const job = shownJob(ctx);
   if (!job) return;
-  host.menu([
-    { label: store.timestamps ? 'Hide timestamps' : 'Show timestamps', icon: store.timestamps ? MENU_ICONS.check(12) : '', onClick: () => { store.timestamps = !store.timestamps; repaint(); } },
-    { label: 'Expand all steps', onClick: () => { expandAll(ctx, job); } },
-    { label: 'Collapse all steps', onClick: () => { store.openSteps.set(String(job.id), new Set()); repaint(); } },
-    { sep: true },
-    ...downloadItems(ctx, job),
-  ], target);
+  host.menu(
+    [
+      {
+        label: store.timestamps ? 'Hide timestamps' : 'Show timestamps',
+        icon: store.timestamps ? MENU_ICONS.check(12) : '',
+        onClick: () => {
+          store.timestamps = !store.timestamps;
+          repaint();
+        },
+      },
+      {
+        label: 'Expand all steps',
+        onClick: () => {
+          expandAll(ctx, job);
+        },
+      },
+      {
+        label: 'Collapse all steps',
+        onClick: () => {
+          store.openSteps.set(String(job.id), new Set());
+          repaint();
+        },
+      },
+      { sep: true },
+      ...downloadItems(ctx, job),
+    ],
+    target,
+  );
 };
 
 const toggleStep: Act = (ctx, target) => {
@@ -56,7 +90,7 @@ const toggleStep: Act = (ctx, target) => {
   if (open.has(n)) open.delete(n);
   else {
     open.add(n);
-    if (job.steps.find(s => s.number === n)?.status === 'completed') void loadStepLog(job.id, n);
+    if (job.steps.find((s) => s.number === n)?.status === 'completed') void loadStepLog(job.id, n);
   }
   store.openSteps.set(String(job.id), open);
   repaint();

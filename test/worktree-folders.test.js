@@ -28,8 +28,12 @@ function world() {
     listTracks: (id) => rows[id].tracks ?? [],
   };
   const projects = {
-    detachFolder: async (...args) => { calls.push(args); },
-    moveFolderPath: async (...args) => { calls.push(args); },
+    detachFolder: async (...args) => {
+      calls.push(args);
+    },
+    moveFolderPath: async (...args) => {
+      calls.push(args);
+    },
   };
   return { db, projects, calls };
 }
@@ -37,14 +41,22 @@ function world() {
 test('a removed worktree leaves every project that used it, and no other', async () => {
   const { db, projects, calls } = world();
   await leaveEveryProject(projects, worktreeUses(db, wt));
-  assert.deepEqual(calls, [['attached', wt], ['byDefault', wt], ['byTrack', wt]]);
+  assert.deepEqual(calls, [
+    ['attached', wt],
+    ['byDefault', wt],
+    ['byTrack', wt],
+  ]);
 });
 
 test('a moved worktree moves in every project that used it', async () => {
   const { db, projects, calls } = world();
   const to = path.join(root, 'moved');
   await moveInEveryProject(projects, worktreeUses(db, wt), to);
-  assert.deepEqual(calls, [['attached', wt, to], ['byDefault', wt, to], ['byTrack', wt, to]]);
+  assert.deepEqual(calls, [
+    ['attached', wt, to],
+    ['byDefault', wt, to],
+    ['byTrack', wt, to],
+  ]);
 });
 
 // The links are read before the worktree goes: afterwards they lead nowhere.
@@ -70,7 +82,11 @@ test('a folder saved through a symlink leaves with the worktree', async (t) => {
   const { real, alias, deep, projects, calls, uses } = linked(t);
   fs.rmSync(real, { recursive: true });
   await leaveEveryProject(projects, uses);
-  assert.deepEqual(calls, [['attached', alias], ['cwds', alias], ['cwds', deep]]);
+  assert.deepEqual(calls, [
+    ['attached', alias],
+    ['cwds', alias],
+    ['cwds', deep],
+  ]);
 });
 
 test('a folder saved through a symlink moves with the worktree', async (t) => {
@@ -78,5 +94,9 @@ test('a folder saved through a symlink moves with the worktree', async (t) => {
   const to = path.join(base, 'moved');
   fs.renameSync(real, to);
   await moveInEveryProject(projects, uses, to);
-  assert.deepEqual(calls, [['attached', alias, to], ['cwds', alias, to], ['cwds', deep, path.join(to, 'src')]]);
+  assert.deepEqual(calls, [
+    ['attached', alias, to],
+    ['cwds', alias, to],
+    ['cwds', deep, path.join(to, 'src')],
+  ]);
 });

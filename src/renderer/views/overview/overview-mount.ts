@@ -61,7 +61,10 @@ export function buildPage(inProject: boolean): { root: HTMLElement; body: HTMLEl
 function onResize(records: ResizeObserverEntry[]): void {
   const cards: Element | null = ovState.cardsEl;
   for (const record of records) {
-    if (record.target === cards) { own.layoutSessionOverview(); continue; }
+    if (record.target === cards) {
+      own.layoutSessionOverview();
+      continue;
+    }
     const entry = ovState.entryByContainer.get(record.target);
     if (entry && record.contentRect.width > 0 && record.contentRect.height > 0) outer.fitAndScroll(entry);
   }
@@ -71,12 +74,12 @@ const isCard = (node: Node): boolean => !!elementOf(node)?.classList.contains('o
 
 /** New terminals get a card; a card whose session closed (destroySession) leaves its place; sizes are followed. */
 export function watchPage(cardsEl: HTMLElement): void {
-  ovState.terminalsObserver = new MutationObserver(records => {
+  ovState.terminalsObserver = new MutationObserver((records) => {
     if (own.noteNewTerminals(records)) own.refreshSessionOverview();
   });
   ovState.terminalsObserver.observe(outer.el('terminalsEl'), { childList: true });
-  ovState.cardsObserver = new MutationObserver(records => {
-    if (records.some(r => [...r.removedNodes].some(isCard))) own.scheduleOverviewRefresh();
+  ovState.cardsObserver = new MutationObserver((records) => {
+    if (records.some((r) => [...r.removedNodes].some(isCard))) own.scheduleOverviewRefresh();
   });
   ovState.resizeObserver = new ResizeObserver(onResize);
   ovState.resizeObserver.observe(cardsEl);
@@ -141,7 +144,10 @@ export function dropPage(): void {
   ovState.root = ovState.cardsEl = null;
   ovState.maximized = null;
   // Covered for now, the page still waits for what was started or resumed from it.
-  if (!ovState.covered) { ovState.adopted.clear(); ovState.bornHere = new WeakSet(); }
+  if (!ovState.covered) {
+    ovState.adopted.clear();
+    ovState.bornHere = new WeakSet();
+  }
   ovState.newIds.clear();
   ovState.layout = null;
   ovState.results = null;

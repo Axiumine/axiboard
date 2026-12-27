@@ -41,7 +41,10 @@ function fakeHands({ lettersAtOnce = 24 } = {}) {
     onDo: /** @type {(what: string) => void} */ (() => {}),
   };
   /** @param {string} what */
-  const did = (what) => { world.log.push(what); world.onDo(what); };
+  const did = (what) => {
+    world.log.push(what);
+    world.onDo(what);
+  };
   /** @type {Set<string>} */
   let letters = new Set();
   /** A button and the wheel take the mouse with them, when it is not there. @param {{ x: number, y: number } | undefined} at */
@@ -51,36 +54,63 @@ function fakeHands({ lettersAtOnce = 24 } = {}) {
   };
   /** @type {NativeHands} */
   const native = {
-    lettersAtOnce, readyMs: 60,
-    under: at => world.at(at),
+    lettersAtOnce,
+    readyMs: 60,
+    under: (at) => world.at(at),
     front: () => world.front,
     pointer: () => world.pointer,
-    raise: (id) => { did(`raise ${id}`); },
-    touches: () => { const { touches } = world; world.touches = 0; return touches; },
+    raise: (id) => {
+      did(`raise ${id}`);
+    },
+    touches: () => {
+      const { touches } = world;
+      world.touches = 0;
+      return touches;
+    },
     copies: () => world.copies,
-    isLate: () => { world.late -= 1; return world.late >= 0; },
+    isLate: () => {
+      world.late -= 1;
+      return world.late >= 0;
+    },
     isHolding: () => world.isHolding,
     held: () => world.held,
     moveTo: ({ x, y }) => {
       world.pointer = { x: Math.min(Math.round(x), world.edge), y: Math.min(Math.round(y), world.edge) };
       did(`to ${Math.round(x)},${Math.round(y)}`);
     },
-    press: (button, down, at) => { goes(at); did(`${button} ${down ? 'down' : 'up'}`); },
-    turn: (down, at) => { goes(at); did(`wheel ${down ? 'down' : 'up'}`); },
-    key: (name, down) => { did(`${name} ${down ? 'down' : 'up'}`); },
+    press: (button, down, at) => {
+      goes(at);
+      did(`${button} ${down ? 'down' : 'up'}`);
+    },
+    turn: (down, at) => {
+      goes(at);
+      did(`wheel ${down ? 'down' : 'up'}`);
+    },
+    key: (name, down) => {
+      did(`${name} ${down ? 'down' : 'up'}`);
+    },
     ready: (wanted) => {
-      const isNew = [...wanted].some(letter => !letters.has(letter));
-      if (isNew) { letters = new Set(wanted); did(`ready ${[...wanted].join('')}`); }
+      const isNew = [...wanted].some((letter) => !letters.has(letter));
+      if (isNew) {
+        letters = new Set(wanted);
+        did(`ready ${[...wanted].join('')}`);
+      }
       return isNew;
     },
-    letter: (letter) => { did(`"${letter}"`); },
+    letter: (letter) => {
+      did(`"${letter}"`);
+    },
     letGoOfAll: (lent = []) => {
       did(['let go', ...lent.map(({ code, letter }) => `${code} ${letter}`)].join(' '));
       world.stuck -= 1;
       return world.stuck < 0;
     },
   };
-  const pause = (/** @type {number} */ ms) => { world.now += ms; world.onPause(ms); return Promise.resolve(); };
+  const pause = (/** @type {number} */ ms) => {
+    world.now += ms;
+    world.onPause(ms);
+    return Promise.resolve();
+  };
   return { world, native, pause };
 }
 

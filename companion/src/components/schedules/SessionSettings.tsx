@@ -10,14 +10,14 @@ import { colors, spacing } from '@/theme';
 /** A schedule's own session settings, by CLI: only what differs from the folder's defaults. */
 export type Configs = Record<string, Record<string, unknown>>;
 
-interface Context { error?: string; target?: { projectPath: string }; runtime?: string }
+interface Context {
+  error?: string;
+  target?: { projectPath: string };
+  runtime?: string;
+}
 
 /** "Session Settings": the folder's defaults, or the task's own, for the CLI and folder it would run with. */
-export function SessionSettings({ place, configs, onChange }: {
-  place: Record<string, unknown>;
-  configs: Configs;
-  onChange: (configs: Configs) => void;
-}) {
+export function SessionSettings({ place, configs, onChange }: { place: Record<string, unknown>; configs: Configs; onChange: (configs: Configs) => void }) {
   const online = useConnection((s) => s.status.state === 'online');
   const context = useQuery({
     queryKey: ['schedule-context', place],
@@ -42,10 +42,11 @@ export function SessionSettings({ place, configs, onChange }: {
   };
   const values = { ...(defaults.data || {}), ...own };
   // Only what was changed here is kept, over what the folder says.
-  const changed = (next: Options) => onChange({
-    ...configs,
-    [runtime]: { ...own, ...Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== values[key])) },
-  });
+  const changed = (next: Options) =>
+    onChange({
+      ...configs,
+      [runtime]: { ...own, ...Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== values[key])) },
+    });
   return (
     <View style={styles.block}>
       <View style={styles.row}>

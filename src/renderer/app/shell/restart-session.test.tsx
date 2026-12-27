@@ -10,8 +10,14 @@ import { byId, callsOf, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
 const doubles = vi.hoisted(() => ({
-  destroySession: vi.fn(), showSession: vi.fn(), alertOnTarget: vi.fn(), tellStartFailed: vi.fn(), popOutSession: vi.fn(),
-  sessionToOpen: vi.fn(), openSession: vi.fn(), unarchiveSessionBeforeOpen: vi.fn(),
+  destroySession: vi.fn(),
+  showSession: vi.fn(),
+  alertOnTarget: vi.fn(),
+  tellStartFailed: vi.fn(),
+  popOutSession: vi.fn(),
+  sessionToOpen: vi.fn(),
+  openSession: vi.fn(),
+  unarchiveSessionBeforeOpen: vi.fn(),
 }));
 vi.mock('../../terminal/terminal-manager', () => ({ destroySession: doubles.destroySession, showSession: doubles.showSession }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: doubles.alertOnTarget }));
@@ -55,12 +61,15 @@ beforeEach(() => {
   running.add('s1');
   areTerminalsShown = true;
   api.getActiveSessions.mockImplementation(() => Promise.resolve([...running]));
-  api.stopSession.mockImplementation((id) => { running.delete(id); return Promise.resolve({ ok: true }); });
+  api.stopSession.mockImplementation((id) => {
+    running.delete(id);
+    return Promise.resolve({ ok: true });
+  });
   doubles.unarchiveSessionBeforeOpen.mockResolvedValue(true);
   doubles.openSession.mockResolvedValue(undefined);
   doubles.sessionToOpen.mockResolvedValue(null);
   setApi(api);
-  document.body.replaceChildren(...Object.values(ELEMENT_IDS).map(id => Object.assign(document.createElement('div'), { id })));
+  document.body.replaceChildren(...Object.values(ELEMENT_IDS).map((id) => Object.assign(document.createElement('div'), { id })));
   byId(ELEMENT_IDS.terminalArea).append(byId(ELEMENT_IDS.terminalsEl));
   byId(ELEMENT_IDS.terminalArea).getClientRects = () => partly<DOMRectList>({ length: areTerminalsShown ? 1 : 0 });
   app.activeSessionId = null;
@@ -119,11 +128,43 @@ describe('a running session', () => {
 // The session's terminal goes and another comes: the user sees it where it was, and nothing else moves.
 describe('what is on screen', () => {
   test.each<[string, () => void, boolean]>([
-    ['the only one, or one of a split or of the grid: its new terminal takes its place', () => { openTerminal('s1'); }, true],
-    ['another tab is in front: nothing comes on screen', () => { openTerminal('s1', ''); }, false],
-    ['the Cards: they start a terminal by themselves, and showing one would close them', () => { openTerminal('s1'); byId(ELEMENT_IDS.terminalArea).classList.add('sessions-cards'); }, false],
-    ['the terminals are behind another view', () => { openTerminal('s1'); areTerminalsShown = false; }, false],
-    ['a terminal that is elsewhere, as in a panel', () => { document.body.append(openTerminal('s1')); }, false],
+    [
+      'the only one, or one of a split or of the grid: its new terminal takes its place',
+      () => {
+        openTerminal('s1');
+      },
+      true,
+    ],
+    [
+      'another tab is in front: nothing comes on screen',
+      () => {
+        openTerminal('s1', '');
+      },
+      false,
+    ],
+    [
+      'the Cards: they start a terminal by themselves, and showing one would close them',
+      () => {
+        openTerminal('s1');
+        byId(ELEMENT_IDS.terminalArea).classList.add('sessions-cards');
+      },
+      false,
+    ],
+    [
+      'the terminals are behind another view',
+      () => {
+        openTerminal('s1');
+        areTerminalsShown = false;
+      },
+      false,
+    ],
+    [
+      'a terminal that is elsewhere, as in a panel',
+      () => {
+        document.body.append(openTerminal('s1'));
+      },
+      false,
+    ],
   ])('%s', async (_where, open, isShownAgain) => {
     open();
     app.activeSessionId = 's1';
@@ -134,12 +175,25 @@ describe('what is on screen', () => {
   });
 
   test.each<[string, () => void]>([
-    ['another session was chosen', () => { app.activeSessionId = 's2'; }],
-    ['another view was opened', () => { areTerminalsShown = false; }],
+    [
+      'another session was chosen',
+      () => {
+        app.activeSessionId = 's2';
+      },
+    ],
+    [
+      'another view was opened',
+      () => {
+        areTerminalsShown = false;
+      },
+    ],
   ])('%s while it was starting: the user stays there', async (_what, meanwhile) => {
     openTerminal('s1');
     app.activeSessionId = 's1';
-    doubles.openSession.mockImplementation(() => { meanwhile(); return Promise.resolve(); });
+    doubles.openSession.mockImplementation(() => {
+      meanwhile();
+      return Promise.resolve();
+    });
     const restart = restartSession('s1');
     await flush();
     expect(await restart).toEqual({ ok: true });
@@ -205,8 +259,18 @@ describe('what does not go through', () => {
   });
 
   test.each<[string, () => void]>([
-    ['asking main', () => { api.getActiveSessions.mockRejectedValue(new Error('main is gone')); }],
-    ['the archive', () => { doubles.unarchiveSessionBeforeOpen.mockRejectedValue(new Error('main is gone')); }],
+    [
+      'asking main',
+      () => {
+        api.getActiveSessions.mockRejectedValue(new Error('main is gone'));
+      },
+    ],
+    [
+      'the archive',
+      () => {
+        doubles.unarchiveSessionBeforeOpen.mockRejectedValue(new Error('main is gone'));
+      },
+    ],
   ])('a failure of %s is an answer too, never a rejection', async (_what, fail) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     openTerminal('s1');
@@ -223,7 +287,10 @@ describe("a project's tab in a window of its own", () => {
     api.runInMainWindow.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     expect(await restartSession('s1', { isShown: true })).toEqual({ ok: true });
     expect(await restartSession('s1')).toEqual({ ok: false, error: 'The main window is not open.' });
-    expect(callsOf(api.runInMainWindow)).toEqual([['restartSession', ['s1', { isShown: true }]], ['restartSession', ['s1', { isShown: false }]]]);
+    expect(callsOf(api.runInMainWindow)).toEqual([
+      ['restartSession', ['s1', { isShown: true }]],
+      ['restartSession', ['s1', { isShown: false }]],
+    ]);
     expect(api.stopSession).not.toHaveBeenCalled();
   });
 

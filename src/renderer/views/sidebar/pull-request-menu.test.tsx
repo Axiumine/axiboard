@@ -19,12 +19,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.api = partly<typeof window.api>({ linkPullRequest: vi.fn(), unlinkPullRequest: vi.fn(), openExternal: vi.fn() });
 });
-afterEach(() => { sessionPullRequests.set({}); });
+afterEach(() => {
+  sessionPullRequests.set({});
+});
 
 test('a session with none offers to link one; a terminal has no pull requests', async () => {
   expect(pullRequestMenuItems({ sessionId: 'a', type: 'terminal' })).toEqual([]);
   const items = pullRequestMenuItems({ sessionId: 'a' });
-  expect(items.map(item => item.label)).toEqual(['Link pull request…']);
+  expect(items.map((item) => item.label)).toEqual(['Link pull request…']);
   const link = async (address: string, answer: { ok: true } | { error: string } = { ok: true }) => {
     ui.showPromptDialog.mockResolvedValueOnce(address);
     vi.mocked(window.api.linkPullRequest).mockResolvedValueOnce(answer);
@@ -43,11 +45,11 @@ test('a session with none offers to link one; a terminal has no pull requests', 
 test('one with some has them in a submenu: to open, with their titles, to link another, to take away', () => {
   sessionPullRequests.set({ a: [pr(1, 'Fix the cart'), pr(2, 'x'.repeat(60))] });
   const items = pullRequestMenuItems({ sessionId: 'a' });
-  expect(items.map(item => item.label)).toEqual(['Pull requests']);
+  expect(items.map((item) => item.label)).toEqual(['Pull requests']);
   const submenu = items.at(0)?.submenu ?? [];
-  expect(submenu.map(entry => entry.label)).toEqual(['Open shop#1', 'Open shop#2', 'Link pull request…', 'Unlink shop#1', 'Unlink shop#2']);
+  expect(submenu.map((entry) => entry.label)).toEqual(['Open shop#1', 'Open shop#2', 'Link pull request…', 'Unlink shop#1', 'Unlink shop#2']);
   expect([submenu.at(0)?.hint, submenu.at(1)?.hint?.length]).toEqual(['Fix the cart', 40]);
-  for (const label of ['Open shop#2', 'Unlink shop#1']) submenu.find(entry => entry.label === label)?.onClick?.();
+  for (const label of ['Open shop#2', 'Unlink shop#1']) submenu.find((entry) => entry.label === label)?.onClick?.();
   expect(window.api.openExternal).toHaveBeenCalledWith(url(2));
   expect(window.api.unlinkPullRequest).toHaveBeenCalledWith('a', url(1));
 });

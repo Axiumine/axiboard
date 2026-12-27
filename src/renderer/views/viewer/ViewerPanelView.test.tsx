@@ -13,13 +13,26 @@ import { unchecked } from '../../../../testing/stand-in';
 function makeHooks(): ViewerPanelHooks & { kept: Record<string, HTMLElement | null>; clicks: string[] } {
   const kept: Record<string, HTMLElement | null> = {};
   const clicks: string[] = [];
-  const keep = (name: string) => (element: HTMLElement | null): void => { kept[name] = element; };
+  const keep =
+    (name: string) =>
+    (element: HTMLElement | null): void => {
+      kept[name] = element;
+    };
   return {
-    kept, clicks,
-    editor: keep('editor'), compare: keep('compare'), findAnchor: keep('findAnchor'), preview: keep('preview'),
-    notice: keep('notice'), conflict: keep('conflict'),
-    onPreviewClick: (event) => { clicks.push(`preview:${(unchecked<HTMLElement>(event.target)).tagName}`); },
-    onConflictClick: (event) => { clicks.push(`conflict:${(unchecked<HTMLElement>(event.target)).dataset.act}`); },
+    kept,
+    clicks,
+    editor: keep('editor'),
+    compare: keep('compare'),
+    findAnchor: keep('findAnchor'),
+    preview: keep('preview'),
+    notice: keep('notice'),
+    conflict: keep('conflict'),
+    onPreviewClick: (event) => {
+      clicks.push(`preview:${unchecked<HTMLElement>(event.target).tagName}`);
+    },
+    onConflictClick: (event) => {
+      clicks.push(`conflict:${unchecked<HTMLElement>(event.target).dataset.act}`);
+    },
   };
 }
 
@@ -43,14 +56,14 @@ describe('the panel markup', () => {
     expect(hooks.kept.editor).toBe(host.children[0]);
     expect(hooks.kept.preview).toBe(host.children[2]);
     expect(hooks.kept.findAnchor).toBe(host.children[1]);
-    expect((unchecked<HTMLElement>(host.children[2])).style.display).toBe('none');
+    expect(unchecked<HTMLElement>(host.children[2]).style.display).toBe('none');
     expect(nth(host.children, 2).getAttribute('tabindex')).toBe('-1');
-    expect((unchecked<HTMLElement>(host.children[0])).style.display).toBe('');
+    expect(unchecked<HTMLElement>(host.children[0]).style.display).toBe('');
   });
 
   test('hides the editor, and has the compare slot after it while comparing', () => {
     const { host, hooks } = draw({ editorHidden: true, compareHost: true });
-    expect((unchecked<HTMLElement>(host.children[0])).style.display).toBe('none');
+    expect(unchecked<HTMLElement>(host.children[0]).style.display).toBe('none');
     expect(nth(host.children, 1).className).toBe('viewer-panel-editor viewer-compare');
     expect(hooks.kept.compare).toBe(host.children[1]);
   });
@@ -104,10 +117,14 @@ describe('the preview', () => {
     const { host } = draw({ previewDisplay: 'block', preview: { kind: 'frame', key: 1, title: 'PDF preview: a.pdf', src: 'blob:pdf', isolated: false, onLoad } });
     const frame = must(host.querySelector('iframe'));
     expect([frame.title, frame.getAttribute('src'), frame.hasAttribute('sandbox'), frame.referrerPolicy]).toEqual(['PDF preview: a.pdf', 'blob:pdf', false, undefined]);
-    act(() => { frame.dispatchEvent(new Event('load')); });
+    act(() => {
+      frame.dispatchEvent(new Event('load'));
+    });
     expect(onLoad).toHaveBeenCalledWith(frame);
     onLoad.mockClear();
-    act(() => { frame.dispatchEvent(new Event('load')); });
+    act(() => {
+      frame.dispatchEvent(new Event('load'));
+    });
     expect(onLoad).not.toHaveBeenCalled();
   });
 
@@ -115,7 +132,9 @@ describe('the preview', () => {
     const { host } = draw({ preview: { kind: 'frame', key: 2, title: 'HTML preview: a.html', srcDoc: '<p>hi</p>', isolated: true } });
     const frame = must(host.querySelector('iframe'));
     expect([frame.getAttribute('sandbox'), frame.referrerPolicy, frame.getAttribute('srcdoc')]).toEqual(['allow-scripts', 'no-referrer', '<p>hi</p>']);
-    act(() => { frame.dispatchEvent(new Event('load')); });
+    act(() => {
+      frame.dispatchEvent(new Event('load'));
+    });
   });
 
   test('draws a frame that has neither an address nor a text as an empty one', () => {

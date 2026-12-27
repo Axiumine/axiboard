@@ -20,7 +20,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   pageHas.gitGraph = true;
-  delete (unchecked<{ api?: unknown }>(window)).api;
+  delete unchecked<{ api?: unknown }>(window).api;
 });
 
 /** The tab of a new project; the one before it, if any, is taken away. */
@@ -31,16 +31,28 @@ async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> 
 }
 
 const click = async (element: Element): Promise<void> => {
-  act(() => { fireEvent.click(element); });
+  act(() => {
+    fireEvent.click(element);
+  });
   await settle();
 };
 const OPEN2 = { getPullRequests: () => Promise.resolve(listAnswer([pr(7), pr(6, { isDraft: true, title: 'Rework' })])) };
 
 describe('drawing the tab', () => {
   test('a project without folders says so, and a folder that is no repository says so and is not read', async () => {
-    let t = await open({ repos: [], prepare: (state) => { state.repositories = []; } });
+    let t = await open({
+      repos: [],
+      prepare: (state) => {
+        state.repositories = [];
+      },
+    });
     expect(t.body.textContent).toContain('No folders attached');
-    t = await open({ prepare: (state) => { state.repositories = [{ path: REPO_A, git: false }]; state.selectedRepo = REPO_A; } });
+    t = await open({
+      prepare: (state) => {
+        state.repositories = [{ path: REPO_A, git: false }];
+        state.selectedRepo = REPO_A;
+      },
+    });
     expect(t.body.textContent).toContain('Not a Git repository');
     expect(t.body.textContent).toContain(REPO_A);
     expect(t.api.getPullRequests).not.toHaveBeenCalled();
@@ -48,25 +60,43 @@ describe('drawing the tab', () => {
 
   test('the first draw reads the repositories, then paints the list with its summary, its filter and its rows', async () => {
     const t = await open({ draw: false, answers: OPEN2 });
-    act(() => { renderProjectPullRequestsTab(t.project, t.body); });
+    act(() => {
+      renderProjectPullRequestsTab(t.project, t.body);
+    });
     expect(t.body.textContent).toContain('Reading repositories…');
     await settle();
     expect(one('#pr-summary', t.body).textContent).toBe('acme/widgets · 1 open, 1 draft');
     expect(one('#pr-summary', t.body).title).toBe(REPO_A);
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['6', '7']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['6', '7']);
     expect(one('#pr-filter-label', t.body).textContent).toBe('Open, Draft');
     expect(t.body.querySelector('#pr-remote')).toBeNull();
     expect(t.api.getPullRequests).toHaveBeenCalledWith(t.project.id, REPO_A, { maxAge: 60_000 });
   });
 
   test('the repository first shown is the one History chose, else the one Changes chose, else the first', async () => {
-    const history = await open({ repos: [REPO_A, REPO_B], prepare: () => { vi.spyOn(pageDeps, 'gitGraphState').mockReturnValue({ repositoryDropdownOrder: 'attachmentOrder', selectedRepo: REPO_B }); } });
+    const history = await open({
+      repos: [REPO_A, REPO_B],
+      prepare: () => {
+        vi.spyOn(pageDeps, 'gitGraphState').mockReturnValue({ repositoryDropdownOrder: 'attachmentOrder', selectedRepo: REPO_B });
+      },
+    });
     expect(history.state.selectedRepo).toBe(REPO_B);
-    let t = await open({ repos: [REPO_A, REPO_B], prepare: (state, project) => { gitTabState(project.id).selectedRepo = REPO_B; expect(state.selectedRepo).toBeNull(); } });
+    let t = await open({
+      repos: [REPO_A, REPO_B],
+      prepare: (state, project) => {
+        gitTabState(project.id).selectedRepo = REPO_B;
+        expect(state.selectedRepo).toBeNull();
+      },
+    });
     expect(t.state.selectedRepo).toBe(REPO_B);
     t = await open({ repos: [REPO_A, REPO_B] });
     expect(t.state.selectedRepo).toBe(REPO_A);
-    t = await open({ repos: [REPO_A, REPO_B], prepare: () => { pageHas.gitGraph = false; } });
+    t = await open({
+      repos: [REPO_A, REPO_B],
+      prepare: () => {
+        pageHas.gitGraph = false;
+      },
+    });
     expect(t.state.selectedRepo).toBe(REPO_A);
     expect(one('#pr-summary', t.body).title).toBe(REPO_A);
   });
@@ -79,43 +109,70 @@ describe('drawing the tab', () => {
     next.id = 'git-workspace-view';
     old.removeAttribute('id');
     document.body.appendChild(next);
-    act(() => { renderProjectPullRequestsTab(t.project, next); });
+    act(() => {
+      renderProjectPullRequestsTab(t.project, next);
+    });
     expect(all('.pr-item', next)).toHaveLength(2);
     expect(old.querySelector('.pr-item')).toBeNull();
     expect(next.className).toBe('git-workspace-view git-tab-body pr-tab-body');
-    act(() => { renderProjectPullRequestsTab(t.project, next); });
+    act(() => {
+      renderProjectPullRequestsTab(t.project, next);
+    });
     expect(all('.pr-item', next)).toHaveLength(2);
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(1);
     next.remove();
   });
 
   test('folders attached since the list was read are read again, and a body gone meanwhile is not painted', async () => {
-    const t = await open({ draw: false, answers: OPEN2, prepare: (state) => { state.repositories = [{ path: REPO_A }]; state.selectedRepo = REPO_A; } });
+    const t = await open({
+      draw: false,
+      answers: OPEN2,
+      prepare: (state) => {
+        state.repositories = [{ path: REPO_A }];
+        state.selectedRepo = REPO_A;
+      },
+    });
     const grown = [REPO_A, REPO_B];
-    vi.spyOn(pageDeps, 'gitGraphRepoList').mockImplementation(() => grown.map(path => ({ path })));
-    vi.spyOn(pageDeps, 'gitGraphLoadRepositories').mockImplementation((_project, holder) => { holder.repositories = grown.map(path => ({ path })); return Promise.resolve(); });
-    act(() => { renderProjectPullRequestsTab(t.project, t.body); });
+    vi.spyOn(pageDeps, 'gitGraphRepoList').mockImplementation(() => grown.map((path) => ({ path })));
+    vi.spyOn(pageDeps, 'gitGraphLoadRepositories').mockImplementation((_project, holder) => {
+      holder.repositories = grown.map((path) => ({ path }));
+      return Promise.resolve();
+    });
+    act(() => {
+      renderProjectPullRequestsTab(t.project, t.body);
+    });
     await settle();
-    expect(all('.gg-repo-name', t.body).map(name => name.textContent)).toEqual(['demo-a', 'demo-b']);
-    expect(t.state.repositories?.map(repo => repo.path)).toEqual(grown);
+    expect(all('.gg-repo-name', t.body).map((name) => name.textContent)).toEqual(['demo-a', 'demo-b']);
+    expect(t.state.repositories?.map((repo) => repo.path)).toEqual(grown);
     const slow: (() => void)[] = [];
-    vi.spyOn(pageDeps, 'gitGraphLoadRepositories').mockImplementation((_project, holder) => new Promise((resolve) => {
-      slow.push(() => { holder.repositories = [{ path: REPO_A }]; resolve(); });
-    }));
+    vi.spyOn(pageDeps, 'gitGraphLoadRepositories').mockImplementation(
+      (_project, holder) =>
+        new Promise((resolve) => {
+          slow.push(() => {
+            holder.repositories = [{ path: REPO_A }];
+            resolve();
+          });
+        }),
+    );
     t.state.repositories = null;
-    act(() => { renderProjectPullRequestsTab(t.project, t.body); });
+    act(() => {
+      renderProjectPullRequestsTab(t.project, t.body);
+    });
     t.body.remove();
-    slow.forEach(release => release());
+    slow.forEach((release) => release());
     await settle();
     expect(t.state.repositories).toEqual([{ path: REPO_A }]);
   });
 
   test('the Remote combo is there for a repository with two remotes; choosing one reads the list from it', async () => {
-    const remotes = [{ name: 'origin', slug: 'acme/widgets' }, { name: 'fork', slug: 'me/widgets' }];
+    const remotes = [
+      { name: 'origin', slug: 'acme/widgets' },
+      { name: 'fork', slug: 'me/widgets' },
+    ];
     const setChosenRemote = vi.fn(() => Promise.resolve({ ok: true }));
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7)], { remotes })), setChosenRemote } });
     const select = instance(one('#pr-remote', t.body), HTMLSelectElement);
-    expect([...select.options].map(option => option.textContent)).toEqual(['origin · acme/widgets', 'fork · me/widgets']);
+    expect([...select.options].map((option) => option.textContent)).toEqual(['origin · acme/widgets', 'fork · me/widgets']);
     expect(select.value).toBe('origin');
     fireEvent.change(select, { target: { value: 'fork' } });
     await settle();
@@ -126,17 +183,17 @@ describe('drawing the tab', () => {
   test('the repository tabs: a name shows that repository alone, the checkbox adds one, the last one shown stays', async () => {
     const t = await open({ repos: [REPO_A, REPO_B], answers: { getPullRequests: (_p: string, repo: string) => Promise.resolve(listAnswer([pr(repo === REPO_A ? 7 : 8)])) } });
     expect(t.state.selectedRepos).toEqual([REPO_A]);
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['7']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['7']);
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(1);
     await click(one('.gg-repo-check[data-index="1"]', t.body));
     expect(t.state.selectedRepos).toEqual([REPO_A, REPO_B]);
-    expect(all('.pr-item', t.body).map(row => `${row.getAttribute('data-repo')}:${row.getAttribute('data-pr')}`)).toEqual(['0:7', '1:8']);
-    expect(all('.pr-repo', t.body).map(tag => tag.textContent)).toEqual(['demo-a', 'demo-b']);
+    expect(all('.pr-item', t.body).map((row) => `${row.getAttribute('data-repo')}:${row.getAttribute('data-pr')}`)).toEqual(['0:7', '1:8']);
+    expect(all('.pr-repo', t.body).map((tag) => tag.textContent)).toEqual(['demo-a', 'demo-b']);
     expect(one('#pr-summary', t.body).textContent).toBe('2 repositories · 2 open');
     await click(one('.gg-repo-name[data-index="1"]', t.body));
     expect(t.state.selectedRepos).toEqual([REPO_B]);
     expect(t.state.selectedRepo).toBe(REPO_B);
-    expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['8']);
+    expect(all('.pr-item', t.body).map((row) => row.getAttribute('data-pr'))).toEqual(['8']);
     await click(one('.gg-repo-name[data-index="1"]', t.body));
     expect(t.state.selectedRepos).toEqual([REPO_B]);
     await click(one('.gg-repo-check[data-index="1"]', t.body));
@@ -183,12 +240,14 @@ describe('a row', () => {
       return unchecked<Record<string, unknown>[]>(callsOf(t.seams.showContextMenu).at(-1)?.at(0));
     };
     const pick = async (items: Record<string, unknown>[], label: string): Promise<void> => {
-      act(() => { (unchecked<() => void>(items.find(item => item.label === label)?.onClick))(); });
+      act(() => {
+        unchecked<() => void>(items.find((item) => item.label === label)?.onClick)();
+      });
       await settle();
     };
-    const titles = (): string[] => all('.pr-dialog h3').map(heading => heading.textContent);
+    const titles = (): string[] => all('.pr-dialog h3').map((heading) => heading.textContent);
     const items7 = await menuOf(7);
-    expect(items7.map(item => item.label)).toEqual(['Convert to draft…', 'Change base…', undefined, 'Close pull request…']);
+    expect(items7.map((item) => item.label)).toEqual(['Convert to draft…', 'Change base…', undefined, 'Close pull request…']);
     await pick(items7, 'Convert to draft…');
     expect(titles()).toEqual(['Convert to draft']);
     await click(one('.pr-dialog .gg-dialog-cancel'));
@@ -207,7 +266,7 @@ describe('a row', () => {
     await click(one('.pr-filter-menu input[data-key="closed"]'));
     await click(one('#pr-filter', t.body));
     const closed = await menuOf(3);
-    expect(closed.map(item => item.label)).toEqual(['Reopen pull request…']);
+    expect(closed.map((item) => item.label)).toEqual(['Reopen pull request…']);
     await pick(closed, 'Reopen pull request…');
     expect(titles()).toEqual(['Reopen pull request']);
     expect(t.state.dialogOpen).toBe(true);
@@ -218,7 +277,9 @@ describe('the confirmations', () => {
   const draftMenu = async (t: Mounted): Promise<void> => {
     await click(one('.pr-item[data-pr="7"] [data-act="more"]', t.body));
     const items = unchecked<{ label?: string; onClick?: () => void }[]>(callsOf(t.seams.showContextMenu).at(-1)?.at(0));
-    act(() => { items.at(0)?.onClick?.(); });
+    act(() => {
+      items.at(0)?.onClick?.();
+    });
     await settle();
   };
 
@@ -269,14 +330,14 @@ describe('the confirmations', () => {
 describe('Merge', () => {
   const mergeParams = (t: Mounted): unknown[] | undefined => callsOf(t.api.runPullRequestAction).at(-1);
 
-  test('the dialog asks the method and the branch; the pull request\'s head goes with the request', async () => {
+  test("the dialog asks the method and the branch; the pull request's head goes with the request", async () => {
     const t = await open({ answers: { ...OPEN2, runPullRequestAction: () => Promise.resolve({ ok: true }) } });
     await click(one('.pr-item[data-pr="7"] [data-act="merge"]', t.body));
     expect(one('.pr-dialog h3').textContent).toBe('Merge pull request #7');
     const method = instance(one('#pr-merge-method'), HTMLSelectElement);
-    expect([...method.options].map(option => option.value)).toEqual(['merge', 'squash', 'rebase']);
+    expect([...method.options].map((option) => option.value)).toEqual(['merge', 'squash', 'rebase']);
     expect(method.value).toBe('squash');
-    expect((instance(one('#pr-merge-delete'), HTMLInputElement)).checked).toBe(true);
+    expect(instance(one('#pr-merge-delete'), HTMLInputElement).checked).toBe(true);
     fireEvent.change(method, { target: { value: 'rebase' } });
     await click(one('.pr-dialog .gg-dialog-primary'));
     expect(mergeParams(t)).toEqual([t.project.id, REPO_A, { remote: 'origin', number: 7, action: 'merge', method: 'rebase', deleteBranch: true, headOid: HEAD_OID }]);
@@ -285,7 +346,7 @@ describe('Merge', () => {
   test('a branch of a fork is never deleted, and a head that is not a full hash is not sent', async () => {
     const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(8, { crossRepository: true, headOid: 'abc' })])), runPullRequestAction: () => Promise.resolve({ ok: true }) } });
     await click(one('.pr-item[data-pr="8"] [data-act="merge"]', t.body));
-    expect((instance(one('#pr-merge-delete'), HTMLInputElement)).disabled).toBe(true);
+    expect(instance(one('#pr-merge-delete'), HTMLInputElement).disabled).toBe(true);
     await click(one('.pr-dialog .gg-dialog-primary'));
     expect(mergeParams(t)?.at(2)).toEqual({ remote: 'origin', number: 8, action: 'merge', method: 'squash', deleteBranch: false });
   });
@@ -298,7 +359,7 @@ describe('Merge', () => {
     expect(prMergeDialog(t.project, t.state, REPO_A, pr(7))).toBe(false);
   });
 
-  test('the parameters read from a dialog\'s fields: the method and the box; without fields, none', () => {
+  test("the parameters read from a dialog's fields: the method and the box; without fields, none", () => {
     const dialog = document.createElement('div');
     expect(prMergeParams(dialog, pr(7))).toEqual({ action: 'merge', method: undefined, deleteBranch: false, headOid: HEAD_OID });
     dialog.append(Object.assign(document.createElement('select'), { id: 'pr-merge-method' }), Object.assign(document.createElement('input'), { id: 'pr-merge-delete', type: 'checkbox', checked: true }));

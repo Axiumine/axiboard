@@ -18,14 +18,20 @@ export type ManageSection = 'runners' | 'environments' | 'deployments';
 
 const TITLES: Record<ManageSection, string> = { runners: 'Runners', environments: 'Environments', deployments: 'Deployments' };
 const EMPTY: Record<ManageSection, string> = { runners: "No runner can take this project's jobs.", environments: 'There are no environments here.', deployments: 'There are no deployments here.' };
-const STATES = [{ key: 'available', label: 'Available' }, { key: 'stopped', label: 'Stopped' }] as const;
+const STATES = [
+  { key: 'available', label: 'Available' },
+  { key: 'stopped', label: 'Stopped' },
+] as const;
 
 function RunnerCard({ runner }: { runner: ProjectRunner }) {
   const state = runner.paused ? 'paused' : runner.online ? 'online' : runner.status.replace(/_/g, ' ') || 'offline';
   return (
     <View style={styles.card}>
       <Text style={p.title}>{runner.description || `Runner ${runner.id}`}</Text>
-      <Text style={p.meta}>{runner.type.replace(/_type$/, '').replace(/_/g, ' ')}{runner.shared ? ' · shared' : ''} · {state} · #{runner.id}</Text>
+      <Text style={p.meta}>
+        {runner.type.replace(/_type$/, '').replace(/_/g, ' ')}
+        {runner.shared ? ' · shared' : ''} · {state} · #{runner.id}
+      </Text>
     </View>
   );
 }
@@ -33,24 +39,28 @@ function RunnerCard({ runner }: { runner: ProjectRunner }) {
 function EnvironmentCard({ environment, gitlabRef }: { environment: ProjectEnvironment; gitlabRef: GitlabRef }) {
   const online = useConnection((c) => c.status.state === 'online');
   const last = environment.lastDeployment;
-  const stop = () => Alert.alert('Stop environment?', `Stop the environment "${environment.name}"? Its stop job runs, if it has one.`, [
-    { text: 'Cancel', style: 'cancel' },
-    {
-      text: 'Stop',
-      style: 'destructive',
-      onPress: async () => {
-        setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: 'Stopping the environment…' });
-        const result = await editPipelines(gitlabRef, { kind: 'environment-stop', environmentId: environment.id });
-        setGitlabNotice(gitlabRef.projectId, noticeOf(result, 'Done.', 'GitLab did not do it.'));
+  const stop = () =>
+    Alert.alert('Stop environment?', `Stop the environment "${environment.name}"? Its stop job runs, if it has one.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Stop',
+        style: 'destructive',
+        onPress: async () => {
+          setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: 'Stopping the environment…' });
+          const result = await editPipelines(gitlabRef, { kind: 'environment-stop', environmentId: environment.id });
+          setGitlabNotice(gitlabRef.projectId, noticeOf(result, 'Done.', 'GitLab did not do it.'));
+        },
       },
-    },
-  ]);
+    ]);
   const words = environment.state === 'stopped' ? 'Stopped' : last ? `Last deployment: ${last.ref}` : 'No deployment yet';
   return (
     <View style={styles.card}>
       <View style={styles.line}>
         {last ? <StatusIcon status={last.status} size={14} /> : null}
-        <Text style={p.title}>{environment.name}{environment.tier ? ` (${environment.tier})` : ''}</Text>
+        <Text style={p.title}>
+          {environment.name}
+          {environment.tier ? ` (${environment.tier})` : ''}
+        </Text>
       </View>
       <Text style={p.meta}>{words}</Text>
       <View style={s.buttons}>
@@ -69,12 +79,28 @@ function DeploymentCard({ deployment, gitlabRef }: { deployment: ProjectDeployme
   const { jobId, pipelineId } = deployment;
   return (
     <View style={styles.card}>
-      <View style={styles.line}><StatusIcon status={deployment.status} size={14} /><Text style={p.title}>{deployment.environment}</Text></View>
-      <Text style={p.meta}>{statusWords(deployment.status)} · {deployment.ref} · {deployment.sha.slice(0, 8)}</Text>
-      <Text style={p.meta}>{relativeTime(deployment.updatedAt ?? deployment.createdAt)}{deployment.user ? ` · ${deployment.user.username}` : ''}</Text>
+      <View style={styles.line}>
+        <StatusIcon status={deployment.status} size={14} />
+        <Text style={p.title}>{deployment.environment}</Text>
+      </View>
+      <Text style={p.meta}>
+        {statusWords(deployment.status)} · {deployment.ref} · {deployment.sha.slice(0, 8)}
+      </Text>
+      <Text style={p.meta}>
+        {relativeTime(deployment.updatedAt ?? deployment.createdAt)}
+        {deployment.user ? ` · ${deployment.user.username}` : ''}
+      </Text>
       <View style={s.buttons}>
-        {jobId === null ? null : <Pressable onPress={() => openJob(gitlabRef, jobId, deployment.jobName ?? '')} accessibilityRole="button"><Text style={s.link}>{deployment.jobName ?? `Job #${jobId}`}</Text></Pressable>}
-        {pipelineId === null ? null : <Pressable onPress={() => openPipeline(gitlabRef, pipelineId)} accessibilityRole="button"><Text style={s.link}>Pipeline #{pipelineId}</Text></Pressable>}
+        {jobId === null ? null : (
+          <Pressable onPress={() => openJob(gitlabRef, jobId, deployment.jobName ?? '')} accessibilityRole="button">
+            <Text style={s.link}>{deployment.jobName ?? `Job #${jobId}`}</Text>
+          </Pressable>
+        )}
+        {pipelineId === null ? null : (
+          <Pressable onPress={() => openPipeline(gitlabRef, pipelineId)} accessibilityRole="button">
+            <Text style={s.link}>Pipeline #{pipelineId}</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -102,16 +128,26 @@ export function ManageList({ gitlabRef, section }: { gitlabRef: GitlabRef; secti
   return (
     <ScrollView style={s.screen} contentContainerStyle={styles.content} refreshControl={pull} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: TITLES[section] }} />
-      {section === 'environments' ? <View style={styles.pad}><Chips items={STATES} selected={state} onSelect={setState} /></View> : null}
+      {section === 'environments' ? (
+        <View style={styles.pad}>
+          <Chips items={STATES} selected={state} onSelect={setState} />
+        </View>
+      ) : null}
       {section === 'deployments' ? (
-        <View style={styles.pad}><Field value={typed} onChangeText={setTyped} onEndEditing={() => setEnvironment(typed.trim())} placeholder="Environment" autoCapitalize="none" autoCorrect={false} /></View>
+        <View style={styles.pad}>
+          <Field value={typed} onChangeText={setTyped} onEndEditing={() => setEnvironment(typed.trim())} placeholder="Environment" autoCapitalize="none" autoCorrect={false} />
+        </View>
       ) : null}
       {notice ? <NoticeBar notice={notice} onClose={() => setGitlabNotice(gitlabRef.projectId, null)} /> : null}
       {query.error && !items.length ? <Problem title={TITLES[section]} text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !pages ? <Loading text="Reading…" /> : null}
       {pages && !items.length && !query.error ? <Text style={styles.empty}>{EMPTY[section]}</Text> : null}
       {items.map(card)}
-      {query.hasNextPage ? <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button"><Text style={s.link}>Show more</Text></Pressable> : null}
+      {query.hasNextPage ? (
+        <Pressable onPress={() => query.fetchNextPage()} style={p.more} accessibilityRole="button">
+          <Text style={s.link}>Show more</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }

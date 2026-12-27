@@ -124,7 +124,10 @@ export function register(ipcMain: IpcMainLike, get: () => RemoteDeps): void {
     return { qrSvg: qr.createSvgTag({ cellSize: 4, margin: 4 }), link, expiresAt, addresses, port: status.port, routes };
   });
   registerTunnels(ipcMain, get);
-  ipcMain.handle('remote-access-cancel-pairing', () => { get().remoteAuth.cancelPairing(); return true; });
+  ipcMain.handle('remote-access-cancel-pairing', () => {
+    get().remoteAuth.cancelPairing();
+    return true;
+  });
   ipcMain.handle('remote-access-list-devices', () => get().remoteAuth.listDevices());
   ipcMain.handle('remote-access-revoke-device', (_event: unknown, id: unknown) => revokeDevice(get(), id));
 }

@@ -49,9 +49,7 @@ const { ARCH_NAMES, resourcesDir, isNewerVersion, download, messageOf } = requir
  * @returns {{ archive: 'zip' | 'tar.gz', program: string, support: string[] }}
  */
 function releaseLayout(target) {
-  return target.startsWith('windows-')
-    ? { archive: 'zip', program: 'herdr-core.exe', support: ['conpty/conpty.dll', 'conpty/x64/OpenConsole.exe'] }
-    : { archive: 'tar.gz', program: 'herdr-core', support: [] };
+  return target.startsWith('windows-') ? { archive: 'zip', program: 'herdr-core.exe', support: ['conpty/conpty.dll', 'conpty/x64/OpenConsole.exe'] } : { archive: 'tar.gz', program: 'herdr-core', support: [] };
 }
 
 /** @typedef {import('./after-pack-common').PackContext} PackContext */
@@ -200,10 +198,11 @@ function unzipInto(archive, dest) {
  */
 function joinedNotices(folder) {
   const own = (/** @type {string} */ name) => Number(name.startsWith('herdr-core'));
-  return fs.readdirSync(folder)
-    .filter(name => fs.statSync(path.join(folder, name)).isFile())
+  return fs
+    .readdirSync(folder)
+    .filter((name) => fs.statSync(path.join(folder, name)).isFile())
     .sort((a, b) => own(b) - own(a) || a.localeCompare(b, 'en'))
-    .map(name => `==> ${name} <==\n\n${fs.readFileSync(path.join(folder, name), 'utf8').trimEnd()}\n`)
+    .map((name) => `==> ${name} <==\n\n${fs.readFileSync(path.join(folder, name), 'utf8').trimEnd()}\n`)
     .join('\n');
 }
 
@@ -273,11 +272,11 @@ function installHerdrFiles({ files, bin, tmp, dir, version, target }) {
 async function fetchHerdrCore(target, { version = HC_VERSION, cache = cacheRoot() } = {}) {
   const layout = releaseLayout(target);
   const dir = path.join(cache, version, target);
-  const support = layout.support.map(rel => path.join(dir, ...rel.split('/')));
+  const support = layout.support.map((rel) => path.join(dir, ...rel.split('/')));
   const fetched = { bin: path.join(dir, layout.program), license: path.join(dir, 'LICENSE'), notices: path.join(dir, 'THIRD-PARTY-NOTICES'), support };
   // The program goes in last: a cache that has it has the rest.
   const files = [fetched.license, fetched.notices, ...support, fetched.bin];
-  if (files.every(file => fs.existsSync(file))) return fetched;
+  if (files.every((file) => fs.existsSync(file))) return fetched;
   const archive = await downloadHerdrArchive(version, target);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'herdr-core-'));
   try {

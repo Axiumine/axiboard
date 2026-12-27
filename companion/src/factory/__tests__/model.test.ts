@@ -20,7 +20,7 @@ describe('requests', () => {
 });
 
 describe('texts', () => {
-  it('has the desktop\'s words for the levels', () => {
+  it("has the desktop's words for the levels", () => {
     expect(LEVEL_LABELS.pr).toBe('To the pull request');
   });
 
@@ -42,7 +42,7 @@ describe('texts', () => {
 });
 
 describe('proposalConfirmation', () => {
-  it('confirms what the engine wrote of the action, not the label of the judge that read strangers\' texts', () => {
+  it("confirms what the engine wrote of the action, not the label of the judge that read strangers' texts", () => {
     const proposal = { label: 'Pause', description: 'Reject the job "Add the thing" and close its pull request.', action: { op: 'job' } };
     expect(proposalConfirmation(proposal)).toEqual({ title: 'Run this action?', message: 'Reject the job "Add the thing" and close its pull request.' });
     expect(proposalConfirmation(proposal).message).not.toContain('Pause');

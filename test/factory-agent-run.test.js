@@ -9,19 +9,37 @@ const spec = (provider) => ({ provider, mode: 'judge', cwd: '/w', prompt: 'p', m
 test('each spec goes to the runner of its provider', async () => {
   const seen = [];
   const runner = createAgentRunner({
-    claude: async (s) => { seen.push(['claude', s.prompt]); return { ok: true, provider: 'claude' }; },
-    codex: async (s) => { seen.push(['codex', s.prompt]); return { ok: true, provider: 'codex' }; },
+    claude: async (s) => {
+      seen.push(['claude', s.prompt]);
+      return { ok: true, provider: 'claude' };
+    },
+    codex: async (s) => {
+      seen.push(['codex', s.prompt]);
+      return { ok: true, provider: 'codex' };
+    },
   });
   assert.equal((await runner(spec('claude'))).provider, 'claude');
   assert.equal((await runner(spec('codex'))).provider, 'codex');
-  assert.deepEqual(seen, [['claude', 'p'], ['codex', 'p']]);
+  assert.deepEqual(seen, [
+    ['claude', 'p'],
+    ['codex', 'p'],
+  ]);
 });
 
 test('a provider with no runner here fails in plain words, without running anything', async () => {
   const result = await createAgentRunner({})(spec('opencode'));
   assert.deepEqual(result, {
-    ok: false, structured: null, costUsd: 0, sessionId: null, denials: [], durationMs: 0,
-    error: 'OpenCode cannot run stages on this computer.', timedOut: false, cancelled: false, provider: 'opencode', errorKind: 'other',
+    ok: false,
+    structured: null,
+    costUsd: 0,
+    sessionId: null,
+    denials: [],
+    durationMs: 0,
+    error: 'OpenCode cannot run stages on this computer.',
+    timedOut: false,
+    cancelled: false,
+    provider: 'opencode',
+    errorKind: 'other',
   });
   assert.equal(PROVIDER_NAMES.codex, 'Codex');
 });

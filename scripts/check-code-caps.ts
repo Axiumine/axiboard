@@ -33,21 +33,7 @@ type Kind = 'file' | 'function' | 'class' | 'params' | 'nesting';
 
 const CAPS: Readonly<Record<Kind, number>> = { file: 500, function: 50, class: 300, params: 4, nesting: 4 };
 const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
-const EXCLUDED_DIRS = new Set([
-  '.git',
-  '.claude',
-  '.idea',
-  '.qodana',
-  '.stryker-tmp',
-  'build',
-  'coverage',
-  'dist',
-  'node_modules',
-  'out',
-  'playwright-report',
-  'reports',
-  'test-results',
-]);
+const EXCLUDED_DIRS = new Set(['.git', '.claude', '.idea', '.qodana', '.stryker-tmp', 'build', 'coverage', 'dist', 'node_modules', 'out', 'playwright-report', 'reports', 'test-results']);
 // Generated, vendored or frozen code: nobody writes it by hand. And companion/, an app of its own that the caps do not hold yet.
 const EXCLUDED_PREFIXES = ['companion/', 'testing/classic/', 'test/fixtures/', 'templates/', 'src/renderer/legacy/'];
 const GENERATED = /\.generated\./;
@@ -82,8 +68,7 @@ function describe(item: Measure): string {
 
 // --------------------------------------------------------------------------- syntax tree measures
 
-const lineOf = (source: ts.SourceFile, position: number): number =>
-  source.getLineAndCharacterOfPosition(position).line + 1;
+const lineOf = (source: ts.SourceFile, position: number): number => source.getLineAndCharacterOfPosition(position).line + 1;
 
 /** First line (decorators included) and number of lines of a function or class. */
 function span(node: ts.Node, source: ts.SourceFile): readonly [number, number] {
@@ -98,8 +83,7 @@ function countLines(text: string): number {
   return text.endsWith('\n') || text.endsWith('\r') ? lines.length - 1 : lines.length;
 }
 
-const hasBody = (node: ts.Node): node is ts.FunctionLikeDeclaration =>
-  ts.isFunctionLike(node) && 'body' in node && node.body !== undefined;
+const hasBody = (node: ts.Node): node is ts.FunctionLikeDeclaration => ts.isFunctionLike(node) && 'body' in node && node.body !== undefined;
 
 /** Statements that open a level of nesting. An `else if` stays on its `if`'s level, as Python's `elif`. */
 function opensLevel(node: ts.Node): boolean {
@@ -133,8 +117,7 @@ function parentLabel(parent: ts.Node, source: ts.SourceFile): string {
 }
 
 function countParams(node: ts.FunctionLikeDeclaration): number {
-  return node.parameters.filter((parameter) => !(ts.isIdentifier(parameter.name) && parameter.name.text === 'this'))
-    .length;
+  return node.parameters.filter((parameter) => !(ts.isIdentifier(parameter.name) && parameter.name.text === 'this')).length;
 }
 
 function record(walk: Walk, at: readonly [number, Kind], name: string, value: number): void {
@@ -231,13 +214,18 @@ function gitFiles(root: string): string[] | undefined {
   }
 }
 
-const walkFiles = (root: string): string[] =>
-  readdirSync(root, { recursive: true, encoding: 'utf8' }).map((name) => name.split('\\').join('/'));
+const walkFiles = (root: string): string[] => readdirSync(root, { recursive: true, encoding: 'utf8' }).map((name) => name.split('\\').join('/'));
 
 function kept(root: string, relPath: string): boolean {
   if (!SOURCE.test(relPath) || GENERATED.test(relPath)) return false;
   if (EXCLUDED_PREFIXES.some((prefix) => relPath.startsWith(prefix))) return false;
-  if (relPath.split('/').slice(0, -1).some((part) => EXCLUDED_DIRS.has(part))) return false;
+  if (
+    relPath
+      .split('/')
+      .slice(0, -1)
+      .some((part) => EXCLUDED_DIRS.has(part))
+  )
+    return false;
   const full = join(root, relPath);
   return existsSync(full) && statSync(full).isFile();
 }

@@ -39,7 +39,7 @@ function createWatch({ manage, link, log, idleMs, awayMs }: LifeDeps, end: () =>
       return;
     }
     idleSince = null;
-    if (!link.isConnected() && now - link.seenAt() >= awayMs && ![...servers.values()].some(s => s.ws)) {
+    if (!link.isConnected() && now - link.seenAt() >= awayMs && ![...servers.values()].some((s) => s.ws)) {
       log.info('Axiboard has been away too long and no session is connected');
       end();
     }
@@ -50,7 +50,9 @@ export function createLife(deps: LifeDeps) {
   const { dataDir, infoFile, version, secret, checkEveryMs, log, exit, link, manage, store, control } = deps;
   let timer: ReturnType<typeof setInterval> | null = null;
   let stopping = false;
-  const check = createWatch(deps, () => { void shutdown(false); });
+  const check = createWatch(deps, () => {
+    void shutdown(false);
+  });
 
   /**
    * Listen for Axiboard and open again the servers a former bridge kept.
@@ -63,7 +65,9 @@ export function createLife(deps: LifeDeps) {
     writePrivately(infoFile, JSON.stringify(info));
     await manage.reopen(store.read());
     link.seen();
-    timer = setInterval(() => { if (!stopping) check(); }, checkEveryMs);
+    timer = setInterval(() => {
+      if (!stopping) check();
+    }, checkEveryMs);
     log.info(`started (pid ${process.pid}, ${manage.servers.size} server(s) kept)`);
     return true;
   }

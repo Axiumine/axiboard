@@ -23,9 +23,7 @@ export function ownerKey(owner: Pick<Owner, 'kind' | 'id' | 'projectPath' | 'lab
 }
 
 export function ownerRef(owner: Pick<Owner, 'kind' | 'id' | 'projectPath' | 'label'>): OwnerRef {
-  return owner.kind === 'task'
-    ? { kind: 'task', projectPath: owner.projectPath || '', label: owner.label || '' }
-    : { kind: 'session', id: owner.id };
+  return owner.kind === 'task' ? { kind: 'task', projectPath: owner.projectPath || '', label: owner.label || '' } : { kind: 'session', id: owner.id };
 }
 
 /** "Claude", "Codex", "OpenCode", "Terminal" or "Task". */

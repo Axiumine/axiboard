@@ -26,9 +26,7 @@ export function anchorTooltipPlacement(anchor: Rect & { width: number }, width: 
   return { left: Math.round(left), top: Math.round(anchor.bottom + 6) };
 }
 
-export type TooltipAt =
-  | { pointer: { clientX: number; clientY: number } }
-  | { anchor: Element };
+export type TooltipAt = { pointer: { clientX: number; clientY: number } } | { anchor: Element };
 
 export interface TooltipProps {
   className: string;
@@ -56,5 +54,9 @@ export function Tooltip({ className, at, id, children }: TooltipProps): ReactEle
       node.style.top = `${top}px`;
     }
   });
-  return <div className={className} role="tooltip" id={id} ref={el}>{children}</div>;
+  return (
+    <div className={className} role="tooltip" id={id} ref={el}>
+      {children}
+    </div>
+  );
 }

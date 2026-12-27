@@ -8,10 +8,10 @@ import type { OverviewPrefs, OverviewResult } from './session-overview-model';
 /** Places are kept for every card the model gave, drawn or not, held back or not; and what the results bar counts. */
 export function rememberModel(model: OverviewResult<OverviewSession>): void {
   ovState.previousOrder = outer.overviewPlaces(model.groups);
-  ovState.previousGroups = model.groups.map(group => group.key);
+  ovState.previousGroups = model.groups.map((group) => group.key);
   ovState.results = {
     total: model.total,
-    runningIds: model.groups.flatMap(group => group.cards.filter(card => card.running).map(card => card.id)),
+    runningIds: model.groups.flatMap((group) => group.cards.filter((card) => card.running).map((card) => card.id)),
   };
 }
 
@@ -21,12 +21,9 @@ function drawnGroups(groups: OverviewResult<OverviewSession>['groups']): DrawnGr
   return groups
     .map((group): DrawnGroup => ({
       ...group,
-      cards: [
-        ...group.cards.filter(card => (card.live ? openTerminals().has(card.id) : true)),
-        ...(group.older.length ? [{ kind: 'older' as const, groupKey: group.key, count: group.older.length }] : []),
-      ],
+      cards: [...group.cards.filter((card) => (card.live ? openTerminals().has(card.id) : true)), ...(group.older.length ? [{ kind: 'older' as const, groupKey: group.key, count: group.older.length }] : [])],
     }))
-    .filter(group => group.cards.length > 0);
+    .filter((group) => group.cards.length > 0);
 }
 
 /** How the cards are paged: how many on a page, and whether they are paged at all. */
@@ -42,7 +39,7 @@ function paginate(flat: DrawnCard[], prefs: OverviewPrefs, { paged, perPage }: P
   const onPage = new Set(paged ? outer.pageSlice(flat, ovState.page, perPage) : flat);
   // A "+ N older" card takes a place on its page, but the keys never land on it.
   ovState.pageOf = new Map(flat.flatMap((card, i): [string, number][] => (card.id ? [[card.id, paged ? Math.floor(i / perPage) : 0]] : [])));
-  ovState.order = flat.flatMap(card => (card.id ? [card.id] : []));
+  ovState.order = flat.flatMap((card) => (card.id ? [card.id] : []));
   return onPage;
 }
 
@@ -57,20 +54,20 @@ function groupsOnPage(groups: DrawnGroup[], collapsed: Set<string>, onPage: Set<
       continue;
     }
     index += group.cards.length;
-    const cards = group.cards.filter(card => onPage.has(card));
+    const cards = group.cards.filter((card) => onPage.has(card));
     if (cards.length) shown.push({ group, cards, collapsed: false });
   }
   return shown;
 }
 
 export function layOutModel(model: OverviewResult<OverviewSession>, prefs: OverviewPrefs): DrawnLayout {
-  const grouped = prefs.group.by !== 'none' || model.groups.some(group => group.last);
+  const grouped = prefs.group.by !== 'none' || model.groups.some((group) => group.last);
   const carousels = prefs.group.by !== 'none' && prefs.group.display === 'carousels';
   const paged = prefs.layout.mode === 'grid-fit' && !carousels;
   const collapsed = new Set(grouped ? prefs.group.collapsed : []);
   const groups = drawnGroups(model.groups);
   // Pages: the cards of open groups, in order, perPage at a time.
-  const flat = groups.flatMap(group => (collapsed.has(group.key) ? [] : group.cards));
+  const flat = groups.flatMap((group) => (collapsed.has(group.key) ? [] : group.cards));
   const paging: Paging = { paged, perPage: prefs.layout.cols * prefs.layout.rows };
   const onPage = paginate(flat, prefs, paging);
   return { shown: groupsOnPage(groups, collapsed, onPage, paging), grouped, carousels, paged };

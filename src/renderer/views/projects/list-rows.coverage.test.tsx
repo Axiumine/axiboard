@@ -10,10 +10,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn() }));
 import { alertOnTarget } from '../../ui/overlay-target';
 import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
-import {
-  applyProjectSubline, projectListGroups, projectRowData, projectRowStats, projectSortTime, projectStarHtml, projectSubline,
-  projectSublineHtml, projectSublineTail, syncProjectSide, toggleProjectStar, updateProjectTaskIndicator, updateProjectTaskIndicators,
-} from './list-rows';
+import { applyProjectSubline, projectListGroups, projectRowData, projectRowStats, projectSortTime, projectStarHtml, projectSubline, projectSublineHtml, projectSublineTail, syncProjectSide, toggleProjectStar, updateProjectTaskIndicator, updateProjectTaskIndicators } from './list-rows';
 import type { PProject, PSession } from './types';
 import { callsOf, first } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
@@ -48,23 +45,26 @@ beforeEach(() => {
   document.body.innerHTML = '';
   sessions = [];
   searchIds = null;
-  const made = makeEnv({
-    projectSessionsAll: vi.fn(() => sessions),
-    sessionEventTime: vi.fn((s: PSession) => (s.sessionId === 'new' ? 2000 : 1000)),
-    fileContent: vi.fn(() => ''),
-    projectsContent: null,
-    groupState: vi.fn(() => 'idle'),
-    runningTasksFor: vi.fn(() => 0),
-    starIconSvg: vi.fn((filled: boolean) => `<svg data-filled="${String(filled)}"></svg>`),
-    findTreeProject: vi.fn(() => null),
-    isProjectSnoozed: vi.fn(() => false),
-    markButtonHtml: vi.fn(() => '<b>mark</b>'),
-    projectDotState: vi.fn(() => 'idle'),
-    stateDot: vi.fn(() => '<i>dot</i>'),
-    isSessionRunning: vi.fn(() => false),
-    archivedCounts: vi.fn(() => ({ phasesDone: 0, phases: 0, todos: 0 })),
-    projectsUi: { expandedProjects: {}, searchDrawerOverride: new Map<string, boolean>() },
-  }, { searchMatchIds: () => searchIds });
+  const made = makeEnv(
+    {
+      projectSessionsAll: vi.fn(() => sessions),
+      sessionEventTime: vi.fn((s: PSession) => (s.sessionId === 'new' ? 2000 : 1000)),
+      fileContent: vi.fn(() => ''),
+      projectsContent: null,
+      groupState: vi.fn(() => 'idle'),
+      runningTasksFor: vi.fn(() => 0),
+      starIconSvg: vi.fn((filled: boolean) => `<svg data-filled="${String(filled)}"></svg>`),
+      findTreeProject: vi.fn(() => null),
+      isProjectSnoozed: vi.fn(() => false),
+      markButtonHtml: vi.fn(() => '<b>mark</b>'),
+      projectDotState: vi.fn(() => 'idle'),
+      stateDot: vi.fn(() => '<i>dot</i>'),
+      isSessionRunning: vi.fn(() => false),
+      archivedCounts: vi.fn(() => ({ phasesDone: 0, phases: 0, todos: 0 })),
+      projectsUi: { expandedProjects: {}, searchDrawerOverride: new Map<string, boolean>() },
+    },
+    { searchMatchIds: () => searchIds },
+  );
   m = made.m;
   restore = setListEnv(made.env);
   window.api = unchecked<typeof window.api>(api);
@@ -90,7 +90,7 @@ describe('the sort time', () => {
     expect(projectSortTime(project({ snoozedUntil: woke }))).toBe(Date.parse(woke));
   });
 
-  test('without sessions, the project\'s own activity, then its modified time, then 0', () => {
+  test("without sessions, the project's own activity, then its modified time, then 0", () => {
     expect(projectSortTime(project({ lastActivity: 5000 }))).toBe(5000);
     expect(projectSortTime(project({ modified: '1970-01-01T00:00:07.000Z' }))).toBe(7000);
     expect(projectSortTime(project())).toBe(0);
@@ -102,22 +102,24 @@ describe('the numbers of the second line', () => {
   test('while the plan files are being read, the plan and the todos are an ellipsis', () => {
     m('fileContent').mockReturnValue(null);
     sessions = [session('a')];
-    expect(projectRowStats(project({ tracks: [{ id: 't' }] })).map(stat => stat.value)).toEqual(['…', '…', '1', '1']);
+    expect(projectRowStats(project({ tracks: [{ id: 't' }] })).map((stat) => stat.value)).toEqual(['…', '…', '1', '1']);
   });
 
   test('read, with nothing in them and nothing running, they are dashes', () => {
-    expect(projectRowStats(project()).map(stat => stat.value)).toEqual(['—', '—', '—', '—']);
+    expect(projectRowStats(project()).map((stat) => stat.value)).toEqual(['—', '—', '—', '—']);
   });
 
   test('a project with no tracks list has none', () => {
-    expect(projectRowStats(project({ tracks: undefined })).map(stat => stat.value).at(2)).toBe('—');
+    expect(
+      projectRowStats(project({ tracks: undefined }))
+        .map((stat) => stat.value)
+        .at(2),
+    ).toBe('—');
   });
 
   test('read, with phases and todos, they are done of all and open of all', () => {
-    m('fileContent').mockImplementation((_p: PProject, name: string) => (name === 'plan-tracker.md'
-      ? '## One\n- [x] a\n## Two\n- [ ] b\n'
-      : '- [ ] one\n- [x] two\n'));
-    const values = projectRowStats(project()).map(stat => stat.value);
+    m('fileContent').mockImplementation((_p: PProject, name: string) => (name === 'plan-tracker.md' ? '## One\n- [x] a\n## Two\n- [ ] b\n' : '- [ ] one\n- [x] two\n'));
+    const values = projectRowStats(project()).map((stat) => stat.value);
     expect(values.slice(0, 2)).toEqual(['1/2', '1/2']);
   });
 });
@@ -186,7 +188,7 @@ describe('a row built on its own', () => {
     expect(row.innerHTML).toBe('<span></span>');
   });
 
-  test('its task badge shows the count of the project\'s running tasks', () => {
+  test("its task badge shows the count of the project's running tasks", () => {
     const sync = vi.fn();
     setStandIns((name) => (name === 'syncProjectSide' ? sync : undefined));
     const p = project();
@@ -234,7 +236,7 @@ describe('a row built on its own', () => {
     m('runningTasksFor').mockReturnValue(1);
     updateProjectTaskIndicators('/demo/shared');
     expect(sync).toHaveBeenCalledTimes(2);
-    expect(callsOf(sync).map(args => unchecked<PProject>(args[1]).id)).toEqual(['a', 'b']);
+    expect(callsOf(sync).map((args) => unchecked<PProject>(args[1]).id)).toEqual(['a', 'b']);
   });
 
   test('its status side makes room for the + when a state, a count or a task shows', () => {
@@ -257,11 +259,11 @@ describe('a row built on its own', () => {
     syncProjectSide(rowOf('<span></span>'), p, 'attention');
   });
 
-  test('its status side takes the project\'s own state when none is given', () => {
+  test("its status side takes the project's own state when none is given", () => {
     const row = rowOf('<div class="proj-side"></div>');
     m('projectDotState').mockReturnValue('running');
     syncProjectSide(row, project());
-    expect((first(row, '.proj-side')).classList.contains('has-status')).toBe(true);
+    expect(first(row, '.proj-side').classList.contains('has-status')).toBe(true);
   });
 });
 
@@ -276,16 +278,24 @@ describe('the star, the sections, the data of a row', () => {
     const sortTime = (p: PProject): number => Number(p.lastActivity ?? 0);
     const make = (id: string, extra: Record<string, unknown>): PProject => project({ id, ...extra });
     const list = [
-      make('a1', { lastActivity: 1 }), make('a2', { lastActivity: 3 }),
-      make('s1', { starred: true, starRank: 1, lastActivity: 1 }), make('s2', { starred: true, starRank: 0, lastActivity: 1 }), make('s3', { starred: true, lastActivity: 9 }),
-      make('z1', { snooze: true, snoozedUntil: '2026-08-01T00:00:00Z' }), make('z2', { snooze: true, starred: true, snoozedUntil: '2026-07-01T00:00:00Z' }), make('z3', { snooze: true, snoozedUntil: '2026-06-01T00:00:00Z' }), make('z4', { snooze: true, snoozedUntil: '2026-06-02T00:00:00Z' }),
-      make('d1', { status: 'done', lastActivity: 1 }), make('d2', { status: 'done', lastActivity: 5 }), make('d3', { status: 'done', starred: true, lastActivity: 0 }),
+      make('a1', { lastActivity: 1 }),
+      make('a2', { lastActivity: 3 }),
+      make('s1', { starred: true, starRank: 1, lastActivity: 1 }),
+      make('s2', { starred: true, starRank: 0, lastActivity: 1 }),
+      make('s3', { starred: true, lastActivity: 9 }),
+      make('z1', { snooze: true, snoozedUntil: '2026-08-01T00:00:00Z' }),
+      make('z2', { snooze: true, starred: true, snoozedUntil: '2026-07-01T00:00:00Z' }),
+      make('z3', { snooze: true, snoozedUntil: '2026-06-01T00:00:00Z' }),
+      make('z4', { snooze: true, snoozedUntil: '2026-06-02T00:00:00Z' }),
+      make('d1', { status: 'done', lastActivity: 1 }),
+      make('d2', { status: 'done', lastActivity: 5 }),
+      make('d3', { status: 'done', starred: true, lastActivity: 0 }),
     ];
-    const groups = projectListGroups(list, { isSnoozed: p => p.snooze === true, sortTime });
-    expect(groups.starred.map(p => p.id)).toEqual(['s2', 's1', 's3']);
-    expect(groups.active.map(p => p.id)).toEqual(['a2', 'a1']);
-    expect(groups.snoozed.map(p => p.id)).toEqual(['z2', 'z3', 'z4', 'z1']);
-    expect(groups.done.map(p => p.id)).toEqual(['d3', 'd2', 'd1']);
+    const groups = projectListGroups(list, { isSnoozed: (p) => p.snooze === true, sortTime });
+    expect(groups.starred.map((p) => p.id)).toEqual(['s2', 's1', 's3']);
+    expect(groups.active.map((p) => p.id)).toEqual(['a2', 'a1']);
+    expect(groups.snoozed.map((p) => p.id)).toEqual(['z2', 'z3', 'z4', 'z1']);
+    expect(groups.done.map((p) => p.id)).toEqual(['d3', 'd2', 'd1']);
   });
 
   test('starring changes the row at once, then main keeps it and the list loads again', async () => {

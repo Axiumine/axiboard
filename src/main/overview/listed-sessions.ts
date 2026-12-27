@@ -45,8 +45,7 @@ function leftOut(db: ListedSessionsDeps['db']): (row: { projectPath?: string | n
 }
 
 /** What the user and the app keep of a session, beside what is on disk. */
-const keptOf = (meta: ReturnType<ListedSessionsDeps['db']['getMeta']> | undefined): Omit<ListedRow, 'id' | 'title' | 'at' | 'isOnlyTerminal'> =>
-  ({ trackId: meta?.trackId ?? null, launchedBy: starterIdOf(meta?.launchedBy), squadName: meta?.squadName ?? null, isArchived: !!meta?.archived });
+const keptOf = (meta: ReturnType<ListedSessionsDeps['db']['getMeta']> | undefined): Omit<ListedRow, 'id' | 'title' | 'at' | 'isOnlyTerminal'> => ({ trackId: meta?.trackId ?? null, launchedBy: starterIdOf(meta?.launchedBy), squadName: meta?.squadName ?? null, isArchived: !!meta?.archived });
 
 export function createListedSessions({ db, sessions }: ListedSessionsDeps): ListedSessions {
   function ofTerminal({ id, session }: OpenTerminal): ListedRow {

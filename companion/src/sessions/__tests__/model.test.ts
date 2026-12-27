@@ -46,7 +46,7 @@ test('events move a session between working, waiting and stopped', () => {
   expect(sessionState(live.s2)).toBe('idle');
 });
 
-test('the desktop\'s marks arrive as sets, whatever shape they come in', () => {
+test("the desktop's marks arrive as sets, whatever shape they come in", () => {
   const notices = noticesFrom({ ready: ['a', 'b'], attention: ['c'] });
   expect([...notices.ready]).toEqual(['a', 'b']);
   expect(notices.attention.has('c')).toBe(true);
@@ -137,11 +137,14 @@ test('a live session remembers since when it works, while it works', () => {
 
 test('a fresh read of the states keeps the start of work it already knew, and does not invent one', () => {
   const previous: Record<string, LiveState> = { s1: { busy: true, attention: false, exited: false, starting: false, busySince: 1_000 } };
-  const live = liveFromStates([
-    { sessionId: 's1', busy: true, attention: false, exited: false, starting: false },
-    { sessionId: 's2', busy: true, attention: false, exited: false, starting: false },
-    { sessionId: 's3', busy: false, attention: true, exited: false, starting: false },
-  ], previous);
+  const live = liveFromStates(
+    [
+      { sessionId: 's1', busy: true, attention: false, exited: false, starting: false },
+      { sessionId: 's2', busy: true, attention: false, exited: false, starting: false },
+      { sessionId: 's3', busy: false, attention: true, exited: false, starting: false },
+    ],
+    previous,
+  );
   expect(live.s1.busySince).toBe(1_000);
   expect(live.s2.busySince).toBeUndefined();
   expect(sessionState(live.s3)).toBe('attention');

@@ -9,10 +9,26 @@
 // folders, filters and counts.
 
 import {
-  CLI_LABELS, CLIS, filtersActive, fixedGroups, includesClosed, isListed,
-  passesFilters, PERIODS, PIN_FILTERS, scopeView, sessionCard, sortCards, STATUS_FILTERS,
-  type Cli, type ListContext as ModelContext, type Place, type SessionCard, type SessionFilters,
-  type SessionGroup, type SessionView,
+  CLI_LABELS,
+  CLIS,
+  filtersActive,
+  fixedGroups,
+  includesClosed,
+  isListed,
+  passesFilters,
+  PERIODS,
+  PIN_FILTERS,
+  scopeView,
+  sessionCard,
+  sortCards,
+  STATUS_FILTERS,
+  type Cli,
+  type ListContext as ModelContext,
+  type Place,
+  type SessionCard,
+  type SessionFilters,
+  type SessionGroup,
+  type SessionView,
 } from '@axiboard/shared/session-view-model';
 import { groupWithLater, LATER_KEY, laterGroupLast } from '@axiboard/shared/session-later-group';
 import type { SessionPullRequest } from '@axiboard/shared/session-next-step';
@@ -168,14 +184,16 @@ export function modelContext(facts: SessionFacts, options: Pick<ListOptions, 'in
 function orderCards(cards: Card[], view: SessionView, previous: string[] | undefined): Card[] {
   if (!cards.length || !previous) return sortCards<Session, Card>(cards, view.sort);
   const place = new Map(previous.map((id, i) => [id, i]));
-  const placed = cards.filter((card) => card.live || place.has(card.id)).sort((a, b) => {
-    const aPos = place.get(a.id);
-    const bPos = place.get(b.id);
-    if (aPos !== undefined && bPos !== undefined) return aPos - bPos;
-    if (aPos === undefined && bPos !== undefined) return -1;
-    if (aPos !== undefined && bPos === undefined) return 1;
-    return b.sortTime - a.sortTime;
-  });
+  const placed = cards
+    .filter((card) => card.live || place.has(card.id))
+    .sort((a, b) => {
+      const aPos = place.get(a.id);
+      const bPos = place.get(b.id);
+      if (aPos !== undefined && bPos !== undefined) return aPos - bPos;
+      if (aPos === undefined && bPos !== undefined) return -1;
+      if (aPos !== undefined && bPos === undefined) return 1;
+      return b.sortTime - a.sortTime;
+    });
   const broughtIn = cards.filter((card) => !card.live && !place.has(card.id));
   return [...placed, ...sortCards<Session, Card>(broughtIn, view.sort)];
 }
@@ -214,10 +232,7 @@ export function buildSessionList(sessions: readonly Session[], view: SessionView
   const places = options.places ?? null;
 
   const cards: Card[] = unique
-    .filter((s) => !options.leftOut?.has(s.sessionId)
-      && (!ctx.searchIds || ctx.searchIds.has(s.sessionId))
-      && isListed(s, applied, { isOpen: ctx.isOpen(s.sessionId), searching })
-      && passesFilters(s, applied.filters, ctx))
+    .filter((s) => !options.leftOut?.has(s.sessionId) && (!ctx.searchIds || ctx.searchIds.has(s.sessionId)) && isListed(s, applied, { isOpen: ctx.isOpen(s.sessionId), searching }) && passesFilters(s, applied.filters, ctx))
     .map((s) => ({ ...sessionCard(s, ctx), live: ctx.isOpen(s.sessionId), earlier: [] }));
   const runningSessions = cards.filter((card) => card.running).map((card) => card.session);
 
@@ -238,8 +253,7 @@ export function buildSessionList(sessions: readonly Session[], view: SessionView
   }
   for (const card of folded.sort((a, b) => b.sortTime - a.sortTime)) latest.get(card.session.slug!)!.earlier.push(card.session);
 
-  let groups: ListGroup[] = groupWithLater<Session, Card>(sortCards<Session, Card>(standing, applied.sort), applied.group.by, ctx)
-    .map((group) => ({ ...group, older: [] }));
+  let groups: ListGroup[] = groupWithLater<Session, Card>(sortCards<Session, Card>(standing, applied.sort), applied.group.by, ctx).map((group) => ({ ...group, older: [] }));
   // Groups ordered by their first card keep the places of the last list, new ones on top.
   if (!fixedGroups(applied.group.by) && places) {
     const position = new Map(places.groups.map((key, i) => [key, i]));
@@ -262,7 +276,10 @@ export function buildSessionList(sessions: readonly Session[], view: SessionView
     group.cards = cut.shown;
     group.older = cut.older;
     // Held-back and earlier sessions keep a place too, or they would count as new when they show.
-    kept.cards.set(group.key, [...cut.shown, ...cut.older].flatMap((card) => [card.id, ...card.earlier.map((s) => s.sessionId)]));
+    kept.cards.set(
+      group.key,
+      [...cut.shown, ...cut.older].flatMap((card) => [card.id, ...card.earlier.map((s) => s.sessionId)]),
+    );
   }
   return { groups, total: cards.length, running: runningSessions.length, runningSessions, places: kept };
 }
@@ -313,8 +330,7 @@ export function filterChips(filters: SessionFilters, projects: readonly PlacePro
 /** How many choices hide sessions or search them: the badge of "Filter & view". */
 export function choicesOn(view: SessionView, searching: boolean): number {
   const f = view.filters;
-  return Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0) + Number(f.period !== 'any')
-    + Number(!!f.place) + Number(view.includeClosed) + Number(searching);
+  return Number(f.status !== 'all') + Number(f.pinned !== 'all') + Number(f.clis.length > 0) + Number(f.period !== 'any') + Number(!!f.place) + Number(view.includeClosed) + Number(searching);
 }
 
 /** "4 sessions · 2 running". */

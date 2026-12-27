@@ -11,7 +11,9 @@ const historyCache: Record<string, string[]> = {};
 function readHistory(kind: string): string[] {
   if (!historyCache[kind]) {
     let list: unknown = [];
-    try { list = JSON.parse(localStorage.getItem(`editorFindHistory:${kind}`) || '[]'); } catch {}
+    try {
+      list = JSON.parse(localStorage.getItem(`editorFindHistory:${kind}`) || '[]');
+    } catch {}
     historyCache[kind] = isList(list) ? list.filter((v: unknown): v is string => typeof v === 'string') : [];
   }
   return historyCache[kind];
@@ -20,10 +22,12 @@ function readHistory(kind: string): string[] {
 /** `value` as the latest entry of the `kind` history (once, at the end), at most HISTORY_LIMIT. */
 function pushHistory(kind: string, value: string) {
   if (!value) return;
-  const list = readHistory(kind).filter(v => v !== value);
+  const list = readHistory(kind).filter((v) => v !== value);
   list.push(value);
   historyCache[kind] = list.slice(-HISTORY_LIMIT);
-  try { localStorage.setItem(`editorFindHistory:${kind}`, JSON.stringify(historyCache[kind])); } catch {}
+  try {
+    localStorage.setItem(`editorFindHistory:${kind}`, JSON.stringify(historyCache[kind]));
+  } catch {}
 }
 
 export { HISTORY_LIMIT, readHistory, pushHistory };

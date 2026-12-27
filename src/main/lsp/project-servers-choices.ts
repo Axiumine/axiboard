@@ -25,7 +25,9 @@ export interface ProjectServersDb {
 }
 
 type Detect = (folder: string) => Promise<Found>;
-interface Log { warn?: (message: string) => void }
+interface Log {
+  warn?: (message: string) => void;
+}
 
 export const emptyChoice = (): LspConfig => ({ enabled: {}, found: {}, scanned: [] });
 
@@ -36,7 +38,11 @@ export const savedFor = <T>(record: Record<string, T>, serverId: string): T | un
 async function lookAt(current: LspConfig, todo: string[], detect: Detect, log: Log): Promise<LspConfig> {
   let found = current.found;
   for (const folder of todo) {
-    try { found = mergeFound(found, await detect(folder)); } catch (err) { log.warn?.(`[lsp] could not look at ${folder}: ${saidBy(err)}`); }
+    try {
+      found = mergeFound(found, await detect(folder));
+    } catch (err) {
+      log.warn?.(`[lsp] could not look at ${folder}: ${saidBy(err)}`);
+    }
   }
   const enabled = { ...current.enabled };
   for (const id of Object.keys(found)) if (savedFor(enabled, id) === undefined) enabled[id] = true;
@@ -59,20 +65,23 @@ export function createServerChoices(db: ProjectServersDb, detect: Detect, log: L
   function projectFolders(projectId: string): string[] {
     const project = db.getProject(projectId);
     if (!project) return [];
-    return [project.root, ...db.listProjectFolders(projectId).map(f => f.path)].filter(Boolean);
+    return [project.root, ...db.listProjectFolders(projectId).map((f) => f.path)].filter(Boolean);
   }
 
   /** Detect the folders not looked at yet and turn on the servers they need. */
   function ensureDetected(projectId: string, folders: string[] = projectFolders(projectId)): Promise<LspConfig> {
     const run = (pending.get(projectId) || Promise.resolve()).then(async (): Promise<LspConfig> => {
       const current = config(projectId) || emptyChoice();
-      const todo = folders.filter(f => !current.scanned.includes(f));
+      const todo = folders.filter((f) => !current.scanned.includes(f));
       if (!todo.length && config(projectId)) return current;
       const next = await lookAt(current, todo, detect, log);
       save(projectId, next);
       return next;
     });
-    pending.set(projectId, run.catch(() => {}));
+    pending.set(
+      projectId,
+      run.catch(() => {}),
+    );
     return run;
   }
 

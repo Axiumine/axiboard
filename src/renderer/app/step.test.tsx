@@ -9,7 +9,11 @@ const sent: unknown[] = [];
 
 beforeEach(() => {
   sent.length = 0;
-  setApi({ reportPageError: (entry) => { sent.push(entry); } });
+  setApi({
+    reportPageError: (entry) => {
+      sent.push(entry);
+    },
+  });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -28,7 +32,10 @@ describe('step', () => {
 
   test('a throw is reported under the name of the step, and the next step runs', () => {
     const order: string[] = [];
-    step('first', () => { order.push('first'); throw new Error('no sidebar'); });
+    step('first', () => {
+      order.push('first');
+      throw new Error('no sidebar');
+    });
     step('second', () => order.push('second'));
     expect(order).toEqual(['first', 'second']);
     expect(sent).toEqual([expect.objectContaining({ kind: 'step', where: 'first', message: 'no sidebar' })]);
@@ -40,10 +47,11 @@ describe('stepAsync', () => {
     expect(await stepAsync('waits', () => Promise.resolve())).toBe(true);
     expect(sent).toEqual([]);
     expect(await stepAsync('rejects', () => Promise.reject(new Error('no terminal')))).toBe(false);
-    expect(await stepAsync('throws', () => { throw new Error('no restore'); })).toBe(false);
-    expect(sent).toEqual([
-      expect.objectContaining({ where: 'rejects', message: 'no terminal' }),
-      expect.objectContaining({ where: 'throws', message: 'no restore' }),
-    ]);
+    expect(
+      await stepAsync('throws', () => {
+        throw new Error('no restore');
+      }),
+    ).toBe(false);
+    expect(sent).toEqual([expect.objectContaining({ where: 'rejects', message: 'no terminal' }), expect.objectContaining({ where: 'throws', message: 'no restore' })]);
   });
 });

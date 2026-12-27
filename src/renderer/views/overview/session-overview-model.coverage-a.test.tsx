@@ -10,18 +10,47 @@ import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type { SessionView } from '../../../../shared/src/session-view-model';
 import type { OverviewCard, OverviewLayout, OverviewPrefs, OverviewStorage } from './session-overview-model';
 import {
-  OVERVIEW_DAY_MS, OVERVIEW_LAYOUTS, OVERVIEW_LIMITS, OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, createOverviewLifecycle,
-  layoutGeometry, liveStateOf, loadOverviewPrefs, normalizeOverviewPrefs, orderCards, overviewClamp, overviewCliOf, overviewConstant,
-  overviewDefaults, overviewFiltersActive, overviewLazyNames, overviewModelPage, pageSlice, passesPeriod, periodOf, saveOverviewPrefs,
+  OVERVIEW_DAY_MS,
+  OVERVIEW_LAYOUTS,
+  OVERVIEW_LIMITS,
+  OVERVIEW_PREFS_KEY,
+  OVERVIEW_PROJECT_PREFS_KEY,
+  createOverviewLifecycle,
+  layoutGeometry,
+  liveStateOf,
+  loadOverviewPrefs,
+  normalizeOverviewPrefs,
+  orderCards,
+  overviewClamp,
+  overviewCliOf,
+  overviewConstant,
+  overviewDefaults,
+  overviewFiltersActive,
+  overviewLazyNames,
+  overviewModelPage,
+  pageSlice,
+  passesPeriod,
+  periodOf,
+  saveOverviewPrefs,
 } from './session-overview-model';
 
 const memory = (initial: Record<string, string> = {}): OverviewStorage & { store: Map<string, string> } => {
   const store = new Map(Object.entries(initial));
-  return { store, getItem: key => store.get(key) ?? null, setItem: (key, value) => { store.set(key, value); } };
+  return {
+    store,
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => {
+      store.set(key, value);
+    },
+  };
 };
 const throwing: OverviewStorage = {
-  getItem: () => { throw new Error('denied'); },
-  setItem: () => { throw new Error('denied'); },
+  getItem: () => {
+    throw new Error('denied');
+  },
+  setItem: () => {
+    throw new Error('denied');
+  },
 };
 
 describe('the constants', () => {
@@ -38,7 +67,7 @@ describe('the constants', () => {
     expect(overviewConstant('OVERVIEW_DEFAULTS')).toBe(overviewConstant('OVERVIEW_DEFAULTS'));
   });
 
-  test('the page\'s own are the agreed ones', () => {
+  test("the page's own are the agreed ones", () => {
     expect(OVERVIEW_PREFS_KEY).toBe('overview.prefs.v1');
     expect(OVERVIEW_PROJECT_PREFS_KEY).toBe('overview.prefs.project.v1');
     expect(OVERVIEW_DAY_MS).toBe(86400000);
@@ -80,19 +109,29 @@ describe('normalizeOverviewPrefs', () => {
 
   test('keeps the values it knows, clamps numbers and returns unknown ones to the default', () => {
     const prefs = normalizeOverviewPrefs({
-      includeClosed: true, showArchived: true, filters: { status: 'running', clis: ['codex', 'nope'] }, sort: { by: 'name', dir: 'asc' },
+      includeClosed: true,
+      showArchived: true,
+      filters: { status: 'running', clis: ['codex', 'nope'] },
+      sort: { by: 'name', dir: 'asc' },
       group: { by: 'folder', display: 'carousels', axis: 'down', fit: true, collapsed: ['a', 3, 'b'] },
       layout: { mode: 'rows', cols: 99, rows: 0, cardWidth: 10, cardHeight: 5000 },
-      search: { inMessages: true, which: 'last', n: 3.4 }, dock: { side: 'right' },
+      search: { inMessages: true, which: 'last', n: 3.4 },
+      dock: { side: 'right' },
     });
     expect(prefs).toMatchObject({
-      includeClosed: true, showArchived: true, filters: { status: 'running', clis: ['codex'] }, sort: { by: 'name', dir: 'asc' },
+      includeClosed: true,
+      showArchived: true,
+      filters: { status: 'running', clis: ['codex'] },
+      sort: { by: 'name', dir: 'asc' },
       group: { by: 'folder', display: 'carousels', axis: 'down', fit: true, collapsed: ['a', 'b'] },
       layout: { mode: 'rows', cols: 8, rows: 1, cardWidth: 320, cardHeight: 1200 },
-      search: { inMessages: true, which: 'last', n: 3 }, dock: { side: 'right' },
+      search: { inMessages: true, which: 'last', n: 3 },
+      dock: { side: 'right' },
     });
     const odd = normalizeOverviewPrefs({
-      group: { display: 'tabs', axis: 'diagonal', fit: 'yes', collapsed: 'x' }, layout: { mode: 'cube', cols: 'two' }, search: { inMessages: 'yes', which: 'middle', n: 'one' },
+      group: { display: 'tabs', axis: 'diagonal', fit: 'yes', collapsed: 'x' },
+      layout: { mode: 'cube', cols: 'two' },
+      search: { inMessages: 'yes', which: 'middle', n: 'one' },
     });
     expect(odd.group).toMatchObject({ display: 'sections', axis: 'across', fit: false, collapsed: [] });
     expect(odd.layout).toMatchObject({ mode: 'grid-fit', cols: 2 });
@@ -129,7 +168,9 @@ describe('loading and saving the choices', () => {
   test('junk, a missing storage or a storage that throws gives the defaults, and saving never throws', () => {
     expect(loadOverviewPrefs(memory({ [OVERVIEW_PREFS_KEY]: '{not json', 'sessions.status': 'attention' }))).toEqual(overviewDefaults());
     expect(loadOverviewPrefs(throwing)).toEqual(overviewDefaults());
-    expect(() => { saveOverviewPrefs(throwing, overviewDefaults()); }).not.toThrow();
+    expect(() => {
+      saveOverviewPrefs(throwing, overviewDefaults());
+    }).not.toThrow();
     const undef: OverviewStorage = { getItem: vi.fn(), setItem: () => undefined };
     expect(loadOverviewPrefs(undef, OVERVIEW_PROJECT_PREFS_KEY)).toEqual(overviewDefaults());
     expect(loadOverviewPrefs(undef).filters.status).toBe('all');
@@ -162,7 +203,10 @@ describe('filters, periods and live states', () => {
 
   test('a live state follows the agreed priority', () => {
     const probes = (on: { run?: boolean; input?: boolean; busy?: boolean; ready?: boolean }) => ({
-      isRunning: () => !!on.run, needsInput: () => !!on.input, isBusy: () => !!on.busy, isResponseReady: () => !!on.ready,
+      isRunning: () => !!on.run,
+      needsInput: () => !!on.input,
+      isBusy: () => !!on.busy,
+      isResponseReady: () => !!on.ready,
     });
     expect(liveStateOf('a', probes({ run: true, input: true, busy: true, ready: true }))).toBe('attention');
     expect(liveStateOf('a', probes({ run: true, busy: true, ready: true }))).toBe('working');
@@ -183,9 +227,18 @@ describe('filters, periods and live states', () => {
 describe('orderCards', () => {
   const sort: SessionView['sort'] = { by: 'activity', dir: 'desc' };
   const card = (id: string, sortTime: number, live = true): OverviewCard => ({
-    id, sortTime, live, pinned: false, running: false, state: 'idle', placeLabel: '', earlier: 0, earlierIds: [], session: { sessionId: id },
+    id,
+    sortTime,
+    live,
+    pinned: false,
+    running: false,
+    state: 'idle',
+    placeLabel: '',
+    earlier: 0,
+    earlierIds: [],
+    session: { sessionId: id },
   });
-  const ids = (cards: OverviewCard[]): string[] => cards.map(c => c.id);
+  const ids = (cards: OverviewCard[]): string[] => cards.map((c) => c.id);
 
   test('sorts without an earlier order, with resort, and with no cards', () => {
     const cards = [card('a', 1), card('b', 3), card('c', 2)];
@@ -236,8 +289,13 @@ describe('the lifecycle', () => {
   test('opens by mounting, closes once, and ignores the close its own mount causes', () => {
     const calls: string[] = [];
     const lifecycle = createOverviewLifecycle({
-      mount: () => { calls.push('mount'); lifecycle.close('page'); },
-      unmount: reason => { calls.push(`unmount:${String(reason)}`); },
+      mount: () => {
+        calls.push('mount');
+        lifecycle.close('page');
+      },
+      unmount: (reason) => {
+        calls.push(`unmount:${String(reason)}`);
+      },
     });
     expect(lifecycle.isOpen()).toBe(false);
     lifecycle.close('tab');
@@ -253,8 +311,15 @@ describe('the lifecycle', () => {
 
   test('a mount that throws is not left "opening"', () => {
     const unmount = vi.fn();
-    const lifecycle = createOverviewLifecycle({ mount: () => { throw new Error('boom'); }, unmount });
-    expect(() => { lifecycle.open(); }).toThrow('boom');
+    const lifecycle = createOverviewLifecycle({
+      mount: () => {
+        throw new Error('boom');
+      },
+      unmount,
+    });
+    expect(() => {
+      lifecycle.open();
+    }).toThrow('boom');
     lifecycle.close();
     expect(unmount).toHaveBeenCalledTimes(1);
   });

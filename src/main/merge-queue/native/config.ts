@@ -40,11 +40,11 @@ const read = (file: string): string | null => (fs.existsSync(file) ? fs.readFile
 export async function findConfig(repo: Repo): Promise<{ target: string; text: string | null }> {
   const { git, root } = repo;
   const local = read(path.join(root, CONFIG));
-  const usual = await autoTarget(git, root) ?? await defaultBranch(git, root) ?? '';
-  const boot = local ?? await blob(repo, originRef(usual), CONFIG);
+  const usual = (await autoTarget(git, root)) ?? (await defaultBranch(git, root)) ?? '';
+  const boot = local ?? (await blob(repo, originRef(usual), CONFIG));
   const named = boot === null ? 'auto' : queueConfigOf(boot).target;
   const target = named === 'auto' ? usual : named;
-  return { target, text: await blob(repo, originRef(target), CONFIG) ?? local };
+  return { target, text: (await blob(repo, originRef(target), CONFIG)) ?? local };
 }
 
 const positive = (value: unknown, otherwise: number): number => (typeof value === 'number' && value > 0 ? value : otherwise);

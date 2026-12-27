@@ -48,7 +48,9 @@ export const gitBarVersion = (): number => version;
 
 export function subscribeGitBar(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 function changed(): void {
@@ -66,7 +68,7 @@ export function resetGitBars(): void {
 export function forgesOfRepo(projectId: string, path: string | null | undefined): RepoForges | null {
   const { list, isAsking } = forges.get(projectId) ?? {};
   if (!list) return null;
-  const found = list.find(repo => repo.path === path) ?? list.at(0) ?? NO_REPOSITORY;
+  const found = list.find((repo) => repo.path === path) ?? list.at(0) ?? NO_REPOSITORY;
   return isAsking && !found.github && !found.gitlab && found.otherHosts.length ? null : found;
 }
 
@@ -97,9 +99,7 @@ export function openGitBar(projectId: string, opened: Pick<GitBar, 'view' | 'han
 export const hasGitBar = (projectId: string): boolean => bars.has(projectId);
 
 /** What of a row shows: the same again needs no new draw (a view draws itself far more often than its row changes). */
-const looks = (row: RepoTabsProps | null): string => JSON.stringify(row && [
-  row.multi, row.colors, row.selection, (row.repos ?? []).map(repo => [repo.path, repo.label, repo.title, repo.colorKey]),
-]);
+const looks = (row: RepoTabsProps | null): string => JSON.stringify(row && [row.multi, row.colors, row.selection, (row.repos ?? []).map((repo) => [repo.path, repo.label, repo.title, repo.colorKey])]);
 
 /** The row of `view`, when it is the one on screen. It may come while React draws the view, so what it moves waits. */
 export function publishRepoRow(projectId: string, view: GitViewId, row: RepoTabsProps): void {
@@ -138,8 +138,11 @@ export async function readForges(projectId: string, { fresh = false }: { fresh?:
   if (known.reading) return;
   known.reading = true;
   if (fresh) changed();
-  Object.assign(known, await askForges(projectId, fresh) ?? { isAsking: false }, { reading: false, readAt: Date.now() });
-  if (known.isAsking) setTimeout(() => { void readForges(projectId); }, ASK_AGAIN_MS);
+  Object.assign(known, (await askForges(projectId, fresh)) ?? { isAsking: false }, { reading: false, readAt: Date.now() });
+  if (known.isAsking)
+    setTimeout(() => {
+      void readForges(projectId);
+    }, ASK_AGAIN_MS);
   changed();
   settle(projectId);
 }
@@ -168,8 +171,11 @@ function hostsOfNeither(on: RepoForges | null): string[] | null {
 
 /** Worktrees lists the repositories by name: in the row they stay where the other views have them, the ones inside a folder last. */
 function inProjectOrder(projectId: string, repos: readonly RepoTabRepo[]): RepoTabRepo[] {
-  const paths = (forges.get(projectId)?.list ?? []).map(repo => repo.path);
-  const place = (repo: RepoTabRepo): number => { const at = paths.indexOf(repo.path); return at < 0 ? paths.length : at; };
+  const paths = (forges.get(projectId)?.list ?? []).map((repo) => repo.path);
+  const place = (repo: RepoTabRepo): number => {
+    const at = paths.indexOf(repo.path);
+    return at < 0 ? paths.length : at;
+  };
   return [...repos].sort((a, b) => place(a) - place(b));
 }
 

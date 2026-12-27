@@ -22,7 +22,9 @@ export function DictationButton({ sessionId }: { sessionId: string }) {
   const isBusy = phase !== 'idle' && !isListening;
   return (
     <Pressable
-      onPress={() => { void (isListening ? finishDictation() : startDictation(sessionId)); }}
+      onPress={() => {
+        void (isListening ? finishDictation() : startDictation(sessionId));
+      }}
       disabled={isBusy}
       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       style={({ pressed }) => [styles.button, isListening && styles.on, pressed && styles.pressed]}
@@ -31,9 +33,7 @@ export function DictationButton({ sessionId }: { sessionId: string }) {
       accessibilityHint={isListening ? 'What you said goes into the message; nothing is sent' : 'Your computer writes what you say into the message'}
       accessibilityState={{ disabled: isBusy, busy: isHere && isBusy }}
     >
-      {isHere && isBusy
-        ? <ActivityIndicator size="small" color={colors.accent} />
-        : <Ionicons name={isListening ? 'checkmark' : 'mic-outline'} size={20} color={isListening ? chrome.button.text : colors.textDim} />}
+      {isHere && isBusy ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name={isListening ? 'checkmark' : 'mic-outline'} size={20} color={isListening ? chrome.button.text : colors.textDim} />}
     </Pressable>
   );
 }

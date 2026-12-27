@@ -13,16 +13,32 @@ type Call = [string, ...unknown[]];
 function recordingController(patch: Partial<FindState> = {}) {
   const calls: Call[] = [];
   const state: FindState = {
-    shown: true, query: 'abc', options: { matchCase: false, wholeWord: false, isRegex: false },
-    status: { total: 3, active: 0 }, error: '', focusToken: 0, ...patch,
+    shown: true,
+    query: 'abc',
+    options: { matchCase: false, wholeWord: false, isRegex: false },
+    status: { total: 3, active: 0 },
+    error: '',
+    focusToken: 0,
+    ...patch,
   };
-  const note = (name: string) => (...args: unknown[]) => { calls.push([name, ...args]); };
+  const note =
+    (name: string) =>
+    (...args: unknown[]) => {
+      calls.push([name, ...args]);
+    };
   const controller: FindController = {
     getState: () => state,
     subscribe: () => () => {},
-    open: note('open'), close: note('close'), isOpen: () => state.shown, focus: note('focus'), setQuery: note('setQuery'),
-    toggle: note('toggle'), step: note('step'), refresh: note('refresh'),
-    browseHistory: note('browseHistory'), dispose: note('dispose'),
+    open: note('open'),
+    close: note('close'),
+    isOpen: () => state.shown,
+    focus: note('focus'),
+    setQuery: note('setQuery'),
+    toggle: note('toggle'),
+    step: note('step'),
+    refresh: note('refresh'),
+    browseHistory: note('browseHistory'),
+    dispose: note('dispose'),
   };
   return { controller, calls };
 }
@@ -54,7 +70,11 @@ describe('on macOS', () => {
     const { controller, calls } = recordingController();
     render(<FindWidget controller={controller} />);
     for (const code of ['KeyC', 'KeyW', 'KeyR']) fireEvent.keyDown(field(), { key: code, code, altKey: true, metaKey: true });
-    expect(calls).toEqual([['toggle', 'matchCase'], ['toggle', 'wholeWord'], ['toggle', 'isRegex']]);
+    expect(calls).toEqual([
+      ['toggle', 'matchCase'],
+      ['toggle', 'wholeWord'],
+      ['toggle', 'isRegex'],
+    ]);
     // Alt alone is not the Mac's chord, and Ctrl in it spoils it.
     fireEvent.keyDown(field(), { key: 'c', code: 'KeyC', altKey: true });
     fireEvent.keyDown(field(), { key: 'c', code: 'KeyC', altKey: true, metaKey: true, ctrlKey: true });
@@ -66,7 +86,10 @@ describe('on macOS', () => {
     render(<FindWidget controller={controller} />);
     fireEvent.keyDown(field(), { key: 'g', code: 'KeyG', metaKey: true });
     fireEvent.keyDown(field(), { key: 'g', code: 'KeyG', metaKey: true, shiftKey: true });
-    expect(calls).toEqual([['step', 1], ['step', -1]]);
+    expect(calls).toEqual([
+      ['step', 1],
+      ['step', -1],
+    ]);
     fireEvent.keyDown(field(), { key: 'g', code: 'KeyG', metaKey: true, ctrlKey: true });
     fireEvent.keyDown(field(), { key: 'g', code: 'KeyG', metaKey: true, altKey: true });
     expect(calls).toHaveLength(2);
@@ -101,10 +124,13 @@ describe('off macOS', () => {
     fireEvent.keyDown(field(), { key: 'F3' });
     fireEvent.keyDown(field(), { key: 'F3', shiftKey: true });
     fireEvent.keyDown(field(), { key: 'g', code: 'KeyG', metaKey: true });
-    expect(calls).toEqual([['step', 1], ['step', -1]]);
+    expect(calls).toEqual([
+      ['step', 1],
+      ['step', -1],
+    ]);
   });
 
-  test('Alt with Ctrl or Cmd is not the options\' chord', () => {
+  test("Alt with Ctrl or Cmd is not the options' chord", () => {
     const { controller, calls } = recordingController();
     render(<FindWidget controller={controller} />);
     fireEvent.keyDown(field(), { key: 'c', code: 'KeyC', altKey: true, ctrlKey: true });
@@ -117,7 +143,10 @@ describe('off macOS', () => {
     render(<FindWidget controller={controller} />);
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
     fireEvent.keyDown(field(), { key: 'ArrowDown' });
-    expect(calls).toEqual([['browseHistory', -1], ['browseHistory', 1]]);
+    expect(calls).toEqual([
+      ['browseHistory', -1],
+      ['browseHistory', 1],
+    ]);
     for (const modifier of ['shiftKey', 'altKey', 'metaKey', 'ctrlKey']) {
       fireEvent.keyDown(field(), { key: 'ArrowUp', [modifier]: true });
       fireEvent.keyDown(field(), { key: 'ArrowDown', [modifier]: true });
@@ -136,7 +165,10 @@ describe('off macOS', () => {
     fireEvent.keyDown(field(), { key: 'Enter', altKey: true });
     fireEvent.keyDown(field(), { key: 'Enter', metaKey: true });
     fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Enter' });
-    expect(calls).toEqual([['step', 1], ['step', -1]]);
+    expect(calls).toEqual([
+      ['step', 1],
+      ['step', -1],
+    ]);
   });
 
   test('a key the bar does not know goes on to the page untouched', () => {
@@ -177,12 +209,14 @@ describe('the bar', () => {
 
   test('a shown bar takes the focus and selects its text when the token moves', () => {
     const { controller } = recordingController({ focusToken: 1 });
-    act(() => { render(<FindWidget controller={controller} />); });
+    act(() => {
+      render(<FindWidget controller={controller} />);
+    });
     expect(document.activeElement).toBe(field());
     expect(field().selectionEnd).toBe(3);
   });
 
-  test('without a navigator the bar is not the Mac\'s', () => {
+  test("without a navigator the bar is not the Mac's", () => {
     vi.stubGlobal('navigator', undefined);
     try {
       render(<FindWidget controller={recordingController().controller} />);

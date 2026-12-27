@@ -50,11 +50,9 @@ test('pairing registers the phone and returns the desktop hello', async () => {
 test('a wrong or used pairing code is rejected with a message to act on', async () => {
   const desktop = new FakeDesktop();
   desktop.openPairing();
-  await expect(pairWithDesktop(linkTo(desktop), nacl.randomBytes(32), 'Phone', { socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS }))
-    .rejects.toMatchObject({ reason: 'pairing-failed' });
+  await expect(pairWithDesktop(linkTo(desktop), nacl.randomBytes(32), 'Phone', { socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS })).rejects.toMatchObject({ reason: 'pairing-failed' });
   const closed = new FakeDesktop();
-  await expect(pairWithDesktop(linkTo(closed), nacl.randomBytes(32), 'Phone', { socketFactory: closed.factory }))
-    .rejects.toThrow('The pairing code is no longer valid. Show a new one on the computer.');
+  await expect(pairWithDesktop(linkTo(closed), nacl.randomBytes(32), 'Phone', { socketFactory: closed.factory })).rejects.toThrow('The pairing code is no longer valid. Show a new one on the computer.');
 });
 
 test('a desktop without the key from the QR code is refused', async () => {
@@ -79,7 +77,9 @@ test('requests get their replies, errors reject, and events arrive', async () =>
   const desktop = new FakeDesktop();
   const device = await pairedPhone(desktop);
   desktop.methods['get-projects'] = (archived: boolean) => [{ projectPath: '/p', archived }];
-  desktop.methods['get-stats'] = () => { throw new Error('stats-cache.json is missing'); };
+  desktop.methods['get-stats'] = () => {
+    throw new Error('stats-cache.json is missing');
+  };
   const events: any[] = [];
   const client = new RemoteClient({ link: linkTo(desktop), device, socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS, onEvent: (e, args) => events.push([e, ...args]) });
   await client.start();
@@ -113,7 +113,14 @@ test('a slow reply times out', async () => {
     const slow = client.request('get-usage', [], { timeoutMs: 50 });
     await jest.advanceTimersByTimeAsync(20);
     let settled = false;
-    slow.then(() => { settled = true; }, () => { settled = true; });
+    slow.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
     await jest.advanceTimersByTimeAsync(5);
     expect(settled).toBe(false);
     jest.advanceTimersByTime(25);
@@ -178,7 +185,8 @@ test('a connection that keeps dropping soon after it opens waits longer each tim
 });
 
 const ends: [string, (desktop: FakeDesktop, client: RemoteClient) => void][] = [
-  ['dropped', (desktop) => desktop.closeAll(1006)], ['closed on this side', (_desktop, client) => client.stop()],
+  ['dropped', (desktop) => desktop.closeAll(1006)],
+  ['closed on this side', (_desktop, client) => client.stop()],
 ];
 test.each(ends)('what was asked of a connection that is %s ends as lost, not as late', async (_name, end) => {
   const desktop = new FakeDesktop();

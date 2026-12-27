@@ -52,7 +52,13 @@ const NEVER_RAN = { state: 'idle' as const, startedAt: null, endedAt: null, exit
 function taskItem(folder: string, { label, run, supported, error }: TaskList['tasks'][number]): TaskItem {
   const { state, startedAt, endedAt, exitCode, stopRequested } = { ...NEVER_RAN, ...run };
   return {
-    folder, name: label, state, startedAt, endedAt, exitCode, isStopping: stopRequested,
+    folder,
+    name: label,
+    state,
+    startedAt,
+    endedAt,
+    exitCode,
+    isStopping: stopRequested,
     ...(!supported && { cannotRun: error || 'Axiboard cannot run it' }),
   };
 }
@@ -64,7 +70,7 @@ export const tasksReader: SourceReader<TasksSource, 'now'> = {
     const lists = Object.entries(await ask<Record<string, TaskList>>('list-tasks-for-projects', [...new Set([root, ...folders])]));
     return {
       value: {
-        tasks: lists.flatMap(([folder, { tasks }]) => tasks.map(task => taskItem(folder, task))),
+        tasks: lists.flatMap(([folder, { tasks }]) => tasks.map((task) => taskItem(folder, task))),
         unread: lists.flatMap(([folder, { error }]) => (error ? { folder, message: error } : [])),
       },
     };
@@ -102,14 +108,17 @@ export function schedulesReader({ pausedReason, isKnown }: SchedulesDeps): Sourc
     async read({ id }, { ask, now }) {
       const all = listIn(await ask<ListedSchedule[]>('list-schedules'), 'the schedules');
       const at = now();
-      const schedules = all.filter(({ projectId }) => projectId === id).map((schedule): ScheduleItem => ({
-        id: schedule.id, name: schedule.name,
-        nextAt: nextDueAt(schedule, at),
-        paused: pauseOf(schedule, pausedReason, at),
-        lastRunAt: schedule.lastRunAt,
-        lastSessionId: schedule.lastSessionId && isKnown(schedule.lastSessionId) ? schedule.lastSessionId : null,
-        skipped: skippedOf(schedule),
-      }));
+      const schedules = all
+        .filter(({ projectId }) => projectId === id)
+        .map((schedule): ScheduleItem => ({
+          id: schedule.id,
+          name: schedule.name,
+          nextAt: nextDueAt(schedule, at),
+          paused: pauseOf(schedule, pausedReason, at),
+          lastRunAt: schedule.lastRunAt,
+          lastSessionId: schedule.lastSessionId && isKnown(schedule.lastSessionId) ? schedule.lastSessionId : null,
+          skipped: skippedOf(schedule),
+        }));
       return { value: { schedules } };
     },
   };
@@ -120,7 +129,9 @@ export function schedulesReader({ pausedReason, isKnown }: SchedulesDeps): Sourc
 /** The status bar measures every 15 seconds: its last measurement is as good, and the computer is not made to measure twice. */
 const MEASURED_MS = 20_000;
 
-interface Measured { owners: { kind: string; id: string; type: string; rssBytes: number; cpu: number | null }[] }
+interface Measured {
+  owners: { kind: string; id: string; type: string; rssBytes: number; cpu: number | null }[];
+}
 
 export function processesReader({ titleOf }: { titleOf: (sessionId: string) => string }): SourceReader<ProcessesSource, 'now'> {
   return {
@@ -129,9 +140,14 @@ export function processesReader({ titleOf }: { titleOf: (sessionId: string) => s
     async read(_project, { ask, sessionIds }) {
       const { owners } = await ask<Measured>('get-process-usage', MEASURED_MS);
       const own = sessionIds();
-      const sessions = owners.filter(({ kind, id }) => kind === 'session' && own.has(id)).map(({ id, type, rssBytes, cpu }) => ({
-        sessionId: id, session: titleOf(id) || (type === 'terminal' ? 'Terminal' : ''), bytes: rssBytes, cpu,
-      }));
+      const sessions = owners
+        .filter(({ kind, id }) => kind === 'session' && own.has(id))
+        .map(({ id, type, rssBytes, cpu }) => ({
+          sessionId: id,
+          session: titleOf(id) || (type === 'terminal' ? 'Terminal' : ''),
+          bytes: rssBytes,
+          cpu,
+        }));
       return { value: { sessions } };
     },
   };

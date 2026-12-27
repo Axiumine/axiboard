@@ -16,12 +16,21 @@ export class Going {
   constructor(ends: AbortSignal, isGoing: () => boolean) {
     this.#ends = ends;
     this.#isGoing = isGoing;
-    ends.addEventListener('abort', () => { this.#wake(); }, { once: true });
+    ends.addEventListener(
+      'abort',
+      () => {
+        this.#wake();
+      },
+      { once: true },
+    );
   }
 
   /** The signal of the stretch there is, once there is one. A stop ends the call. */
   async next(): Promise<AbortSignal> {
-    while (!this.#ends.aborted && !this.#isGoing()) await new Promise<void>((go) => { this.#wake = go; });
+    while (!this.#ends.aborted && !this.#isGoing())
+      await new Promise<void>((go) => {
+        this.#wake = go;
+      });
     if (this.#ends.aborted) refuse(CANCELLED);
     if (this.#stretch.signal.aborted) this.#stretch = new AbortController();
     return AbortSignal.any([this.#ends, this.#stretch.signal]);

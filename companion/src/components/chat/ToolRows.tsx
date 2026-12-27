@@ -18,10 +18,15 @@ import { ResultImage } from './ImageTiles';
 import { useOpenFile } from './OpenFile';
 
 const BULLETS: Record<ToolKind, string> = {
-  read: '#80c0e0', search: '#80c0e0', websearch: '#80c0e0', fetch: '#80c0e0',
+  read: '#80c0e0',
+  search: '#80c0e0',
+  websearch: '#80c0e0',
+  fetch: '#80c0e0',
   command: '#e0aa63',
-  edit: '#c77dd1', write: '#c77dd1',
-  agent: colors.textDim, other: colors.textDim,
+  edit: '#c77dd1',
+  write: '#c77dd1',
+  agent: colors.textDim,
+  other: colors.textDim,
 };
 
 function Output({ text, error, markKey }: { text: string; error?: boolean; markKey: string }) {
@@ -38,7 +43,10 @@ function DiffLines({ toolId, lines, more }: { toolId: string; lines: { sign: str
   const texts = lines.map((line) => `${line.sign}  ${line.text}`);
   const starts: number[] = [];
   let at = 0;
-  for (const text of texts) { starts.push(at); at += text.length + 1; }
+  for (const text of texts) {
+    starts.push(at);
+    at += text.length + 1;
+  }
   return (
     <View>
       {texts.map((text, i) => (
@@ -63,20 +71,24 @@ function Details({ tool, width }: { tool: ToolItem; width: number }) {
       {command ? <MarkedText markKey={`${tool.id}:command`} text={`$ ${command}`} style={[styles.mono, styles.command]} selectable /> : null}
       {diff && diff.lines.length ? <DiffLines toolId={tool.id} lines={diff.lines} more={diff.more} /> : null}
       {kind === 'read' && !tool.error && tool.lines ? (
-        <Text style={styles.faint}>Read {tool.lines} {tool.lines === 1 ? 'line' : 'lines'}</Text>
+        <Text style={styles.faint}>
+          Read {tool.lines} {tool.lines === 1 ? 'line' : 'lines'}
+        </Text>
       ) : tool.result && (!diff || tool.error) ? (
         <Output text={tool.result} error={tool.error} markKey={`${tool.id}:result`} />
       ) : null}
       {tool.images?.map((_, index) => (
-        <View key={index} style={styles.shot}><ResultImage images={tool.images!} index={index} width={Math.min(width, 320)} /></View>
+        <View key={index} style={styles.shot}>
+          <ResultImage images={tool.images!} index={index} width={Math.min(width, 320)} />
+        </View>
       ))}
       {!tool.result && !command && !diff?.lines.length && !tool.images ? <Text style={styles.faint}>{tool.summary || 'No details'}</Text> : null}
       {file && openFile ? (
         <Pressable onPress={() => openFile(file)} hitSlop={{ top: 6, bottom: 6 }} style={({ pressed }) => [styles.open, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Open ${file}`}>
-          {isFolderPath(file)
-            ? <ActionIcon name="folderSearch" size={14} color={colors.accent} />
-            : <Ionicons name="document-text-outline" size={14} color={colors.accent} />}
-          <Text style={styles.openText} numberOfLines={1}>Open {baseName(file)}</Text>
+          {isFolderPath(file) ? <ActionIcon name="folderSearch" size={14} color={colors.accent} /> : <Ionicons name="document-text-outline" size={14} color={colors.accent} />}
+          <Text style={styles.openText} numberOfLines={1}>
+            Open {baseName(file)}
+          </Text>
         </Pressable>
       ) : null}
     </View>
@@ -105,11 +117,13 @@ export function ToolRow({ tool, running, width, inset }: { tool: ToolItem; runni
         <View style={[styles.bullet, { backgroundColor: tool.error ? colors.danger : BULLETS[kind] }]} />
         <MarkedText markKey={`${tool.id}:name`} text={toolName(tool.name)} style={[styles.name, { color: tool.error ? colors.danger : BULLETS[kind] }]} numberOfLines={1} />
         <MarkedText markKey={`${tool.id}:summary`} text={tool.summary} style={styles.summary} numberOfLines={1} />
-        {running ? <ActivityIndicator size="small" color={colors.textDim} /> : (
-          <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />
-        )}
+        {running ? <ActivityIndicator size="small" color={colors.textDim} /> : <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />}
       </Pressable>
-      {open ? <View style={inset && styles.insetDetails}><Details tool={tool} width={width - (inset ? spacing.md * 2 : 0)} /></View> : null}
+      {open ? (
+        <View style={inset && styles.insetDetails}>
+          <Details tool={tool} width={width - (inset ? spacing.md * 2 : 0)} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -135,7 +149,15 @@ export function ThinkingRow({ id, text, inset }: { id: string; text: string; ins
  * Folded, except while it is the group that is running now, or when the
  * chat's find opened it to show a match. `id` is its row's.
  */
-export function ToolGroup({ id, items, summary, running, active, busy, width }: {
+export function ToolGroup({
+  id,
+  items,
+  summary,
+  running,
+  active,
+  busy,
+  width,
+}: {
   id: string;
   items: ChatItem[];
   summary: string;
@@ -158,12 +180,14 @@ export function ToolGroup({ id, items, summary, running, active, busy, width }: 
         <MarkedText markKey={`${id}:summary`} text={summary} style={styles.groupSummary} numberOfLines={2} />
         {running && busy && !open ? <ActivityIndicator size="small" color={colors.textDim} /> : null}
       </Pressable>
-      {open ? items.map((item, index) => (
-        <View key={item.id} style={styles.groupItem}>
-          {item.kind === 'tool' ? <ToolRow tool={item} running={running && busy && index === last} width={width} inset /> : null}
-          {item.kind === 'thinking' ? <ThinkingRow id={item.id} text={item.text} inset /> : null}
-        </View>
-      )) : null}
+      {open
+        ? items.map((item, index) => (
+            <View key={item.id} style={styles.groupItem}>
+              {item.kind === 'tool' ? <ToolRow tool={item} running={running && busy && index === last} width={width} inset /> : null}
+              {item.kind === 'thinking' ? <ThinkingRow id={item.id} text={item.text} inset /> : null}
+            </View>
+          ))
+        : null}
     </View>
   );
 }

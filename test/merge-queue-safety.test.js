@@ -19,7 +19,7 @@ const { droppedEntries } = require('../src/main/merge-queue/git-mq-dropped');
 const { createGitMqEngine } = require('../src/main/merge-queue/git-mq-engine');
 const { queueSetup, queueState } = require('../src/main/merge-queue/tab-state');
 
-const abandoned = id => ({ id, state: 'rejected', reason: 'abandoned' });
+const abandoned = (id) => ({ id, state: 'rejected', reason: 'abandoned' });
 const json = (value, code = 0) => ({ stdout: JSON.stringify(value), stderr: '', code });
 const item = (id, state, reason) => ({ id, state: reason ? { state, reason } : { state } });
 
@@ -30,10 +30,16 @@ test('an abandoned entry that was dropped reads as withdrawn, until the same com
   assert.equal(await dropped.drop(repo.root, entries, 'b'), false, 'the program cancels that one itself');
   assert.equal(await dropped.drop(repo.root, entries, 'gone'), false);
   assert.equal(await dropped.drop(repo.root, entries, 'a'), true);
-  assert.deepEqual((await dropped.read(repo.root, entries)).map(one => one.reason), ['cancelled', 'check-failed']);
+  assert.deepEqual(
+    (await dropped.read(repo.root, entries)).map((one) => one.reason),
+    ['cancelled', 'check-failed'],
+  );
   await dropped.restore(repo.root, 'b');
   await dropped.restore(repo.root, 'a');
-  assert.deepEqual((await dropped.read(repo.root, entries)).map(one => one.reason), ['abandoned', 'check-failed']);
+  assert.deepEqual(
+    (await dropped.read(repo.root, entries)).map((one) => one.reason),
+    ['abandoned', 'check-failed'],
+  );
   // A file that cannot be read drops nothing.
   fs.writeFileSync(path.join(repo.root, '.git', 'mq', 'axiboard-dropped.json'), '{');
   assert.equal((await dropped.read(repo.root, entries))[0].reason, 'abandoned');
@@ -57,8 +63,8 @@ test('an abandoned entry is taken out, and one a commit replaced leaves too', as
     cancel: () => ({ stdout: '', stderr: "error: item 'x' not found\n", code: 1 }),
     submit: () => json({ id: 'new', state: { state: 'queued' } }),
   };
-  const engine = createGitMqEngine({ run: async args => answers[args[0]](), git: runGit, platform: 'linux' });
-  const reasons = async () => (await engine.status(repo.root)).entries.map(entry => entry.reason);
+  const engine = createGitMqEngine({ run: async (args) => answers[args[0]](), git: runGit, platform: 'linux' });
+  const reasons = async () => (await engine.status(repo.root)).entries.map((entry) => entry.reason);
   await engine.submit(repo.root, { session: 's', owner: 'o', replaces: 'old' });
   assert.deepEqual(await reasons(), ['cancelled', 'abandoned']);
   assert.equal((await engine.cancel(repo.root, 'other')).entry.reason, 'cancelled');
@@ -75,7 +81,7 @@ test('a commit that changes .mq.toml is told apart, sent or waiting', async () =
   assert.equal(await changesConfig(runGit, w.one, 'main', head(w.one)), true);
   assert.equal(await changesConfig(runGit, w.one, 'no-such-branch', head(w.one)), false);
   const entry = (commit, state = 'queued') => ({ name: 'one', title: 'feat: gate', commit, state });
-  const status = entries => ({ targetBranch: 'main', entries });
+  const status = (entries) => ({ targetBranch: 'main', entries });
   assert.match(await configChange(runGit, w.repo.root, status([entry(null), entry(plain), entry(head(w.one))])), /"feat: gate" changes \.mq\.toml/);
   assert.equal(await configChange(runGit, w.repo.root, status([entry(head(w.one), 'landed')])), null);
   const refused = await w.call('s1', 'land');
@@ -113,14 +119,18 @@ test('the sender reads why after its time, though the queue refuses the claim', 
   const first = (await w.call('s1', 'land')).value;
   w.engine.reject(first.id);
   const { QueueError } = require('../src/main/merge-queue/engine');
-  w.engine.claim = async () => { throw new QueueError('claimed', 'This failure is with whoever submitted it.'); };
+  w.engine.claim = async () => {
+    throw new QueueError('claimed', 'This failure is with whoever submitted it.');
+  };
   assert.ok((await w.call('s1', 'take_failure')).text.includes(`Entry ${first.id} was rejected`));
-  w.engine.claim = async () => { throw new QueueError('failed', 'locked'); };
+  w.engine.claim = async () => {
+    throw new QueueError('failed', 'locked');
+  };
   assert.equal((await w.call('s1', 'take_failure')).error, 'locked');
 });
 
 test('a worktree with later work is not given to a fixer', async () => {
-  for (const spoil of [w => commit(w.one, { 'wip.txt': 'x' }, 'WIP'), w => fs.writeFileSync(path.join(w.one, 'draft.txt'), 'x')]) {
+  for (const spoil of [(w) => commit(w.one, { 'wip.txt': 'x' }, 'WIP'), (w) => fs.writeFileSync(path.join(w.one, 'draft.txt'), 'x')]) {
     const w = fixerWorld();
     const id = await w.rejected();
     const rejected = head(w.one);
@@ -133,13 +143,18 @@ test('a worktree with later work is not given to a fixer', async () => {
 
 test('the tab says what cannot be retried and who shares the repository', async () => {
   const entries = [{ id: 'a', name: 'a', state: 'rejected', reason: 'abandoned', submittedBy: null, session: null, ownerExpiresAt: null }];
-  const state = await queueState({
-    service: {
-      view: () => ({ enabled: true, repository: '/repo', landing: 'approve', status: { targetBranch: 'main', entries, blocked: [] } }),
-      sharing: () => [{ name: 'Other', landing: 'approve', config: null }],
+  const state = await queueState(
+    {
+      service: {
+        view: () => ({ enabled: true, repository: '/repo', landing: 'approve', status: { targetBranch: 'main', entries, blocked: [] } }),
+        sharing: () => [{ name: 'Other', landing: 'approve', config: null }],
+      },
+      engine: { failures: async () => [] },
+      host: { squadMembers: () => [] },
+      fixers: { fixOf: () => null, auto: () => false },
     },
-    engine: { failures: async () => [] }, host: { squadMembers: () => [] }, fixers: { fixOf: () => null, auto: () => false },
-  }, 'p');
+    'p',
+  );
   assert.equal(state.items[0].failure.retry, false);
   assert.deepEqual(state.sharedWith, ['Other']);
 });
@@ -149,7 +164,10 @@ test('before it is turned on: the whole command, the own file and who has the qu
   const bare = makeRepo({ 'package.json': '{"scripts":{"test":"node --test"}}', 'package-lock.json': '{}' });
   fs.writeFileSync(path.join(bare.root, '.mq.toml'), 'written');
   const deps = {
-    git: runGit, store: memoryStore(), program: () => 'git-mq', checkCommand: () => '',
+    git: runGit,
+    store: memoryStore(),
+    program: () => 'git-mq',
+    checkCommand: () => '',
     service: {
       repositories: async () => [repo.root, bare.root],
       sharing: (_projectId, root) => (root === bare.root ? [{ name: 'Shop', landing: 'approve', config: 'written' }] : []),

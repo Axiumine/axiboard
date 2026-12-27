@@ -30,7 +30,10 @@ test('the paths go to hg through a list file that is removed, never an empty one
   });
   assert.equal(given, 'path:a b\0path:-x');
   assert.equal(fs.existsSync(list), false);
-  await assert.rejects(withPatterns([], async () => ''), /No files/);
+  await assert.rejects(
+    withPatterns([], async () => ''),
+    /No files/,
+  );
 });
 
 test('a rename is two paths', () => {

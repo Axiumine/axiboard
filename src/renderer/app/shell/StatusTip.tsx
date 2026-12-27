@@ -40,7 +40,14 @@ function TipBox({ shown, onEnter, onLeave, onOpened }: Readonly<{ shown: Shown; 
     <div ref={box} className="sidebar-tip status-tip" role="tooltip" style={{ left, bottom: window.innerHeight - top + GAP }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
       <span>{text}</span>
       {kind ? (
-        <button type="button" className="status-tip-window" onClick={() => { onOpened(); void window.api.openToolWindow(kind); }}>
+        <button
+          type="button"
+          className="status-tip-window"
+          onClick={() => {
+            onOpened();
+            void window.api.openToolWindow(kind);
+          }}
+        >
           {svgElements(ICONS.popOut(13))}
           <span>Open in its own window</span>
         </button>
@@ -61,21 +68,38 @@ export interface StatusTip {
 export function useStatusTip(): StatusTip {
   const [shown, setShown] = useState<Shown | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const stop = (): void => { clearTimeout(timer.current); };
-  const later = (ms: number, run: () => void): void => { stop(); timer.current = setTimeout(run, ms); };
+  const stop = (): void => {
+    clearTimeout(timer.current);
+  };
+  const later = (ms: number, run: () => void): void => {
+    stop();
+    timer.current = setTimeout(run, ms);
+  };
   useEffect(() => stop, []);
 
-  const hide = (): void => { stop(); setShown(null); };
-  const leave = (): void => { later(HIDE_AFTER_MS, hide); };
+  const hide = (): void => {
+    stop();
+    setShown(null);
+  };
+  const leave = (): void => {
+    later(HIDE_AFTER_MS, hide);
+  };
   const over = (event: MouseEvent<HTMLElement>): void => {
     const part = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tip]') : null;
     const text = part?.dataset.tip;
     if (!part || !text) return;
-    const show = (): void => { setShown({ text, window: part.closest<HTMLElement>('[data-window]')?.dataset.window, part }); };
+    const show = (): void => {
+      setShown({ text, window: part.closest<HTMLElement>('[data-window]')?.dataset.window, part });
+    };
     // Already reading along the bar: the next one shows at once.
-    if (shown) { stop(); show(); } else later(SHOW_AFTER_MS, show);
+    if (shown) {
+      stop();
+      show();
+    } else later(SHOW_AFTER_MS, show);
   };
-  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => { if (event.key === 'Escape') hide(); });
+  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Escape') hide();
+  });
   useGlobalEvent('window', 'blur', hide);
   useGlobalEvent('window', 'resize', hide);
 

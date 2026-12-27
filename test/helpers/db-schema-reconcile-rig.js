@@ -27,7 +27,8 @@ function loadDbModule(dataDir) {
 }
 
 function inspectDb(dataDir) {
-  const r = runInElectronNode(`
+  const r = runInElectronNode(
+    `
     const Database = require('better-sqlite3');
     const db = new Database(require('path').join(process.env.AXIBOARD_DATA_DIR, 'axiboard.db'), { readonly: true });
     console.log(JSON.stringify({
@@ -39,7 +40,9 @@ function inspectDb(dataDir) {
       metaCount: db.prepare('SELECT COUNT(*) AS n FROM cache_meta').get().n,
       version: db.prepare("SELECT value FROM settings WHERE key = 'db_version'").get()?.value,
     }));
-  `, dataDir);
+  `,
+    dataDir,
+  );
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }

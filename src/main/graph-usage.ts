@@ -19,9 +19,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { resolve, win32 } from 'node:path';
 import { isWithin } from './disk-usage';
-import type {
-  CbmCaller, GraphError, GraphProject, GraphUsageAnswer, GraphUsageOptions, GraphUsageService, ListedGraph, OwnedGraph, ReindexResult, RemoveResult,
-} from './graph-usage-types';
+import type { CbmCaller, GraphError, GraphProject, GraphUsageAnswer, GraphUsageOptions, GraphUsageService, ListedGraph, OwnedGraph, ReindexResult, RemoveResult } from './graph-usage-types';
 import type { IpcMainLike } from './ipc/handler-types';
 import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
 
@@ -33,20 +31,27 @@ type Exists = (p: string) => boolean;
 const MAX_AGE_MS = 5 * 60 * 1000;
 const PAGE = 500;
 const STATES = new Set<unknown>(['project', 'loose', 'gone']);
-const NOT_A_PROJECTS = 'This graph is not of a project\'s folder';
+const NOT_A_PROJECTS = "This graph is not of a project's folder";
 // Where a computer puts disks and cloud drives that can be away for a while.
 const VOLUMES = [/^\/Volumes\/[^/]+/, /^\/mnt\/[^/]+/, /^\/(?:run\/)?media\/[^/]+\/[^/]+/, /^\/.+\/Library\/CloudStorage\/[^/]+/];
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 
 function realOrResolved(p: string): string {
-  try { return realpathSync(p); } catch { return resolve(p); }
+  try {
+    return realpathSync(p);
+  } catch {
+    return resolve(p);
+  }
 }
 
 /** Whether a folder is on a disk (or a cloud drive) that is not there now: it may come back. */
 function onMissingVolume(folder: string, exists: Exists, platform: string): boolean {
   if (platform === 'win32') return !exists(win32.parse(folder).root);
-  return VOLUMES.some(volume => { const [mount] = volume.exec(folder) ?? []; return mount !== undefined && !exists(mount); });
+  return VOLUMES.some((volume) => {
+    const [mount] = volume.exec(folder) ?? [];
+    return mount !== undefined && !exists(mount);
+  });
 }
 
 interface ProjectFolder {
@@ -57,17 +62,12 @@ interface ProjectFolder {
 
 /** The project folder `real` is, or else the closest one around it. */
 function closest(folders: ProjectFolder[], real: string): ProjectFolder | undefined {
-  return folders.filter(f => isWithin(real, f.real)).sort((a, b) => b.real.length - a.real.length)[0];
+  return folders.filter((f) => isWithin(real, f.real)).sort((a, b) => b.real.length - a.real.length)[0];
 }
 
 /** Each graph with its size and whose it is, the largest first. */
-function ownGraphs(
-  graphs: ListedGraph[],
-  projects: GraphProject[],
-  { exists = existsSync, platform = process.platform }: { exists?: Exists; platform?: string } = {},
-): OwnedGraph[] {
-  const folders = projects.flatMap(project => [project.root, ...(project.folders ?? [])]
-    .map((folder): ProjectFolder => ({ project, folder, real: realOrResolved(folder) })));
+function ownGraphs(graphs: ListedGraph[], projects: GraphProject[], { exists = existsSync, platform = process.platform }: { exists?: Exists; platform?: string } = {}): OwnedGraph[] {
+  const folders = projects.flatMap((project) => [project.root, ...(project.folders ?? [])].map((folder): ProjectFolder => ({ project, folder, real: realOrResolved(folder) })));
   const own = (graph: ListedGraph & { root_path: string }): OwnedGraph => {
     const real = realOrResolved(graph.root_path);
     const around = closest(folders, real);
@@ -139,15 +139,22 @@ class GraphUsage implements GraphUsageService {
       return { ok: false, error: 'Pick the graphs to delete' };
     }
     let current: OwnedGraph[];
-    try { current = await this.list(); } catch (err) { return { ok: false, error: messageOf(err) }; }
-    const asked = current.filter(graph => graph.state === state && names.includes(graph.name));
-    const found = new Set(asked.map(graph => graph.name));
-    return this.removeAll(asked, names.filter(name => !found.has(name)));
+    try {
+      current = await this.list();
+    } catch (err) {
+      return { ok: false, error: messageOf(err) };
+    }
+    const asked = current.filter((graph) => graph.state === state && names.includes(graph.name));
+    const found = new Set(asked.map((graph) => graph.name));
+    return this.removeAll(
+      asked,
+      names.filter((name) => !found.has(name)),
+    );
   }
 
   /** Index the folder of a project's graph again; resolves when CBM is done. */
   async reindex(name: unknown): Promise<ReindexResult> {
-    const graph = this.graphs?.find(g => g.name === name);
+    const graph = this.graphs?.find((g) => g.name === name);
     if (!graph?.projectId || !graph.folder) return { ok: false, error: NOT_A_PROJECTS };
     try {
       const { job } = await this.options.knowledge.index(graph.projectId, graph.folder, { wait: true });
@@ -182,7 +189,9 @@ class GraphUsage implements GraphUsageService {
   private measureAgain(): void {
     const next = this.idle().then(() => this.measure());
     this.running = next;
-    void next.then(() => { if (this.running === next) this.running = null; });
+    void next.then(() => {
+      if (this.running === next) this.running = null;
+    });
   }
 
   /** The graph Axiboard made of a project's folder goes as from its Node Knowledge tab; any other, from CBM. */
@@ -204,7 +213,7 @@ class GraphUsage implements GraphUsageService {
         result.failed.push({ name: graph.name, error: messageOf(err) });
       }
     }
-    this.graphs = this.graphs?.filter(graph => !result.deleted.includes(graph.name)) ?? null;
+    this.graphs = this.graphs?.filter((graph) => !result.deleted.includes(graph.name)) ?? null;
     this.measureAgain();
     return result;
   }

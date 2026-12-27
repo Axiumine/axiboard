@@ -37,16 +37,13 @@ const isDirectory = (p: string): boolean => !!fs.statSync(p, { throwIfNoEntry: f
 /** Whether merging the commit into the base would change nothing. git older than 2.38 cannot say. */
 async function addsNothing(repo: string, { base, head }: MergedClaim, env?: NodeJS.ProcessEnv): Promise<boolean> {
   const opts = env ? [{ env }] : [];
-  const [merged, tree] = await Promise.all([
-    git.run(['merge-tree', '--write-tree', base, head], repo, ...opts),
-    git.run(['rev-parse', '--verify', `${base}^{tree}`], repo, ...opts),
-  ]);
+  const [merged, tree] = await Promise.all([git.run(['merge-tree', '--write-tree', base, head], repo, ...opts), git.run(['rev-parse', '--verify', `${base}^{tree}`], repo, ...opts)]);
   return merged.split('\n')[0] === tree;
 }
 
 /** Whether every commit of its own is in the base under another name, even if the base changed the same lines later. */
 async function everyCommitIsThere(repo: string, { base, head }: MergedClaim, env?: NodeJS.ProcessEnv): Promise<boolean> {
-  return await git.run(['rev-list', '--count', '--cherry-pick', '--right-only', `${base}...${head}`, '--'], repo, ...(env ? [{ env }] : [])) === '0';
+  return (await git.run(['rev-list', '--count', '--cherry-pick', '--right-only', `${base}...${head}`, '--'], repo, ...(env ? [{ env }] : []))) === '0';
 }
 
 /**
@@ -61,7 +58,7 @@ export async function isContentIn(repo: string, base: string, head: string, env?
 
 /** "origin/main" is "main" to a pull request, and to the branch that is not to be removed. */
 export async function localNameOf(repo: string, base: string): Promise<string> {
-  const remote = (await git.listBranches(repo)).remote.find(item => item.name === base);
+  const remote = (await git.listBranches(repo)).remote.find((item) => item.name === base);
   return remote ? base.slice(remote.remote.length + 1) : base;
 }
 
@@ -71,7 +68,11 @@ async function proofsOf(repo: string, base: string, branches: BranchAt[]): Promi
   await mapLimit(branches, AT_ONCE, async ({ branch, head }) => {
     if (await isContentIn(repo, base, head)) proofs.set(branch, { mergedBy: 'content' });
   });
-  const { found, error } = await mergedPullRequests(repo, await localNameOf(repo, base), branches.filter(item => !proofs.has(item.branch)));
+  const { found, error } = await mergedPullRequests(
+    repo,
+    await localNameOf(repo, base),
+    branches.filter((item) => !proofs.has(item.branch)),
+  );
   for (const [branch, pullRequest] of found) proofs.set(branch, { mergedBy: 'pull-request', pullRequest });
   return { proofs, ...(error && { error }) };
 }
@@ -97,19 +98,27 @@ async function stateOf(item: GitWorktree): Promise<{ exists: boolean; dirty: boo
 
 /** The worktrees whose branch is merged into `wanted` (left empty, the repository's default branch), each with whether it can go now. */
 export async function listMerged({ mainPath, list }: Repository, wanted: unknown) {
-  const base = (typeof wanted === 'string' && wanted.trim()) || await git.defaultBranch(mainPath);
+  const base = (typeof wanted === 'string' && wanted.trim()) || (await git.defaultBranch(mainPath));
   if (!base) return { error: 'This repository has no main or master branch: pick a base branch' };
   let merged: Set<string>;
-  try { merged = new Set(await git.mergedBranches(mainPath, base)); } catch (err) { return { error: messageOf(err) }; }
+  try {
+    merged = new Set(await git.mergedBranches(mainPath, base));
+  } catch (err) {
+    return { error: messageOf(err) };
+  }
   const baseLocal = await localNameOf(mainPath, base);
-  const others = list.filter(item => !item.isMain && item.branch && item.branch !== baseLocal);
-  const { proofs, error } = await proofsOf(mainPath, base, others.filter(item => !merged.has(item.branch)));
+  const others = list.filter((item) => !item.isMain && item.branch && item.branch !== baseLocal);
+  const { proofs, error } = await proofsOf(
+    mainPath,
+    base,
+    others.filter((item) => !merged.has(item.branch)),
+  );
   const baseTip = await git.run(['rev-parse', '--verify', '--quiet', `${base}^{commit}`], mainPath).catch(() => '');
-  const candidates = others.filter(item => merged.has(item.branch) || proofs.has(item.branch));
+  const candidates = others.filter((item) => merged.has(item.branch) || proofs.has(item.branch));
   const worktrees = await mapLimit(candidates, AT_ONCE, async (item) => {
     const proof = proofs.get(item.branch);
     const { reason, ...state } = await stateOf(item);
-    const fresh = !proof && await isFresh(mainPath, item, baseTip);
+    const fresh = !proof && (await isFresh(mainPath, item, baseTip));
     return { path: item.path, branch: item.branch, ...state, locked: item.locked, eligible: !reason, reason, fresh, ...(proof && { ...proof, head: item.head }) };
   });
   return { ok: true, base, worktrees, ...(error && { note: `Pull requests could not be checked: ${error}` }) };

@@ -32,7 +32,10 @@ test('Impact asks for uncommitted work against HEAD, a branch against its base, 
 });
 
 test('the folder shown: the one picked while attached, else the first indexed, else the first', () => {
-  const folders = [{ path: '/work/web', indexed: false }, { path: '/work/api', indexed: true }];
+  const folders = [
+    { path: '/work/web', indexed: false },
+    { path: '/work/api', indexed: true },
+  ];
   expect(chooseFolder(folders, '/work/web')).toBe('/work/web');
   expect(chooseFolder(folders, '/gone')).toBe('/work/api');
   expect(chooseFolder([{ path: '/work/web' }], undefined)).toBe('/work/web');

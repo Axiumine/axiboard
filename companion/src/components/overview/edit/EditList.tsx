@@ -39,15 +39,13 @@ function Row({ item, ids, isNew, onPick, onRemove }: RowProps) {
     <ReorderItem group={GROUP} id={id} ids={ids} rowKey={id}>
       <View style={[styles.row, isNew && styles.isNew]} nativeID={widgetNode(id)}>
         <ReorderHandle label={title} style={styles.handle} />
-        <Pressable
-          onPress={() => onPick(id)}
-          style={({ pressed }) => [styles.text, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`${title}, ${size}`}
-          accessibilityHint="Changes its size or its place"
-        >
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
-          <Text style={styles.size} numberOfLines={1}>{isWidgetId(id) ? size : 'This version of Axiboard does not have this widget.'}</Text>
+        <Pressable onPress={() => onPick(id)} style={({ pressed }) => [styles.text, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${title}, ${size}`} accessibilityHint="Changes its size or its place">
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text style={styles.size} numberOfLines={1}>
+            {isWidgetId(id) ? size : 'This version of Axiboard does not have this widget.'}
+          </Text>
         </Pressable>
         <Pressable onPress={() => onRemove(id)} style={({ pressed }) => [styles.remove, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Remove ${title}`}>
           <Ionicons name="close" size={20} color={colors.textDim} />
@@ -84,15 +82,39 @@ export function EditList({ store, items, added, aim, onPick }: EditListProps) {
       <ScrollView
         ref={scroll}
         scrollEnabled={!isDragging}
-        onLayout={({ nativeEvent: { layout: { height } } }) => { view.current.height = height; }}
-        onContentSizeChange={(_width, content) => { view.current.content = content; }}
-        onScroll={({ nativeEvent: { contentOffset: { y: offset } } }) => { view.current.offset = offset; }}
+        onLayout={({
+          nativeEvent: {
+            layout: { height },
+          },
+        }) => {
+          view.current.height = height;
+        }}
+        onContentSizeChange={(_width, content) => {
+          view.current.content = content;
+        }}
+        onScroll={({
+          nativeEvent: {
+            contentOffset: { y: offset },
+          },
+        }) => {
+          view.current.offset = offset;
+        }}
         scrollEventThrottle={32}
         contentContainerStyle={styles.content}
       >
         <StartRow store={store} />
-        <View onLayout={({ nativeEvent: { layout: { y: top, height } } }) => { rows.current = { top, height: ids.length ? height / ids.length : 0 }; }}>
-          {items.map((item) => <Row key={item.id} item={item} ids={ids} isNew={added === item.id} onPick={onPick} onRemove={(id) => store.remove(id)} />)}
+        <View
+          onLayout={({
+            nativeEvent: {
+              layout: { y: top, height },
+            },
+          }) => {
+            rows.current = { top, height: ids.length ? height / ids.length : 0 };
+          }}
+        >
+          {items.map((item) => (
+            <Row key={item.id} item={item} ids={ids} isNew={added === item.id} onPick={onPick} onRemove={(id) => store.remove(id)} />
+          ))}
         </View>
         {items.length ? null : <Empty />}
       </ScrollView>

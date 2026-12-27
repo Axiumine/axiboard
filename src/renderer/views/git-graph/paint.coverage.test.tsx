@@ -9,9 +9,19 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  load: vi.fn(() => Promise.resolve()), reload: vi.fn(() => Promise.resolve()), findDrawn: vi.fn(), detailsDrawn: vi.fn(), autoCenter: vi.fn(),
-  renderPanel: vi.fn(), barDrawn: vi.fn(), rowsDrawn: vi.fn(), clearMarks: vi.fn(), autoLoad: vi.fn(), uncommittedOpen: vi.fn((): boolean => false),
-  dragged: { value: undefined as Set<string> | undefined }, held: { set: null as null | ((width: number | null) => void) },
+  load: vi.fn(() => Promise.resolve()),
+  reload: vi.fn(() => Promise.resolve()),
+  findDrawn: vi.fn(),
+  detailsDrawn: vi.fn(),
+  autoCenter: vi.fn(),
+  renderPanel: vi.fn(),
+  barDrawn: vi.fn(),
+  rowsDrawn: vi.fn(),
+  clearMarks: vi.fn(),
+  autoLoad: vi.fn(),
+  uncommittedOpen: vi.fn((): boolean => false),
+  dragged: { value: undefined as Set<string> | undefined },
+  held: { set: null as null | ((width: number | null) => void) },
 }));
 
 vi.mock('./data', () => ({ gitGraphLoadGraph: mocks.load, gitGraphReloadSlice: mocks.reload }));
@@ -22,32 +32,39 @@ vi.mock('./find', async () => {
 vi.mock('./details', async () => {
   const { createElement } = await import('react');
   return {
-    GgDetailsBody: () => createElement('i', { id: 'details-body' }), gitGraphDetailsDrawn: mocks.detailsDrawn, gitGraphIsUncommittedOpen: mocks.uncommittedOpen,
-    gitGraphMaybeAutoCenterDetails: mocks.autoCenter, gitGraphRenderDetailsPanel: mocks.renderPanel,
+    GgDetailsBody: () => createElement('i', { id: 'details-body' }),
+    gitGraphDetailsDrawn: mocks.detailsDrawn,
+    gitGraphIsUncommittedOpen: mocks.uncommittedOpen,
+    gitGraphMaybeAutoCenterDetails: mocks.autoCenter,
+    gitGraphRenderDetailsPanel: mocks.renderPanel,
   };
 });
 vi.mock('./control-bar', async () => {
   const { createElement } = await import('react');
   return {
-    GitGraphControlBar: () => createElement('i', { id: 'bar' }), GitGraphProgressBar: () => createElement('i', { id: 'progress' }),
-    GitGraphProjectFolderButton: () => createElement('b', { id: 'put-under-git' }), gitGraphControlBarDrawn: mocks.barDrawn,
+    GitGraphControlBar: () => createElement('i', { id: 'bar' }),
+    GitGraphProgressBar: () => createElement('i', { id: 'progress' }),
+    GitGraphProjectFolderButton: () => createElement('b', { id: 'put-under-git' }),
+    gitGraphControlBarDrawn: mocks.barDrawn,
   };
 });
 vi.mock('./table', async () => {
   const { createElement } = await import('react');
   return {
-    GitGraphHeader: () => createElement('i', { id: 'header' }), GitGraphTBody: () => createElement('i', { id: 'tbody' }),
-    gitGraphClearFindMarks: mocks.clearMarks, gitGraphDraggedColumns: () => mocks.dragged.value,
-    gitGraphHoldGraphWidth: (_el: Element, set: (width: number | null) => void) => { mocks.held.set = set; },
-    gitGraphRowsDrawn: mocks.rowsDrawn, gitGraphScrollAutoLoad: mocks.autoLoad,
+    GitGraphHeader: () => createElement('i', { id: 'header' }),
+    GitGraphTBody: () => createElement('i', { id: 'tbody' }),
+    gitGraphClearFindMarks: mocks.clearMarks,
+    gitGraphDraggedColumns: () => mocks.dragged.value,
+    gitGraphHoldGraphWidth: (_el: Element, set: (width: number | null) => void) => {
+      mocks.held.set = set;
+    },
+    gitGraphRowsDrawn: mocks.rowsDrawn,
+    gitGraphScrollAutoLoad: mocks.autoLoad,
   };
 });
 
 import { pageDeps } from './page-deps';
-import {
-  GitGraphErrorState, GitGraphHistoryTabs, GitGraphNoFolders, GitGraphSliceErrors, GitGraphTableWrap, gitGraphChangeSelection,
-  gitGraphClearForSelection, gitGraphDetailsKey, gitGraphInlineScrolls, gitGraphPaint, gitGraphRepoColumnWidth, gitGraphRestoreInlineScrolls,
-} from './paint';
+import { GitGraphErrorState, GitGraphHistoryTabs, GitGraphNoFolders, GitGraphSliceErrors, GitGraphTableWrap, gitGraphChangeSelection, gitGraphClearForSelection, gitGraphDetailsKey, gitGraphInlineScrolls, gitGraphPaint, gitGraphRepoColumnWidth, gitGraphRestoreInlineScrolls } from './paint';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
 import { first } from '../../../../testing/must';
@@ -60,8 +77,21 @@ const API = { path: '/work/api', git: true };
 
 function stateOf(extra: object = {}): GgState {
   return stateWith({
-    repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [{ hash: 'h1' }], layout: [], columnWidths: {}, columns: {},
-    checkedHashes: new Set(), findMatches: [], findIndex: -1, loading: false, error: null, detailsData: null, referenceLabelAlignment: '', ...extra,
+    repositories: [SHOP],
+    selectedRepo: SHOP.path,
+    selectedRepos: [SHOP.path],
+    rows: [{ hash: 'h1' }],
+    layout: [],
+    columnWidths: {},
+    columns: {},
+    checkedHashes: new Set(),
+    findMatches: [],
+    findIndex: -1,
+    loading: false,
+    error: null,
+    detailsData: null,
+    referenceLabelAlignment: '',
+    ...extra,
   });
 }
 
@@ -76,10 +106,15 @@ beforeEach(() => {
   mocks.held.set = null;
   localStorage.clear();
   Object.assign(pageDeps, {
-    gitRepoColors: () => ({}), gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({
-      primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo],
+    gitRepoColors: () => ({}),
+    gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({
+      primary: state.selectedRepo,
+      paths: state.selectedRepos ?? [state.selectedRepo],
     }),
-    gitRepoSelectOnly: vi.fn(() => true), gitRepoToggle: vi.fn(() => true), gitGraphRenderSettingsDrawer: vi.fn(), pathBasename: (p: string) => p.split('/').pop() ?? '',
+    gitRepoSelectOnly: vi.fn(() => true),
+    gitRepoToggle: vi.fn(() => true),
+    gitGraphRenderSettingsDrawer: vi.fn(),
+    pathBasename: (p: string) => p.split('/').pop() ?? '',
   });
 });
 afterEach(() => {
@@ -131,7 +166,7 @@ test('the History is the progress bar, the tabs, the control bar, Find and the t
   const host = body();
   const state = stateOf({ referenceLabelAlignment: 'branch-leading' });
   gitGraphPaint(project, state, host);
-  expect([...host.querySelectorAll('i[id], .gg-tab-shell > div')].map(el => el.id || el.className)).toEqual(expect.arrayContaining(['progress', 'bar', 'find', 'header', 'tbody']));
+  expect([...host.querySelectorAll('i[id], .gg-tab-shell > div')].map((el) => el.id || el.className)).toEqual(expect.arrayContaining(['progress', 'bar', 'find', 'header', 'tbody']));
   expect(host.querySelector('.gg-tab-shell')?.classList.contains('gg-ref-align-branch-leading')).toBe(true);
   expect(host.querySelector('#gg-details-docked')).not.toBeNull();
   expect(mocks.barDrawn).toHaveBeenCalledWith(project, state, host);
@@ -195,7 +230,9 @@ test('a record docked is drawn in its host, one inline gets its viewer back in p
   const inlineState = stateOf({ detailsData: { mode: 'single', hash: 'h1' }, detailsLocation: 'inline' });
   const panel = document.createElement('div');
   panel.id = 'gg-details-inline';
-  mocks.rowsDrawn.mockImplementation((_p: unknown, _s: unknown, host: HTMLElement) => { host.appendChild(panel); });
+  mocks.rowsDrawn.mockImplementation((_p: unknown, _s: unknown, host: HTMLElement) => {
+    host.appendChild(panel);
+  });
   gitGraphPaint(project, inlineState, inline);
   expect(mocks.detailsDrawn).toHaveBeenCalledWith(project, inlineState, inline, panel);
   expect(mocks.autoCenter).toHaveBeenCalledWith(inlineState, panel);
@@ -214,7 +251,9 @@ test('painting again keeps the scroll of the table and of the inline panel for t
   text.className = 'gg-details-text';
   const tree = panel.appendChild(document.createElement('div'));
   tree.className = 'gg-file-tree';
-  mocks.rowsDrawn.mockImplementation((_p: unknown, _s: unknown, root: HTMLElement) => { if (!root.contains(panel)) root.appendChild(panel); });
+  mocks.rowsDrawn.mockImplementation((_p: unknown, _s: unknown, root: HTMLElement) => {
+    if (!root.contains(panel)) root.appendChild(panel);
+  });
   gitGraphPaint(project, state, host);
   const wrap = first(host, '.gg-table-wrap');
   wrap.scrollTop = 30;
@@ -255,11 +294,15 @@ test('the key of a record and the scroll positions kept for it', () => {
   expect(text.scrollTop).toBe(5);
 });
 
-test('the table\'s wrapper draws More Commits only when there are more, loads them with a tab around it, and follows the Selection mode', () => {
+test("the table's wrapper draws More Commits only when there are more, loads them with a tab around it, and follows the Selection mode", () => {
   const host = body();
   const state = stateOf({ hasMore: true, selecting: true, loadMoreAutomatically: false });
   const ctx = { project, state, body: host, draw: 1 };
-  const view = render(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
+  const view = render(
+    <GgDrawContext.Provider value={ctx}>
+      <GitGraphTableWrap project={project} state={state} multi={false} />
+    </GgDrawContext.Provider>,
+  );
   const wrap = first(view.container, '.gg-table-wrap');
   expect(wrap.classList.contains('gg-no-select')).toBe(false);
   fireEvent.click(first(view.container, '#gg-load-more'));
@@ -267,7 +310,11 @@ test('the table\'s wrapper draws More Commits only when there are more, loads th
   fireEvent.scroll(wrap);
   expect(mocks.autoLoad).not.toHaveBeenCalled();
   state.loadMoreAutomatically = true;
-  view.rerender(<GgDrawContext.Provider value={{ ...ctx, draw: 2 }}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
+  view.rerender(
+    <GgDrawContext.Provider value={{ ...ctx, draw: 2 }}>
+      <GitGraphTableWrap project={project} state={state} multi={false} />
+    </GgDrawContext.Provider>,
+  );
   fireEvent.scroll(first(view.container, '.gg-table-wrap'));
   expect(mocks.autoLoad).toHaveBeenCalledWith(project, state, host, expect.any(HTMLElement));
   view.unmount();
@@ -288,43 +335,80 @@ test('drawn with no tab around it the wrapper does nothing when its button is pr
 test('the wrapper keeps the width of the graph column: the measured one, the dragged one, the one of the several repositories and the details ceiling', () => {
   const state = stateOf({ columnWidths: { graph: 0, repo: 140 }, repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path] });
   const ctx = { project, state, body: body(), draw: 1 };
-  const view = render(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi /></GgDrawContext.Provider>);
+  const view = render(
+    <GgDrawContext.Provider value={ctx}>
+      <GitGraphTableWrap project={project} state={state} multi />
+    </GgDrawContext.Provider>,
+  );
   const style = () => first(view.container, '.gg-table-wrap').style;
   expect(style().getPropertyValue('--gg-repo-col')).toBe('140px');
   expect(style().getPropertyValue('--gg-graph-width')).toBe('');
-  act(() => { mocks.held.set?.(120); });
+  act(() => {
+    mocks.held.set?.(120);
+  });
   expect(style().getPropertyValue('--gg-graph-width')).toBe('120px');
   state.columnWidths.graph = 200;
-  view.rerender(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi /></GgDrawContext.Provider>);
+  view.rerender(
+    <GgDrawContext.Provider value={ctx}>
+      <GitGraphTableWrap project={project} state={state} multi />
+    </GgDrawContext.Provider>,
+  );
   expect(style().getPropertyValue('--gg-graph-width')).toBe('200px');
-  act(() => { mocks.held.set?.(null); });
+  act(() => {
+    mocks.held.set?.(null);
+  });
   mocks.dragged.value = new Set(['graph']);
-  view.rerender(<GgDrawContext.Provider value={{ ...ctx, draw: 2 }}><GitGraphTableWrap project={project} state={state} multi /></GgDrawContext.Provider>);
+  view.rerender(
+    <GgDrawContext.Provider value={{ ...ctx, draw: 2 }}>
+      <GitGraphTableWrap project={project} state={state} multi />
+    </GgDrawContext.Provider>,
+  );
   expect(style().getPropertyValue('--gg-graph-width')).toBe('200px');
   mocks.dragged.value = new Set(['author']);
-  view.rerender(<GgDrawContext.Provider value={{ ...ctx, draw: 3 }}><GitGraphTableWrap project={project} state={state} multi /></GgDrawContext.Provider>);
+  view.rerender(
+    <GgDrawContext.Provider value={{ ...ctx, draw: 3 }}>
+      <GitGraphTableWrap project={project} state={state} multi />
+    </GgDrawContext.Provider>,
+  );
   expect(style().getPropertyValue('--gg-graph-width')).toBe('');
 });
 
-test('the inline panel\'s ceiling is three quarters of the table, follows its resizing, and is let go with the table', () => {
+test("the inline panel's ceiling is three quarters of the table, follows its resizing, and is let go with the table", () => {
   const observed: { fit: () => void; disconnected: number }[] = [];
   class FakeObserver {
     entry: { fit: () => void; disconnected: number };
-    constructor(fit: () => void) { this.entry = { fit, disconnected: 0 }; observed.push(this.entry); }
-    observe(): void { /* the table is watched */ }
-    disconnect(): void { this.entry.disconnected += 1; }
+    constructor(fit: () => void) {
+      this.entry = { fit, disconnected: 0 };
+      observed.push(this.entry);
+    }
+    observe(): void {
+      /* the table is watched */
+    }
+    disconnect(): void {
+      this.entry.disconnected += 1;
+    }
   }
   vi.stubGlobal('ResizeObserver', FakeObserver);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400);
   const state = stateOf();
   const ctx = { project, state, body: body(), draw: 1 };
-  const view = render(<GgDrawContext.Provider value={ctx}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
+  const view = render(
+    <GgDrawContext.Provider value={ctx}>
+      <GitGraphTableWrap project={project} state={state} multi={false} />
+    </GgDrawContext.Provider>,
+  );
   expect(first(view.container, '.gg-table-wrap').style.getPropertyValue('--gg-details-max')).toBe('300px');
-  view.rerender(<GgDrawContext.Provider value={{ ...ctx, draw: 2 }}><GitGraphTableWrap project={project} state={state} multi={false} /></GgDrawContext.Provider>);
+  view.rerender(
+    <GgDrawContext.Provider value={{ ...ctx, draw: 2 }}>
+      <GitGraphTableWrap project={project} state={state} multi={false} />
+    </GgDrawContext.Provider>,
+  );
   expect(observed).toHaveLength(2);
   expect(observed[0]?.disconnected).toBe(1);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(0);
-  act(() => { observed[1]?.fit(); });
+  act(() => {
+    observed[1]?.fit();
+  });
   expect(state.detailsResizeObserver).not.toBeNull();
 });
 
@@ -335,11 +419,15 @@ test('the Repository column is as wide as the one dragged, else as the longest n
   expect(gitGraphRepoColumnWidth(long)).toBe(220);
 });
 
-test('the repository tabs change what the History shows through the page\'s selection, and with no tab around them do nothing', () => {
+test("the repository tabs change what the History shows through the page's selection, and with no tab around them do nothing", () => {
   const host = body();
   const state = stateOf({ repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path], selectedHash: 'h1', checkedHashes: new Set(['x']) });
   const ctx = { project, state, body: host, draw: 1 };
-  const view = render(<GgDrawContext.Provider value={ctx}><GitGraphHistoryTabs project={project} state={state} /></GgDrawContext.Provider>);
+  const view = render(
+    <GgDrawContext.Provider value={ctx}>
+      <GitGraphHistoryTabs project={project} state={state} />
+    </GgDrawContext.Provider>,
+  );
   const name = first(view.container, '.gg-repo-name[data-index="1"]');
   expect(name).not.toBeNull();
   fireEvent.click(name);
@@ -364,7 +452,10 @@ test('a change of selection clears the open record and the ticks, and a selectio
   expect(state.detailsData).toBeNull();
   expect(state.checkedHashes.size).toBe(0);
   const multi = stateOf({ repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path], rows: [{ hash: 'h1' }], stagedCount: 3 });
-  gitGraphChangeSelection(project, multi, host, () => { multi.selectedRepo = API.path; return true; });
+  gitGraphChangeSelection(project, multi, host, () => {
+    multi.selectedRepo = API.path;
+    return true;
+  });
   expect(multi.rows).toEqual([]);
   expect(multi.stagedCount).toBe(0);
   const sliced = stateOf({ slices: new Map([[SHOP.path, { path: SHOP.path }]]) });
@@ -376,9 +467,19 @@ test('a change of selection clears the open record and the ticks, and a selectio
 
 test('the repositories that could not be read are listed with a Retry each, and with none the line is not drawn', () => {
   const host = body();
-  const state = stateOf({ slices: new Map([['/work/api', { path: '/work/api', error: 'fatal: bad object' }], ['/work/shop', { path: '/work/shop' }]]), repositories: [SHOP, API] });
+  const state = stateOf({
+    slices: new Map([
+      ['/work/api', { path: '/work/api', error: 'fatal: bad object' }],
+      ['/work/shop', { path: '/work/shop' }],
+    ]),
+    repositories: [SHOP, API],
+  });
   const ctx = { project, state, body: host, draw: 1 };
-  const view = render(<GgDrawContext.Provider value={ctx}><GitGraphSliceErrors state={state} /></GgDrawContext.Provider>);
+  const view = render(
+    <GgDrawContext.Provider value={ctx}>
+      <GitGraphSliceErrors state={state} />
+    </GgDrawContext.Provider>,
+  );
   expect(view.container.querySelector('.gg-slice-error-text')?.textContent).toBe('api could not be read: fatal: bad object');
   fireEvent.click(first(view.container, '.gg-slice-retry'));
   expect(mocks.reload).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: host }), '/work/api', {});

@@ -52,10 +52,20 @@ export function Hunks({ parsed, verb, picked, onStage }: Readonly<HunksProps>): 
           <div className="git-hunk-head">
             <span className="git-hunk-range mono">{`@@ -${hunk.oldStart},${hunk.oldCount} +${hunk.newStart},${hunk.newCount} @@`}</span>
             <span className="git-hunk-section mono">{hunk.section}</span>
-            <button type="button" className="ws-ghost ws-ghost--sm git-hunk-act" data-hunk={h}
-              onClick={() => { onStage(DiffModel.changedLineIndices(parsed, h)); }}>{verb} Hunk</button>
+            <button
+              type="button"
+              className="ws-ghost ws-ghost--sm git-hunk-act"
+              data-hunk={h}
+              onClick={() => {
+                onStage(DiffModel.changedLineIndices(parsed, h));
+              }}
+            >
+              {verb} Hunk
+            </button>
           </div>
-          {hunk.lines.map((line) => <HunkLine key={line.index} line={line} verb={verb} picked={picked} />)}
+          {hunk.lines.map((line) => (
+            <HunkLine key={line.index} line={line} verb={verb} picked={picked} />
+          ))}
         </div>
       ))}
     </div>

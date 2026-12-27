@@ -34,21 +34,45 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-interface FakeTransfer { data: Record<string, string>; effectAllowed: string; dropEffect: string; types: string[]; setData(type: string, value: string): void; getData(type: string): string }
+interface FakeTransfer {
+  data: Record<string, string>;
+  effectAllowed: string;
+  dropEffect: string;
+  types: string[];
+  setData(type: string, value: string): void;
+  getData(type: string): string;
+}
 function transfer(types: string[] = [tab.SESSION_DRAG_TYPE]): FakeTransfer {
   const t: FakeTransfer = {
-    data: {}, effectAllowed: '', dropEffect: '', types,
-    setData(type, value) { t.data[type] = value; },
-    getData(type) { return t.data[type] ?? ''; },
+    data: {},
+    effectAllowed: '',
+    dropEffect: '',
+    types,
+    setData(type, value) {
+      t.data[type] = value;
+    },
+    getData(type) {
+      return t.data[type] ?? '';
+    },
   };
   return t;
 }
 function drag(init: { target?: Element | null; currentTarget?: Element | null; transfer?: FakeTransfer | null; x?: number; y?: number; related?: unknown } = {}): DragEvent & { prevented: boolean; stopped: boolean } {
   const event = {
-    target: init.target ?? null, currentTarget: init.currentTarget ?? null, dataTransfer: init.transfer === undefined ? transfer() : init.transfer,
-    clientX: init.x ?? 0, clientY: init.y ?? 0, relatedTarget: init.related ?? null, prevented: false, stopped: false,
-    preventDefault() { event.prevented = true; },
-    stopPropagation() { event.stopped = true; },
+    target: init.target ?? null,
+    currentTarget: init.currentTarget ?? null,
+    dataTransfer: init.transfer === undefined ? transfer() : init.transfer,
+    clientX: init.x ?? 0,
+    clientY: init.y ?? 0,
+    relatedTarget: init.related ?? null,
+    prevented: false,
+    stopped: false,
+    preventDefault() {
+      event.prevented = true;
+    },
+    stopPropagation() {
+      event.stopped = true;
+    },
   };
   return unchecked<DragEvent & { prevented: boolean; stopped: boolean }>(event);
 }
@@ -118,7 +142,7 @@ test('the title of a session known only by its terminal entry goes with the drag
   expect(t.data['text/plain']).toBe('title lone');
 });
 
-test('the drop hint is made once, hidden, in the page\'s body, and hides again', () => {
+test("the drop hint is made once, hidden, in the page's body, and hides again", () => {
   expect(hint()).toBeNull();
   tab.hideSessionDropHint();
   const made = tab.sessionDropHint();
@@ -295,7 +319,7 @@ test('a row of a group that reorders stays draggable when the press ends', () =>
   tab.disarmSessionRowDrag();
 });
 
-test('a drag that starts on a row of the drawer starts the session\'s drag', () => {
+test("a drag that starts on a row of the drawer starts the session's drag", () => {
   const { inner } = sidebarRows();
   const t = transfer();
   tab.onSessionRowDragStart(drag({ target: inner, transfer: t }));
@@ -338,7 +362,7 @@ test('in a session window the page installs nothing', () => {
   expect(tab.sessionsTab.bar).toBeNull();
 });
 
-test('the tab installs itself on the page\'s first DOMContentLoaded, only where the preload\'s api is', () => {
+test("the tab installs itself on the page's first DOMContentLoaded, only where the preload's api is", () => {
   const add = vi.spyOn(document, 'addEventListener');
   tab.installSessionsTab();
   expect(add).not.toHaveBeenCalled();

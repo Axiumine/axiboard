@@ -19,16 +19,27 @@ const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations')
 
 const FIREFOX = { id: '7', app: 'Firefox', title: 'News', pid: 1, area: { x: 0, y: 0, width: 800, height: 600 } };
 /** @returns {Promise<void>} */
-const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 /**
  * A desktop with Firefox on it, of X11 unless it is said otherwise, and a test package, which has all there is on every system.
  * @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'execPath' | 'macProgram' | 'spawn'>> & { settings?: Record<string, boolean> }} [options]
  */
 function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, execPath = 'axiboard-test', macProgram, spawn, settings = { agentsSeeScreen: true } } = {}) {
-  const state = { settings, idle: 'active', hint: 'no', isBoardAsking: false, front: /** @type {unknown} */ (null), asks: 0,
+  const state = {
+    settings,
+    idle: 'active',
+    hint: 'no',
+    isBoardAsking: false,
+    front: /** @type {unknown} */ (null),
+    asks: 0,
     /** What the system tells is on the screen, and the windows of Axiboard's that Electron knows. */
-    onScreen: [FIREFOX], own: /** @type {{ isFocusable(): boolean; getMediaSourceId(): string }[]} */ ([]) };
+    onScreen: [FIREFOX],
+    own: /** @type {{ isFocusable(): boolean; getMediaSourceId(): string }[]} */ ([]),
+  };
   /** @type {FakeWindow[]} */
   const windows = [];
   /** @type {Map<string, () => void>} */
@@ -44,57 +55,115 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
       windows.push(this);
     }
 
-    isDestroyed() { return this.isGone; }
+    isDestroyed() {
+      return this.isGone;
+    }
 
-    destroy() { this.isGone = true; }
+    destroy() {
+      this.isGone = true;
+    }
 
-    getMediaSourceId() { return 'window:99:0'; }
+    getMediaSourceId() {
+      return 'window:99:0';
+    }
 
-    loadFile() { return Promise.resolve(); }
+    loadFile() {
+      return Promise.resolve();
+    }
   }
   for (const name of ['setAlwaysOnTop', 'setVisibleOnAllWorkspaces', 'setIgnoreMouseEvents', 'setContentProtection', 'showInactive']) FakeWindow.prototype[name] = () => {};
   const { electron } = fakeScreenElectron({ sources: [{ id: 'window:7:0', thumbnail: fakeImage({ width: 800, height: 600 }) }] });
   const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => state.idle });
-  const confirmations = new Confirmations({ changed: (open) => { for (const sink of sinks) sink('confirmations-changed', [open]); } });
-  const db = { getSetting: () => state.settings, setSetting: (/** @type {string} */ _key, /** @type {Record<string, boolean>} */ value) => { state.settings = value; }, withImmediateTransaction: (/** @type {() => void} */ write) => { write(); }, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
+  const confirmations = new Confirmations({
+    changed: (open) => {
+      for (const sink of sinks) sink('confirmations-changed', [open]);
+    },
+  });
+  const db = {
+    getSetting: () => state.settings,
+    setSetting: (/** @type {string} */ _key, /** @type {Record<string, boolean>} */ value) => {
+      state.settings = value;
+    },
+    withImmediateTransaction: (/** @type {() => void} */ write) => {
+      write();
+    },
+    getMeta: () => null,
+    getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }),
+  };
   /** @type {ScreenTools} */
   let tools;
   const screen = createScreen({
-    isBoardAsking: () => state.isBoardAsking, platform, arch, env, execPath, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
-    run: () => { state.asks += 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
+    isBoardAsking: () => state.isBoardAsking,
+    platform,
+    arch,
+    env,
+    execPath,
+    db,
+    log: { error: () => {} },
+    addSink: (sink) => sinks.push(sink),
+    run: () => {
+      state.asks += 1;
+      return Promise.resolve({ stdout: state.hint });
+    },
+    ...(macProgram ? { macProgram } : {}),
+    ...(spawn ? { spawn } : {}),
     electron: {
-      ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => state.own, getFocusedWindow: () => state.front }),
-      globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); }, isRegistered: keys => [...held.keys()].some(each => each.toLowerCase() === keys.toLowerCase()) },
-      utilityProcess: { fork: (file, args, options) => {
-        const child = Object.assign(new EventEmitter(), { kill: () => true });
-        child.postMessage = (/** @type {{ id: number }} */ { id }) => { queueMicrotask(() => { child.emit('message', { id, windows: state.onScreen }); }); };
-        forked.push([file, args, options]);
-        // The app has it for a while after the last question; a test does not wait for that.
-        return child;
-      } },
+      ...electron,
+      powerMonitor,
+      BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => state.own, getFocusedWindow: () => state.front }),
+      globalShortcut: {
+        register: (keys, pressed) => {
+          held.set(keys, pressed);
+          return true;
+        },
+        unregister: (keys) => {
+          held.delete(keys);
+        },
+        isRegistered: (keys) => [...held.keys()].some((each) => each.toLowerCase() === keys.toLowerCase()),
+      },
+      utilityProcess: {
+        fork: (file, args, options) => {
+          const child = Object.assign(new EventEmitter(), { kill: () => true });
+          child.postMessage = (/** @type {{ id: number }} */ { id }) => {
+            queueMicrotask(() => {
+              child.emit('message', { id, windows: state.onScreen });
+            });
+          };
+          forked.push([file, args, options]);
+          // The app has it for a while after the last question; a test does not wait for that.
+          return child;
+        },
+      },
     },
     sessionTools: {
-      host: { app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }), liveState: id => ({ sessionId: id, type: 'cli', projectPath: '/work' }) },
-      serveScreen: (made) => { tools = made; },
+      host: { app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }), liveState: (id) => ({ sessionId: id, type: 'cli', projectPath: '/work' }) },
+      serveScreen: (made) => {
+        tools = made;
+      },
     },
   });
   /** @param {string} name */
-  const named = name => tools.toolsFor({ callerId: 's1' }).find(tool => tool.name === name);
+  const named = (name) => tools.toolsFor({ callerId: 's1' }).find((tool) => tool.name === name);
   /** One call of a session; the user says yes to what it asks. `asked` is how many questions there were. @param {string} name @param {Record<string, unknown>} args */
   const call = async (name, args, id = 's1') => {
     let asked = 0;
     const done = tools.call(id, named(name), args);
     for (let turn = 0; turn < 5; turn += 1) {
       await settled();
-      for (const question of confirmations.list()) { asked += 1; confirmations.answer(question.id, true); }
+      for (const question of confirmations.list()) {
+        asked += 1;
+        confirmations.answer(question.id, true);
+      }
     }
-    return { ...await done, asked };
+    return { ...(await done), asked };
   };
   /**
    * @param {string} channel
    * @param {unknown[]} args
    */
-  const tell = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  const tell = (channel, ...args) => {
+    for (const sink of sinks) sink(channel, args);
+  };
   /** A look and a drawing on it, and what is left of them. */
   const draw = async () => {
     const { value } = await call('look_at_screen', {});

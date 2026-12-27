@@ -10,9 +10,7 @@ import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { isMounted, unmountIsland } from '../../app/mount';
 import { chatEventHub } from '../chat/chat-test-events';
-import {
-  CommandPaletteHooked, CommandsWindow, commandsMain, commandsWindowSession, currentCommandPalette, mainCommandPalette, setupCommandsMain,
-} from './CommandPalette';
+import { CommandPaletteHooked, CommandsWindow, commandsMain, commandsWindowSession, currentCommandPalette, mainCommandPalette, setupCommandsMain } from './CommandPalette';
 import { installCommandsIsland, installCommandsWindow } from './island';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { instance } from '../../../../testing/must';
@@ -41,7 +39,9 @@ beforeEach(() => {
     onCliBusyState: hub.on('busy'),
     onTerminalNotification: hub.on('notice'),
     onCommandCatalogUpdated: (listener: (info: { cli?: string } | null) => void) => {
-      hub.on('updated')((...args) => { Reflect.apply(listener, undefined, args); });
+      hub.on('updated')((...args) => {
+        Reflect.apply(listener, undefined, args);
+      });
       return off;
     },
     sendInput: vi.fn(),
@@ -61,14 +61,16 @@ afterEach(() => {
   document.body.className = '';
   document.title = '';
   app.activeSessionId = null;
-  openSessions.clear(); sessionMap().clear(); attentionSessions.clear(); sessionBusyState.clear();
+  openSessions.clear();
+  sessionMap().clear();
+  attentionSessions.clear();
+  sessionBusyState.clear();
   Reflect.deleteProperty(window, 'api');
 });
 
 describe('commandsWindowSession', () => {
   test('reads the session, its CLI, type, title and shell CLI from the address', () => {
-    expect(commandsWindowSession('?session=s1&runtime=codex&type=terminal&title=Fix%20it&cli=claude&folder=%2Fwork%2Fshop'))
-      .toEqual({ sessionId: 's1', runtime: 'codex', type: 'terminal', title: 'Fix it', cli: 'claude', folder: '/work/shop' });
+    expect(commandsWindowSession('?session=s1&runtime=codex&type=terminal&title=Fix%20it&cli=claude&folder=%2Fwork%2Fshop')).toEqual({ sessionId: 's1', runtime: 'codex', type: 'terminal', title: 'Fix it', cli: 'claude', folder: '/work/shop' });
     expect(commandsWindowSession('?session=s1')).toEqual({ sessionId: 's1', runtime: null, type: null, title: '', cli: null, folder: '' });
   });
 
@@ -112,7 +114,9 @@ describe('CommandsWindow', () => {
     render(<CommandsWindow />);
     await waitFor(() => expect(document.body.textContent).toBe('No session to show commands for.'));
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', shiftKey: true, ctrlKey: true, bubbles: true }));
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(getCommandCatalog).not.toHaveBeenCalled();
   });
 
@@ -120,7 +124,9 @@ describe('CommandsWindow', () => {
     Reflect.deleteProperty(window, 'api');
     useAddress('?session=s1&runtime=claude');
     render(<CommandsWindow />);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -182,18 +188,26 @@ describe('CommandsWindow', () => {
   test('leaving before the palette opened opens nothing', async () => {
     useAddress('?session=s1&runtime=claude');
     let clis: (value: string[]) => void = () => {};
-    getCommandCatalogClis.mockReturnValueOnce(new Promise((resolve) => { clis = resolve; }));
+    getCommandCatalogClis.mockReturnValueOnce(
+      new Promise((resolve) => {
+        clis = resolve;
+      }),
+    );
     const { unmount } = render(<CommandsWindow />);
     unmount();
     clis(['claude']);
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(getCommandCatalog).not.toHaveBeenCalled();
   });
 });
 
 describe('the palette of the main window', () => {
   let dispose: () => void = () => {};
-  afterEach(() => { dispose(); });
+  afterEach(() => {
+    dispose();
+  });
 
   const prepare = () => {
     sessionMap().set('s1', { sessionId: 's1', runtime: 'claude' });
@@ -209,7 +223,7 @@ describe('the palette of the main window', () => {
     expect(currentCommandPalette()).toBeUndefined();
   });
 
-  test('its functions work on the app\'s own state: the session in front, busy, waiting', async () => {
+  test("its functions work on the app's own state: the session in front, busy, waiting", async () => {
     const controller = prepare();
     const fns = must(commandsMain());
     expect(mainCommandPalette()).toBe(controller);
@@ -244,7 +258,7 @@ describe('the palette of the main window', () => {
     expect(fns.commandCatalogTarget()).toBeNull();
   });
 
-  test('newer docs reach the open palette through the app\'s subscription', async () => {
+  test("newer docs reach the open palette through the app's subscription", async () => {
     const controller = prepare();
     await controller.loadClis();
     await controller.open();
@@ -289,7 +303,10 @@ describe('the palette of the main window', () => {
       document.dispatchEvent(event);
       return event;
     };
-    await act(async () => { press(); await Promise.resolve(); });
+    await act(async () => {
+      press();
+      await Promise.resolve();
+    });
     expect(controller.palette).not.toBeNull();
     const handled = new KeyboardEvent('keydown', { code: 'KeyK', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true });
     Object.defineProperty(handled, '_commandPaletteHandled', { value: true });
@@ -297,13 +314,16 @@ describe('the palette of the main window', () => {
     expect(controller.palette).not.toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', shiftKey: true, ctrlKey: true, bubbles: true }));
     expect(controller.palette).not.toBeNull();
-    await act(async () => { press(); await Promise.resolve(); });
+    await act(async () => {
+      press();
+      await Promise.resolve();
+    });
     expect(controller.palette).toBeNull();
   });
 });
 
 describe('the islands', () => {
-  test('the main window\'s island sets the palette up and mounts it in a container of its own', () => {
+  test("the main window's island sets the palette up and mounts it in a container of its own", () => {
     const before = document.body.children.length;
     installCommandsIsland();
     try {
@@ -317,7 +337,7 @@ describe('the islands', () => {
     }
   });
 
-  test('the commands window\'s island mounts the window', async () => {
+  test("the commands window's island mounts the window", async () => {
     useAddress('?session=s1&runtime=claude');
     const before = document.body.children.length;
     installCommandsWindow();

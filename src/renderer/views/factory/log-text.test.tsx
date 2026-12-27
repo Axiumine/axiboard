@@ -36,7 +36,7 @@ describe('liveLogName', () => {
 });
 
 describe('logTail of the other providers', () => {
-  const lines = (...events: object[]): string => events.map(one => JSON.stringify(one)).join('\n');
+  const lines = (...events: object[]): string => events.map((one) => JSON.stringify(one)).join('\n');
 
   test('Codex: the messages of the model and the commands it runs, once each; its thread, turns and reasoning say nothing', () => {
     const text = lines(
@@ -97,13 +97,7 @@ describe('logTail', () => {
   });
 
   test('events with no shape of ours say nothing', () => {
-    const text = [
-      event({ type: 'assistant' }),
-      event({ type: 'assistant', message: 'x' }),
-      event({ type: 'assistant', message: { content: 'x' } }),
-      event({ type: 'result', result: 5 }),
-      event({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash' }] } }),
-    ].join('\n');
+    const text = [event({ type: 'assistant' }), event({ type: 'assistant', message: 'x' }), event({ type: 'assistant', message: { content: 'x' } }), event({ type: 'result', result: 5 }), event({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash' }] } })].join('\n');
     expect(logTail(text)).toEqual(['> Bash']);
   });
 
@@ -129,7 +123,7 @@ describe('logTail', () => {
 
 describe('events that carry less than they should', () => {
   test('a Codex item event with no item, an OpenCode text with no part and an event of a type nobody reads, or of none, say nothing', () => {
-    const raw = [{ type: 'item.started' }, { type: 'text' }, { type: 'step_start' }, { type: 5 }].map(one => JSON.stringify(one)).join('\n');
+    const raw = [{ type: 'item.started' }, { type: 'text' }, { type: 'step_start' }, { type: 5 }].map((one) => JSON.stringify(one)).join('\n');
     expect(logTail(raw)).toEqual([]);
   });
 });

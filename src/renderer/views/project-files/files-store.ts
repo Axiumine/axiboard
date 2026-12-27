@@ -27,8 +27,12 @@ export const projectEditors = new Map<string, ProjectEditor>();
 export const FILES_HIDDEN = new Set(['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumbs.db']);
 
 /** The state other files read and (the tests) set, as the lets of the classic script were. */
-export function getFilesClipboard(): Clip | null { return kept.clipboard; }
-export function setFilesClipboard(value: Clip | null): void { kept.clipboard = value; }
+export function getFilesClipboard(): Clip | null {
+  return kept.clipboard;
+}
+export function setFilesClipboard(value: Clip | null): void {
+  kept.clipboard = value;
+}
 
 export function filesUi(project: Project): FilesUi {
   if (!env.projectsUi.filesByProject) env.projectsUi.filesByProject = {};
@@ -42,7 +46,7 @@ export function filesUi(project: Project): FilesUi {
 export function currentFilesRoot(project: Project): string {
   const ui = filesUi(project);
   // Not overwritten: a folder missing from one refresh comes back with the next.
-  return env.filesRoots(project).some(r => r.path === ui.root) ? ui.root : project.root;
+  return env.filesRoots(project).some((r) => r.path === ui.root) ? ui.root : project.root;
 }
 
 export function filesState(project: Project, root: string = currentFilesRoot(project)): FilesState {

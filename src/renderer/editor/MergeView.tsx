@@ -46,14 +46,14 @@ function MergeView(props: MergeViewProps) {
   const made = useRef<EditorView | CmMergeView | null>(null);
   const initial = useRef(props);
   const onDocChange = useRef(props.onDocChange);
-  useLayoutEffect(() => { onDocChange.current = props.onDocChange; });
+  useLayoutEffect(() => {
+    onDocChange.current = props.onDocChange;
+  });
 
   useLayoutEffect(() => {
     // The div this component renders holds the ref before its layout effect runs.
     const el = present(host.current, 'diff host');
-    const {
-      original, modified, filename = '', layout = 'unified', readOnly, mergeControls, collapse, onReady,
-    } = initial.current;
+    const { original, modified, filename = '', layout = 'unified', readOnly, mergeControls, collapse, onReady } = initial.current;
     let view: EditorView | CmMergeView;
     if (layout === 'split') {
       view = editor.createMergeViewer(el, original, modified, filename);

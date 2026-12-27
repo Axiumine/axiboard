@@ -12,9 +12,16 @@ function fakeWindow() {
   const handlers = {};
   return {
     destroyed: false,
-    on: (event, fn) => { handlers[event] = fn; },
-    close() { this.destroyed = true; handlers.closed && handlers.closed(); },
-    isDestroyed() { return this.destroyed; },
+    on: (event, fn) => {
+      handlers[event] = fn;
+    },
+    close() {
+      this.destroyed = true;
+      handlers.closed && handlers.closed();
+    },
+    isDestroyed() {
+      return this.destroyed;
+    },
   };
 }
 
@@ -25,7 +32,11 @@ function setup({ main = true, timeoutMs = 1000 } = {}) {
   const sent = [];
   const mainWin = main ? { isDestroyed: () => false, webContents: { send: (channel, payload) => sent.push([channel, payload]) } } : null;
   const windows = createPromptImproverWindows({
-    openWindow: (info) => { const w = fakeWindow(); opened.push({ info, w }); return w; },
+    openWindow: (info) => {
+      const w = fakeWindow();
+      opened.push({ info, w });
+      return w;
+    },
     bringForward: (w) => forward.push(w),
     mainWindow: () => mainWin,
     randomId: () => `id${++n}`,
@@ -35,8 +46,16 @@ function setup({ main = true, timeoutMs = 1000 } = {}) {
 }
 
 const STATE = {
-  sessionId: 's1', cli: 'codex', title: 'Login work', folder: 'work/demo',
-  read: { text: 'fix it', confident: true }, original: 'fix it', improved: 'Fix the login.', mode: 'none', engine: 'codex', ms: 1200,
+  sessionId: 's1',
+  cli: 'codex',
+  title: 'Login work',
+  folder: 'work/demo',
+  read: { text: 'fix it', confident: true },
+  original: 'fix it',
+  improved: 'Fix the login.',
+  mode: 'none',
+  engine: 'codex',
+  ms: 1200,
 };
 
 test('a window per session, its state handed over once', () => {
@@ -108,7 +127,7 @@ test('no main window, or no answer in time, is an error', async () => {
   assert.match((await windows.apply({ how: 'insert', sessionId: 's1', text: 'x' })).error, /did not answer/);
 });
 
-test('Insert goes to the window that has the session\'s terminal, its own window when it is in one', async () => {
+test("Insert goes to the window that has the session's terminal, its own window when it is in one", async () => {
   const toMain = [];
   const toOwn = [];
   const asked = [];
@@ -116,13 +135,19 @@ test('Insert goes to the window that has the session\'s terminal, its own window
   const ownWin = { isDestroyed: () => false, webContents: { send: (channel, payload) => toOwn.push(payload) } };
   const windows = createPromptImproverWindows({
     openWindow: () => fakeWindow(),
-    mainWindow: (sessionId) => { asked.push(sessionId); return sessionId === 'popped' ? ownWin : mainWin; },
+    mainWindow: (sessionId) => {
+      asked.push(sessionId);
+      return sessionId === 'popped' ? ownWin : mainWin;
+    },
     randomId: () => 'r1',
     timeoutMs: 1000,
   });
   const pending = windows.apply({ how: 'insert', sessionId: 'popped', text: 'Fix the login.' });
   assert.deepEqual(asked, ['popped']);
-  assert.deepEqual(toOwn.map(p => p.sessionId), ['popped']);
+  assert.deepEqual(
+    toOwn.map((p) => p.sessionId),
+    ['popped'],
+  );
   assert.deepEqual(toMain, []);
   windows.applied('r1', { ok: true });
   assert.deepEqual(await pending, { ok: true });

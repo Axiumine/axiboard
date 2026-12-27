@@ -22,14 +22,13 @@ interface Split {
   aside: SidebarFolder[];
 }
 
-const holding = (folders: SidebarFolder[], wanted: (session: SidebarFolder['sessions'][number]) => boolean): SidebarFolder[] =>
-  folders.map(folder => ({ ...folder, sessions: folder.sessions.filter(wanted) }));
+const holding = (folders: SidebarFolder[], wanted: (session: SidebarFolder['sessions'][number]) => boolean): SidebarFolder[] => folders.map((folder) => ({ ...folder, sessions: folder.sessions.filter(wanted) }));
 
 function splitFolders(folders: SidebarFolder[]): Split {
-  const isSplit = env.searchMatchIds === null && folders.some(folder => folder.sessions.some(isSetAside));
+  const isSplit = env.searchMatchIds === null && folders.some((folder) => folder.sessions.some(isSetAside));
   if (!isSplit) return { folders, aside: [] };
   // A folder left with none keeps its heading: a session is started from there, and its worktrees hang from it.
-  return { folders: holding(folders, session => !isSetAside(session)), aside: holding(folders, isSetAside) };
+  return { folders: holding(folders, (session) => !isSetAside(session)), aside: holding(folders, isSetAside) };
 }
 
 /** The model `make` gives of the folders, without the sessions set aside, and the list of those. */
@@ -43,7 +42,8 @@ export function withLater(all: SidebarFolder[], resort: boolean | undefined, mak
   const later = sessionsList(LATER_KEY, 'flat', result.visible, result.older);
   const { ids, keys } = collectKeys({ folders: null, flat: later });
   return {
-    ...model, later,
+    ...model,
+    later,
     sortedOrder: [...model.sortedOrder, result.sortOrderEntry],
     shown: [...model.shown, ...result.filtered],
     ids: new Set([...model.ids, ...ids]),

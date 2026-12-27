@@ -51,7 +51,9 @@ function tellListeners(): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** The edit of a project's Overview, while there is one. */
@@ -83,7 +85,9 @@ let followsComputer = false;
 function followComputer(): void {
   if (followsComputer) return;
   followsComputer = true;
-  onComputerChange(() => { for (const open of allEdits()) closeEdit(open); });
+  onComputerChange(() => {
+    for (const open of allEdits()) closeEdit(open);
+  });
 }
 
 /** Starts composing what the project shows; the edit that is there, when there is one. */
@@ -135,7 +139,9 @@ export function useEditPage(projectId: string): void {
 }
 
 export const isEntered = ({ store }: OpenEdit): boolean => entered.has(store);
-export const enter = ({ store }: OpenEdit): void => { entered.add(store); };
+export const enter = ({ store }: OpenEdit): void => {
+  entered.add(store);
+};
 
 /** From now on the project shows this one, which was just saved: at once, before it is read again. */
 async function showLayout(projectId: string, answer: OverviewLayoutDto): Promise<void> {

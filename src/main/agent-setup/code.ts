@@ -41,14 +41,13 @@ function followsCodeOption(words: readonly unknown[]): boolean {
 }
 
 /** eval, ssh and awk take code wherever it stands. */
-const takesCodeAnywhere = (words: readonly unknown[]): boolean =>
-  words.find(word => word !== undefined) === 'eval' || words.some(word => matches(ALL_CODE, word));
+const takesCodeAnywhere = (words: readonly unknown[]): boolean => words.find((word) => word !== undefined) === 'eval' || words.some((word) => matches(ALL_CODE, word));
 
 /** Whether `-u`, `-p` or `-H` at the end of `words` is an option of a shell, an interpreter, sudo or xargs. */
 function isRunnersOption(words: readonly unknown[]): boolean {
   if (!matches(SHORT_OPTION, words.at(-1))) return false;
   const before = words.slice(0, -1).reverse();
-  const program = before.find(word => !matches(/^-/, word));
+  const program = before.find((word) => !matches(/^-/, word));
   return matches(SHELL, program) || matches(RUNNER, program);
 }
 

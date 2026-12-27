@@ -55,7 +55,12 @@ test('a git that does not answer in time gives the folder no files, and is not w
   put(dir, 'a.ts');
   const children = [];
   t.mock.method(cp, 'execFile', () => {
-    const child = { stdin: { end() {} }, kill() { child.killed = true; } };
+    const child = {
+      stdin: { end() {} },
+      kill() {
+        child.killed = true;
+      },
+    };
     children.push(child);
     return child;
   });
@@ -104,7 +109,10 @@ test('at most MAX_MATCHES files are given, the first folders first', async (t) =
   put(second, 'other/same.ts');
   const found = await findFilesByName('same.ts', [first, second]);
   assert.equal(found.length, MAX_MATCHES);
-  assert.equal(found.every((match) => match.folder === first), true);
+  assert.equal(
+    found.every((match) => match.folder === first),
+    true,
+  );
 });
 
 test('a folder that cannot be read has no files, and the others are still searched', async (t) => {

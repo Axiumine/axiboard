@@ -23,13 +23,24 @@ function setup(t, { error } = {}) {
   const state = { sessionId: 'alone', type: 'cli', runtime: 'claude', projectPath: '/demo', exited: false };
   const control = createSessionControl({
     db: {
-      getMeta: id => rows.get(id), getCachedSessionInfo: () => null, setSessionLaunch: (id, link) => { rows.set(id, link); },
+      getMeta: (id) => rows.get(id),
+      getCachedSessionInfo: () => null,
+      setSessionLaunch: (id, link) => {
+        rows.set(id, link);
+      },
       squadMembers: () => [{ sessionId: 'alone', squadName: 'lead' }],
     },
     projects: { listProjects: () => [], listProjectFolders: () => [], listTracks: () => [] },
-    liveState: id => (id === 'alone' ? state : null), liveStates: () => [state],
-    settingsFor: () => ({ agentSessions: true }), newId: () => 'squad', log: { error: (...args) => assert.fail(args.join(' ')) },
-    squads: createSquadStore({ dir }), notify: (id, sent) => { told.push([id, sent]); return error ? { error } : { id: 1 }; },
+    liveState: (id) => (id === 'alone' ? state : null),
+    liveStates: () => [state],
+    settingsFor: () => ({ agentSessions: true }),
+    newId: () => 'squad',
+    log: { error: (...args) => assert.fail(args.join(' ')) },
+    squads: createSquadStore({ dir }),
+    notify: (id, sent) => {
+      told.push([id, sent]);
+      return error ? { error } : { id: 1 };
+    },
   });
   return { told, rows, call: (tool, args) => control.call('alone', tool, args), story: () => fs.readFileSync(control.squadStory('alone').file, 'utf8') };
 }

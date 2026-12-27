@@ -12,11 +12,25 @@ export function InstallDialog({ name, confirm, act }: Readonly<{ name: string; c
   return (
     <FormDialog
       title={inBackground ? `Install ${name} in the background?` : `Install ${name} in this session?`}
-      primaryLabel={inBackground ? 'Run in background' : 'Run'} className="cmdp-ask" focusSelector=".gg-dialog-primary" modifierEnterOnly
-      onSubmit={() => { act('confirm'); }} onCancel={() => { act('cancel'); }}
+      primaryLabel={inBackground ? 'Run in background' : 'Run'}
+      className="cmdp-ask"
+      focusSelector=".gg-dialog-primary"
+      modifierEnterOnly
+      onSubmit={() => {
+        act('confirm');
+      }}
+      onCancel={() => {
+        act('cancel');
+      }}
     >
-      <div><strong>What happens</strong><p>{confirm.question}</p></div>
-      <div><strong>What to expect</strong><p>{confirm.expect}</p></div>
+      <div>
+        <strong>What happens</strong>
+        <p>{confirm.question}</p>
+      </div>
+      <div>
+        <strong>What to expect</strong>
+        <p>{confirm.expect}</p>
+      </div>
     </FormDialog>
   );
 }

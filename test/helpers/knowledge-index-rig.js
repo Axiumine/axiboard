@@ -6,7 +6,7 @@ const srcPaths = require('../../testing/paths');
 const knowledge = require(srcPaths.file('knowledge'));
 
 const quiet = { warn() {}, info() {}, error() {} };
-const flush = () => new Promise(r => setImmediate(r));
+const flush = () => new Promise((r) => setImmediate(r));
 
 function fakeDb() {
   const rows = { projects: [], folders: [], settings: new Map() };
@@ -17,10 +17,12 @@ function fakeDb() {
       folders.forEach((p, i) => rows.folders.push({ projectId: id, path: p, mode: 'in-place', sortOrder: i }));
     },
     getSetting: (key) => rows.settings.get(key) ?? null,
-    setSetting: (key, value) => { rows.settings.set(key, JSON.parse(JSON.stringify(value))); },
+    setSetting: (key, value) => {
+      rows.settings.set(key, JSON.parse(JSON.stringify(value)));
+    },
     listProjects: () => rows.projects.slice(),
-    getProject: (id) => rows.projects.find(p => p.id === id) || null,
-    listProjectFolders: (id) => rows.folders.filter(f => f.projectId === id),
+    getProject: (id) => rows.projects.find((p) => p.id === id) || null,
+    listProjectFolders: (id) => rows.folders.filter((f) => f.projectId === id),
   };
 }
 
@@ -28,7 +30,7 @@ function fakeProjects(db) {
   return {
     requireAttachedFolder(projectId, folderPath) {
       if (!db.getProject(projectId)) throw new Error('Project not found');
-      const f = db.listProjectFolders(projectId).find(x => x.path === folderPath);
+      const f = db.listProjectFolders(projectId).find((x) => x.path === folderPath);
       if (!f) throw new Error('Repository is not attached to this project');
       return f;
     },
@@ -43,7 +45,9 @@ function fakeClient(handlers = {}) {
   return {
     calls,
     prompts,
-    setFound: (f) => { found = f; },
+    setFound: (f) => {
+      found = f;
+    },
     resets: 0,
     async call(tool, args = {}) {
       calls.push({ tool, args });
@@ -51,9 +55,14 @@ function fakeClient(handlers = {}) {
       if (!h) throw Object.assign(new Error(`no handler for ${tool}`), { code: 'cbm-tool-error' });
       return h(args);
     },
-    async prompt(name, args) { prompts.push({ name, args }); return `prompt ${name} for ${args.project}`; },
+    async prompt(name, args) {
+      prompts.push({ name, args });
+      return `prompt ${name} for ${args.project}`;
+    },
     refresh: () => found,
-    reset() { this.resets += 1; },
+    reset() {
+      this.resets += 1;
+    },
     status: () => ({ running: true, binary: found, server: null, error: null, halted: false }),
   };
 }
@@ -87,7 +96,13 @@ function setup({ handlers = {}, projects: list = { p1: ['/work/api', '/work/web'
     client,
     locator: fakeLocator,
     emit: (channel, payload) => events.push({ channel, ...payload }),
-    timers: timers || { setTimeout: (fn) => { setImmediate(fn); return 1; }, clearTimeout() {} },
+    timers: timers || {
+      setTimeout: (fn) => {
+        setImmediate(fn);
+        return 1;
+      },
+      clearTimeout() {},
+    },
     runConfig: runConfig || (async () => ''),
     fetchImpl: fetchImpl || (async () => ({ ok: true })),
     now: () => 1000,

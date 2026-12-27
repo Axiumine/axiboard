@@ -23,11 +23,20 @@ async function say(git: RunGit, folder: string, args: string[]): Promise<string>
 /** Refuses a worktree with a conflict to solve or with work that is not committed, naming the files. */
 export async function requireClean(git: RunGit, folder: string): Promise<void> {
   const rows = (await say(git, folder, ['status', '--porcelain', '-z', '--no-renames'])).split('\0').filter(Boolean);
-  const unmerged = rows.filter(row => UNMERGED.has(row.slice(0, 2)));
+  const unmerged = rows.filter((row) => UNMERGED.has(row.slice(0, 2)));
   if (unmerged.length) {
-    throw new QueueError('conflict', 'Solve the conflicts of this worktree and commit first.', unmerged.map(row => row.slice(3)));
+    throw new QueueError(
+      'conflict',
+      'Solve the conflicts of this worktree and commit first.',
+      unmerged.map((row) => row.slice(3)),
+    );
   }
-  if (rows.length) throw new QueueError('dirty', 'Commit the changes of this worktree first.', rows.map(row => row.slice(3)));
+  if (rows.length)
+    throw new QueueError(
+      'dirty',
+      'Commit the changes of this worktree first.',
+      rows.map((row) => row.slice(3)),
+    );
 }
 
 export async function commitOf(git: RunGit, folder: string, ref: string): Promise<string> {

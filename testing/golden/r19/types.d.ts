@@ -68,9 +68,7 @@ export interface WindowEntry {
   popOutFocusGuard?: unknown;
 }
 
-export type TileTree =
-  | { session: string; split?: undefined; ratio?: undefined; a?: undefined; b?: undefined }
-  | { session?: undefined; split?: string; ratio?: number; a: TileTree; b: TileTree };
+export type TileTree = { session: string; split?: undefined; ratio?: undefined; a?: undefined; b?: undefined } | { session?: undefined; split?: string; ratio?: number; a: TileTree; b: TileTree };
 
 export interface TileLayout {
   id: string;

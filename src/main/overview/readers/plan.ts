@@ -25,8 +25,8 @@ function closerOf(id: string, { sessions, clientName }: PlanReaderDeps): string 
 }
 
 function closersOf({ plan }: ProjectPlan, deps: PlanReaderDeps): Record<string, string> {
-  const ids = new Set(plan.phases.flatMap(phase => [phase, ...phase.items]).flatMap(({ doneBy }) => doneBy ?? []));
-  return Object.fromEntries([...ids].map(id => [id, closerOf(id, deps)]));
+  const ids = new Set(plan.phases.flatMap((phase) => [phase, ...phase.items]).flatMap(({ doneBy }) => doneBy ?? []));
+  return Object.fromEntries([...ids].map((id) => [id, closerOf(id, deps)]));
 }
 
 /** The Mondays from `WEEKS_BEFORE` weeks ago to the next one. By the calendar: a week is not always as long as another. */

@@ -42,7 +42,11 @@ export interface LspWiringDeps {
 
 function lspDataDir(): string {
   const dir = path.join(app.getPath('userData'), 'lsp');
-  try { fs.mkdirSync(dir, { recursive: true }); } catch { /* a server says so when it needs the folder */ }
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+  } catch {
+    /* a server says so when it needs the folder */
+  }
   return dir;
 }
 
@@ -53,7 +57,7 @@ function createServers({ db, log, getSetting }: LspWiringDeps) {
   const lspProjects = createProjectServers({
     db,
     log,
-    locate: server => locateServer(server, { root: '', dataDir: lspDataDir() }),
+    locate: (server) => locateServer(server, { root: '', dataDir: lspDataDir() }),
   });
   const lspManager = createLspManager({
     projectServers: lspProjects,
@@ -95,9 +99,18 @@ export function createLspWiring(deps: LspWiringDeps) {
     lspProjects.ensureDetected(event.projectId, [event.folder.path]).catch((err: unknown) => log.warn(`[lsp] detection failed: ${saidBy(err)}`));
   });
   // Format Document and Format Selection (formatter.ts): the project's Prettier, else the app's.
-  const formatter = createFormatter({ folderOf: f => lspProjects.folderOf(f), log });
+  const formatter = createFormatter({ folderOf: (f) => lspProjects.folderOf(f), log });
   registerLsp(ipcMain, wrappers, () => ({
-    ...late(), lspManager, lspProjects, watchLspOwner, languageServersOn, lspEdits, formatter, findDefinitionInGraph, BrowserWindow, log,
+    ...late(),
+    lspManager,
+    lspProjects,
+    watchLspOwner,
+    languageServersOn,
+    lspEdits,
+    formatter,
+    findDefinitionInGraph,
+    BrowserWindow,
+    log,
   }));
   return { lspManager };
 }

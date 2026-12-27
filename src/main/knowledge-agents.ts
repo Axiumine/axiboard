@@ -18,13 +18,13 @@ const AGENTS_TTL_MS = 15_000;
 const HOW_TO_READ = [
   'To reach the code a task needs without reading files at random:',
   '1. `search_graph` (or `search_code` for literal text) in the graph of the folder you work in; for a symbol whose folder you do not know, in each code folder\'s graph of the table, one call each, before anything else. For a known name, pass `name_pattern` (`"^parseConfig$"`) and no `query`; for a topic, pass `query` with a `file_pattern` for one subfolder, relative to the graph\'s root (`"src/api/*"`), and a low `limit`: a free query over a whole repository returns mostly tests and namesakes;',
-  '2. `trace_path` for who calls it and what it calls, within its graph (`query_graph`, read-only Cypher, for questions over many hops). A call from one folder into another\'s code (an import across folders, into a folder inside it too) is not an edge of either graph: find its callers with `search_code` for the name in the other folders\' graphs. No callers is not proof: confirm with `search_code`, as a function can be called through an object passed in;',
+  "2. `trace_path` for who calls it and what it calls, within its graph (`query_graph`, read-only Cypher, for questions over many hops). A call from one folder into another's code (an import across folders, into a folder inside it too) is not an edge of either graph: find its callers with `search_code` for the name in the other folders' graphs. No callers is not proof: confirm with `search_code`, as a function can be called through an object passed in;",
   '3. `get_code_snippet` to read just that symbol;',
-  '4. `check_index_coverage` on the files the answer relies on, a few per call (the answer can be very long): read only the line ranges it flags (code CBM\'s parser could not read) and the files it says are not indexed.',
+  "4. `check_index_coverage` on the files the answer relies on, a few per call (the answer can be very long): read only the line ranges it flags (code CBM's parser could not read) and the files it says are not indexed.",
   '',
   'Grep, glob or read whole files only for what the graphs cannot answer: the rows of this table that say "not indexed", the flagged lines, and text that is not code.',
   '',
-  '`get_architecture` gives a graph\'s layout, `detect_changes` what a change reaches, before a commit and after you change a signature, and `manage_adr` each folder\'s architecture decisions. A symbol another folder defines is in that folder\'s graph, not missing from yours; paths in the project folder\'s plans and notes belong to the folders of this table.',
+  "`get_architecture` gives a graph's layout, `detect_changes` what a change reaches, before a commit and after you change a signature, and `manage_adr` each folder's architecture decisions. A symbol another folder defines is in that folder's graph, not missing from yours; paths in the project folder's plans and notes belong to the folders of this table.",
 ];
 
 function folderCell(f: FolderRow): string {
@@ -53,7 +53,7 @@ function moduleRows(rows: FolderRow[], names: KnowledgeSettings['names']): strin
   for (const f of rows) {
     const found = memory.moduleCache.get(f.path);
     for (const m of found ? found.modules : []) {
-      if (m.state === 'own' && rows.some(r => samePath(r.path, m.path))) continue; // a row of the table already
+      if (m.state === 'own' && rows.some((r) => samePath(r.path, m.path))) continue; // a row of the table already
       out.push(`| \`${m.path}\` (${kindOf(m)} inside \`${path.basename(f.path)}\`) | ${whereOf(m, names[f.path])} |`);
     }
   }
@@ -62,12 +62,12 @@ function moduleRows(rows: FolderRow[], names: KnowledgeSettings['names']): strin
 
 /** What the section says of the links between the folders, when they are linked. */
 function linkLines(projectId: string, rows: FolderRow[], settings: KnowledgeSettings): string[] {
-  const named = rows.filter(f => f.mode !== PROJECT_MODE && !isCopy(projectId, f));
+  const named = rows.filter((f) => f.mode !== PROJECT_MODE && !isCopy(projectId, f));
   if (named.length <= 1 || !settings.crossRepo) return [];
   const lines = ['', 'The folders are linked with each other: `query_graph(project, "MATCH (a)-[r:CROSS_HTTP_CALLS]->(b) RETURN a.name, a.file_path, b.name, properties(r)")` finds the calls one makes into another.'];
-  const failed = Object.keys(linkErrors(projectId)).filter(p => rows.some(f => f.path === p));
+  const failed = Object.keys(linkErrors(projectId)).filter((p) => rows.some((f) => f.path === p));
   if (failed.length) {
-    const folders = failed.map(p => `\`${p}\``).join(', ');
+    const folders = failed.map((p) => `\`${p}\``).join(', ');
     lines.push(`The last link could not read ${folders}: calls from there into the other folders may be missing, so look for them with \`search_code\` too.`);
   }
   return lines;
@@ -75,7 +75,7 @@ function linkLines(projectId: string, rows: FolderRow[], settings: KnowledgeSett
 
 /** The hint for sessions that start in the project folder, whose own graph is not the code's. */
 function rootHint(rows: FolderRow[], names: KnowledgeSettings['names']): string[] {
-  const root = rows.find(f => f.mode === PROJECT_MODE);
+  const root = rows.find((f) => f.mode === PROJECT_MODE);
   if (!root) return [];
   return ['', `Sessions start in the project folder, so CBM's own hints (its session hook, its skill's "the project whose root_path contains your working directory") point at \`${names[root.path]}\`: that graph holds plans, notes and tools, not the code. Look for code in the other graphs of this table first.`];
 }
@@ -88,18 +88,20 @@ function rootHint(rows: FolderRow[], names: KnowledgeSettings['names']): string[
 export function briefSection(projectId: string): string {
   const s = settingsFor(projectId);
   if (!s.enabled) return '';
-  const rows = knowledgeFolders(projectId).filter(f => s.names[f.path] && s.indexed[f.path]);
+  const rows = knowledgeFolders(projectId).filter((f) => s.names[f.path] && s.indexed[f.path]);
   // Nothing to name yet (a new project, CBM missing): the section comes with the first graph.
   if (!rows.length) return '';
-  const table = [...rows.map(f => `| ${folderCell(f)} | \`${s.names[f.path]}\` |`), ...moduleRows(rows, s.names)];
-  const worktreeLines = rows.some(f => f.mode === 'worktree')
-    ? ['', 'A worktree has a graph of its own, of its branch: when you work in a worktree, pass its name, not the main checkout\'s. Axiboard deletes that graph when the worktree leaves the project.']
-    : [];
+  const table = [...rows.map((f) => `| ${folderCell(f)} | \`${s.names[f.path]}\` |`), ...moduleRows(rows, s.names)];
+  const worktreeLines = rows.some((f) => f.mode === 'worktree') ? ['', "A worktree has a graph of its own, of its branch: when you work in a worktree, pass its name, not the main checkout's. Axiboard deletes that graph when the worktree leaves the project."] : [];
   const lines = [
     '## Code graph (codebase-memory-mcp)',
-    'These folders are indexed by codebase-memory-mcp (CBM), each as a graph of its own, and Axiboard keeps the graphs fresh. A file belongs to one graph: the one of the innermost folder of this table that holds it. Pass that graph\'s name as `project` to every CBM tool.',
+    "These folders are indexed by codebase-memory-mcp (CBM), each as a graph of its own, and Axiboard keeps the graphs fresh. A file belongs to one graph: the one of the innermost folder of this table that holds it. Pass that graph's name as `project` to every CBM tool.",
     ...rootHint(rows, s.names),
-    '', '| Folder | CBM project |', '|---|---|', ...table, '',
+    '',
+    '| Folder | CBM project |',
+    '|---|---|',
+    ...table,
+    '',
     ...HOW_TO_READ,
     ...worktreeLines,
     ...linkLines(projectId, rows, s),

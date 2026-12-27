@@ -66,13 +66,19 @@ test('tool-window.js defines setupWindowPin and sets up the pin of the page at l
   const { dom, run, script } = page();
   const w = /** @type {any} */ (dom.window);
   const calls = [];
-  w.api = { getWindowOnTop: () => { calls.push('get'); return Promise.resolve(true); }, setWindowOnTop: () => Promise.resolve(false) };
+  w.api = {
+    getWindowOnTop: () => {
+      calls.push('get');
+      return Promise.resolve(true);
+    },
+    setWindowOnTop: () => Promise.resolve(false),
+  };
   run('globalThis.ICONS = { pin: (size) => "<i>pin " + size + "</i>" };');
   script('tool-window.js');
   assert.equal(typeof w.setupWindowPin, 'function');
   const pin = w.document.getElementById('tool-window-pin');
   assert.equal(pin.innerHTML, '<i>pin 14</i>');
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(calls, ['get']);
   assert.equal(pin.getAttribute('aria-pressed'), 'true');
 });

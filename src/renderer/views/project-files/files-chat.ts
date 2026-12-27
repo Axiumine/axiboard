@@ -14,7 +14,10 @@ import type { DirEntry, MenuItemSpec } from './files-tab-state';
 export function runningChatsOf(project: Project): SessionRow[] {
   const live = env.activePtyIds ?? new Set<string>();
   const time = (s: SessionRow): number => env.sessionEventTime(s) || Date.parse(String(s.modified || 0)) || 0;
-  return env.projectSessionsAll(project).filter(s => live.has(s.sessionId) && s.type !== 'terminal').sort((a, b) => time(b) - time(a));
+  return env
+    .projectSessionsAll(project)
+    .filter((s) => live.has(s.sessionId) && s.type !== 'terminal')
+    .sort((a, b) => time(b) - time(a));
 }
 
 export function addFileToChat(session: SessionRow, filePath: string): void {
@@ -22,7 +25,11 @@ export function addFileToChat(session: SessionRow, filePath: string): void {
   env.openSession(session);
 }
 
-interface Prefill { text: string; timer: ReturnType<typeof setTimeout>; deadline: number }
+interface Prefill {
+  text: string;
+  timer: ReturnType<typeof setTimeout>;
+  deadline: number;
+}
 
 // A new chat gets the mention once its CLI has drawn itself and gone quiet,
 // so the text lands in the prompt rather than in the startup output.
@@ -33,7 +40,12 @@ function onChatOutput(sessionId: string): void {
   const waiting = chatPrefills.get(sessionId);
   if (!waiting) return;
   clearTimeout(waiting.timer);
-  waiting.timer = setTimeout(() => { sendChatPrefill(sessionId); }, Date.now() > waiting.deadline ? 0 : 900);
+  waiting.timer = setTimeout(
+    () => {
+      sendChatPrefill(sessionId);
+    },
+    Date.now() > waiting.deadline ? 0 : 900,
+  );
 }
 
 export function prefillChatWhenReady(sessionId: string, text: string): void {
@@ -43,7 +55,13 @@ export function prefillChatWhenReady(sessionId: string, text: string): void {
     api.onTerminalData(onChatOutput);
   }
   const deadline = Date.now() + 20000;
-  chatPrefills.set(sessionId, { text, deadline, timer: setTimeout(() => { sendChatPrefill(sessionId); }, 20000) });
+  chatPrefills.set(sessionId, {
+    text,
+    deadline,
+    timer: setTimeout(() => {
+      sendChatPrefill(sessionId);
+    }, 20000),
+  });
 }
 
 export function sendChatPrefill(sessionId: string): void {
@@ -66,8 +84,26 @@ export async function addFileToNewChat(project: Project, filePath: string, runti
 function toRunningChat(chats: SessionRow[], label: string, filePath: string): MenuItemSpec {
   if (!chats.length) return { label, icon: FICONS.chat(14), disabled: true, hint: 'no running chat' };
   const only = chats.length === 1 ? chats[0] : undefined;
-  if (only) return { label, icon: FICONS.chat(14), hint: env.sessionTitle(only).slice(0, 28), onClick: () => { addFileToChat(only, filePath); } };
-  return { label, icon: FICONS.chat(14), submenu: chats.map(s => ({ label: env.sessionTitle(s), icon: env.cliIcon(s, 13), onClick: () => { addFileToChat(s, filePath); } })) };
+  if (only)
+    return {
+      label,
+      icon: FICONS.chat(14),
+      hint: env.sessionTitle(only).slice(0, 28),
+      onClick: () => {
+        addFileToChat(only, filePath);
+      },
+    };
+  return {
+    label,
+    icon: FICONS.chat(14),
+    submenu: chats.map((s) => ({
+      label: env.sessionTitle(s),
+      icon: env.cliIcon(s, 13),
+      onClick: () => {
+        addFileToChat(s, filePath);
+      },
+    })),
+  };
 }
 
 export function chatMenuItems(project: Project, root: string, entry: DirEntry): MenuItemSpec[] {
@@ -76,8 +112,9 @@ export function chatMenuItems(project: Project, root: string, entry: DirEntry): 
   return [
     toRunningChat(runningChatsOf(project), `Add ${kind} to Chat`, filePath),
     {
-      label: `Add ${kind} to New Chat`, icon: env.PICONS.plus(14),
-      submenu: env.LAUNCH_CLIS.map(cli => ({ label: env.harnessLabel(cli), icon: env.harnessIcon(cli, 14, env.cliIconClass(cli)), onClick: () => addFileToNewChat(project, filePath, cli) })),
+      label: `Add ${kind} to New Chat`,
+      icon: env.PICONS.plus(14),
+      submenu: env.LAUNCH_CLIS.map((cli) => ({ label: env.harnessLabel(cli), icon: env.harnessIcon(cli, 14, env.cliIconClass(cli)), onClick: () => addFileToNewChat(project, filePath, cli) })),
     },
   ];
 }

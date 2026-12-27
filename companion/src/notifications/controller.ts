@@ -36,7 +36,9 @@ const had = new Map<string, number | undefined>(); // session → the alert the 
 
 /** A computer that raises alerts of its own; an older one is followed through its events. */
 const computerAlerts = () => hasCapability(useConnection.getState().status, 'get-session-alerts');
-const quiet = (work: Promise<unknown>) => { work.catch(() => {}); };
+const quiet = (work: Promise<unknown>) => {
+  work.catch(() => {});
+};
 
 function titleOf(sessionId: string): string {
   const folders = queryClient.getQueryData<Folder[]>(['projects']) || [];

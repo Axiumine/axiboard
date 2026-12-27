@@ -11,7 +11,9 @@ import { useTabState } from './tab-state';
 
 /** Tell the engine the user looked; an engine that says no or cannot be reached changes nothing for the person. */
 function markSeen(projectId: string): void {
-  Promise.resolve().then(() => factoryApi().factoryAction(projectId, { op: 'seen' })).catch(() => undefined);
+  Promise.resolve()
+    .then(() => factoryApi().factoryAction(projectId, { op: 'seen' }))
+    .catch(() => undefined);
 }
 
 /**
@@ -26,7 +28,7 @@ export function useReportSnapshot(projectId: string, report: FactoryReport | und
   const taken = useRef(false);
   // The window came back in front (a minimised or hidden one): look again.
   const [looks, setLooks] = useState(0);
-  useGlobalEvent('document', 'visibilitychange', () => setLooks(before => before + 1));
+  useGlobalEvent('document', 'visibilitychange', () => setLooks((before) => before + 1));
   useEffect(() => {
     if (!taken.current) {
       taken.current = true;

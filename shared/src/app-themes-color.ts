@@ -24,7 +24,7 @@ function isNumber(text: string): boolean {
   const parts = text.split(/e/i);
   const [mantissa = ''] = parts;
   const exponent = parts.at(1);
-  return parts.length <= 2 && MANTISSAS.some(form => form.test(mantissa)) && (exponent === undefined || EXPONENT.test(exponent));
+  return parts.length <= 2 && MANTISSAS.some((form) => form.test(mantissa)) && (exponent === undefined || EXPONENT.test(exponent));
 }
 
 /** A number or a percentage of `whole`; NaN for anything else. */
@@ -58,7 +58,7 @@ const NAMED: Record<string, [number, number, number, number]> = { white: [255, 2
 /** The colour of a text HEX matches. */
 function hexColor(text: string): Rgba {
   let hex = text.slice(1);
-  if (hex.length < 6) hex = Array.from(hex, c => c + c).join('');
+  if (hex.length < 6) hex = Array.from(hex, (c) => c + c).join('');
   const at = (i: number): number => parseInt(hex.slice(i, i + 2), 16);
   return rgba(at(0), at(2), at(4), hex.length === 8 ? at(6) / 255 : 1);
 }
@@ -84,7 +84,10 @@ const isColorArgs = (args: string[]): args is [string, string, string, ...string
 /** The colour of an rgb() or hsl() call, by its name and what is between the parentheses. */
 function functionColor(name: string, list: string): Rgba | null {
   // At commas and slashes, then at the spaces of each piece.
-  const args = list.trim().split(/[,/]/).flatMap(piece => piece.trim().split(/\s+/));
+  const args = list
+    .trim()
+    .split(/[,/]/)
+    .flatMap((piece) => piece.trim().split(/\s+/));
   if (!isColorArgs(args)) return null;
   const [first, second, third] = args;
   const alpha = args.at(3);
@@ -125,7 +128,10 @@ const over = (top: Rgba, under: Rgba): Rgba => {
   return top.a >= 1 ? top : rgba(mixed('r'), mixed('g'), mixed('b'));
 };
 
-const linear = (v: number): number => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const linear = (v: number): number => {
+  const c = v / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
 const gamma = (v: number): number => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 const luminance = (c: Rgba): number => 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
 const ratio = (a: Rgba, b: Rgba): number => {
@@ -153,14 +159,10 @@ function linearRgb({ L, A, B }: Lab): [number, number, number] {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
 }
 
-const inGamut = (lab: Lab): boolean => linearRgb(lab).every(v => v >= -0.0001 && v <= 1.0001);
+const inGamut = (lab: Lab): boolean => linearRgb(lab).every((v) => v >= -0.0001 && v <= 1.0001);
 
 /** The sRGB colour of an OKLab one; outside sRGB it loses chroma, not lightness or hue. */
 function fromLab(lab: Lab, a: number = 1): Rgba {
@@ -193,7 +195,7 @@ const mix = (x: Rgba, y: Rgba, t: number): Rgba => fromLab(mixLab(toLab(x), toLa
  * every one of `backs`; at(1) when none does.
  */
 function readable(at: (t: number) => Rgba, backs: Rgba[], min: number): Rgba {
-  const ok = (c: Rgba): boolean => backs.every(back => ratio(c, back) >= min);
+  const ok = (c: Rgba): boolean => backs.every((back) => ratio(c, back) >= min);
   if (ok(at(0))) return at(0);
   if (!ok(at(1))) return at(1);
   let lo = 0;
@@ -210,7 +212,7 @@ function readable(at: (t: number) => Rgba, backs: Rgba[], min: number): Rgba {
 function legible(color: Rgba, backs: Rgba[], min: number, light: boolean): Rgba {
   const lch = toLch(color);
   const end = light ? 0 : 1;
-  return readable(t => (t === 0 ? color : fromLch({ ...lch, L: lch.L + (end - lch.L) * t }, color.a)), backs, min);
+  return readable((t) => (t === 0 ? color : fromLch({ ...lch, L: lch.L + (end - lch.L) * t }, color.a)), backs, min);
 }
 
 /** The contrast (WCAG, 1 to 21) of a colour on an opaque one. */
@@ -235,6 +237,4 @@ function readableOn(fill: string, backdrop: string = APP_BACKGROUND): string {
   return white >= 3 || white >= ratio(ON_LIGHT, solid) ? '#ffffff' : APP_BACKGROUND;
 }
 
-export {
-  ON_LIGHT, HEX, WHITE, BLACK, clamp, byte, rgba, parseColor, themeColor, toHex, toFunction, withAlpha, over, luminance, ratio, toLab, fromLab, toLch, fromLch, mixLab, mix, readable, legible, contrastRatio, readableOn,
-};
+export { ON_LIGHT, HEX, WHITE, BLACK, clamp, byte, rgba, parseColor, themeColor, toHex, toFunction, withAlpha, over, luminance, ratio, toLab, fromLab, toLch, fromLch, mixLab, mix, readable, legible, contrastRatio, readableOn };

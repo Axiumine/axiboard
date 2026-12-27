@@ -5,7 +5,10 @@
 
 import type Database from 'better-sqlite3';
 
-export interface StarPlace { starTint: number | null; pinRank: number | null }
+export interface StarPlace {
+  starTint: number | null;
+  pinRank: number | null;
+}
 
 /** Only for a session that has its star. */
 export function restoreStarPlace(database: Database.Database, sessionId: string, { starTint, pinRank }: StarPlace): void {

@@ -22,6 +22,44 @@ interface AutonomyOptions {
   marked: number;
 }
 
+/** For L3: the project's name, typed to confirm. */
+function TypedName({ projectName, typed, onType }: Readonly<{ projectName: string; typed: string; onType: (typed: string) => void }>): ReactElement {
+  return (
+    <label className="fx-typed">
+      <span>
+        {TYPED_LABEL}: <strong>{projectName}</strong>
+      </span>
+      <input className="settings-input" type="text" aria-label="Project name" autoComplete="off" value={typed} onChange={(event) => onType(event.target.value)} />
+    </label>
+  );
+}
+
+interface ActionsProps {
+  /** The level changed under the dialog: all there is to do is close it. */
+  changed: boolean;
+  ready: boolean;
+  marked: number;
+  onClose: () => void;
+  onApply: (runNow: boolean) => void;
+}
+
+function AutonomyActions({ changed, ready, marked, onClose, onApply }: Readonly<ActionsProps>): ReactElement {
+  return (
+    <div className="new-session-actions">
+      <span className="ws-flex"></span>
+      <button type="button" className="new-session-cancel-btn" onClick={onClose}>
+        {changed ? 'Close' : 'Cancel'}
+      </button>
+      <button type="button" className="fx-btn" disabled={!ready} onClick={() => onApply(false)}>
+        Apply
+      </button>
+      <button type="button" className="new-session-start-btn" disabled={!ready || marked === 0} title={marked === 0 ? NOTHING_MARKED : undefined} onClick={() => onApply(true)}>
+        {runLabel(marked)}
+      </button>
+    </div>
+  );
+}
+
 function AutonomyDialog({ projectId, projectName, from, to, marked, onClose }: AutonomyOptions & { onClose: () => void }): ReactElement {
   const change = autonomyChange(from, to);
   const [typed, setTyped] = useState('');
@@ -36,35 +74,34 @@ function AutonomyDialog({ projectId, projectName, from, to, marked, onClose }: A
   };
 
   return (
-    <DialogFrame title={`${autonomyLabel(to)} — ${projectName}`} onClose={onClose} onSubmit={() => { void apply(false); }}>
+    <DialogFrame
+      title={`${autonomyLabel(to)} — ${projectName}`}
+      onClose={onClose}
+      onSubmit={() => {
+        void apply(false);
+      }}
+    >
       <div className="fx-consent">
         <p className="fx-consent-intro">{fromLine(from, change)}</p>
         <Points points={change.points} />
         <TextBlocks blocks={change.extras} />
-        {change.typed ? (
-          <label className="fx-typed">
-            <span>{TYPED_LABEL}: <strong>{projectName}</strong></span>
-            <input className="settings-input" type="text" aria-label="Project name" autoComplete="off" value={typed} onChange={event => setTyped(event.target.value)} />
-          </label>
-        ) : null}
+        {change.typed ? <TypedName projectName={projectName} typed={typed} onType={setTyped} /> : null}
       </div>
       <ErrorLine error={error} />
-      <div className="new-session-actions">
-        <span className="ws-flex"></span>
-        <button type="button" className="new-session-cancel-btn" onClick={onClose}>{changed ? 'Close' : 'Cancel'}</button>
-        <button type="button" className="fx-btn" disabled={!ready} onClick={() => { void apply(false); }}>Apply</button>
-        <button
-          type="button" className="new-session-start-btn" disabled={!ready || marked === 0} title={marked === 0 ? NOTHING_MARKED : undefined}
-          onClick={() => { void apply(true); }}
-        >
-          {runLabel(marked)}
-        </button>
-      </div>
+      <AutonomyActions
+        changed={changed}
+        ready={ready}
+        marked={marked}
+        onClose={onClose}
+        onApply={(runNow) => {
+          void apply(runNow);
+        }}
+      />
     </DialogFrame>
   );
 }
 
 /** Open the dialog for going from `from` to `to`; it closes itself when the engine took the change. */
 export function showAutonomyDialog(options: AutonomyOptions): void {
-  openDialog(close => <AutonomyDialog {...options} onClose={close} />);
+  openDialog((close) => <AutonomyDialog {...options} onClose={close} />);
 }

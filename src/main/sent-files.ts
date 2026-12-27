@@ -46,7 +46,12 @@ export interface SentFilesDeps {
   log?: { warn(...args: unknown[]): void };
 }
 
-interface FileRow { id: string; name: string; size: number; gone: number }
+interface FileRow {
+  id: string;
+  name: string;
+  size: number;
+  gone: number;
+}
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS sent_files (
@@ -148,8 +153,8 @@ export class SentFiles {
 
   /** Puts files their owner brought here, and has not sent yet, in one share; null when one of them is not. */
   send(ids: readonly string[], owner: string, shareId: string): SentFile[] | null {
-    const rows = [...new Set(ids)].map(id => this.#stmts.unsent.get(id, owner));
-    if (!rows.every(row => row !== undefined)) return null;
+    const rows = [...new Set(ids)].map((id) => this.#stmts.unsent.get(id, owner));
+    if (!rows.every((row) => row !== undefined)) return null;
     const at = this.#now();
     for (const { id } of rows) this.#stmts.send.run(shareId, at, id);
     return rows.map(sentFileOf);
@@ -185,13 +190,13 @@ export class SentFiles {
 
   /** The files no notification names any more go with the last that did. */
   clean(): void {
-    this.drop(this.#stmts.unnamed.all().map(row => row.id));
+    this.drop(this.#stmts.unnamed.all().map((row) => row.id));
   }
 
   /** The files sent a month ago go, and what never was sent; the notifications stay, and say that theirs are gone. */
   expire(): void {
     const now = this.#now();
-    this.drop(this.#stmts.neverSent.all(now - UNSENT_MS).map(row => row.id));
+    this.drop(this.#stmts.neverSent.all(now - UNSENT_MS).map((row) => row.id));
     for (const { id } of this.#stmts.old.all(now - KEEP_MS)) {
       if (this.#removeFile(id)) this.#stmts.markGone.run(id);
     }

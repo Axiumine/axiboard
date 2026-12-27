@@ -21,10 +21,7 @@ import { chrome, colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 
-type Item =
-  | { kind: 'card'; card: Card }
-  | { kind: 'earlier'; session: Session; parent: string }
-  | { kind: 'older'; groupKey: string; count: number };
+type Item = { kind: 'card'; card: Card } | { kind: 'earlier'; session: Session; parent: string } | { kind: 'older'; groupKey: string; count: number };
 
 type Section = { key: string; group: ListGroup; data: Item[] };
 type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
@@ -32,8 +29,7 @@ type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsCh
 const keyOf = (item: Item) => (item.kind === 'card' ? item.card.id : item.kind === 'earlier' ? item.session.sessionId : `older:${item.groupKey}`);
 
 /** The closed session a row shows, if it shows one: its preview is worth asking for. */
-const closedIn = (item: Item | undefined): Session | null =>
-  item?.kind === 'earlier' ? item.session : item?.kind === 'card' && !item.card.live ? item.card.session : null;
+const closedIn = (item: Item | undefined): Session | null => (item?.kind === 'earlier' ? item.session : item?.kind === 'card' && !item.card.live ? item.card.session : null);
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 10 };
 
@@ -52,7 +48,10 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * screen is wide, the Session Overview page (OverviewPage) shows the same
  * sessions as cards with their terminals.
  */
-export function SessionList({ projectId, onShown }: {
+export function SessionList({
+  projectId,
+  onShown,
+}: {
   projectId?: string;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
@@ -78,7 +77,9 @@ export function SessionList({ projectId, onShown }: {
   }, [list.groups, grouped, applied.group.collapsed, earlierOpen]);
 
   const running = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'card' && item.card.live ? [item.card.id] : []))), [sections]);
-  useEffect(() => { onShown?.(running); }, [running, onShown]);
+  useEffect(() => {
+    onShown?.(running);
+  }, [running, onShown]);
 
   const [inView, setInView] = useState<Session[]>([]);
   // One function for the list's life: React Native refuses a new one later.
@@ -101,49 +102,51 @@ export function SessionList({ projectId, onShown }: {
   const opened = useListUi((s) => s.selectedSession);
   const here = ON_COMPUTER && !projectId ? opened : null;
 
-  const renderRow = useCallback((session: Session, closed: boolean, earlier: number, inset: boolean) => {
-    const id = session.sessionId;
-    const folder = folderOf(session, projects).label;
-    const project = projectOf(session, projects)?.name;
-    return (
-      <SessionRow
-        session={session}
-        state={reviewing?.has(id) ? 'attention' : rowState(id, live[id], notices)}
-        onPress={press}
-        onLongPress={showActions}
-        onLeaveOut={searching && !inset ? leaveOutRow : undefined}
-        folder={folder}
-        // Not on a project's own list, nor when the groups are projects or it reads as the folder.
-        project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
-        ram={memory.get(id)}
-        launch={launchChip(session, launches)}
-        closed={closed}
-        preview={closed ? previewText(previews, session) : null}
-        earlier={earlier}
-        earlierOpen={earlierOpen.has(id)}
-        onToggleEarlier={toggleEarlier}
-        onResume={closed && session.type !== 'terminal' ? resume : undefined}
-      />
-    );
-  }, [projects, reviewing, live, notices, press, showActions, searching, leaveOutRow, inProject, applied.group.by, memory, launches, previews, earlierOpen, toggleEarlier, resume]);
-
-  const renderItem = useCallback(({ item }: { item: Item }) => {
-    if (item.kind === 'older') {
+  const renderRow = useCallback(
+    (session: Session, closed: boolean, earlier: number, inset: boolean) => {
+      const id = session.sessionId;
+      const folder = folderOf(session, projects).label;
+      const project = projectOf(session, projects)?.name;
       return (
-        <Pressable
-          onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))}
-          style={({ pressed }) => [styles.older, pressed && styles.pressed]}
-          accessibilityRole="button"
-        >
-          <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
-        </Pressable>
+        <SessionRow
+          session={session}
+          state={reviewing?.has(id) ? 'attention' : rowState(id, live[id], notices)}
+          onPress={press}
+          onLongPress={showActions}
+          onLeaveOut={searching && !inset ? leaveOutRow : undefined}
+          folder={folder}
+          // Not on a project's own list, nor when the groups are projects or it reads as the folder.
+          project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
+          ram={memory.get(id)}
+          launch={launchChip(session, launches)}
+          closed={closed}
+          preview={closed ? previewText(previews, session) : null}
+          earlier={earlier}
+          earlierOpen={earlierOpen.has(id)}
+          onToggleEarlier={toggleEarlier}
+          onResume={closed && session.type !== 'terminal' ? resume : undefined}
+        />
       );
-    }
-    if (item.kind === 'earlier') return <View style={styles.earlier}>{renderRow(item.session, true, 0, true)}</View>;
-    const row = renderRow(item.card.session, !item.card.live, item.card.earlier.length, false);
-    // On a computer the list stays beside what was opened from it.
-    return here === item.card.id ? <View style={styles.here}>{row}</View> : row;
-  }, [renderRow, here, setExpanded]);
+    },
+    [projects, reviewing, live, notices, press, showActions, searching, leaveOutRow, inProject, applied.group.by, memory, launches, previews, earlierOpen, toggleEarlier, resume],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: Item }) => {
+      if (item.kind === 'older') {
+        return (
+          <Pressable onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))} style={({ pressed }) => [styles.older, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
+          </Pressable>
+        );
+      }
+      if (item.kind === 'earlier') return <View style={styles.earlier}>{renderRow(item.session, true, 0, true)}</View>;
+      const row = renderRow(item.card.session, !item.card.live, item.card.earlier.length, false);
+      // On a computer the list stays beside what was opened from it.
+      return here === item.card.id ? <View style={styles.here}>{row}</View> : row;
+    },
+    [renderRow, here, setExpanded],
+  );
 
   const pull = usePullRefresh(async () => {
     await data.refetch();
@@ -163,15 +166,17 @@ export function SessionList({ projectId, onShown }: {
         sections={sections}
         keyExtractor={keyOf}
         renderItem={renderItem}
-        renderSectionHeader={({ section }) => (grouped ? (
-          <GroupHeader
-            group={section.group}
-            background={projectId ? colors.background : SIDE_BACKGROUND}
-            collapsed={applied.group.collapsed.includes(section.group.key)}
-            onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })}
-            onMenu={() => setGroupMenu(section.group)}
-          />
-        ) : null)}
+        renderSectionHeader={({ section }) =>
+          grouped ? (
+            <GroupHeader
+              group={section.group}
+              background={projectId ? colors.background : SIDE_BACKGROUND}
+              collapsed={applied.group.collapsed.includes(section.group.key)}
+              onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })}
+              onMenu={() => setGroupMenu(section.group)}
+            />
+          ) : null
+        }
         stickySectionHeadersEnabled
         initialNumToRender={20}
         onViewableItemsChanged={onViewable}
@@ -180,9 +185,7 @@ export function SessionList({ projectId, onShown }: {
         refreshControl={pull}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={styles.empty}>
-              {!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}
-            </Text>
+            <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>
             {online && data.ready && !search.searching && !includesClosed(applied) ? (
               <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
                 <Text style={styles.emptyActionText}>Include closed</Text>

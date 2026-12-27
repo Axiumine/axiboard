@@ -20,7 +20,11 @@ interface SearchDeps {
 /** What the messages say the query finds; none when they cannot be searched. */
 async function messageHits(q: string, { search: how, searchMessages }: SearchDeps): Promise<string[]> {
   if (!how.inMessages || q.length < OVP_MESSAGE_SEARCH_MIN || typeof searchMessages !== 'function') return [];
-  try { return await searchMessages(q, { which: how.which, n: how.n }) || []; } catch { return []; /* the titles and folders stay */ }
+  try {
+    return (await searchMessages(q, { which: how.which, n: how.n })) || [];
+  } catch {
+    return []; /* the titles and folders stay */
+  }
 }
 
 /**
@@ -45,7 +49,10 @@ export async function overviewSearchIds(query: string | null | undefined, deps: 
 export async function runOverviewSearch(query: string | null | undefined): Promise<void> {
   const q = (query || '').trim();
   const seq = ++ovPanel.seq;
-  if (!q) { own.setOverviewSearch(null); return; }
+  if (!q) {
+    own.setOverviewSearch(null);
+    return;
+  }
   const searchSessions = outer.panelApi()?.searchSessions;
   const ids = await own.overviewSearchIds(q, {
     sessions: outer.overviewSessions(),
@@ -60,7 +67,9 @@ export async function runOverviewSearch(query: string | null | undefined): Promi
 /** A query typed in a search field (the panel's, a project's Cards bar's): run once the typing pauses. */
 export function typeOverviewSearch(query: string): void {
   clearTimeout(ovPanel.timer);
-  ovPanel.timer = setTimeout(() => { void own.runOverviewSearch(query); }, OVP_SEARCH_DEBOUNCE_MS);
+  ovPanel.timer = setTimeout(() => {
+    void own.runOverviewSearch(query);
+  }, OVP_SEARCH_DEBOUNCE_MS);
 }
 
 /** The page's setOverviewSearch (published by that name): swaps the search and redraws; the exported setOverviewSearch above only assigns the variable. */
@@ -127,10 +136,7 @@ export function overviewSearchSummary(results: OverviewResults | null): { count:
 export function overviewLeaveOutItems(ids: Array<string | null | undefined> | undefined): MenuItem[] {
   const list = (ids || []).filter((id): id is string => !!id);
   if (!search.current || list.length === 0) return [];
-  return [
-    { sep: true },
-    { label: 'Leave out of this search', icon: outer.PICONS.x(14), onClick: () => own.leaveOutOfOverviewSearch(list) },
-  ];
+  return [{ sep: true }, { label: 'Leave out of this search', icon: outer.PICONS.x(14), onClick: () => own.leaveOutOfOverviewSearch(list) }];
 }
 
 /** The sessions go off the page for this search; the page and the panel (Restore N left out) are drawn again. */
@@ -141,8 +147,7 @@ export function leaveOutOfOverviewSearch(ids: string[]): void {
 
 /** The running sessions of `ids`, each once, as the app or the open terminals know them. */
 function sessionsOf(ids: string[]): OverviewSession[] {
-  return [...new Set(ids)]
-    .map(id => outer.sessionMap().get(id) || outer.openSessions.get(id)?.session).filter(s => !!s);
+  return [...new Set(ids)].map((id) => outer.sessionMap().get(id) || outer.openSessions.get(id)?.session).filter((s) => !!s);
 }
 
 /** Stop every running session the search shows on the page, after one confirmation. */
@@ -151,9 +156,9 @@ export async function stopOverviewResults(): Promise<void> {
   if (!search.current || !results) return;
   const sessions = sessionsOf(results.runningIds);
   if (!sessions.length) return;
-  const busy = sessions.filter(s => outer.sessionBusyState.get(s.sessionId) === true);
+  const busy = sessions.filter((s) => outer.sessionBusyState.get(s.sessionId) === true);
   const running: RunningWork = { sessions, tasks: [], busy };
-  if (!await outer.projectFlows().confirmStopWork(null, running, { where: `matching "${search.current.query}"` })) return;
+  if (!(await outer.projectFlows().confirmStopWork(null, running, { where: `matching "${search.current.query}"` }))) return;
   await outer.projectFlows().stopRunningWork(running);
   outer.refreshSidebar();
 }
@@ -162,7 +167,10 @@ export async function stopOverviewResults(): Promise<void> {
 function paintCount(bar: HTMLElement, summary: { count: number } | null): void {
   const count = part(bar, '.ovp-results-count');
   count.hidden = !summary;
-  if (!summary) { count.textContent = ''; return; }
+  if (!summary) {
+    count.textContent = '';
+    return;
+  }
   const plural = summary.count === 1 ? '' : 's';
   count.textContent = `${summary.count} result${plural}`;
 }

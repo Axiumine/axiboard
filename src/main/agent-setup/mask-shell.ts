@@ -85,7 +85,7 @@ function textOf({ words, runs, unfinished }: ShellCommand): string {
 /** One entry for each command of a shell file; comments and blank lines say nothing. */
 export function shellEntries(content: string, hash: Hash): SetupEntry[] {
   const pem = pemLines(content.split('\n'));
-  return shellCommands(content).map(command => ({
+  return shellCommands(content).map((command) => ({
     h: hash(command.raw),
     n: command.line,
     t: pem[command.line - 1] ? HIDDEN : textOf(command),

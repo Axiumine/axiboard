@@ -22,7 +22,17 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
   const { send } = useFactorySend(issueRef.projectId);
   // As the desktop's Start menu of an issue: the factory builds it, when it reads its issues from this repository and no job works on it.
   const buildKey = issueBuildKey(factory, issueRef.folder, number);
-  const build = buildKey && factory ? [{ label: BUILD_LABEL, onPress: () => { void send(buildRequest(buildKey, factory)); } }] : [];
+  const build =
+    buildKey && factory
+      ? [
+          {
+            label: BUILD_LABEL,
+            onPress: () => {
+              void send(buildRequest(buildKey, factory));
+            },
+          },
+        ]
+      : [];
   const notice = useIssuesNotice(issueRef.projectId);
   const pages = query.data?.pages;
   const head = useMemo(() => pages?.find((page) => page.issue)?.issue, [pages]);
@@ -38,36 +48,58 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
   const changes = head ? githubChanges(head) : [];
   const [first] = changes;
   // One button: the question offers every way to do it.
-  const closing = head && first ? [{
-    label: head.state === 'OPEN' ? 'Close' : first.confirm,
-    destructive: first.destructive,
-    onPress: () => Alert.alert(first.title, `#${head.number} ${head.title}\n\n${first.text}`, [
-      { text: 'Cancel', style: 'cancel' as const },
-      ...changes.map((item) => ({ text: item.confirm, onPress: () => { change(item).catch(() => {}); } })),
-    ]),
-  }] : [];
+  const closing =
+    head && first
+      ? [
+          {
+            label: head.state === 'OPEN' ? 'Close' : first.confirm,
+            destructive: first.destructive,
+            onPress: () =>
+              Alert.alert(first.title, `#${head.number} ${head.title}\n\n${first.text}`, [
+                { text: 'Cancel', style: 'cancel' as const },
+                ...changes.map((item) => ({
+                  text: item.confirm,
+                  onPress: () => {
+                    change(item).catch(() => {});
+                  },
+                })),
+              ]),
+          },
+        ]
+      : [];
   const rename = head?.can.update ? [{ label: 'Edit title', onPress: () => setRenaming(true) }] : [];
   const buttons = [...build, ...rename, ...closing];
-  const save = (doing: string, params: Record<string, unknown>) => { change({ title: doing, params }).catch(() => {}); };
+  const save = (doing: string, params: Record<string, unknown>) => {
+    change({ title: doing, params }).catch(() => {});
+  };
 
   return (
     <>
-    <IssuePageView
-      side={head && <GithubIssueSide issueRef={issueRef} head={head} onChange={save} />}
-      number={number}
-      title={title}
-      query={query}
-      loaded={!!pages}
-      page={head && githubPage(head)}
-      entries={entries}
-      notice={notice}
-      onCloseNotice={() => setIssuesNotice(issueRef.projectId, null)}
-      onReload={() => reloadGithubIssues(issueRef)}
-      onComment={head && mayComment(head) ? () => router.push({ pathname: '/issues/write', params: { ...refParams(issueRef), issueId: head.id } }) : undefined}
-      buttons={buttons}
-      service="GitHub"
-    />
-    <TextPrompt visible={renaming} title="Edit title" initialValue={head?.title} autoCapitalize="sentences" onClose={() => setRenaming(false)} onSubmit={(text) => { if (head && text && text !== head.title) save('Saving the title', { kind: 'title', issueId: head.id, title: text }); }} />
+      <IssuePageView
+        side={head && <GithubIssueSide issueRef={issueRef} head={head} onChange={save} />}
+        number={number}
+        title={title}
+        query={query}
+        loaded={!!pages}
+        page={head && githubPage(head)}
+        entries={entries}
+        notice={notice}
+        onCloseNotice={() => setIssuesNotice(issueRef.projectId, null)}
+        onReload={() => reloadGithubIssues(issueRef)}
+        onComment={head && mayComment(head) ? () => router.push({ pathname: '/issues/write', params: { ...refParams(issueRef), issueId: head.id } }) : undefined}
+        buttons={buttons}
+        service="GitHub"
+      />
+      <TextPrompt
+        visible={renaming}
+        title="Edit title"
+        initialValue={head?.title}
+        autoCapitalize="sentences"
+        onClose={() => setRenaming(false)}
+        onSubmit={(text) => {
+          if (head && text && text !== head.title) save('Saving the title', { kind: 'title', issueId: head.id, title: text });
+        }}
+      />
     </>
   );
 }

@@ -28,7 +28,9 @@ const JSONC_FILE = /(^|[\\/])(tsconfig[^\\/]*\.json|jsconfig[^\\/]*\.json|\.vsco
 
 /** "CommaExpected" as "Comma expected". */
 function errorText(code: unknown): string {
-  const words = String(code).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  const words = String(code)
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -63,24 +65,30 @@ function yamlDiagnostics(state: EditorState): Diagnostic[] {
         to = Math.min(state.doc.length, from + 1);
       }
       const last = out[out.length - 1];
-      if (last && last.to >= from) { last.to = Math.max(last.to, to); return; }
+      if (last && last.to >= from) {
+        last.to = Math.max(last.to, to);
+        return;
+      }
       out.push({ from, to, severity: 'error', message: 'YAML syntax error', source: 'YAML' });
     },
   });
   return out;
 }
 
-const syntaxLinter = linter((view) => {
-  const name = view.state.field(languageNameField, false);
-  if (name === 'JSON') {
-    const context = view.state.facet(editorContext);
-    const file = context.file || context.filename || '';
-    return jsonDiagnostics(view.state.doc.toString(), { jsonc: JSONC_FILE.test(file) });
-  }
-  if (name === 'YAML') return yamlDiagnostics(view.state);
-  if (name === 'Env') return envDiagnostics(view.state.doc.toString());
-  return [];
-}, { delay: 500 });
+const syntaxLinter = linter(
+  (view) => {
+    const name = view.state.field(languageNameField, false);
+    if (name === 'JSON') {
+      const context = view.state.facet(editorContext);
+      const file = context.file || context.filename || '';
+      return jsonDiagnostics(view.state.doc.toString(), { jsonc: JSONC_FILE.test(file) });
+    }
+    if (name === 'YAML') return yamlDiagnostics(view.state);
+    if (name === 'Env') return envDiagnostics(view.state.doc.toString());
+    return [];
+  },
+  { delay: 500 },
+);
 
 /** The syntax errors of JSON, YAML and dotenv files (nothing for the other languages). */
 function syntaxLint() {
@@ -101,7 +109,7 @@ function syntaxCheck(filename: string, text: unknown): { errors: number; warning
   const source = String(text ?? '');
   if (source.length > MAX_CHECKED) return null;
   const found = envDiagnostics(source);
-  const errors = found.filter(d => d.severity === 'error');
+  const errors = found.filter((d) => d.severity === 'error');
   const [first] = errors;
   return {
     errors: errors.length,

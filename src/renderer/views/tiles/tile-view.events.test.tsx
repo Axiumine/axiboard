@@ -25,10 +25,7 @@ vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenar
 
 import { app, openSessions, sessionMap, setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/state';
 import { addSession, fns, pickFirst, resetWorld } from './tile-view.scenarios';
-import {
-  installTileHeaderButtons, installTileView, onTileProcessExited, popOutFromHeader, refreshTileHeaderButtons, rekeyTile, syncTileLayout,
-  tileHeaderSession, tileHeaderSessionAway, tileState, tileStore,
-} from './tile-view';
+import { installTileHeaderButtons, installTileView, onTileProcessExited, popOutFromHeader, refreshTileHeaderButtons, rekeyTile, syncTileLayout, tileHeaderSession, tileHeaderSessionAway, tileState, tileStore } from './tile-view';
 import * as view from './tile-view';
 import type { TileNode } from './tile-layout-model';
 import { must } from '../../../../testing/must';
@@ -39,7 +36,11 @@ const row = (a: TileNode, b: TileNode): TileNode => ({ split: 'row', ratio: 0.5,
 function layoutOf(ids: string[]): void {
   const [first = '', ...others] = ids;
   for (const id of ids) addSession(id, { visible: id === first });
-  tileStore().set('L1', others.reduce<TileNode>((tree, id) => row(tree, leaf(id)), leaf(first)), 'main');
+  tileStore().set(
+    'L1',
+    others.reduce<TileNode>((tree, id) => row(tree, leaf(id)), leaf(first)),
+    'main',
+  );
   app.activeSessionId = first;
   syncTileLayout(first);
 }
@@ -51,7 +52,9 @@ const button = (id: string): HTMLButtonElement => {
 type ApiName = 'onSessionDetected' | 'onSessionForked' | 'onProcessExited' | 'onCliBusyState';
 type Api = Record<ApiName, Mock<(listener: (...args: unknown[]) => void) => void>>;
 
-beforeEach(() => { resetWorld(view); });
+beforeEach(() => {
+  resetWorld(view);
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -64,7 +67,7 @@ describe('the buttons of #terminal-header', () => {
     installTileHeaderButtons();
     installTileHeaderButtons();
     const controls = must(document.getElementById('terminal-header-controls'));
-    expect([...controls.children].map(child => child.id)).toEqual(['terminal-split-btn', 'terminal-popout-btn', 'terminal-stop-btn', 'terminal-more-btn']);
+    expect([...controls.children].map((child) => child.id)).toEqual(['terminal-split-btn', 'terminal-popout-btn', 'terminal-stop-btn', 'terminal-more-btn']);
     expect([button('terminal-split-btn').hidden, button('terminal-popout-btn').hidden, button('terminal-more-btn').hidden]).toEqual([true, true, true]);
     expect(button('terminal-split-btn').getAttribute('aria-label')).toBe('Split');
     expect(fns.refreshSessionsBar).toHaveBeenCalled();
@@ -78,10 +81,10 @@ describe('the buttons of #terminal-header', () => {
     controls.id = 'terminal-header-controls';
     document.body.append(controls);
     installTileHeaderButtons();
-    expect([...controls.children].map(child => child.id)).toEqual(['terminal-split-btn', 'terminal-popout-btn', 'terminal-more-btn']);
+    expect([...controls.children].map((child) => child.id)).toEqual(['terminal-split-btn', 'terminal-popout-btn', 'terminal-more-btn']);
   });
 
-  it('follows a task log\'s change of the header, and works without the header id', async () => {
+  it("follows a task log's change of the header, and works without the header id", async () => {
     installTileHeaderButtons();
     addSession('S1');
     app.activeSessionId = 'S1';
@@ -254,7 +257,7 @@ describe('onTileProcessExited', () => {
     expect(forget).toHaveBeenCalledWith('B');
   });
 
-  it('in a session\'s window it leaves this window\'s layout only: the others are not its to change', () => {
+  it("in a session's window it leaves this window's layout only: the others are not its to change", () => {
     setSessionWindowInfo({ sessionId: 'A' });
     layoutOf(['A', 'B', 'C']);
     sessionMap().delete('B');
@@ -328,7 +331,9 @@ describe('installTileView', () => {
     installTileView();
     expect(api.onProcessExited).not.toHaveBeenCalled();
     resetWorld(view);
-    vi.stubGlobal('URLSearchParams', function Broken() { throw new Error('no address'); });
+    vi.stubGlobal('URLSearchParams', function Broken() {
+      throw new Error('no address');
+    });
     installTileView();
     expect(api.onProcessExited).toHaveBeenCalledTimes(1);
   });

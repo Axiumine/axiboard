@@ -82,7 +82,7 @@ describe('wrapInGridCard', () => {
     const element = open('a', { name: 'Implement the following plan: <b>Fix</b> the bug', projectPath: '/w/team/api', modified: new Date().toISOString() });
     wrapInGridCard('a');
     const card = must(gridCards().get('a'));
-    expect([...card.children].map(c => c.className)).toEqual(['grid-card-header', 'terminal-container visible grid-mode', 'grid-card-footer']);
+    expect([...card.children].map((c) => c.className)).toEqual(['grid-card-header', 'terminal-container visible grid-mode', 'grid-card-footer']);
     expect(card.children[1]).toBe(element);
     expect(card.querySelector('.grid-card-name')?.textContent).toBe('Fix the bug');
     expect(card.querySelector('.grid-card-project')?.textContent).toBe('team/api');
@@ -174,14 +174,18 @@ describe('wrapInGridCard', () => {
 describe('cards in the grid are grouped under their project heading', () => {
   test('a new project gets a heading in the order of the sidebar, an existing one keeps its cards together', () => {
     app.gridViewActive = true;
-    app.sortedOrder = [{ projectPath: '/w/one', itemIds: [] }, { projectPath: '/w/two', itemIds: [] }, { projectPath: '/w/three', itemIds: [] }];
+    app.sortedOrder = [
+      { projectPath: '/w/one', itemIds: [] },
+      { projectPath: '/w/two', itemIds: [] },
+      { projectPath: '/w/three', itemIds: [] },
+    ];
     open('two1', { name: 'two1', projectPath: '/w/two' });
     open('one1', { name: 'one1', projectPath: '/w/one' });
     open('two2', { name: 'two2', projectPath: '/w/two' });
     open('none', { name: 'none' });
     open('lost', { name: 'lost', projectPath: '/w/lost' });
     for (const id of ['two1', 'one1', 'two2', 'none', 'lost']) wrapInGridCard(id);
-    expect(layout().filter(item => !item.startsWith('T:'))).toEqual(['H:w/one', 'C:one1', 'H:w/two', 'C:two1', 'C:two2', 'H:Other', 'C:none', 'H:w/lost', 'C:lost']);
+    expect(layout().filter((item) => !item.startsWith('T:'))).toEqual(['H:w/one', 'C:one1', 'H:w/two', 'C:two1', 'C:two2', 'H:Other', 'C:none', 'H:w/lost', 'C:lost']);
   });
 
   test('a project the order does not know gets its heading at the end', () => {
@@ -191,7 +195,7 @@ describe('cards in the grid are grouped under their project heading', () => {
     open('one', { name: 'one', projectPath: '/w/one' });
     wrapInGridCard('x');
     wrapInGridCard('one');
-    expect(layout().filter(item => item.startsWith('H:'))).toEqual(['H:w/x', 'H:w/one']);
+    expect(layout().filter((item) => item.startsWith('H:'))).toEqual(['H:w/x', 'H:w/one']);
   });
 });
 

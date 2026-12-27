@@ -25,10 +25,7 @@ vi.mock('../../../ui/overlay-target', () => ({ confirmOnTarget }));
 vi.mock('../../../ui/utils', () => ({ shortProjectPath: (path: string) => `short/${path.split('/').pop() ?? ''}` }));
 vi.mock('../../projects/archive-session', () => ({ toggleSessionArchive }));
 
-import {
-  archiveFolderSessions, archiveGroupSessions, archiveOlderSessions, folderOfSession, hideWorktree, stopOrDismiss, toggleArchive,
-  toggleSessionStar,
-} from './actions';
+import { archiveFolderSessions, archiveGroupSessions, archiveOlderSessions, folderOfSession, hideWorktree, stopOrDismiss, toggleArchive, toggleSessionStar } from './actions';
 import { callsOf } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
@@ -62,7 +59,10 @@ describe('archiveFolderSessions', () => {
     expect(confirmOnTarget).toHaveBeenCalledWith('Archive all 2 sessions in short/demo?');
     expect(api.stopSession).toHaveBeenCalledTimes(1);
     expect(api.stopSession).toHaveBeenCalledWith('r');
-    expect(api.archiveSession.mock.calls).toEqual([['r', 1], ['i', 1]]);
+    expect(api.archiveSession.mock.calls).toEqual([
+      ['r', 1],
+      ['i', 1],
+    ]);
     expect(callsOf(env.forgetTerminalHistory)).toEqual([['r'], ['i']]);
     expect(running.archived).toBe(1);
     expect(idle.archived).toBe(1);
@@ -123,11 +123,18 @@ describe('archiveGroupSessions', () => {
   test('archives each known session not archived yet, a running one stopped first', async () => {
     const a = session('a');
     const b = session('b');
-    env.sessionMap = new Map([['a', a], ['b', b], ['c', session('c', { archived: 1 })]]);
+    env.sessionMap = new Map([
+      ['a', a],
+      ['b', b],
+      ['c', session('c', { archived: 1 })],
+    ]);
     env.activePtyIds.add('b');
     await archiveGroupSessions(['missing', 'a', 'b', 'c']);
     expect(api.stopSession.mock.calls).toEqual([['b']]);
-    expect(api.archiveSession.mock.calls).toEqual([['a', 1], ['b', 1]]);
+    expect(api.archiveSession.mock.calls).toEqual([
+      ['a', 1],
+      ['b', 1],
+    ]);
     expect(callsOf(env.forgetTerminalHistory)).toEqual([['a'], ['b']]);
     expect([a.archived, b.archived]).toEqual([1, 1]);
     expect(env.pollActiveSessions).toHaveBeenCalledOnce();
@@ -139,12 +146,19 @@ describe('archiveOlderSessions', () => {
   test('after a confirmation archives the older sessions, a running one stopped first', async () => {
     const a = session('a');
     const b = session('b');
-    env.sessionMap = new Map([['a', a], ['b', b], ['c', session('c', { archived: 1 })]]);
+    env.sessionMap = new Map([
+      ['a', a],
+      ['b', b],
+      ['c', session('c', { archived: 1 })],
+    ]);
     env.activePtyIds.add('a');
     await archiveOlderSessions(['a', 'b', 'c', 'missing']);
     expect(confirmOnTarget).toHaveBeenCalledWith('Archive all 2 older sessions?');
     expect(api.stopSession.mock.calls).toEqual([['a']]);
-    expect(api.archiveSession.mock.calls).toEqual([['a', 1], ['b', 1]]);
+    expect(api.archiveSession.mock.calls).toEqual([
+      ['a', 1],
+      ['b', 1],
+    ]);
     expect([a.archived, b.archived]).toEqual([1, 1]);
     expect(env.pollActiveSessions).toHaveBeenCalledOnce();
     expect(env.loadProjects).toHaveBeenCalledOnce();

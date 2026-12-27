@@ -74,9 +74,15 @@ function memoryFiles(/** @type {Map<string, string>} */ store) {
   return {
     store,
     dir: (p, j) => `/files/${p}/${j}`,
-    write: (p, j, n, t) => { store.set(key(p, j, n), t); },
+    write: (p, j, n, t) => {
+      store.set(key(p, j, n), t);
+    },
     read: (p, j, n) => store.get(key(p, j, n)) ?? null,
-    list: (p, j) => [...store.keys()].filter(k => k.startsWith(`${p}/${j}/`)).map(k => k.slice(`${p}/${j}/`.length)).sort(),
+    list: (p, j) =>
+      [...store.keys()]
+        .filter((k) => k.startsWith(`${p}/${j}/`))
+        .map((k) => k.slice(`${p}/${j}/`.length))
+        .sort(),
     forgetSession: () => {},
   };
 }
@@ -90,7 +96,12 @@ function addedTodo(/** @type {Map<string, unknown>} */ items, /** @type {string}
 
 /** Everything the engine is given, with calls recorded in `calls` as `[name, ...args]`. */
 function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {import('./factory-rig').Call[]} */ calls, /** @type {{ t: number }} */ clock) {
-  const rec = (/** @type {string} */ name, /** @type {unknown} */ value) => (/** @type {unknown[]} */ ...args) => { calls.push([name, ...args]); return isFn(value) ? value(...args) : value; };
+  const rec =
+    (/** @type {string} */ name, /** @type {unknown} */ value) =>
+    (/** @type {unknown[]} */ ...args) => {
+      calls.push([name, ...args]);
+      return isFn(value) ? value(...args) : value;
+    };
   const asyncRec = (/** @type {string} */ name, /** @type {unknown} */ value) => rec(name, async (/** @type {unknown[]} */ ...args) => (isFn(value) ? value(...args) : value));
   const db = memoryDatabase();
   const store = new FactoryStore(db, { now: () => new Date(clock.t) });
@@ -98,7 +109,11 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
   const items = new Map();
   /** @type {import('./factory-rig').EngineState} */
   const state = {
-    repo: 'o/r', ids: 0, trusted: [], added: new Set(), comments: [],
+    repo: 'o/r',
+    ids: 0,
+    trusted: [],
+    added: new Set(),
+    comments: [],
     gate: () => ({
       report: { pass: true, exitCode: 0, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: 'ok' },
       log: 'all good\n',
@@ -109,8 +124,13 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'factory-rig-'));
   const gitOps = {
     fetch: asyncRec('fetch', undefined),
-    addWorktree: asyncRec('addWorktree', (/** @type {{ branch: string }} */ spec) => { state.added.add(spec.branch); }),
-    removeWorktree: asyncRec('removeWorktree', (/** @type {string} */ repoDir, /** @type {string} */ dir, /** @type {{ deleteBranch?: string }} */ opts = {}) => { state.added.delete(opts.deleteBranch); return { branchError: null }; }),
+    addWorktree: asyncRec('addWorktree', (/** @type {{ branch: string }} */ spec) => {
+      state.added.add(spec.branch);
+    }),
+    removeWorktree: asyncRec('removeWorktree', (/** @type {string} */ repoDir, /** @type {string} */ dir, /** @type {{ deleteBranch?: string }} */ opts = {}) => {
+      state.added.delete(opts.deleteBranch);
+      return { branchError: null };
+    }),
     head: asyncRec('head', HEAD),
     changes: asyncRec('changes', []),
     diff: asyncRec('diff', ''),
@@ -127,7 +147,7 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     // A job's branch, asked in a repository, exists once a worktree was added for it; any other ref (a base, a tip in a worktree) is at HEAD.
     resolveRef: asyncRec('resolveRef', (/** @type {string} */ dir, /** @type {string} */ ref) => {
       if (ref.startsWith('refs/remotes/')) return 'r1'; // where the fake remote's branches are (remoteHead's answer)
-      const inWorktree = store.listJobs(P).some(job => job.worktree === dir);
+      const inWorktree = store.listJobs(P).some((job) => job.worktree === dir);
       return ref.startsWith('refs/heads/job/') && !inWorktree && !state.added.has(ref.slice('refs/heads/'.length)) ? null : HEAD;
     }),
     worktreeBranch: asyncRec('worktreeBranch', null),
@@ -165,10 +185,12 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
   };
   const files = memoryFiles(new Map());
   const impl = stageDefaults(0.5, files);
-  const passed = (/** @type {import('./factory-rig').StageName} */ name) => (/** @type {FactoryJob} */ job, /** @type {unknown[]} */ ...rest) => {
-    calls.push([`stage:${name}`, job.id]);
-    return withAcceptance(stages.impl[name](job, ...rest));
-  };
+  const passed =
+    (/** @type {import('./factory-rig').StageName} */ name) =>
+    (/** @type {FactoryJob} */ job, /** @type {unknown[]} */ ...rest) => {
+      calls.push([`stage:${name}`, job.id]);
+      return withAcceptance(stages.impl[name](job, ...rest));
+    };
   /** @type {import('./factory-rig').EngineDeps['stages']} */
   const stages = { impl, opinion: passed('opinion'), intake: passed('intake'), spec: passed('spec'), build: passed('build'), review: passed('review'), approve: passed('approve') };
   /** @type {import('./factory-rig').EngineDeps} */
@@ -188,8 +210,16 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
       calls.push(['runGate', job.id, purpose]);
       return state.gate({ job, purpose });
     },
-    quota: { check: async (/** @type {string} */ p) => { calls.push(['quota', p]); return state.quota(p); } },
-    preflight: async (/** @type {unknown[]} */ ...args) => { calls.push(['preflight', ...args]); return state.preflight(); },
+    quota: {
+      check: async (/** @type {string} */ p) => {
+        calls.push(['quota', p]);
+        return state.quota(p);
+      },
+    },
+    preflight: async (/** @type {unknown[]} */ ...args) => {
+      calls.push(['preflight', ...args]);
+      return state.preflight();
+    },
     projectIds: () => [P],
     projectName: () => 'Proj',
     defaultFolder: () => FOLDER,
@@ -254,8 +284,24 @@ function createRig(/** @type {Record<string, unknown>} */ over = {}) {
     const at = new Date(clock.t).toISOString();
     /** @type {FactoryJob} */
     const job = {
-      id: `${String(seq).padStart(3, '0')}-job`, projectId: P, seq, item, folder: FOLDER, stage: 'queued', level: 'pr', round: 0, roundLimit: 3,
-      surfaces: [], reviewers: { code: 'sonnet' }, reviews: {}, baseBranch: 'main', dependsOn: [], costUsd: 0, createdAt: at, updatedAt: at, ...extra,
+      id: `${String(seq).padStart(3, '0')}-job`,
+      projectId: P,
+      seq,
+      item,
+      folder: FOLDER,
+      stage: 'queued',
+      level: 'pr',
+      round: 0,
+      roundLimit: 3,
+      surfaces: [],
+      reviewers: { code: 'sonnet' },
+      reviews: {},
+      baseBranch: 'main',
+      dependsOn: [],
+      costUsd: 0,
+      createdAt: at,
+      updatedAt: at,
+      ...extra,
     };
     built.store.saveJob(job);
     return job;
@@ -266,10 +312,10 @@ function createRig(/** @type {Record<string, unknown>} */ over = {}) {
     let previous = '';
     for (let i = 0; i < 200; i += 1) {
       await engine.tick();
-      await new Promise(resolve => setImmediate(resolve));
+      await new Promise((resolve) => setImmediate(resolve));
       const { jobs } = engine.state(P);
-      const signature = JSON.stringify(jobs.map(j => [j.id, j.stage, j.round]));
-      if (!jobs.some(j => j.active) && signature === previous) return;
+      const signature = JSON.stringify(jobs.map((j) => [j.id, j.stage, j.round]));
+      if (!jobs.some((j) => j.active) && signature === previous) return;
       previous = signature;
     }
     throw new Error('the engine did not settle');
@@ -279,17 +325,31 @@ function createRig(/** @type {Record<string, unknown>} */ over = {}) {
     /** @type {((value?: unknown) => void) | undefined} */
     let release;
     /** @type {Promise<unknown>} */
-    const promise = new Promise((resolve) => { release = resolve; });
+    const promise = new Promise((resolve) => {
+      release = resolve;
+    });
     if (!release) throw new Error('a promise calls its executor at once');
     return { promise, release };
   };
   return {
-    ...built, engine, calls, clock, P, FOLDER, HEAD, enable, item: makeItem, job: makeJob, get, settle, gate,
+    ...built,
+    engine,
+    calls,
+    clock,
+    P,
+    FOLDER,
+    HEAD,
+    enable,
+    item: makeItem,
+    job: makeJob,
+    get,
+    settle,
+    gate,
     stage: (id) => get(id)?.stage,
-    names: (name) => calls.filter(c => c[0] === name),
-    notices: () => calls.filter(c => c[0] === 'notify').map(c => `${c[3]}|${c[4]}`),
-    logs: () => calls.filter(c => c[0] === 'log').map(c => c[1]),
-    events: (id) => built.store.events(P, id, 200).map(e => e.kind),
+    names: (name) => calls.filter((c) => c[0] === name),
+    notices: () => calls.filter((c) => c[0] === 'notify').map((c) => `${c[3]}|${c[4]}`),
+    logs: () => calls.filter((c) => c[0] === 'log').map((c) => c[1]),
+    events: (id) => built.store.events(P, id, 200).map((e) => e.kind),
     cleanup: () => fs.rmSync(built.root, { recursive: true, force: true }),
   };
 }

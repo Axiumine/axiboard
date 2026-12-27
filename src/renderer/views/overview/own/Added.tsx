@@ -21,17 +21,26 @@ const GAP = 6;
 const hasFiles = ({ dataTransfer }: DragEvent): boolean => dataTransfer.types.includes('Files');
 
 /** Where the dropped files are on this computer. What is dragged from a page is in no file. */
-const pathsOf = ({ dataTransfer }: DragEvent): string[] => [...dataTransfer.files].map((file) => {
-  try { return window.api.getPathForFile(file); } catch { return ''; }
-}).filter(Boolean);
+const pathsOf = ({ dataTransfer }: DragEvent): string[] =>
+  [...dataTransfer.files]
+    .map((file) => {
+      try {
+        return window.api.getPathForFile(file);
+      } catch {
+        return '';
+      }
+    })
+    .filter(Boolean);
 
 /** Nothing else in the page hears a drag of files over it. */
-const heard = (handle: (event: DragEvent) => void) => (event: DragEvent): void => {
-  if (!hasFiles(event)) return;
-  event.preventDefault();
-  event.stopPropagation();
-  handle(event);
-};
+const heard =
+  (handle: (event: DragEvent) => void) =>
+  (event: DragEvent): void => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    handle(event);
+  };
 
 /** Whether files are over it, with what the element listens to for it. */
 function useDrop(canDrop: boolean, onPaths: (paths: string[]) => void) {
@@ -39,9 +48,15 @@ function useDrop(canDrop: boolean, onPaths: (paths: string[]) => void) {
   return {
     isOver: isOver && canDrop,
     listeners: {
-      onDragEnter: heard(() => { setIsOver(true); }),
-      onDragOver: heard((event) => { event.dataTransfer.dropEffect = canDrop ? 'copy' : 'none'; }),
-      onDragLeave: heard(({ currentTarget, relatedTarget }) => { if (!(relatedTarget instanceof Node && currentTarget.contains(relatedTarget))) setIsOver(false); }),
+      onDragEnter: heard(() => {
+        setIsOver(true);
+      }),
+      onDragOver: heard((event) => {
+        event.dataTransfer.dropEffect = canDrop ? 'copy' : 'none';
+      }),
+      onDragLeave: heard(({ currentTarget, relatedTarget }) => {
+        if (!(relatedTarget instanceof Node && currentTarget.contains(relatedTarget))) setIsOver(false);
+      }),
       onDrop: heard((event) => {
         setIsOver(false);
         const paths = pathsOf(event);
@@ -55,7 +70,9 @@ type PlaceProps = Readonly<{ total: number; adding: number; isOver: boolean; isL
 
 const Place = ({ total, adding, isOver, isLow }: PlaceProps): ReactElement => (
   <div className={['ov-w-drop', isLow && 'is-low', isOver && 'is-over', adding > 0 && 'is-running'].filter(Boolean).join(' ')} role="status">
-    <span className="ov-w-mark" aria-hidden="true"><Icon svg={PICONS.plus(14)} /></span>
+    <span className="ov-w-mark" aria-hidden="true">
+      <Icon svg={PICONS.plus(14)} />
+    </span>
     <span className="ov-w-words">
       <span className="ov-w-text">{adding ? addingText(adding) : dropText(total)}</span>
       {isLow ? null : <span className="ov-w-under">{COPIED_TEXT}</span>}
@@ -67,7 +84,9 @@ export function Added({ project, sources, now, room, onAction }: OwnProps): Reac
   const [adding, setAdding] = useState(0);
   const { isOver, listeners } = useDrop(!adding, (paths) => {
     setAdding(paths.length);
-    void gridDeps.addFiles(project, paths).then(() => { setAdding(0); });
+    void gridDeps.addFiles(project, paths).then(() => {
+      setAdding(0);
+    });
   });
   const source = softSource({ sources, now }, 'added') ?? { files: [], total: 0 };
   const isLow = room < DROP_HEIGHT;
@@ -76,9 +95,7 @@ export function Added({ project, sources, now, room, onAction }: OwnProps): Reac
   return (
     <div className="ov-w-added" {...listeners}>
       <Place total={source.total} adding={adding} isOver={isOver} isLow={isLow} />
-      {hasRows
-        ? <Rows body={{ kind: 'rows', rows: addedRows(source, now) }} height={left} title={added.title} total={source.total} isLeast={false} opens={{ op: 'open-tab', tab: 'files' }} onAction={onAction} />
-        : null}
+      {hasRows ? <Rows body={{ kind: 'rows', rows: addedRows(source, now) }} height={left} title={added.title} total={source.total} isLeast={false} opens={{ op: 'open-tab', tab: 'files' }} onAction={onAction} /> : null}
     </div>
   );
 }

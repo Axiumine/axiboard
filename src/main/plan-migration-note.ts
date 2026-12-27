@@ -38,7 +38,11 @@ export function addToNote(project: PlanProject, sections: NoteSection[]): void {
     writeDurable(tmp, note);
     fs.renameSync(tmp, file);
   } catch (err) {
-    try { fs.unlinkSync(tmp); } catch { /* it was never written */ }
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      /* it was never written */
+    }
     throw err;
   }
   flushDir(project.root);
@@ -81,8 +85,14 @@ export function retireText({ db, store, now, log }: MigrationContext, project: P
     addToNote(row, [{ heading: `The plan's text, moved here from Axiboard's Plan tab (${date})`, text: body }]);
     db.planTransaction(() => {
       db.insertPlanImport({
-        projectId: row.id, file: 'plan.md', kind: 'text', importedAt: stamp, sha256: sha256(data),
-        content: body, backupPath: path.join(dir, name), revision: store.readText(row.id).revision,
+        projectId: row.id,
+        file: 'plan.md',
+        kind: 'text',
+        importedAt: stamp,
+        sha256: sha256(data),
+        content: body,
+        backupPath: path.join(dir, name),
+        revision: store.readText(row.id).revision,
       });
       store.clearText(row.id, null);
     });

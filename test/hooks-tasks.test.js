@@ -50,17 +50,7 @@ test('missingHeaders lists the staged files that need the licence header and do 
     'other.js': 'not a headed file\n',
   };
   for (const [name, text] of Object.entries(files)) put(root, name, text);
-  assert.deepEqual(missingHeaders(Object.keys(files), root), [
-    'scripts/no-header.ts',
-    'test/only-spdx.js',
-    'shared/src/other-copyright.ts',
-    'testing/swapped.js',
-    'src/empty.tsx',
-    'scripts/only-shebang.js',
-    'companion/modules/a/ios/Module.swift',
-    'companion/src/no-header.ts',
-    'agent-guard.js',
-  ]);
+  assert.deepEqual(missingHeaders(Object.keys(files), root), ['scripts/no-header.ts', 'test/only-spdx.js', 'shared/src/other-copyright.ts', 'testing/swapped.js', 'src/empty.tsx', 'scripts/only-shebang.js', 'companion/modules/a/ios/Module.swift', 'companion/src/no-header.ts', 'agent-guard.js']);
   assert.deepEqual(missingHeaders([], root), []);
 });
 
@@ -87,6 +77,7 @@ test('pre-commit checks every staged file for secrets, and lints the JavaScript 
   assert.deepEqual(preCommitTasks(files, '/r', never), [
     capsOf(files),
     { name: 'secrets', command: bin('/r', 'secretlint'), args: ['--maskSecrets', ...files] },
+    { name: 'prettier', command: bin('/r', 'prettier'), args: ['--check', '--ignore-unknown', ...files] },
     {
       name: 'eslint',
       command: bin('/r', 'eslint'),
@@ -94,7 +85,10 @@ test('pre-commit checks every staged file for secrets, and lints the JavaScript 
     },
   ]);
   const only = preCommitTasks(['README.md'], '/r', never);
-  assert.deepEqual(only.map((task) => task.name), ['check-code-caps.ts', 'secrets']);
+  assert.deepEqual(
+    only.map((task) => task.name),
+    ['check-code-caps.ts', 'secrets', 'prettier'],
+  );
 });
 
 test('pre-commit runs shellcheck on the shell scripts and the hooks, and actionlint on the workflows, when they are installed', async () => {
@@ -106,13 +100,19 @@ test('pre-commit runs shellcheck on the shell scripts and the hooks, and actionl
     return true;
   };
   const tasks = preCommitTasks(files, '/r', has);
-  assert.deepEqual(tasks.map((task) => task.name), ['check-code-caps.ts', 'secrets', 'eslint', 'shellcheck', 'actionlint']);
+  assert.deepEqual(
+    tasks.map((task) => task.name),
+    ['check-code-caps.ts', 'secrets', 'prettier', 'eslint', 'shellcheck', 'actionlint'],
+  );
   assert.deepEqual(tasks.at(-2), { name: 'shellcheck', command: 'shellcheck', args: ['run.sh', '.githooks/pre-commit'] });
   assert.deepEqual(tasks.at(-1), { name: 'actionlint', command: 'actionlint', args: ['.github/workflows/ci.yml', '.github/workflows/release.yaml'] });
   assert.deepEqual(asked, ['shellcheck', 'actionlint']);
 
   const missing = preCommitTasks(files, '/r', () => false);
-  assert.deepEqual(missing.map((task) => task.name), ['check-code-caps.ts', 'secrets', 'eslint']);
+  assert.deepEqual(
+    missing.map((task) => task.name),
+    ['check-code-caps.ts', 'secrets', 'prettier', 'eslint'],
+  );
 });
 
 test('pre-commit lints companion/ with its own ESLint, in its folder, and only when its packages are there', async (t) => {
@@ -134,7 +134,10 @@ test('pre-commit leaves shellcheck and actionlint out for files that are neither
   const { preCommitTasks } = await load();
   const never = () => assert.fail('no optional tool is asked about');
   const files = ['script.sh.txt', '.github/actions/checks/action.yml', '.github/workflows/readme.md', 'githooks/x'];
-  assert.deepEqual(preCommitTasks(files, '/r', never).map((task) => task.name), ['check-code-caps.ts', 'secrets']);
+  assert.deepEqual(
+    preCommitTasks(files, '/r', never).map((task) => task.name),
+    ['check-code-caps.ts', 'secrets', 'prettier'],
+  );
 });
 
 test('pre-commit asks the real PATH for the optional tools when it is not told', async () => {
@@ -147,7 +150,7 @@ test('pre-commit asks the real PATH for the optional tools when it is not told',
   assert.equal(shell[1].command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
 });
 
-test('pre-push runs the static checks side by side, then the two suites with coverage side by side and the gate, with the tracked files and git\'s refs; check too', async (t) => {
+test("pre-push runs the static checks side by side, then the two suites with coverage side by side and the gate, with the tracked files and git's refs; check too", async (t) => {
   isolateGit(t);
   const { checkTasks, prePushTasks } = await load();
   const root = tempDir(t);
@@ -162,6 +165,7 @@ test('pre-push runs the static checks side by side, then the two suites with cov
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
     { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
+    { name: 'prettier', command: 'npm', args: ['run', '--silent', 'format:check'] },
     { name: 'check-knip.ts', command: NODE, args: [TS, 'scripts/check-knip.ts'] },
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     { name: 'check-code-caps.ts', command: NODE, args: [TS, 'scripts/check-code-caps.ts'] },
@@ -174,11 +178,7 @@ test('pre-push runs the static checks side by side, then the two suites with cov
     { name: 'tests with coverage (vitest)', command: 'npm', args: ['run', '--silent', 'test:coverage:vitest'] },
   ];
   assert.deepEqual(rest, [measured, gate]);
-  assert.deepEqual(checkTasks(root), [
-    [...statics.slice(0, -1), { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--all'] }],
-    measured,
-    gate,
-  ]);
+  assert.deepEqual(checkTasks(root), [[...statics.slice(0, -1), { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--all'] }], measured, gate]);
 });
 
 test('pre-push without the slow checks runs the other static ones alone, and asks the one of companion/ to leave its lint out', async (t) => {
@@ -190,10 +190,7 @@ test('pre-push without the slow checks runs the other static ones alone, and ask
   const [all] = prePushTasks(refs, root);
   const [without, ...rest] = prePushTasks(refs, root, { slow: false });
   assert.deepEqual(rest, [], 'no test, and no coverage to gate');
-  assert.deepEqual(without, [
-    ...all.slice(0, -1).filter((task) => task.name !== 'eslint'),
-    { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--no-lint'], input: refs },
-  ]);
+  assert.deepEqual(without, [...all.slice(0, -1).filter((task) => task.name !== 'eslint'), { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--no-lint'], input: refs }]);
   assert.equal(without.length, all.length - 1);
 });
 
@@ -254,6 +251,7 @@ test('pre-commit of a merge holds only what differs from both sides to the caps'
   git(root, 'merge', '-q', '--no-commit', '--no-ff', 'side');
   put(root, 'both.ts', 'c');
   git(root, 'add', 'both.ts');
-  const [caps] = preCommitTasks(['both.ts', 'theirs.ts'], root, () => false);
-  assert.deepEqual(caps, capsOf(['both.ts']));
+  const tasks = preCommitTasks(['both.ts', 'theirs.ts'], root, () => false);
+  assert.deepEqual(tasks[0], capsOf(['both.ts']));
+  assert.deepEqual(tasks.find((task) => task.name === 'prettier').args, ['--check', '--ignore-unknown', 'both.ts']);
 });

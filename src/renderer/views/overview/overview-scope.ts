@@ -9,7 +9,8 @@
 // (overview.prefs.project.v1, the same for every project, Place left out), and
 // its search is its own. A session shown from elsewhere goes to its card when it
 // has one here, and otherwise the tab goes back to its Split (leaveProjectCards).
-// The page's own scope comes back whenever it closes.
+// The page's own scope comes back whenever it closes. A change of choices is saved and drawn here too.
+import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { isObject, isRecord } from '../../../common/unknown-values';
 import type { OverviewPrefs } from './session-overview-model';
 import { outer, ovScopes, ovState, own, panel, vars } from './overview-state';
@@ -41,7 +42,7 @@ function swapScope(key: string): void {
   const sets = searchSets();
   ovScopes.saved[ovScopes.key] = {
     prefs: vars.prefs,
-    search: sets ? outer.getOverviewSearch() ?? null : null,
+    search: sets ? (outer.getOverviewSearch() ?? null) : null,
     leftOut: sets ? [...sets.leftOut] : [],
     kept: sets ? [...sets.kept] : [],
   };
@@ -105,8 +106,43 @@ export function mergeOverviewPrefs(prefs: OverviewPrefs, patch?: Record<string, 
 }
 
 /** Whether a change of choices puts the cards in the new order: a filter, a sort, a grouping, or closed or archived sessions switched on. */
-export function resorts(patch: Record<string, unknown> | null | undefined, before: OverviewPrefs, next: OverviewPrefs): boolean {
+function resorts(patch: Record<string, unknown> | null | undefined, before: OverviewPrefs, next: OverviewPrefs): boolean {
   if (!patch) return false;
   const switchedOn = (key: 'includeClosed' | 'showArchived'): boolean => next[key] && !before[key];
   return 'filters' in patch || 'sort' in patch || next.group.by !== before.group.by || switchedOn('includeClosed') || switchedOn('showArchived');
+}
+
+/**
+ * Change some choices: they are normalized, saved and drawn. A new filter, sort
+ * or grouping puts the cards in its order from the first page, and so does
+ * switching closed or archived sessions on: the page changes as a whole, and is
+ * drawn in the sort's order (kept places would leave every card a filter lets
+ * back in, and every closed card, after the ones already there).
+ */
+export function setOverviewPrefs(patch?: Record<string, unknown> | null): void {
+  const before = own.ensureOverviewPrefs();
+  let next = outer.normalizeOverviewPrefs(own.mergeOverviewPrefs(before, patch));
+  // A project's page holds its sessions only: no project to filter or group by.
+  if (vars.scope) next = SessionViewModel.scopeView(next, { inProject: true });
+  vars.prefs = next;
+  outer.saveOverviewPrefs(localStorage, next, own.overviewPrefsKey());
+  if (next.layout.mode !== before.layout.mode) {
+    ovState.page = 0;
+    outer.resetOverviewPan();
+  }
+  const resort = resorts(patch, before, next);
+  if (resort) ovState.page = 0;
+  own.refreshSessionOverview({ resort });
+  // The Sessions tab's controls show the choice, wherever it was made (a filter chip's ×), and so does a project's bar.
+  panel().refreshOverviewPanel?.();
+  outer.refreshSessionsBar();
+}
+
+export function turnOverviewPage(step: number): boolean {
+  const page = Math.min(Math.max(0, ovState.page + step), ovState.pages - 1);
+  if (page === ovState.page) return false;
+  ovState.page = page;
+  outer.resetOverviewPan();
+  own.renderSessionOverview();
+  return true;
 }

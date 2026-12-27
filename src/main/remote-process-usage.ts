@@ -16,7 +16,10 @@ import { allow } from './remote-api';
 import { isInt, optional } from './remote-checks';
 import { isList } from '../common/unknown-values';
 
-const isString = (max: number) => (v: unknown): boolean => typeof v === 'string' && v.length > 0 && v.length <= max;
+const isString =
+  (max: number) =>
+  (v: unknown): boolean =>
+    typeof v === 'string' && v.length > 0 && v.length <= max;
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /**

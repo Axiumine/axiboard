@@ -29,7 +29,10 @@ export class DownloadError extends Error {
   }
 }
 
-export interface DownloadStep { phase: 'downloading' | 'checking'; bytes: number }
+export interface DownloadStep {
+  phase: 'downloading' | 'checking';
+  bytes: number;
+}
 
 interface DownloadRequest {
   address: string;
@@ -71,8 +74,7 @@ function checkRoom(request: DownloadRequest, have: number, freeBytes: DownloadDe
 }
 
 /** Whether an answer goes on from `from`, as asked. */
-const goesOnFrom = (response: Response, from: number): boolean =>
-  response.status === 206 && String(response.headers.get('content-range')).startsWith(`bytes ${from}-`);
+const goesOnFrom = (response: Response, from: number): boolean => response.status === 206 && String(response.headers.get('content-range')).startsWith(`bytes ${from}-`);
 
 /** One connection to the server: its answer, given up when it says nothing for too long. */
 class Connection {
@@ -88,7 +90,9 @@ class Connection {
 
   private heard(): void {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => { this.stalled.abort(); }, this.deps.stallMs);
+    this.timer = setTimeout(() => {
+      this.stalled.abort();
+    }, this.deps.stallMs);
   }
 
   open(from: number): Promise<Response> {
@@ -99,7 +103,7 @@ class Connection {
     });
   }
 
-  async* chunks(response: Response): AsyncGenerator<Uint8Array, void, undefined> {
+  async *chunks(response: Response): AsyncGenerator<Uint8Array, void, undefined> {
     const body: AsyncIterable<Uint8Array, void, undefined> | null = response.body;
     if (!body) return;
     for await (const chunk of body) {
@@ -177,7 +181,7 @@ async function complete(request: DownloadRequest, deps: DownloadDeps): Promise<v
     if (!received) await receive(request, 0, deps);
   }
   request.onProgress({ phase: 'checking', bytes: request.bytes });
-  if (await sha256Of(part, request.signal) !== request.sha256) throw new DownloadError('damaged', 'What came is not the model of the catalog');
+  if ((await sha256Of(part, request.signal)) !== request.sha256) throw new DownloadError('damaged', 'What came is not the model of the catalog');
   fs.renameSync(part, request.target);
 }
 

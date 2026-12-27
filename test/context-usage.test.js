@@ -31,23 +31,34 @@ function world(t, { on = true } = {}) {
     return session;
   };
   let sink;
-  watchContextUsage((added) => { sink = added; }, () => ({
-    activeSessions: h.sessions,
-    getCachedSession: (id) => h.rows.get(id),
-    getSetting: () => h.settings,
-    transcripts: {
-      contextUsage: async (row) => {
-        h.reads.push(row.sessionId);
-        await h.hold;
-        if (h.answer instanceof Error) throw h.answer;
-        return h.answer;
-      },
+  watchContextUsage(
+    (added) => {
+      sink = added;
     },
-    emit: (...event) => h.events.push(event),
-    log: { debug: (line) => h.logged.push(line) },
-  }));
-  h.hear = async (channel, ...args) => { sink(channel, args); await settle(); };
-  h.pass = async (ms) => { t.mock.timers.tick(ms); await settle(); };
+    () => ({
+      activeSessions: h.sessions,
+      getCachedSession: (id) => h.rows.get(id),
+      getSetting: () => h.settings,
+      transcripts: {
+        contextUsage: async (row) => {
+          h.reads.push(row.sessionId);
+          await h.hold;
+          if (h.answer instanceof Error) throw h.answer;
+          return h.answer;
+        },
+      },
+      emit: (...event) => h.events.push(event),
+      log: { debug: (line) => h.logged.push(line) },
+    }),
+  );
+  h.hear = async (channel, ...args) => {
+    sink(channel, args);
+    await settle();
+  };
+  h.pass = async (ms) => {
+    t.mock.timers.tick(ms);
+    await settle();
+  };
   return h;
 }
 
@@ -116,7 +127,9 @@ test('a session that changed its id while it was read is told under the new one 
   const h = world(t);
   const session = h.open('old');
   let release;
-  h.hold = new Promise((resolve) => { release = resolve; });
+  h.hold = new Promise((resolve) => {
+    release = resolve;
+  });
   await h.hear('cli-busy-state', 'old', false);
   session.realSessionId = 'new';
   h.sessions.delete('old');

@@ -102,7 +102,10 @@ function indentationLines(state: EditorState, top: number): number[] {
   let level: number | null = null;
   for (let n = top; n <= doc.lines && n < top + 50; n++) {
     const text = doc.line(n).text;
-    if (text.trim()) { level = leadingColumns(text, tabSize); break; }
+    if (text.trim()) {
+      level = leadingColumns(text, tabSize);
+      break;
+    }
   }
   if (!level) return [];
   const lines: number[] = [];
@@ -178,8 +181,7 @@ class StickyScrollView {
   }
 
   update(update: ViewUpdate): void {
-    if (update.docChanged || update.viewportChanged || update.geometryChanged
-      || update.transactions.some(tr => tr.reconfigured) || syntaxTree(update.startState) !== syntaxTree(update.state)) {
+    if (update.docChanged || update.viewportChanged || update.geometryChanged || update.transactions.some((tr) => tr.reconfigured) || syntaxTree(update.startState) !== syntaxTree(update.state)) {
       this.shown = '';
       this.schedule();
     }
@@ -224,15 +226,18 @@ class StickyScrollView {
       top: scrollerRect.top - editorRect.top,
       width: scroller.clientWidth,
       gutterWidth: gutters ? gutters.offsetWidth : 0,
-      textLeft: view.contentDOM.getBoundingClientRect().left - scrollerRect.left + scroller.scrollLeft
-        + parseFloat(getComputedStyle(view.contentDOM).paddingLeft || '0') - (gutters ? gutters.offsetWidth : 0),
+      textLeft: view.contentDOM.getBoundingClientRect().left - scrollerRect.left + scroller.scrollLeft + parseFloat(getComputedStyle(view.contentDOM).paddingLeft || '0') - (gutters ? gutters.offsetWidth : 0),
       scrollLeft: scroller.scrollLeft,
       font: getComputedStyle(view.contentDOM).font,
     };
   }
 
   draw(m: StickyMeasured | null): void {
-    if (!m) { this.dom.style.display = 'none'; this.shown = ''; return; }
+    if (!m) {
+      this.dom.style.display = 'none';
+      this.shown = '';
+      return;
+    }
     this.dom.style.display = '';
     this.dom.style.top = `${m.top}px`;
     this.dom.style.width = `${m.width}px`;
@@ -240,7 +245,7 @@ class StickyScrollView {
     const key = `${m.lines.join(',')}|${m.gutterWidth}|${m.textLeft}`;
     if (key !== this.shown) {
       this.shown = key;
-      this.dom.replaceChildren(...m.lines.map(n => this.row(n, m)));
+      this.dom.replaceChildren(...m.lines.map((n) => this.row(n, m)));
     }
     // The text follows a sideways scroll, the numbers stay.
     for (const text of this.dom.querySelectorAll<HTMLElement>('.cm-sticky-text')) text.style.transform = `translateX(${-m.scrollLeft}px)`;

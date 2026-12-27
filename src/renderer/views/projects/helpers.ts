@@ -29,7 +29,10 @@ import { navigationHelpers, sessionStateHelpers } from './helpers-navigation';
 import { activityHelpers, dotUpdateHelpers, statusHelpers } from './helpers-status';
 import type { LaunchTarget, PFolder, PProject, PSession, PTrack, ProjectTree, TaskEntry, TracksOf } from './types';
 
-export interface TrackColors { fg: string; bg: string }
+export interface TrackColors {
+  fg: string;
+  bg: string;
+}
 
 export interface TaskPseudoProject {
   id: string;
@@ -47,7 +50,9 @@ export interface SessionRowOptions {
 }
 
 export function pathBasename(p: string): string {
-  const parts = String(p || '').split(/[\\/]/).filter(Boolean);
+  const parts = String(p || '')
+    .split(/[\\/]/)
+    .filter(Boolean);
   return parts[parts.length - 1] || p;
 }
 
@@ -82,7 +87,7 @@ function treeHelpers(env: HelpersEnv, h: () => Pick<Peers, 'findTreeProject'>) {
     // --- Tree helpers ---
 
     currentProjectTree(): ProjectTree | null | undefined {
-      return (env.searchMatchIds !== null || env.showArchived) ? env.cachedProjectTreeAll : env.cachedProjectTree;
+      return env.searchMatchIds !== null || env.showArchived ? env.cachedProjectTreeAll : env.cachedProjectTree;
     },
 
     findTreeProject(id: string | null | undefined): PProject | null {
@@ -149,7 +154,7 @@ function folderHelpers(env: HelpersEnv, h: () => Pick<Peers, 'findTreeProject' |
 
     /** The branch a project's worktrees use, for labels. */
     projectBranchName(project: PProject): string | null | undefined {
-      return project.sharedBranch === false ? null : (project.branchName || project.slug);
+      return project.sharedBranch === false ? null : project.branchName || project.slug;
     },
 
     /** Project a session belongs to: explicit id first, then its folder's location. */
@@ -234,7 +239,9 @@ function taskHelpers(env: HelpersEnv, h: () => Pick<Peers, 'pathBasename' | 'tas
     },
 
     runningTasksFor(project: PProject): number {
-      return h().taskPseudoProject(project).tasks.filter((t) => (t.run)?.running).length;
+      return h()
+        .taskPseudoProject(project)
+        .tasks.filter((t) => t.run?.running).length;
     },
   };
 }
@@ -276,7 +283,10 @@ function identityHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'p
     projectInitials(name: unknown): string {
       // Only words that start with a letter or digit count, so "Organization & SSO"
       // is OS and not O&. Hyphens and underscores separate words too.
-      const words = String(name || '').trim().split(/[\s_-]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w));
+      const words = String(name || '')
+        .trim()
+        .split(/[\s_-]+/)
+        .filter((w) => /^[\p{L}\p{N}]/u.test(w));
       if (!words.length) return '?';
       if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
       return (words[0][0] + words[1][0]).toUpperCase();
@@ -324,7 +334,10 @@ function labelHelpers(env: HelpersEnv, h: () => Pick<Peers, 'projectHue' | 'trac
      */
     trackColors(project: TracksOf, track: PTrack | null | undefined): TrackColors {
       if (!track) return { fg: '#9090a8', bg: 'rgba(255,255,255,0.08)' };
-      const index = Math.max(0, (project.tracks || []).findIndex((t) => t.id === track.id));
+      const index = Math.max(
+        0,
+        (project.tracks || []).findIndex((t) => t.id === track.id),
+      );
       const hue = Math.round((h().projectHue(project.id) + 40 + index * 137.5) % 360);
       return { fg: `hsl(${hue},78%,72%)`, bg: `hsla(${hue},70%,60%,0.16)` };
     },
@@ -378,7 +391,12 @@ function rowHelpers(env: HelpersEnv, rowViews: () => SessionRowViewsOf, hover: H
       row.dataset.sessionId = id;
       mountIsland(row, createElement(views.SessionRowParts, { model, handlers: views.sessionRowHandlers(session, model, hoverPreview) }), { sync: true });
       // After the root's listeners: a button that stopped the click (React) keeps it from the row.
-      row.onclick = (e) => { const click: { cancelBubble: boolean } = e; if (click.cancelBubble) return; if (hoverPreview) hover.hideSessionHoverPreview(id); env.selectSession(session); };
+      row.onclick = (e) => {
+        const click: { cancelBubble: boolean } = e;
+        if (click.cancelBubble) return;
+        if (hoverPreview) hover.hideSessionHoverPreview(id);
+        env.selectSession(session);
+      };
       row.oncontextmenu = (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -414,7 +432,9 @@ function paintHelpers(env: HelpersEnv, h: () => Pick<Peers, 'groupState' | 'proj
       if (!titleLine) return;
       const state = h().groupState(h().projectSessionsAll(project));
       const dot = titleLine.querySelector<HTMLElement>('.proj-dot--lg');
-      if (isReactOwned(titleLine)) { /* drawn by React */ } else if (!state) dot?.remove();
+      if (isReactOwned(titleLine)) {
+        /* drawn by React */
+      } else if (!state) dot?.remove();
       else if (dot) h().applyProjectDotState(dot, state);
       else titleLine.insertAdjacentHTML('beforeend', h().stateDot(state, 'proj-dot--lg'));
       const tabDot = present(projectViewer, 'project viewer').querySelector<HTMLElement>('.ws-tab[data-tab="session"] .proj-dot');
@@ -423,12 +443,20 @@ function paintHelpers(env: HelpersEnv, h: () => Pick<Peers, 'groupState' | 'proj
   };
 }
 
-export type ProjectHelpers =
-  ReturnType<typeof navigationHelpers> & ReturnType<typeof sessionStateHelpers> & ReturnType<typeof treeHelpers>
-  & ReturnType<typeof folderHelpers> & ReturnType<typeof treeEditHelpers> & ReturnType<typeof taskHelpers>
-  & ReturnType<typeof launchHelpers> & ReturnType<typeof identityHelpers> & ReturnType<typeof labelHelpers>
-  & ReturnType<typeof rowHelpers> & ReturnType<typeof paintHelpers> & ReturnType<typeof statusHelpers>
-  & ReturnType<typeof activityHelpers> & ReturnType<typeof dotUpdateHelpers>;
+export type ProjectHelpers = ReturnType<typeof navigationHelpers> &
+  ReturnType<typeof sessionStateHelpers> &
+  ReturnType<typeof treeHelpers> &
+  ReturnType<typeof folderHelpers> &
+  ReturnType<typeof treeEditHelpers> &
+  ReturnType<typeof taskHelpers> &
+  ReturnType<typeof launchHelpers> &
+  ReturnType<typeof identityHelpers> &
+  ReturnType<typeof labelHelpers> &
+  ReturnType<typeof rowHelpers> &
+  ReturnType<typeof paintHelpers> &
+  ReturnType<typeof statusHelpers> &
+  ReturnType<typeof activityHelpers> &
+  ReturnType<typeof dotUpdateHelpers>;
 
 export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches = createSessionLaunches(env), hover: HoverPreview = createHoverPreview(env)): ProjectHelpers {
   let views: SessionRowViewsOf | null = null;

@@ -27,12 +27,16 @@ export class FieldState {
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   /** The page shows each change at once, as the legacy DOM edits did. */
   private emit(): void {
-    flushSync(() => { for (const l of [...this.listeners]) l(); });
+    flushSync(() => {
+      for (const l of [...this.listeners]) l();
+    });
   }
 
   noteOf = (slot: string): FieldNote | undefined => this.notes.get(slot);
@@ -47,11 +51,17 @@ export class FieldState {
 
   noteSaved(slot: string): void {
     this.setNote(slot, { text: 'Saved', error: false });
-    this.noteTimers.set(slot, setTimeout(() => {
-      this.noteTimers.delete(slot);
-      const note = this.notes.get(slot);
-      if (note) { this.notes.set(slot, { ...note, text: '' }); this.emit(); }
-    }, SAVED_NOTE_MS));
+    this.noteTimers.set(
+      slot,
+      setTimeout(() => {
+        this.noteTimers.delete(slot);
+        const note = this.notes.get(slot);
+        if (note) {
+          this.notes.set(slot, { ...note, text: '' });
+          this.emit();
+        }
+      }, SAVED_NOTE_MS),
+    );
     this.emit();
   }
 
@@ -75,7 +85,7 @@ export class FieldState {
 
   /** The CLI toggles that are the last one on. */
   setLocked(harnesses: ReadonlySet<string>): void {
-    const same = harnesses.size === this.locked.size && [...harnesses].every(h => this.locked.has(h));
+    const same = harnesses.size === this.locked.size && [...harnesses].every((h) => this.locked.has(h));
     if (same) return;
     this.locked = harnesses;
     this.emit();

@@ -12,31 +12,44 @@ const electronBin = require('electron');
 
 // db.js opens its database at require() time, under Electron's ABI: each start is a process of its own.
 function start(dataDir, code = '') {
-  const r = spawnSync(electronBin, ['-e', `
+  const r = spawnSync(
+    electronBin,
+    [
+      '-e',
+      `
     const db = require(${JSON.stringify(srcPaths.file('db.js'))});
     ${code}
     console.log(JSON.stringify(db.getSetting('global')));
-  `], {
-    cwd: path.join(__dirname, '..'),
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
-    encoding: 'utf8',
-  });
+  `,
+    ],
+    {
+      cwd: path.join(__dirname, '..'),
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
+      encoding: 'utf8',
+    },
+  );
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
 function inTempDir(run) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-fresh-'));
-  try { run(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  try {
+    run(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
-test('a new install starts Claude in bypass mode, and a later choice stays', () => inTempDir(dir => {
-  assert.deepEqual(start(dir), { permissionMode: 'bypassPermissions' });
-  start(dir, `db.setSetting('global', { permissionMode: null });`);
-  assert.deepEqual(start(dir), { permissionMode: null });
-}));
+test('a new install starts Claude in bypass mode, and a later choice stays', () =>
+  inTempDir((dir) => {
+    assert.deepEqual(start(dir), { permissionMode: 'bypassPermissions' });
+    start(dir, `db.setSetting('global', { permissionMode: null });`);
+    assert.deepEqual(start(dir), { permissionMode: null });
+  }));
 
-test('an install from before is left as it was', () => inTempDir(dir => {
-  start(dir, `db.deleteSetting('global');`);
-  assert.equal(start(dir), null);
-}));
+test('an install from before is left as it was', () =>
+  inTempDir((dir) => {
+    start(dir, `db.deleteSetting('global');`);
+    assert.equal(start(dir), null);
+  }));

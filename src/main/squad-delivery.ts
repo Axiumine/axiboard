@@ -190,7 +190,9 @@ function createGiver(options: SquadDeliveryOptions, { queue, drafts, setTimer, c
   function type(wake: Wake): void {
     wake.tries += 1;
     write(wake.id, wake.line);
-    setTimer(() => { write(wake.id, '\r'); }, ENTER_AFTER_MS);
+    setTimer(() => {
+      write(wake.id, '\r');
+    }, ENTER_AFTER_MS);
     wake.check = setTimer(() => {
       wake.check = null;
       if (wake.tries < TERMINAL_TRIES) give(wake);
@@ -278,7 +280,9 @@ export function createSquadDelivery(options: SquadDeliveryOptions): SquadDeliver
   const {
     stateOf,
     setTimer = setTimeout as SetTimer,
-    clearTimer = (timer: Timer | null) => { clearTimeout(timer ?? undefined); },
+    clearTimer = (timer: Timer | null) => {
+      clearTimeout(timer ?? undefined);
+    },
   } = options;
   const queue = createQueue(clearTimer);
   const drafts = new Set<string>(); // sessions with text typed and not sent
@@ -290,12 +294,19 @@ export function createSquadDelivery(options: SquadDeliveryOptions): SquadDeliver
     const state = stateOf(sessionId);
     if (!state?.live) return;
     const wake: Wake = {
-      id: sessionId, line, wasReady: isReady(state), tries: 0, timer: null, check: null, isSending: false,
-      messageId: null, isLost: false,
+      id: sessionId,
+      line,
+      wasReady: isReady(state),
+      tries: 0,
+      timer: null,
+      check: null,
+      isSending: false,
+      messageId: null,
+      isLost: false,
     };
     queue.waiting.set(sessionId, wake);
     if (wake.wasReady) later(wake);
   }
 
-  return { enqueue, ...createSessionEvents(options, giving, later), hasDraft: id => drafts.has(id) };
+  return { enqueue, ...createSessionEvents(options, giving, later), hasDraft: (id) => drafts.has(id) };
 }

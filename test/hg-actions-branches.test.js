@@ -48,7 +48,7 @@ test('checkout of a commit, a bookmark and a named branch refuses to lose change
   assert.equal(w.read(dir, 'a'), 'changed');
 });
 
-test('renameBranch and deleteBranch keep git\'s refusals', { skip }, async () => {
+test("renameBranch and deleteBranch keep git's refusals", { skip }, async () => {
   const dir = w.repo();
   const first = w.node(dir);
   w.hg(dir, 'bookmark', 'side');

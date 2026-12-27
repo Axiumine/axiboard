@@ -55,7 +55,8 @@ async function save({ files, dialog, BrowserWindow: windows, downloads }: SentIp
   const win = windows.fromWebContents(page);
   if (!win) return { canceled: true };
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    defaultPath: path.join(downloads(), found.name.replace(REFUSED, '_')), properties: ['createDirectory', 'showOverwriteConfirmation'],
+    defaultPath: path.join(downloads(), found.name.replace(REFUSED, '_')),
+    properties: ['createDirectory', 'showOverwriteConfirmation'],
   });
   if (canceled || !filePath) return { canceled: true };
   try {
@@ -70,7 +71,6 @@ export function registerSent(ipcMain: IpcMainLike, deps: SentIpcDeps): void {
   ipcMain.handle('get-send-targets', (): SendTarget[] => deps.sent.targets(DESKTOP));
   ipcMain.handle('choose-files-to-send', (event: IpcMainInvokeEvent): Promise<PickedFile[]> => choose(deps, event.sender));
   ipcMain.handle('describe-files-to-send', (_event: unknown, paths: unknown): Promise<PickedFile[]> => Promise.all(pathsOf(paths).map(describe)));
-  ipcMain.handle('send-notification', (_event: unknown, { to, text, paths }: { to: SendTo; text: string; paths: unknown }): Promise<SendAnswer> => (
-    deps.sent.sendFromHere({ to, text, paths: pathsOf(paths) })));
+  ipcMain.handle('send-notification', (_event: unknown, { to, text, paths }: { to: SendTo; text: string; paths: unknown }): Promise<SendAnswer> => deps.sent.sendFromHere({ to, text, paths: pathsOf(paths) }));
   ipcMain.handle('save-sent-file', (event: IpcMainInvokeEvent, id: unknown): Promise<SavedSentFile> => save(deps, event.sender, String(id)));
 }

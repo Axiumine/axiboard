@@ -34,44 +34,36 @@ export function ChatPanel({ sessionId, onOpenTerminal }: { sessionId: string | n
   const typeAnswer = useSessionKeys(sessionId, session);
 
   if (!sessionId) {
-    return <div className="chat-panel" data-session-id=""><div className="chat-empty">No session selected</div></div>;
+    return (
+      <div className="chat-panel" data-session-id="">
+        <div className="chat-empty">No session selected</div>
+      </div>
+    );
   }
   if (session.isShell) {
     return (
       <div className="chat-panel" data-session-id={sessionId}>
-        <div className="chat-empty">A shell has no conversation.
-          {' '}<button type="button" className="chat-link" onClick={onOpenTerminal}>Open terminal</button>
+        <div className="chat-empty">
+          A shell has no conversation.{' '}
+          <button type="button" className="chat-link" onClick={onOpenTerminal}>
+            Open terminal
+          </button>
         </div>
       </div>
     );
   }
   return (
     <div className="chat-panel" data-session-id={sessionId}>
-      <ContextMeter sessionId={sessionId} className="chat-context" sentence /><QuietMark sessionId={sessionId} className="chat-context" sentence />
+      <ContextMeter sessionId={sessionId} className="chat-context" sentence />
+      <QuietMark sessionId={sessionId} className="chat-context" sentence />
       <QuestionCardsContext.Provider value={questionCards}>
-        <SessionKeysContext.Provider value={typeAnswer}><CodeColours>
-          <ChatView
-            key={sessionId}
-            items={transcript.items}
-            error={transcript.error}
-            busy={busy}
-            active={busy || session.activity === 'attention'}
-            loading={transcript.loading}
-            sessionId={sessionId}
-            earlier={transcript.earlier}
-            loadingEarlier={transcript.loadingEarlier}
-            onLoadEarlier={transcript.loadEarlier}
-          />
-        </CodeColours></SessionKeysContext.Provider>
+        <SessionKeysContext.Provider value={typeAnswer}>
+          <CodeColours>
+            <ChatView key={sessionId} items={transcript.items} error={transcript.error} busy={busy} active={busy || session.activity === 'attention'} loading={transcript.loading} sessionId={sessionId} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} />
+          </CodeColours>
+        </SessionKeysContext.Provider>
       </QuestionCardsContext.Provider>
-      <ChatComposer
-        sessionId={sessionId}
-        cli={session.cli}
-        running={session.running}
-        activity={session.activity}
-        working={working}
-        onOpenTerminal={onOpenTerminal}
-      />
+      <ChatComposer sessionId={sessionId} cli={session.cli} running={session.running} activity={session.activity} working={working} onOpenTerminal={onOpenTerminal} />
     </div>
   );
 }

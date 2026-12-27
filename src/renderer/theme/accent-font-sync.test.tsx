@@ -54,7 +54,9 @@ describe('AccentColor.sync', () => {
   });
 
   test('a page whose storage cannot be read keeps the default, and a colour still paints', () => {
-    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     const api = accent();
     expect(api.current()).toBe(api.DEFAULT);
     expect(api.apply('#2fc4b2')).toBe('#2fc4b2');
@@ -67,7 +69,7 @@ describe('AccentColor.sync', () => {
     const api = accent();
     api.apply('#2fc4b2');
     expect(api.refresh()).toBe('#2fc4b2');
-    expect(api.PRESETS.map(preset => preset.color)).toContain('#2fc4b2');
+    expect(api.PRESETS.map((preset) => preset.color)).toContain('#2fc4b2');
   });
 });
 

@@ -13,8 +13,20 @@ function Counter({ init }: Readonly<{ init: number | (() => number) }>): ReactEl
     <div>
       <span id="draw">{useDraw()}</span>
       <span id="count">{count}</span>
-      <button id="inc" type="button" onClick={() => { setCount(value => value + 1); }} />
-      <button id="set" type="button" onClick={() => { setCount(40); }} />
+      <button
+        id="inc"
+        type="button"
+        onClick={() => {
+          setCount((value) => value + 1);
+        }}
+      />
+      <button
+        id="set"
+        type="button"
+        onClick={() => {
+          setCount(40);
+        }}
+      />
     </div>
   );
 }
@@ -35,7 +47,9 @@ function Field({ kind, value, attach = true }: Readonly<{ kind: 'value' | 'check
 const within = (draw: number, child: ReactElement): ReactElement => <DrawContext.Provider value={draw}>{child}</DrawContext.Provider>;
 const text = (container: HTMLElement, id: string): string => container.querySelector(`#${id}`)?.textContent ?? '';
 const click = (container: HTMLElement, id: string): void => {
-  act(() => { container.querySelector<HTMLElement>(`#${id}`)?.click(); });
+  act(() => {
+    container.querySelector<HTMLElement>(`#${id}`)?.click();
+  });
 };
 
 describe('useDraw', () => {

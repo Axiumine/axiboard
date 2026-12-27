@@ -136,9 +136,7 @@ export function overviewGroupMenuItems(group: OverviewGroupLike | undefined, anc
       onClick: () => showTaskPopover(folder, anchor),
     },
     // As the Sessions list's clock: none yet goes straight to the dialog.
-    schedules.length
-      ? { label: 'Scheduled tasks', icon: PICONS.clock(14), hint: String(schedules.length), submenu: scheduleMenuItems(schedules, { cwd: path }) }
-      : { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => showScheduleDialog({ cwd: path }) },
+    schedules.length ? { label: 'Scheduled tasks', icon: PICONS.clock(14), hint: String(schedules.length), submenu: scheduleMenuItems(schedules, { cwd: path }) } : { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => showScheduleDialog({ cwd: path }) },
     { label: 'Folder settings', icon: ICONS.gear(14), onClick: () => settingsMain()?.openSettingsViewer('project', path) },
     { sep: true },
     { label: 'Archive all sessions…', icon: ICONS.archive(14), onClick: () => archiveFolderSessions(path) },
@@ -155,15 +153,19 @@ export function decorateOverviewGroupHeader(header: HTMLElement, group: Overview
     const groupNow = (): OverviewGroupLike | undefined => ovGroupOfHeader.get(header);
     actions = document.createElement('span');
     actions.className = 'ov-group-actions';
-    mountIsland(actions, createElement(GroupActions, {
-      newIcon: PICONS.plus(12),
-      moreIcon: PICONS.dots(12),
-      onNew: button => own.overviewGroupNew(groupNow(), button),
-      onMore: button => showContextMenu(own.overviewGroupMenuItems(groupNow(), button), { anchor: button }),
-    }), { sync: true });
+    mountIsland(
+      actions,
+      createElement(GroupActions, {
+        newIcon: PICONS.plus(12),
+        moreIcon: PICONS.dots(12),
+        onNew: (button) => own.overviewGroupNew(groupNow(), button),
+        onMore: (button) => showContextMenu(own.overviewGroupMenuItems(groupNow(), button), { anchor: button }),
+      }),
+      { sync: true },
+    );
     header.appendChild(actions);
     const placed = actions;
-    header.addEventListener('contextmenu', e => {
+    header.addEventListener('contextmenu', (e) => {
       const more = present(placed.querySelector<HTMLElement>('.ov-group-more'), 'group menu button');
       const items = own.overviewGroupMenuItems(groupNow(), more);
       if (!items.length) return;
@@ -180,7 +182,11 @@ export function decorateOverviewGroupHeader(header: HTMLElement, group: Overview
 
 /** Every function the classic script declared, as the page global it was. */
 const functions = {
-  overviewGroupHasActions, overviewGroupFolder, overviewGroupNew, overviewGroupMenuItems, decorateOverviewGroupHeader,
+  overviewGroupHasActions,
+  overviewGroupFolder,
+  overviewGroupNew,
+  overviewGroupMenuItems,
+  decorateOverviewGroupHeader,
 };
 
 type GroupsPage = typeof functions;

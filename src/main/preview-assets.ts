@@ -5,19 +5,34 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 export const PREVIEW_SCHEME = 'axiboard-preview';
-export const PREVIEW_SCHEMES = [{
-  scheme: PREVIEW_SCHEME,
-  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
-}];
+export const PREVIEW_SCHEMES = [
+  {
+    scheme: PREVIEW_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
+];
 export const MAX_ASSET_BYTES = 32 * 1024 * 1024;
 const MIME_TYPES: Record<string, string> = {
-  '.html': 'text/html', '.htm': 'text/html',
-  '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.csv': 'text/csv',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif',
-  '.svg': 'image/svg+xml', '.bmp': 'image/bmp', '.ico': 'image/x-icon',
-  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.html': 'text/html',
+  '.htm': 'text/html',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.csv': 'text/csv',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.svg': 'image/svg+xml',
+  '.bmp': 'image/bmp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
 };
 // A preview receives an unguessable URL for its asset folder, never a file://
 // URL or an IPC bridge. The handler only serves read-only web assets in it.
@@ -62,7 +77,14 @@ export async function handlePreviewAssetRequest(request: Request): Promise<Respo
     const candidate = path.resolve(root, relative);
     if (!within(root, candidate)) return fail(403);
     const resolved = await fs.promises.realpath(candidate);
-    if (!within(root, resolved) || path.relative(root, resolved).split(path.sep).some((part) => part.startsWith('.'))) return fail(403);
+    if (
+      !within(root, resolved) ||
+      path
+        .relative(root, resolved)
+        .split(path.sep)
+        .some((part) => part.startsWith('.'))
+    )
+      return fail(403);
     const mimeType = MIME_TYPES[path.extname(resolved).toLowerCase()];
     if (!mimeType) return fail(403);
     const stat = await fs.promises.stat(resolved);

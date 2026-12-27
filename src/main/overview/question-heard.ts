@@ -24,7 +24,11 @@ export function wayOf({ _statusAttention, _titleAttention }: AskingSession, isRa
 }
 
 /** What is told of a question: how, the kind if the words say it, and when. */
-interface Telling { way: Way | null; kind: AskedKind | null; at: number }
+interface Telling {
+  way: Way | null;
+  kind: AskedKind | null;
+  at: number;
+}
 
 export class QuestionHeard {
   readonly #told = new Map<string, Set<Way>>();

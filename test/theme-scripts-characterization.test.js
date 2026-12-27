@@ -25,7 +25,7 @@ const { JSDOM } = require('jsdom');
 const { loadThemeScripts } = require('./helpers/theme-scripts');
 
 const GOLDEN = path.join(__dirname, 'fixtures', 'theme-scripts-golden.json');
-const hash = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+const hash = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
 /** A page of the app, with `stored` in its localStorage, and the theme scripts loaded in its head. */
 function openPage(stored = {}) {
@@ -38,7 +38,7 @@ function openPage(stored = {}) {
   for (const [key, value] of Object.entries(stored)) window.localStorage.setItem(key, value);
   const events = [];
   for (const type of ['app-theme-changed', 'accent-color-changed', 'app-font-changed']) {
-    window.addEventListener(type, e => events.push(e.detail === undefined || e.detail === null ? [type] : [type, e.detail]));
+    window.addEventListener(type, (e) => events.push(e.detail === undefined || e.detail === null ? [type] : [type, e.detail]));
   }
   loadThemeScripts(window);
   return { window, document: window.document, events };
@@ -67,21 +67,22 @@ function themeStyle(document) {
   const own = {};
   const sheets = {};
   for (const [name, value] of Object.entries(vars)) (name.startsWith('--axc-') ? sheets : own)[name] = value;
-  return { attribute: styles.map(s => s.dataset.appThemeVars), own, rules, sheets: hash(Object.entries(sheets).sort()), sheetCount: Object.keys(sheets).length };
+  return { attribute: styles.map((s) => s.dataset.appThemeVars), own, rules, sheets: hash(Object.entries(sheets).sort()), sheetCount: Object.keys(sheets).length };
 }
 
 /** The elements scripts colour, a few of them, under <body>. */
 function addInline(document) {
   const box = document.createElement('div');
-  box.innerHTML = '<span class="pane-tag" style="color: #8088ff; background: #1a1a2e;">tag</span>'
-    + '<span class="proj-mark" style="--repo-color: #ff8a4c; border-color: #2a2a3e;"></span>'
-    + '<svg class="gg-graph-svg"><circle fill="#5cc46a" stroke="#e0e0f4"></circle></svg>'
-    + '<span class="plain" style="color: #8088ff;">left alone</span>';
+  box.innerHTML =
+    '<span class="pane-tag" style="color: #8088ff; background: #1a1a2e;">tag</span>' +
+    '<span class="proj-mark" style="--repo-color: #ff8a4c; border-color: #2a2a3e;"></span>' +
+    '<svg class="gg-graph-svg"><circle fill="#5cc46a" stroke="#e0e0f4"></circle></svg>' +
+    '<span class="plain" style="color: #8088ff;">left alone</span>';
   document.body.appendChild(box);
   return box;
 }
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** All one page shows of its theme, accent and fonts. */
 function record(page, box) {
@@ -116,13 +117,13 @@ function record(page, box) {
       editorPalette: AppTheme.editorPalette() && hash(AppTheme.editorPalette()),
     },
     accent: { current: AccentColor.current(), chosen: AccentColor.chosen() },
-    font: Object.fromEntries(AppFont.SETTINGS.map(s => [s, AppFont.current(s)])),
+    font: Object.fromEntries(AppFont.SETTINGS.map((s) => [s, AppFont.current(s)])),
     inline: box ? box.innerHTML : null,
   };
 }
 
 const SCENARIOS = {
-  async 'the app\'s own look'() {
+  async "the app's own look"() {
     const page = openPage();
     const out = [record(page, addInline(page.document))];
     const { AccentColor, AppFont, AppTheme } = page.window;
@@ -133,7 +134,7 @@ const SCENARIOS = {
         normalize: [AccentColor.normalize('#ABCDEF'), AccentColor.normalize('red'), AccentColor.normalize(' #123456 ')],
         fontDefault: AppFont.DEFAULT,
         settings: AppFont.SETTINGS,
-        choices: AppFont.SETTINGS.map(s => AppFont.choices(s)),
+        choices: AppFont.SETTINGS.map((s) => AppFont.choices(s)),
         fontNormalize: [AppFont.normalize('uiFont', 'inter'), AppFont.normalize('uiFont', 'nope'), AppFont.normalize('codeFont', 'firaCode')],
         keys: Object.keys(AppTheme).sort(),
       },
@@ -146,8 +147,10 @@ const SCENARIOS = {
   },
   async 'a dark theme, a stored accent and stored fonts at start'() {
     const page = openPage({
-      'axiboard.appTheme': 'dark-modern', 'axiboard.accentColor': '#5b9dff',
-      'axiboard.uiFont': 'inter', 'axiboard.codeFont': 'firaCode',
+      'axiboard.appTheme': 'dark-modern',
+      'axiboard.accentColor': '#5b9dff',
+      'axiboard.uiFont': 'inter',
+      'axiboard.codeFont': 'firaCode',
     });
     return [record(page, addInline(page.document))];
   },
@@ -212,7 +215,8 @@ const SCENARIOS = {
     const { window } = page;
     const out = [];
     const storage = (key, newValue) => {
-      if (newValue === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, newValue);
+      if (newValue === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, newValue);
       window.dispatchEvent(new window.StorageEvent('storage', { key, newValue }));
     };
     storage('axiboard.appTheme', 'nord');

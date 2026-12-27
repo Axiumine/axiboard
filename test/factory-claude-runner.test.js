@@ -8,20 +8,27 @@ const assert = require('node:assert/strict');
 const { runClaudeStage } = require(srcPaths.file('factory/claude-runner'));
 
 const SPEC = {
-  mode: 'judge', cwd: '/work', prompt: 'the prompt', model: 'opus', jsonSchema: '{}', maxBudgetUsd: 2,
-  addDirs: [], env: { A: '1' }, launch: { shell: '/bin/zsh' }, timeoutMs: 60000,
+  mode: 'judge',
+  cwd: '/work',
+  prompt: 'the prompt',
+  model: 'opus',
+  jsonSchema: '{}',
+  maxBudgetUsd: 2,
+  addDirs: [],
+  env: { A: '1' },
+  launch: { shell: '/bin/zsh' },
+  timeoutMs: 60000,
 };
 const line = (object) => `${JSON.stringify(object)}\n`;
 const RESULT = {
-  type: 'result', subtype: 'success', is_error: false, structured_output: { decision: 'ACCEPT' },
-  total_cost_usd: 0.25, session_id: 'sess-1', duration_ms: 4200,
-  permission_denials: [
-    { tool_name: 'Bash', tool_input: { command: 'git push' } },
-    { tool_name: 'Write', tool_input: { file_path: '/x' } },
-    { tool_input: {} },
-    { tool_name: 'Read', tool_input: 'x' },
-    'junk',
-  ],
+  type: 'result',
+  subtype: 'success',
+  is_error: false,
+  structured_output: { decision: 'ACCEPT' },
+  total_cost_usd: 0.25,
+  session_id: 'sess-1',
+  duration_ms: 4200,
+  permission_denials: [{ tool_name: 'Bash', tool_input: { command: 'git push' } }, { tool_name: 'Write', tool_input: { file_path: '/x' } }, { tool_input: {} }, { tool_name: 'Read', tool_input: 'x' }, 'junk'],
 };
 
 /** A shell runner that replays chunks through onStdout (when asked) and answers with `shell`. */
@@ -40,8 +47,15 @@ test('a good run: the shell gets the program, the flags and the prompt on stdin,
   const kill = () => {};
   const out = await runClaudeStage({ ...SPEC, onKill: kill }, { run, binary: '/bin/claude' });
   assert.deepEqual(out, {
-    ok: true, structured: { decision: 'ACCEPT' }, costUsd: 0.25, sessionId: 'sess-1',
-    denials: ['Bash: git push', 'Write', 'unknown tool', 'Read'], durationMs: 4200, error: null, timedOut: false, cancelled: false,
+    ok: true,
+    structured: { decision: 'ACCEPT' },
+    costUsd: 0.25,
+    sessionId: 'sess-1',
+    denials: ['Bash: git push', 'Write', 'unknown tool', 'Read'],
+    durationMs: 4200,
+    error: null,
+    timedOut: false,
+    cancelled: false,
   });
   const [spec] = calls;
   assert.equal(spec.cli, 'claude');
@@ -71,7 +85,10 @@ test('the last result wins, lines split across chunks are joined, and every chun
   const log = [];
   const out = await runClaudeStage({ ...SPEC, logFile: '/jobs/build.log' }, { run, binary: 'claude', appendLog: (file, chunk) => log.push([file, chunk]) });
   assert.equal(out.sessionId, 'new');
-  assert.deepEqual(log.map(([file]) => file), log.map(() => '/jobs/build.log'));
+  assert.deepEqual(
+    log.map(([file]) => file),
+    log.map(() => '/jobs/build.log'),
+  );
   assert.equal(log.map(([, chunk]) => chunk).join(''), text, 'what is written, put together, is the stream');
 });
 
@@ -92,7 +109,9 @@ test('nothing is logged without a log file or without an appender, and a failing
   await runClaudeStage(SPEC, { run: fakeRun({ chunks }).run, binary: 'claude', appendLog: append });
   await runClaudeStage({ ...SPEC, logFile: '/l' }, { run: fakeRun({ chunks }).run, binary: 'claude' });
   assert.deepEqual(seen, []);
-  const broken = () => { throw new Error('disk full'); };
+  const broken = () => {
+    throw new Error('disk full');
+  };
   const out = await runClaudeStage({ ...SPEC, logFile: '/l' }, { run: fakeRun({ chunks }).run, binary: 'claude', appendLog: broken });
   assert.equal(out.ok, true);
 });

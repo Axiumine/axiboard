@@ -13,13 +13,17 @@ function setup({ active = new Map(), openResult = { ok: true } } = {}) {
   const opened = [];
   const launched = [];
   const launcher = createSessionLauncher({
-    openTerminal: async (...args) => { opened.push(args); return openResult; },
+    openTerminal: async (...args) => {
+      opened.push(args);
+      return openResult;
+    },
     effectiveSettings: () => ({ permissionMode: 'acceptEdits', model: 'opus', mcpEmulation: true, unrelated: 'x' }),
     sessionConfig,
-    getCachedSession: (id) => ({
-      'claude-1': { sessionId: 'claude-1', projectPath: '/p/app', runtime: 'claude' },
-      'codex-1': { sessionId: 'codex-1', projectPath: '/p/api', runtime: 'codex' },
-    })[id] || null,
+    getCachedSession: (id) =>
+      ({
+        'claude-1': { sessionId: 'claude-1', projectPath: '/p/app', runtime: 'claude' },
+        'codex-1': { sessionId: 'codex-1', projectPath: '/p/api', runtime: 'codex' },
+      })[id] || null,
     activeSessions: active,
     onLaunched: (id) => launched.push(id),
   });
@@ -53,7 +57,10 @@ test('where the user starts a session from is said by the main process alone, an
   await launcher.launch({ mode: 'fork', sessionId: 'claude-1' }, { origin: 'phone' });
   await launcher.launch({ mode: 'resume', sessionId: 'claude-1' }, { origin: 'phone' });
   await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal' }, { origin: 'phone' });
-  assert.deepEqual(opened.map(call => call[3].origin), ['phone', undefined, 'phone', undefined, undefined]);
+  assert.deepEqual(
+    opened.map((call) => call[3].origin),
+    ['phone', undefined, 'phone', undefined, undefined],
+  );
 });
 
 test('a plain terminal can be started too', async () => {
@@ -75,7 +82,10 @@ test('a resume and a fork take the prompt to the CLI', async () => {
   await launcher.launch({ mode: 'fork', sessionId: 'codex-1', initialPrompt: 'Try it' });
   await launcher.launch({ mode: 'resume', sessionId: 'claude-1' });
   await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal', initialPrompt: 'ls' });
-  assert.deepEqual(opened.map(call => call[3].initialPrompt), ['Go on', 'Try it', undefined, undefined]);
+  assert.deepEqual(
+    opened.map((call) => call[3].initialPrompt),
+    ['Go on', 'Try it', undefined, undefined],
+  );
 });
 
 test('resuming a session that is already running only says so', async () => {
@@ -115,15 +125,16 @@ test('a session started on a plan item or by a schedule says so, as from the win
 test('running a schedule now starts it as the window does, with its own options', async () => {
   const opened = [];
   const launcher = createSessionLauncher({
-    openTerminal: async (...args) => { opened.push(args); return { ok: true }; },
+    openTerminal: async (...args) => {
+      opened.push(args);
+      return { ok: true };
+    },
     effectiveSettings: () => ({ permissionMode: 'acceptEdits', model: 'opus' }),
     sessionConfig,
     getCachedSession: () => null,
     activeSessions: new Map(),
     onLaunched: () => {},
-    resolveScheduleLaunch: (id) => (id === 'nightly'
-      ? { schedule: { id: 'nightly', prompt: 'Check the build', sessionConfig: { claude: { model: 'sonnet' } } }, target: { projectPath: '/p/app', projectId: 'proj', trackId: 't1' }, runtime: 'claude' }
-      : { error: 'Schedule not found' }),
+    resolveScheduleLaunch: (id) => (id === 'nightly' ? { schedule: { id: 'nightly', prompt: 'Check the build', sessionConfig: { claude: { model: 'sonnet' } } }, target: { projectPath: '/p/app', projectId: 'proj', trackId: 't1' }, runtime: 'claude' } : { error: 'Schedule not found' }),
   });
   const result = await launcher.runSchedule('nightly');
   assert.match(result.sessionId, /^[0-9a-f-]{36}$/);
@@ -149,7 +160,7 @@ test('the session a new one continues is said by the computer alone', async () =
   assert.equal(opened[0][3].continueFrom, 'claude-1');
 });
 
-test('a launch in the options of a spec is dropped in every mode, without changing the caller\'s object', async () => {
+test("a launch in the options of a spec is dropped in every mode, without changing the caller's object", async () => {
   const { launcher, opened } = setup();
   for (const spec of [
     { mode: 'new', projectPath: '/p/app', options: { model: 'opus', launch: { launchedBy: 'x' } } },
@@ -174,7 +185,8 @@ test('a spec cannot name a session to continue, which would give the new one tha
     { mode: 'new', projectPath: '/p/app', options: { model: 'opus', continueFrom: 'claude-1' } },
     { mode: 'resume', sessionId: 'claude-1', options: { model: 'opus', continueFrom: 'codex-1' } },
     { mode: 'fork', sessionId: 'claude-1', options: { model: 'opus', continueFrom: 'codex-1' } },
-  ]) await launcher.launch(spec);
+  ])
+    await launcher.launch(spec);
   assert.equal(opened.length, 3);
   for (const [, , , options] of opened) assert.deepEqual([options.model, 'continueFrom' in options], ['opus', false]);
 });
@@ -222,18 +234,19 @@ test('a launch that another one was faster than says which session is open, unde
         for (const [key, session] of opens) active.set(key, session);
         return { ok: true, reattached: true, mcpActive: false, ideLost: false };
       },
-      effectiveSettings: () => ({}), sessionConfig, activeSessions: active,
-      getCachedSession: id => ({ sessionId: id, projectPath: '/p/app', runtime: 'claude' }),
-      onLaunched: id => launched.push(id),
+      effectiveSettings: () => ({}),
+      sessionConfig,
+      activeSessions: active,
+      getCachedSession: (id) => ({ sessionId: id, projectPath: '/p/app', runtime: 'claude' }),
+      onLaunched: (id) => launched.push(id),
     });
     return [await launcher.launch({ mode: 'resume', sessionId: 'one' }), launched];
   };
-  const answer = id => [{ sessionId: id, alreadyRunning: true }, [id]];
+  const answer = (id) => [{ sessionId: id, alreadyRunning: true }, [id]];
   assert.deepEqual(await launchWhile([['one', { launchedAs: 'one' }]]), answer('one'));
   assert.deepEqual(await launchWhile([['key', { realSessionId: 'one' }]]), answer('key'));
   // Its id changed before this launch was over. Another one left that id long ago.
-  assert.deepEqual(await launchWhile([['two', { launchedAs: 'one', realSessionId: 'two' }]],
-    [['older', { launchedAs: 'one', realSessionId: 'older' }]]), answer('two'));
+  assert.deepEqual(await launchWhile([['two', { launchedAs: 'one', realSessionId: 'two' }]], [['older', { launchedAs: 'one', realSessionId: 'older' }]]), answer('two'));
   // It has ended since: there is only the id that was asked for.
   assert.deepEqual(await launchWhile([['two', { launchedAs: 'one', exited: true }]]), answer('one'));
 });
@@ -247,7 +260,10 @@ test('the command of a worktree is held for this launch only, never among the op
       prefixes.push(postCreatePrefix(sessionId, '/bin/sh', undefined, 'linux'));
       return { ok: true };
     },
-    effectiveSettings: () => ({}), sessionConfig, getCachedSession: () => ({ projectPath: '/p/tree', runtime: 'claude' }), activeSessions: new Map(),
+    effectiveSettings: () => ({}),
+    sessionConfig,
+    getCachedSession: () => ({ projectPath: '/p/tree', runtime: 'claude' }),
+    activeSessions: new Map(),
   });
   const setup = { command: 'npm ci', mainPath: '/p/app', worktreePath: '/p/tree', branch: 'x' };
   const { sessionId } = await launcher.launch({ mode: 'new', projectPath: '/p/tree' }, { setup });

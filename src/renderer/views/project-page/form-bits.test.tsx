@@ -10,15 +10,29 @@ import { Checkbox, TextField } from './form-bits';
 
 describe('Checkbox', () => {
   test('is ticked as drawn, then as the user left it, until the next draw', () => {
-    const { container, rerender } = render(<DrawContext.Provider value={1}><Checkbox ticked /></DrawContext.Provider>);
+    const { container, rerender } = render(
+      <DrawContext.Provider value={1}>
+        <Checkbox ticked />
+      </DrawContext.Provider>,
+    );
     const box = container.querySelector<HTMLInputElement>('input');
     expect(box?.type).toBe('checkbox');
     expect(box?.checked).toBe(true);
-    act(() => { box?.click(); });
+    act(() => {
+      box?.click();
+    });
     expect(box?.checked).toBe(false);
-    rerender(<DrawContext.Provider value={1}><Checkbox ticked /></DrawContext.Provider>);
+    rerender(
+      <DrawContext.Provider value={1}>
+        <Checkbox ticked />
+      </DrawContext.Provider>,
+    );
     expect(box?.checked).toBe(false);
-    rerender(<DrawContext.Provider value={2}><Checkbox ticked /></DrawContext.Provider>);
+    rerender(
+      <DrawContext.Provider value={2}>
+        <Checkbox ticked />
+      </DrawContext.Provider>,
+    );
     expect(box?.checked).toBe(true);
   });
 
@@ -35,7 +49,12 @@ describe('Checkbox', () => {
 
 describe('TextField', () => {
   test('starts with its text, and can be left alone', () => {
-    const { container } = render(<><TextField text="start" id="a" /><TextField id="b" /></>);
+    const { container } = render(
+      <>
+        <TextField text="start" id="a" />
+        <TextField id="b" />
+      </>,
+    );
     expect(container.querySelector<HTMLInputElement>('#a')?.value).toBe('start');
     expect(container.querySelector<HTMLInputElement>('#b')?.value).toBe('');
     expect(container.querySelector<HTMLInputElement>('#a')?.type).toBe('text');
@@ -63,7 +82,9 @@ describe('TextField', () => {
     const { container, rerender, unmount } = render(<TextField onBlurNative={first} />);
     const input = container.querySelector<HTMLInputElement>('input');
     rerender(<TextField onBlurNative={second} />);
-    act(() => { input?.dispatchEvent(new FocusEvent('blur')); });
+    act(() => {
+      input?.dispatchEvent(new FocusEvent('blur'));
+    });
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
     unmount();

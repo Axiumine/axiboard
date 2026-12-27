@@ -8,10 +8,31 @@ import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
-  DEFAULT_FILE_VIEW, PAGE_SIZE,
-  type ActionAnswer, type BranchesAnswer, type CandidatesAnswer, type ChecksAnswer, type CommitFilesAnswer, type CommitsAnswer, type ConversationAnswer,
-  type EditAnswer, type EditParams, type FileDiffAnswer, type FileView, type FilesAnswer, type LogAnswer, type MarkdownAnswer, type MergeMethod, type Message, type OpenListing,
-  type PageListing, type PullRequestFile, type PageState, type PullRequestAction, type PullRequestHead, type ViewedAnswer,
+  DEFAULT_FILE_VIEW,
+  PAGE_SIZE,
+  type ActionAnswer,
+  type BranchesAnswer,
+  type CandidatesAnswer,
+  type ChecksAnswer,
+  type CommitFilesAnswer,
+  type CommitsAnswer,
+  type ConversationAnswer,
+  type EditAnswer,
+  type EditParams,
+  type FileDiffAnswer,
+  type FileView,
+  type FilesAnswer,
+  type LogAnswer,
+  type MarkdownAnswer,
+  type MergeMethod,
+  type Message,
+  type OpenListing,
+  type PageListing,
+  type PullRequestFile,
+  type PageState,
+  type PullRequestAction,
+  type PullRequestHead,
+  type ViewedAnswer,
 } from './model';
 
 // Every open pull request can take a few requests to GitHub, one per 100.
@@ -89,9 +110,7 @@ export function pagesKey(target: PullTarget, states: readonly PageState[]): stri
  * each page after the first starts, as earlier pages said (`next`); the view
  * adds one to read the next. The answers come in the order of `targets`.
  */
-export function usePagedPullRequestsMany(
-  projectId: string | undefined, targets: readonly PullTarget[], states: PageState[], cursors: Record<string, string[]>, enabled = true,
-): PagedState[] {
+export function usePagedPullRequestsMany(projectId: string | undefined, targets: readonly PullTarget[], states: PageState[], cursors: Record<string, string[]>, enabled = true): PagedState[] {
   const online = useConnection((s) => s.status.state === 'online');
   const entries = targets.flatMap((target, at) => [null, ...(cursors[pagesKey(target, states)] ?? [])].map((cursor) => ({ ...target, cursor, at })));
   return useQueries({
@@ -105,21 +124,22 @@ export function usePagedPullRequestsMany(
       enabled: enabled && online && !!projectId && !!folder && states.length > 0,
       staleTime: STALE_MS,
     })),
-    combine: (results) => targets.map((target, at): PagedState => {
-      const mine = results.filter((_, index) => entries[index].at === at);
-      const pages = mine.flatMap((result) => (result.data ? [result.data] : []));
-      const last = mine[mine.length - 1];
-      const lastPage = last?.data;
-      return {
-        folder: target.folder,
-        pages,
-        loading: mine.length === 1 && !!last?.isLoading,
-        loadingMore: mine.length > 1 && !!last?.isLoading,
-        error: last?.error ? (last.error as Error).message : null,
-        next: lastPage?.hasNextPage && lastPage.endCursor ? lastPage.endCursor : null,
-        totalCount: lastPage?.totalCount,
-      };
-    }),
+    combine: (results) =>
+      targets.map((target, at): PagedState => {
+        const mine = results.filter((_, index) => entries[index].at === at);
+        const pages = mine.flatMap((result) => (result.data ? [result.data] : []));
+        const last = mine[mine.length - 1];
+        const lastPage = last?.data;
+        return {
+          folder: target.folder,
+          pages,
+          loading: mine.length === 1 && !!last?.isLoading,
+          loadingMore: mine.length > 1 && !!last?.isLoading,
+          error: last?.error ? (last.error as Error).message : null,
+          next: lastPage?.hasNextPage && lastPage.endCursor ? lastPage.endCursor : null,
+          totalCount: lastPage?.totalCount,
+        };
+      }),
   });
 }
 
@@ -182,10 +202,7 @@ export function useTextDiff(of: DiffOf, file: PullRequestFile, wanted: boolean) 
 
 /** Read the lists of a repository again; resolves once they are back. */
 export function reloadPullRequests(projectId: string, folder: string): Promise<unknown> {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['pull-requests', projectId, folder] }),
-    queryClient.invalidateQueries({ queryKey: ['pull-requests-page', projectId, folder] }),
-  ]);
+  return Promise.all([queryClient.invalidateQueries({ queryKey: ['pull-requests', projectId, folder] }), queryClient.invalidateQueries({ queryKey: ['pull-requests-page', projectId, folder] })]);
 }
 
 // --- How every pull request's files are laid out, while the app runs ---
@@ -342,13 +359,25 @@ export function renderMarkdown(ref: Omit<PullRef, 'number'>, text: string): Prom
 /** What each change reads again once done: the tabs it touched, and the list for what shows on a row. */
 function touched(kind: EditParams['kind']): { tabs: string[]; list: boolean } {
   switch (kind) {
-    case 'create': return { tabs: [], list: true };
-    case 'title': case 'base': return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
-    case 'update-branch': return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
-    case 'viewed': case 'unviewed': return { tabs: ['pull-request-viewed'], list: false };
-    case 'rerun': case 'rerun-job': return { tabs: ['pull-request-checks'], list: false };
-    case 'review': case 'reviewers': case 'labels': return { tabs: ['pull-request-conversation'], list: true };
-    default: return { tabs: ['pull-request-conversation'], list: kind === 'comment' };
+    case 'create':
+      return { tabs: [], list: true };
+    case 'title':
+    case 'base':
+      return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
+    case 'update-branch':
+      return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
+    case 'viewed':
+    case 'unviewed':
+      return { tabs: ['pull-request-viewed'], list: false };
+    case 'rerun':
+    case 'rerun-job':
+      return { tabs: ['pull-request-checks'], list: false };
+    case 'review':
+    case 'reviewers':
+    case 'labels':
+      return { tabs: ['pull-request-conversation'], list: true };
+    default:
+      return { tabs: ['pull-request-conversation'], list: kind === 'comment' };
   }
 }
 
@@ -365,8 +394,7 @@ export async function editPullRequest(ref: PullRef, params: EditParams): Promise
 
 /** Read every tab of a pull request again (pull to refresh). */
 export function reloadPullRequestDetail(ref: PullRef): Promise<unknown> {
-  return Promise.all(['pull-request-conversation', 'pull-request-commits', 'pull-request-checks', 'pull-request-viewed']
-    .map((name) => queryClient.invalidateQueries({ queryKey: [name, ref.projectId, ref.folder, ref.remote ?? '', ref.number] })));
+  return Promise.all(['pull-request-conversation', 'pull-request-commits', 'pull-request-checks', 'pull-request-viewed'].map((name) => queryClient.invalidateQueries({ queryKey: [name, ref.projectId, ref.folder, ref.remote ?? '', ref.number] })));
 }
 
 // --- A text being written on another screen (an edit, a reply, a comment) ---
@@ -377,7 +405,8 @@ export const usePullDraft = create<{ drafts: Record<string, string> }>(() => ({ 
 export function setPullDraft(key: string, text: string | null) {
   usePullDraft.setState((state) => {
     const drafts = { ...state.drafts };
-    if (text === null) delete drafts[key]; else drafts[key] = text;
+    if (text === null) delete drafts[key];
+    else drafts[key] = text;
     return { drafts };
   });
 }
@@ -409,7 +438,8 @@ export function patchConversationMessage(ref: PullRef, id: string, change: (mess
 export function setViewedState(ref: PullRef, path: string, viewed: boolean) {
   queryClient.setQueryData<ViewedAnswer>(detailKey('pull-request-viewed', ref), (data) => {
     const map = { ...(data?.viewed || {}) };
-    if (viewed) map[path] = 'VIEWED'; else delete map[path];
+    if (viewed) map[path] = 'VIEWED';
+    else delete map[path];
     return { ...(data || { ok: true }), viewed: map };
   });
 }

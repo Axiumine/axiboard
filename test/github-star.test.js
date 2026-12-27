@@ -5,6 +5,8 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const cp = require('node:child_process');
+const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -30,12 +32,15 @@ async function ask(answers, token = null) {
       return answer;
     },
   });
-  const star = await githubStar(async () => { tokens += 1; return token; });
+  const star = await githubStar(async () => {
+    tokens += 1;
+    return token;
+  });
   pr.init();
   return { star, calls, tokens };
 }
 
-test('gh\'s login answers: starred or not, and Git is not asked', async () => {
+test("gh's login answers: starred or not, and Git is not asked", async () => {
   const { star, calls, tokens } = await ask([says(true)]);
   assert.equal(star, 'starred');
   assert.equal(tokens, 0);
@@ -81,7 +86,7 @@ function gitEnv(t, helper) {
   return { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: config };
 }
 
-test('Git\'s token for github.com, from its credential helper', async (t) => {
+test("Git's token for github.com, from its credential helper", async (t) => {
   assert.equal(await gitToken(gitEnv(t, 'echo username=dev; echo password=a=token')), 'a=token');
 });
 
@@ -94,10 +99,31 @@ test('Git without a credential for github.com gives none, and asks nobody', asyn
   assert.equal(await gitToken({ PATH: '' }), null, 'no git');
 });
 
+test('an input of Git that is gone before it was read is left to the callback, which says there is no token', async (t) => {
+  const stdin = Object.assign(new EventEmitter(), { end() {} });
+  let done;
+  t.mock.method(cp, 'execFile', (_file, _args, _options, callback) => {
+    done = callback;
+    return { stdin };
+  });
+  const token = gitToken({});
+  assert.doesNotThrow(() => stdin.emit('error', new Error('write EPIPE')));
+  done(new Error('spawn git ENOENT'), '');
+  assert.equal(await token, null);
+});
+
 test('the channel gives the answer', async () => {
   const handlers = {};
   const asIs = (fn) => fn;
-  register({ handle: (channel, fn) => { handlers[channel] = fn; } }, { guarded: asIs, guardedEvent: asIs }, () => ({}));
+  register(
+    {
+      handle: (channel, fn) => {
+        handlers[channel] = fn;
+      },
+    },
+    { guarded: asIs, guardedEvent: asIs },
+    () => ({}),
+  );
   pr.init({ runGh: async () => says(true) });
   assert.equal(await handlers['get-github-star'](), 'starred');
   pr.init();

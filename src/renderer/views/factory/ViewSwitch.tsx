@@ -13,8 +13,10 @@ const OPTIONS: readonly { view: JobsView; label: string }[] = [
 export function ViewSwitch({ view, onChange }: Readonly<{ view: JobsView; onChange: (view: JobsView) => void }>): ReactElement {
   return (
     <div className="fx-view-switch" role="group" aria-label="View">
-      {OPTIONS.map(option => (
-        <button key={option.view} type="button" className="fx-btn" aria-pressed={view === option.view} onClick={() => onChange(option.view)}>{option.label}</button>
+      {OPTIONS.map((option) => (
+        <button key={option.view} type="button" className="fx-btn" aria-pressed={view === option.view} onClick={() => onChange(option.view)}>
+          {option.label}
+        </button>
       ))}
     </div>
   );

@@ -7,10 +7,7 @@ import { installDialogs } from '../../../../testing/page-names/views/dialogs/isl
 import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
 import { unchecked } from '../../../../testing/stand-in';
 
-const NAMES = [
-  'resolveDefaultSessionOptions', 'forkSession', 'showNewSessionPopover', 'openRawTerminalSession', 'launchTerminalSession',
-  'runtimeLabel', 'showNewSessionDialog', 'showResumeSessionDialog', 'showAddProjectDialog',
-];
+const NAMES = ['resolveDefaultSessionOptions', 'forkSession', 'showNewSessionPopover', 'openRawTerminalSession', 'launchTerminalSession', 'runtimeLabel', 'showNewSessionDialog', 'showResumeSessionDialog', 'showAddProjectDialog'];
 
 describe('dialogs island', () => {
   afterEach(() => {

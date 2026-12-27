@@ -41,7 +41,9 @@ export interface World {
   [member: string]: unknown;
 }
 
-export interface Started { done: Promise<unknown> }
+export interface Started {
+  done: Promise<unknown>;
+}
 
 export interface Driver {
   world: World;

@@ -61,17 +61,22 @@ function readHunkLine(at: Reading, hunk: DiffHunk, i: number, line: string): boo
   // diff.suppressBlankEmpty prints an empty context line as nothing at all.
   if (c === ' ' || line === '') {
     hunk.lines.push({ index: i, kind: 'context', text: line.slice(1), oldLine: at.oldLine, newLine: at.newLine });
-    at.oldLine += 1; at.newLine += 1; at.oldLeft -= 1; at.newLeft -= 1;
+    at.oldLine += 1;
+    at.newLine += 1;
+    at.oldLeft -= 1;
+    at.newLeft -= 1;
     return true;
   }
   if (c === '-' && at.oldLeft > 0) {
     hunk.lines.push({ index: i, kind: 'remove', text: line.slice(1), oldLine: at.oldLine, newLine: null });
-    at.oldLine += 1; at.oldLeft -= 1;
+    at.oldLine += 1;
+    at.oldLeft -= 1;
     return true;
   }
   if (c === '+' && at.newLeft > 0) {
     hunk.lines.push({ index: i, kind: 'add', text: line.slice(1), oldLine: null, newLine: at.newLine });
-    at.newLine += 1; at.newLeft -= 1;
+    at.newLine += 1;
+    at.newLeft -= 1;
     return true;
   }
   if (c === '\\') {
@@ -100,9 +105,14 @@ function startHunk(at: Reading, m: RegExpExecArray, i: number, line: string): Di
   const oldCount = m[2] === undefined ? 1 : Number(m[2]);
   const newCount = m[4] === undefined ? 1 : Number(m[4]);
   const hunk: DiffHunk = {
-    index: i, header: line,
-    oldStart: Number(m[1]), oldCount, newStart: Number(m[3]), newCount,
-    section: (m[5] || '').trim(), lines: [],
+    index: i,
+    header: line,
+    oldStart: Number(m[1]),
+    oldCount,
+    newStart: Number(m[3]),
+    newCount,
+    section: (m[5] || '').trim(),
+    lines: [],
   };
   at.hunk = hunk;
   at.oldLeft = oldCount;
@@ -137,8 +147,15 @@ function noteFiles(parsed: ParsedDiff, line: string): void {
 function parseUnifiedDiff(text: string): ParsedDiff {
   const lines = String(text || '').split('\n');
   const parsed: ParsedDiff = {
-    lines, header: [], hunks: [], binary: false, files: 0,
-    isNew: false, isDeleted: false, isRename: false, hasModeChange: false,
+    lines,
+    header: [],
+    hunks: [],
+    binary: false,
+    files: 0,
+    isNew: false,
+    isDeleted: false,
+    isRename: false,
+    hasModeChange: false,
   };
   const at: Reading = { hunk: null, oldLeft: 0, newLeft: 0, oldLine: 0, newLine: 0 };
   for (const [i, line] of lines.entries()) {
@@ -173,8 +190,7 @@ function changedLineIndices(parsed: ParsedDiff, hunkIndex: number | null = null)
  * whole file.
  */
 function canPickLines(parsed: ParsedDiff | null | undefined): boolean {
-  return !!parsed && !parsed.binary && !parsed.combined && !parsed.isRename && !parsed.hasModeChange
-    && parsed.files <= 1 && parsed.hunks.length > 0;
+  return !!parsed && !parsed.binary && !parsed.combined && !parsed.isRename && !parsed.hasModeChange && parsed.files <= 1 && parsed.hunks.length > 0;
 }
 
 /** The lines before and between the hunks, but for `index …`, which does not hold for a part of the change. */
@@ -209,7 +225,7 @@ function headerLines(parsed: ParsedDiff, toModification: boolean): string[] {
   const header = headerTexts(parsed);
   if (!toModification) return header;
   const paths = sidePaths(header);
-  return header.flatMap(line => asModification(line, paths) ?? []);
+  return header.flatMap((line) => asModification(line, paths) ?? []);
 }
 
 /**
@@ -242,11 +258,22 @@ function hunkBody(hunk: DiffHunk, chosen: Set<number>, reverse: boolean): HunkCo
       continue;
     }
     const kind = keptKind(line.kind, chosen.has(line.index), reverse);
-    if (!kind) { lastKept = false; continue; }
+    if (!kind) {
+      lastKept = false;
+      continue;
+    }
     lastKept = true;
-    if (kind === 'context') { body.push(' ' + line.text); oldCount += 1; newCount += 1; }
-    else if (kind === 'add') { body.push('+' + line.text); newCount += 1; }
-    else { body.push('-' + line.text); oldCount += 1; }
+    if (kind === 'context') {
+      body.push(' ' + line.text);
+      oldCount += 1;
+      newCount += 1;
+    } else if (kind === 'add') {
+      body.push('+' + line.text);
+      newCount += 1;
+    } else {
+      body.push('-' + line.text);
+      oldCount += 1;
+    }
   }
   return { body, oldCount, newCount };
 }
@@ -283,13 +310,13 @@ function hunkStarts(hunk: DiffHunk, { oldCount, newCount }: HunkCounts, reverse:
 function buildPartialPatch(parsed: ParsedDiff, picked: Iterable<number> | null | undefined, { reverse = false }: { reverse?: boolean } = {}): string | null {
   const chosen: Set<number> = picked instanceof Set ? picked : new Set(picked || []);
   const changed = changedLineIndices(parsed);
-  const any = changed.some(index => chosen.has(index));
+  const any = changed.some((index) => chosen.has(index));
   if (!any) return null;
-  const all = changed.every(index => chosen.has(index));
+  const all = changed.every((index) => chosen.has(index));
   const out = headerLines(parsed, keptAsModification(parsed, all, reverse));
   let delta = 0;
   for (const hunk of parsed.hunks) {
-    if (!hunk.lines.some(line => (line.kind === 'add' || line.kind === 'remove') && chosen.has(line.index))) continue;
+    if (!hunk.lines.some((line) => (line.kind === 'add' || line.kind === 'remove') && chosen.has(line.index))) continue;
     const { body, oldCount, newCount } = hunkBody(hunk, chosen, reverse);
     const { oldStart, newStart } = hunkStarts(hunk, { oldCount, newCount }, reverse, delta);
     delta += newCount - oldCount;
@@ -301,9 +328,4 @@ function buildPartialPatch(parsed: ParsedDiff, picked: Iterable<number> | null |
 
 export type { DiffLineKind, DiffLine, DiffHunk, ParsedDiff };
 
-export {
-  parseUnifiedDiff,
-  changedLineIndices,
-  canPickLines,
-  buildPartialPatch,
-};
+export { parseUnifiedDiff, changedLineIndices, canPickLines, buildPartialPatch };

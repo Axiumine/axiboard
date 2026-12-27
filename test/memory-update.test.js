@@ -23,16 +23,36 @@ beforeEach(() => {
   backup = path.join(root, '.axiboard-backup');
   minute = 0;
 });
-afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
+afterEach(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 const now = () => new Date(Date.UTC(2026, 11, 20, 10, minute++));
 const write = (text, file = memory) => fs.writeFileSync(file, text);
 const read = (file = memory) => fs.readFileSync(file, 'utf8');
-const copies = (kind = 'update') => (fs.existsSync(backup) ? fs.readdirSync(backup).filter(name => name.startsWith(`memory-before-${kind}-`)).sort() : []);
+const copies = (kind = 'update') =>
+  fs.existsSync(backup)
+    ? fs
+        .readdirSync(backup)
+        .filter((name) => name.startsWith(`memory-before-${kind}-`))
+        .sort()
+    : [];
 
 function deps(launch = async () => ({ sessionId: 'new1' }), place = { target: { projectPath: '/work/start' } }) {
   const launches = [];
-  return { launches, deps: { launcher: { launch: (request) => { launches.push({ request, copies: copies() }); return launch(request); } }, placeOf: () => place, now } };
+  return {
+    launches,
+    deps: {
+      launcher: {
+        launch: (request) => {
+          launches.push({ request, copies: copies() });
+          return launch(request);
+        },
+      },
+      placeOf: () => place,
+      now,
+    },
+  };
 }
 const start = (given = deps()) => startMemoryUpdate(given.deps, { id: 'p1', root });
 const restore = (state = memoryState(root)) => restoreMemory({ root, now }, state.copy.name, state.hash);
@@ -76,7 +96,9 @@ test('a memory.md that is not there, is empty, is too large or is not a plain fi
 
 test('a memory.md that cannot be opened is not copied', async (t) => {
   write('one\n');
-  const held = t.mock.method(fs, 'readFileSync', () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); });
+  const held = t.mock.method(fs, 'readFileSync', () => {
+    throw Object.assign(new Error('denied'), { code: 'EACCES' });
+  });
   assert.deepEqual(await start(), { error: 'memory.md is not a plain file Axiboard can copy.' });
   held.mock.restore();
 });
@@ -142,7 +164,14 @@ test('a session that does not start takes away the copy made for it, and no othe
   assert.deepEqual(await start(deps(async () => ({ error: 'No CLI.' }))), { error: 'No CLI.' });
   assert.deepEqual(copies(), []);
   assert.deepEqual(await start(deps(async () => ({}))), { error: 'The update session could not start.' });
-  assert.deepEqual(await start(deps(async () => { throw new Error('The launcher is gone.'); })), { error: 'The launcher is gone.' });
+  assert.deepEqual(
+    await start(
+      deps(async () => {
+        throw new Error('The launcher is gone.');
+      }),
+    ),
+    { error: 'The launcher is gone.' },
+  );
   assert.deepEqual(copies(), []);
   await start();
   const reused = copies();
@@ -151,8 +180,14 @@ test('a session that does not start takes away the copy made for it, and no othe
 });
 
 test('only the newest copies are kept, and only once a session has started', async () => {
-  for (let at = 1; at <= KEPT + 1; at++) { write(`${at}\n`); await start(); }
-  assert.deepEqual(copies().map(name => read(path.join(backup, name))), ['2\n', '3\n', '4\n', '5\n', '6\n']);
+  for (let at = 1; at <= KEPT + 1; at++) {
+    write(`${at}\n`);
+    await start();
+  }
+  assert.deepEqual(
+    copies().map((name) => read(path.join(backup, name))),
+    ['2\n', '3\n', '4\n', '5\n', '6\n'],
+  );
   write('7\n');
   await start(deps(async () => ({ error: 'No CLI.' })));
   assert.equal(copies().length, KEPT);
@@ -160,9 +195,14 @@ test('only the newest copies are kept, and only once a session has started', asy
 });
 
 test('an old copy that cannot be deleted does not fail the start', posix, async (t) => {
-  for (let at = 1; at <= KEPT; at++) { write(`${at}\n`); await start(); }
+  for (let at = 1; at <= KEPT; at++) {
+    write(`${at}\n`);
+    await start();
+  }
   const warned = t.mock.method(console, 'warn', () => {});
-  const held = t.mock.method(fs, 'rmSync', () => { throw new Error('held'); });
+  const held = t.mock.method(fs, 'rmSync', () => {
+    throw new Error('held');
+  });
   write('6\n');
   assert.deepEqual(await start(), { sessionId: 'new1' });
   held.mock.restore();
@@ -263,14 +303,18 @@ test('a restore that cannot write says why', posix, async (t) => {
   await start();
   write('after\n');
   const state = memoryState(root);
-  t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('disk full'), { code: 'ENOSPC' }); });
+  t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  });
   assert.deepEqual(restore(state), { error: 'memory.md was not restored: disk full' });
   assert.equal(read(), 'after\n');
 });
 
 test('a copy cut by a full disk is taken away', async (t) => {
   write('one\n');
-  const chmod = t.mock.method(fs, 'chmodSync', () => { throw new Error('no room'); });
+  const chmod = t.mock.method(fs, 'chmodSync', () => {
+    throw new Error('no room');
+  });
   assert.deepEqual(await start(), { error: 'The copy of memory.md could not be written, so nothing was done.' });
   assert.equal(chmod.mock.callCount(), 1);
   assert.deepEqual(copies(), []);
@@ -289,6 +333,9 @@ test('the copy and the file brought back keep the mode of the file', posix, asyn
 test('only the newest copies of what restores replaced are kept', async () => {
   write('original\n');
   await start();
-  for (let at = 0; at <= KEPT; at++) { write(`${at}\n`); restore(); }
+  for (let at = 0; at <= KEPT; at++) {
+    write(`${at}\n`);
+    restore();
+  }
   assert.equal(copies('restore').length, KEPT);
 });

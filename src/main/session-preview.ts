@@ -4,7 +4,6 @@ import { fieldsOf, isList } from '../common/unknown-values';
 
 export const DEFAULT_MAX_LENGTH = 4000;
 
-
 /** A block of a message's content that holds words. */
 function isTextBlock(block: unknown): block is { text: string } {
   const { type, text } = fieldsOf(block);
@@ -30,7 +29,10 @@ export function lastAssistantMessage(entries: unknown, maxLength: number = DEFAU
     if (typeof content === 'string') {
       text = content;
     } else if (isList(content)) {
-      text = content.filter(isTextBlock).map(block => block.text).join('\n\n');
+      text = content
+        .filter(isTextBlock)
+        .map((block) => block.text)
+        .join('\n\n');
     }
 
     text = text.replace(/\r\n?/g, '\n').trim();

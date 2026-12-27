@@ -14,7 +14,9 @@ const FILES = { 'brief.md': '# {{name}}\n', 'notes/README.md': 'Notes, è così.
 /** @param {import('node:test').TestContext} t */
 function tempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-archive-'));
-  t.after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 }
 
@@ -24,13 +26,23 @@ function tempDir(t) {
  */
 function writeArchive(at) {
   const [brief, notes] = Object.values(FILES).map((text) => Buffer.from(text));
-  const list = Buffer.from(JSON.stringify({ files: { templates: { files: {
-    'brief.md': { size: brief.length, offset: '0' },
-    notes: { files: { 'README.md': { size: notes.length, offset: String(brief.length) } } },
-  } } } }));
+  const list = Buffer.from(
+    JSON.stringify({
+      files: {
+        templates: {
+          files: {
+            'brief.md': { size: brief.length, offset: '0' },
+            notes: { files: { 'README.md': { size: notes.length, offset: String(brief.length) } } },
+          },
+        },
+      },
+    }),
+  );
   const padded = Math.ceil(list.length / 4) * 4;
   const sizes = Buffer.alloc(16);
-  [4, padded + 8, padded + 4, list.length].forEach((size, i) => { sizes.writeUInt32LE(size, i * 4); });
+  [4, padded + 8, padded + 4, list.length].forEach((size, i) => {
+    sizes.writeUInt32LE(size, i * 4);
+  });
   fs.writeFileSync(at, Buffer.concat([sizes, list, Buffer.alloc(padded - list.length), brief, notes]));
 }
 
@@ -40,10 +52,17 @@ const filesIn = (dir) => Object.fromEntries(Object.keys(FILES).map((name) => [na
 test('a folder comes out of the archive of the app whole', (t) => {
   const dir = tempDir(t);
   writeArchive(path.join(dir, 'app.asar'));
-  const ran = spawnSync(String(require('electron')), ['-e', `
+  const ran = spawnSync(
+    String(require('electron')),
+    [
+      '-e',
+      `
     const { copyFromArchive } = require(${JSON.stringify(srcPaths.file('archive-copy.js'))});
     copyFromArchive(${JSON.stringify(path.join(dir, 'app.asar', 'templates'))}, ${JSON.stringify(path.join(dir, 'out'))});
-  `], { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' });
+  `,
+    ],
+    { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' },
+  );
   assert.equal(ran.status, 0, ran.stderr);
   assert.deepEqual(filesIn(path.join(dir, 'out')), FILES);
 });

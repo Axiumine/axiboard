@@ -44,8 +44,7 @@ export interface SpeechLibrary {
   load: (files: EngineFiles) => Promise<SpeechModelsInUse>;
 }
 
-type Native = Pick<typeof Transcribe, 'artifactDir' | 'initialize' | 'getAvailableBackendsAsync' | 'OutputTruncated'>
-  & { TranscribeModel: Pick<typeof Transcribe.TranscribeModel, 'load'> };
+type Native = Pick<typeof Transcribe, 'artifactDir' | 'initialize' | 'getAvailableBackendsAsync' | 'OutputTruncated'> & { TranscribeModel: Pick<typeof Transcribe.TranscribeModel, 'load'> };
 
 interface SpeechLibraryDeps {
   open: () => Promise<Native>;
@@ -72,6 +71,17 @@ async function loadCoreMl(start: () => ProgramChild): Promise<Writer> {
   return { transcribe: (samples) => model.transcribe(samples), most: MOST_SAMPLES };
 }
 
+/** A voice detector for one microphone, from the model that finds the voice. */
+function detectorOf(model: Awaited<ReturnType<Native['TranscribeModel']['load']>>): VoiceDetector {
+  const listening = model.createVadSession({ nThreads: 1 });
+  return {
+    probabilities: async (samples) => (await listening.streamFeed(samples)).probs,
+    dispose: () => {
+      listening.dispose();
+    },
+  };
+}
+
 const MOST_THREADS = 4;
 export function speechLibrary({ open, env, platform, cores, startCoreMl = startProgram }: SpeechLibraryDeps): SpeechLibrary {
   let started: Promise<Native> | null = null;
@@ -87,7 +97,7 @@ export function speechLibrary({ open, env, platform, cores, startCoreMl = startP
   const hasGpu = async (): Promise<boolean> => (await (await library()).getAvailableBackendsAsync()).some((device) => device.deviceType === 'gpu');
 
   const loadOwn = async (native: Native, file: string): Promise<Writer> => {
-    const engine = await native.TranscribeModel.load(file, { backend: await hasGpu() ? 'auto' : 'cpu' });
+    const engine = await native.TranscribeModel.load(file, { backend: (await hasGpu()) ? 'auto' : 'cpu' });
     const session = engine.createSession({ nThreads: Math.min(MOST_THREADS, cores) });
     const takesWords = engine.supports('vocabulary');
     return {
@@ -110,11 +120,8 @@ export function speechLibrary({ open, env, platform, cores, startCoreMl = startP
       const native = await library();
       const detecting = await native.TranscribeModel.load(detector, { backend: 'cpu' });
       return {
-        ...await (program === undefined ? loadOwn(native, engine) : loadCoreMl(() => startCoreMl(program, engine))),
-        detector: () => {
-          const listening = detecting.createVadSession({ nThreads: 1 });
-          return { probabilities: async (samples) => (await listening.streamFeed(samples)).probs, dispose: () => { listening.dispose(); } };
-        },
+        ...(await (program === undefined ? loadOwn(native, engine) : loadCoreMl(() => startCoreMl(program, engine)))),
+        detector: () => detectorOf(detecting),
       };
     },
   };

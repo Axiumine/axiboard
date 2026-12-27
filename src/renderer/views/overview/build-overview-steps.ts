@@ -18,24 +18,23 @@ const has = (set: Set<string> | null | undefined, id: string): boolean => set?.h
 /** The choices as they apply here: a project's page has no project to filter or group by. */
 export function viewHere<S extends Slugged>(sessions: S[], prefs: OverviewPrefs, ctx: OverviewContext<S>): OverviewPrefs {
   const inProject = !!ctx.inProject;
-  const folderKeys = inProject ? new Set(sessions.map(session => ctx.folderOf(session).key)) : null;
+  const folderKeys = inProject ? new Set(sessions.map((session) => ctx.folderOf(session).key)) : null;
   return SessionViewModel.scopeView(prefs, { inProject, folderKeys });
 }
 
 /** Which sessions are listed (open ones always, closed ones when asked for or searched), then the filters. */
 function listed<S extends Slugged>(sessions: S[], view: OverviewPrefs, ctx: OverviewContext<S>): S[] {
   const searching = !!ctx.searchIds;
-  return sessions.filter(session => {
+  return sessions.filter((session) => {
     const id = session.sessionId;
     if (has(ctx.excludeIds, id) || has(ctx.leftOut, id)) return false;
     if (ctx.searchIds && !ctx.searchIds.has(id)) return false;
-    return SessionViewModel.isListed(session, view, { isOpen: ctx.isOpen(id), searching })
-      && SessionViewModel.passesFilters(session, view.filters, ctx);
+    return SessionViewModel.isListed(session, view, { isOpen: ctx.isOpen(id), searching }) && SessionViewModel.passesFilters(session, view.filters, ctx);
   });
 }
 
 export function listedCards<S extends Slugged>(sessions: S[], view: OverviewPrefs, ctx: OverviewContext<S>): OverviewCard<S>[] {
-  return listed(sessions, view, ctx).map(session => ({
+  return listed(sessions, view, ctx).map((session) => ({
     ...SessionViewModel.sessionCard(session, ctx),
     live: ctx.isOpen(session.sessionId),
     earlier: 0,
@@ -62,24 +61,29 @@ export function oneCardPerSlug<S extends Slugged>(cards: OverviewCard<S>[]): Ove
   const earlierOf = new Map<OverviewCard<S>, OverviewCard<S>[]>();
   for (const card of cards) {
     const slug = card.session.slug;
-    if (card.live || !slug) { shown.push(card); continue; }
+    if (card.live || !slug) {
+      shown.push(card);
+      continue;
+    }
     const latest = present(latestBySlug.get(slug), 'latest card of its slug');
-    if (card === latest) { shown.push(card); continue; }
+    if (card === latest) {
+      shown.push(card);
+      continue;
+    }
     latest.earlier++;
     addTo(earlierOf, latest, card);
   }
   for (const [latest, earlier] of earlierOf) {
     const newestFirst = [...earlier];
     newestFirst.sort((a, b) => b.sortTime - a.sortTime);
-    latest.earlierIds = newestFirst.map(card => card.id);
+    latest.earlierIds = newestFirst.map((card) => card.id);
   }
   return shown;
 }
 
 /** The groups, in the order of their first card (by the sort) unless the kind has a fixed order. */
 export function orderedGroups<S extends Slugged>(shown: OverviewCard<S>[], view: OverviewPrefs, ctx: OverviewContext<S>): OverviewGroup<S>[] {
-  const groups: OverviewGroup<S>[] = groupWithLater(SessionViewModel.sortCards(shown, view.sort), view.group.by, ctx)
-    .map(group => ({ ...group, older: [] }));
+  const groups: OverviewGroup<S>[] = groupWithLater(SessionViewModel.sortCards(shown, view.sort), view.group.by, ctx).map((group) => ({ ...group, older: [] }));
   // Groups ordered by their first card keep the places of the last render
   // until a re-sort, as cards do: known ones in their old order, new ones on
   // top, the one with the newest first card first.
@@ -102,9 +106,9 @@ export interface Cutting<S extends Slugged> {
 export function cutGroup<S extends Slugged>(group: OverviewGroup<S>, ctx: OverviewContext<S>, { showAll, sort, order }: Cutting<S>): void {
   // A session just started has no place yet, whatever an earlier render gave it.
   const ids = ctx.previousOrder?.get(group.key);
-  const previousIds = ids && ctx.newIds?.size ? ids.filter(id => !ctx.newIds?.has(id)) : ids;
+  const previousIds = ids && ctx.newIds?.size ? ids.filter((id) => !ctx.newIds?.has(id)) : ids;
   const ordered = order(group.cards, { sort, resort: ctx.resort === true, previousIds: previousIds ?? null });
-  const closed = ordered.filter(card => !card.live);
+  const closed = ordered.filter((card) => !card.live);
   const hasOpen = closed.length < ordered.length;
   // truncateRenderItems shows a list's older rows when it shows none, and
   // counts running rows against visibleCount. Open cards are neither held
@@ -117,6 +121,6 @@ export function cutGroup<S extends Slugged>(group: OverviewGroup<S>, ctx: Overvi
     now: ctx.now,
   });
   const visible = new Set<Cut>(result.visible);
-  group.cards = ordered.filter(card => card.live || visible.has(card));
-  group.older = closed.filter(card => result.older.includes(card));
+  group.cards = ordered.filter((card) => card.live || visible.has(card));
+  group.older = closed.filter((card) => result.older.includes(card));
 }

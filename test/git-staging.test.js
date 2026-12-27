@@ -14,7 +14,7 @@ const model = require(srcPaths.file('public/git-diff-model'));
 const haveGit = spawnSync('git', ['--version'], { encoding: 'utf8' }).status === 0;
 const skip = !haveGit && 'git not installed';
 
-const lines = (n, f = i => String(i)) => Array.from({ length: n }, (_, i) => f(i + 1)).join('\n') + '\n';
+const lines = (n, f = (i) => String(i)) => Array.from({ length: n }, (_, i) => f(i + 1)).join('\n') + '\n';
 
 async function makeRepo(files = { 'f.txt': lines(30) }) {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-stage-'));
@@ -35,19 +35,26 @@ async function makeRepo(files = { 'f.txt': lines(30) }) {
 const indexed = (repo, name) => git.runRaw(['show', `:${name}`], repo);
 const pickWhere = (diff, kinds, re) => {
   const parsed = model.parseUnifiedDiff(diff);
-  return parsed.hunks.flatMap(h => h.lines).filter(l => kinds.includes(l.kind) && re.test(l.text)).map(l => l.index);
+  return parsed.hunks
+    .flatMap((h) => h.lines)
+    .filter((l) => kinds.includes(l.kind) && re.test(l.text))
+    .map((l) => l.index);
 };
 
 test('parseUnifiedDiff numbers the lines and tells what can be picked', () => {
-  const diff = [
-    'diff --git a/f.txt b/f.txt', 'index 1..2 100644', '--- a/f.txt', '+++ b/f.txt',
-    '@@ -1,3 +1,3 @@ section', ' a', '-b', '+B', ' c', '',
-  ].join('\n');
+  const diff = ['diff --git a/f.txt b/f.txt', 'index 1..2 100644', '--- a/f.txt', '+++ b/f.txt', '@@ -1,3 +1,3 @@ section', ' a', '-b', '+B', ' c', ''].join('\n');
   const parsed = model.parseUnifiedDiff(diff);
   assert.equal(parsed.hunks.length, 1);
   assert.equal(parsed.hunks[0].section, 'section');
-  assert.deepEqual(parsed.hunks[0].lines.map(l => [l.kind, l.text, l.oldLine, l.newLine]),
-    [['context', 'a', 1, 1], ['remove', 'b', 2, null], ['add', 'B', null, 2], ['context', 'c', 3, 3]]);
+  assert.deepEqual(
+    parsed.hunks[0].lines.map((l) => [l.kind, l.text, l.oldLine, l.newLine]),
+    [
+      ['context', 'a', 1, 1],
+      ['remove', 'b', 2, null],
+      ['add', 'B', null, 2],
+      ['context', 'c', 3, 3],
+    ],
+  );
   assert.deepEqual(model.changedLineIndices(parsed), [6, 7]);
   assert.equal(model.canPickLines(parsed), true);
   assert.equal(model.canPickLines(model.parseUnifiedDiff('diff --git a/x b/x\nBinary files a/x and b/x differ\n')), false);
@@ -56,14 +63,17 @@ test('parseUnifiedDiff numbers the lines and tells what can be picked', () => {
 
 test('parseUnifiedDiff reads the "no newline" note and an empty context line', () => {
   const diff = ['--- a/f', '+++ b/f', '@@ -1,2 +1,2 @@', '', '-x', '\\ No newline at end of file', '+y', '\\ No newline at end of file', ''].join('\n');
-  const kinds = model.parseUnifiedDiff(diff).hunks[0].lines.map(l => l.kind);
+  const kinds = model.parseUnifiedDiff(diff).hunks[0].lines.map((l) => l.kind);
   assert.deepEqual(kinds, ['context', 'remove', 'eof', 'add', 'eof']);
 });
 
 test('the staged and unstaged sides of a file, with an id of the diff text', { skip }, async () => {
   const repo = await makeRepo();
   try {
-    fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, i => (i === 3 ? 'three' : String(i))));
+    fs.writeFileSync(
+      path.join(repo, 'f.txt'),
+      lines(30, (i) => (i === 3 ? 'three' : String(i))),
+    );
     fs.writeFileSync(path.join(repo, 'new file.txt'), 'n1\nn2\n');
     const unstaged = await git.sideDiff(repo, 'f.txt', 'unstaged');
     assert.match(unstaged.diff, /^-3$/m);
@@ -82,7 +92,10 @@ test('the staged and unstaged sides of a file, with an id of the diff text', { s
 test('picked lines are staged, then some of them unstaged, the rest untouched', { skip }, async () => {
   const repo = await makeRepo();
   try {
-    fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, i => (i === 3 ? 'three' : i === 20 ? 'twenty' : String(i))));
+    fs.writeFileSync(
+      path.join(repo, 'f.txt'),
+      lines(30, (i) => (i === 3 ? 'three' : i === 20 ? 'twenty' : String(i))),
+    );
     let side = await git.sideDiff(repo, 'f.txt', 'unstaged');
     await git.stageLines(repo, 'f.txt', 'unstaged', side.diffId, pickWhere(side.diff, ['add', 'remove'], /^(20|twenty)$/));
     let index = await indexed(repo, 'f.txt');
@@ -103,11 +116,16 @@ test('picked lines are staged, then some of them unstaged, the rest untouched', 
 test('a diff that changed since it was shown is refused as STALE', { skip }, async () => {
   const repo = await makeRepo();
   try {
-    fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, i => (i === 3 ? 'three' : String(i))));
+    fs.writeFileSync(
+      path.join(repo, 'f.txt'),
+      lines(30, (i) => (i === 3 ? 'three' : String(i))),
+    );
     const side = await git.sideDiff(repo, 'f.txt', 'unstaged');
-    fs.writeFileSync(path.join(repo, 'f.txt'), lines(30, i => (i === 3 ? 'THREE' : String(i))));
-    await assert.rejects(git.stageLines(repo, 'f.txt', 'unstaged', side.diffId, model.changedLineIndices(model.parseUnifiedDiff(side.diff))),
-      err => err.code === 'STALE');
+    fs.writeFileSync(
+      path.join(repo, 'f.txt'),
+      lines(30, (i) => (i === 3 ? 'THREE' : String(i))),
+    );
+    await assert.rejects(git.stageLines(repo, 'f.txt', 'unstaged', side.diffId, model.changedLineIndices(model.parseUnifiedDiff(side.diff))), (err) => err.code === 'STALE');
     assert.equal(await indexed(repo, 'f.txt'), lines(30));
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
@@ -150,14 +168,14 @@ test('whole files are staged and unstaged, also before the first commit', { skip
     fs.writeFileSync(path.join(repo, 'u.txt'), 'u\n');
     await git.stageFiles(repo, ['f.txt'], true);
     let status = (await git.snapshot(repo)).changes;
-    assert.equal(status.find(c => c.path === 'f.txt').indexStatus, 'M');
-    assert.equal(status.find(c => c.path === 'u.txt').status, 'untracked');
+    assert.equal(status.find((c) => c.path === 'f.txt').indexStatus, 'M');
+    assert.equal(status.find((c) => c.path === 'u.txt').status, 'untracked');
     await git.stageFiles(repo, null, true);
     status = (await git.snapshot(repo)).changes;
-    assert.ok(status.every(c => c.indexStatus !== ' ' && c.indexStatus !== '?'));
+    assert.ok(status.every((c) => c.indexStatus !== ' ' && c.indexStatus !== '?'));
     await git.stageFiles(repo, null, false);
     status = (await git.snapshot(repo)).changes;
-    assert.ok(status.every(c => c.indexStatus === ' ' || c.indexStatus === '?'));
+    assert.ok(status.every((c) => c.indexStatus === ' ' || c.indexStatus === '?'));
 
     fs.writeFileSync(path.join(empty, 'first.txt'), '1\n');
     await git.stageFiles(empty, ['first.txt'], true);
@@ -189,11 +207,14 @@ test('an attached folder below the top of the checkout stages by repository path
 /** A stand-in for shell.trashItem that deletes and remembers what it was given. */
 function fakeTrash() {
   const calls = [];
-  const trash = async (abs) => { calls.push(abs); fs.rmSync(abs, { recursive: true, force: true }); };
+  const trash = async (abs) => {
+    calls.push(abs);
+    fs.rmSync(abs, { recursive: true, force: true });
+  };
   return { calls, trash };
 }
 
-const statusOf = async (repo) => Object.fromEntries((await git.snapshot(repo)).changes.map(c => [c.path, c.code]));
+const statusOf = async (repo) => Object.fromEntries((await git.snapshot(repo)).changes.map((c) => [c.path, c.code]));
 
 test('discardFiles puts tracked files back and keeps what is staged', { skip }, async () => {
   const repo = await makeRepo({ 'a.txt': 'a\n', 'b.txt': 'b\n', 'c.txt': 'c\n' });

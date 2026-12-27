@@ -20,20 +20,47 @@ type CwdProps = Parameters<typeof buildCwdField>[0];
 type ClassicCwdArgs = [project: CwdProps['project'], current: CwdProps['current'], firstOptionLabel: string, extraOptions: CwdProps['extraOptions'], onChange: CwdProps['onChange']];
 
 /** buildCwdField by its classic parameters. */
-const classicCwdField = (...[project, current, firstOptionLabel, extraOptions, onChange]: ClassicCwdArgs): HTMLElement =>
-  buildCwdField({ project, current, firstOptionLabel, extraOptions, onChange });
+const classicCwdField = (...[project, current, firstOptionLabel, extraOptions, onChange]: ClassicCwdArgs): HTMLElement => buildCwdField({ project, current, firstOptionLabel, extraOptions, onChange });
 
 /** The functions the second half defined, by their global names. */
 export const PROJECT_TABS_FUNCTIONS = {
   // The project's own files.
-  fileKey, fileContent, loadProjectFiles, editItemInline, appendTodo,
+  fileKey,
+  fileContent,
+  loadProjectFiles,
+  editItemInline,
+  appendTodo,
   // Plan and Todos tabs.
-  planState, loadProjectPlan, linksFor, linkedSessions, phasePrompt, todoPrompt, startItemRows, showStartItemMenu, linkedBadge,
-  planSignature, renderPlanTab, renderPlanBody, renderPhasesBody, renderTodosBody, buildPhaseRow, buildTodoRow, reloadPlanAndRender,
+  planState,
+  loadProjectPlan,
+  linksFor,
+  linkedSessions,
+  phasePrompt,
+  todoPrompt,
+  startItemRows,
+  showStartItemMenu,
+  linkedBadge,
+  planSignature,
+  renderPlanTab,
+  renderPlanBody,
+  renderPhasesBody,
+  renderTodosBody,
+  buildPhaseRow,
+  buildTodoRow,
+  reloadPlanAndRender,
   // Settings.
-  chooseProjectIcon, saveProjectIcon, renderSettings, flashSaved, showSavedFlash, shortPathLabel, buildTrackSettingsRow, buildCwdField: classicCwdField,
+  chooseProjectIcon,
+  saveProjectIcon,
+  renderSettings,
+  flashSaved,
+  showSavedFlash,
+  shortPathLabel,
+  buildTrackSettingsRow,
+  buildCwdField: classicCwdField,
   // The Move popover.
-  closeProjectPopover, dismissProjectPopover, showMovePopover,
+  closeProjectPopover,
+  dismissProjectPopover,
+  showMovePopover,
 } as const;
 
 export type ProjectTabsFunctionName = keyof typeof PROJECT_TABS_FUNCTIONS;
@@ -42,10 +69,7 @@ export type ProjectTabsFunctionName = keyof typeof PROJECT_TABS_FUNCTIONS;
 export const PROJECT_TABS_VALUES = { planTabState } as const;
 
 /** Every name the second half publishes: the functions and the Map. */
-export const PROJECT_TABS_GLOBALS: readonly string[] = [
-  ...Object.keys(PROJECT_TABS_FUNCTIONS),
-  ...Object.keys(PROJECT_TABS_VALUES),
-];
+export const PROJECT_TABS_GLOBALS: readonly string[] = [...Object.keys(PROJECT_TABS_FUNCTIONS), ...Object.keys(PROJECT_TABS_VALUES)];
 
 export function installProjectTabs(target: Record<string, unknown> = pageWindow()): void {
   for (const name of keysOf(PROJECT_TABS_FUNCTIONS)) {

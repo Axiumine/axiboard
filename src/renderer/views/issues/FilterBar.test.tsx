@@ -9,9 +9,11 @@ import { openFilter } from './filters';
 import type { IssuesRepoData } from './model';
 import { instance, must } from '../../../../testing/must';
 
-vi.mock('./filters', async importOriginal => ({ ...await importOriginal<typeof import('./filters')>(), openFilter: vi.fn() }));
+vi.mock('./filters', async (importOriginal) => ({ ...(await importOriginal<typeof import('./filters')>()), openFilter: vi.fn() }));
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(() => {
   tearDownWorld();
   vi.clearAllMocks();
@@ -56,12 +58,12 @@ describe('the search box', () => {
 
 describe('the filter buttons', () => {
   const KEYS = ['author', 'label', 'milestone', 'assignee', 'sort'] as const;
-  const on = (container: HTMLElement): string[] => KEYS.filter(key => container.querySelector(`#iss-filter-${key}`)?.classList.contains('is-on'));
+  const on = (container: HTMLElement): string[] => KEYS.filter((key) => container.querySelector(`#iss-filter-${key}`)?.classList.contains('is-on'));
 
   test('are all off for the query GitHub opens with', () => {
     const { container } = draw();
     expect(on(container)).toEqual([]);
-    expect([...container.querySelectorAll('.pr-filter-btn')].map(button => button.textContent)).toEqual(['Author', 'Labels', 'Milestones', 'Assignees', 'Sort']);
+    expect([...container.querySelectorAll('.pr-filter-btn')].map((button) => button.textContent)).toEqual(['Author', 'Labels', 'Milestones', 'Assignees', 'Sort']);
   });
 
   test('light up for what the query names', () => {

@@ -28,7 +28,11 @@ vi.mock('./legacy', async () => ({
   appGlobals: () => shell,
 }));
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
-const withReveal = vi.hoisted(() => vi.fn((_name: string, fn: () => void) => () => { fn(); }));
+const withReveal = vi.hoisted(() =>
+  vi.fn((_name: string, fn: () => void) => () => {
+    fn();
+  }),
+);
 vi.mock('../sidebar/reveal', () => ({ withReveal }));
 
 import { mainWindowHost, ProcessViewerBody, setupProcessViewer } from './ProcessViewer';
@@ -49,7 +53,10 @@ beforeEach(() => {
   for (const fn of [shell.setActiveSession, shell.refreshSidebar, shell.selectSession, shell.showSession, shell.showTaskLog, shell.hideProjectChrome, shell.noteScreen, off]) fn.mockClear();
   openOwners.length = 0;
   Object.assign(window.api, {
-    onTaskManagerOpenOwner: vi.fn((listener: (owner: unknown) => void) => { openOwners.push(listener); return off; }),
+    onTaskManagerOpenOwner: vi.fn((listener: (owner: unknown) => void) => {
+      openOwners.push(listener);
+      return off;
+    }),
   });
   document.body.insertAdjacentHTML('beforeend', '<span id="process-viewer-status"></span><button id="process-viewer-refresh"></button><button id="process-viewer-close"></button><div id="process-viewer-body"></div>');
 });
@@ -59,7 +66,7 @@ afterEach(() => {
 });
 
 describe('mainWindowHost', () => {
-  test('a session is known from the shell\'s list, or from one that is starting', () => {
+  test("a session is known from the shell's list, or from one that is starting", () => {
     const host = mainWindowHost();
     const known = { name: 'Known' };
     const starting = { name: 'Starting' };
@@ -126,7 +133,7 @@ describe('mainWindowHost', () => {
 });
 
 describe('setupProcessViewer', () => {
-  test('makes the controller on the page, closes it from the close button and from the Task Manager\'s own window', () => {
+  test("makes the controller on the page, closes it from the close button and from the Task Manager's own window", () => {
     document.getElementById('process-viewer')?.setAttribute('style', 'display: flex');
     const { controller, dispose } = setupProcessViewer();
     expect(controller.isOpen()).toBe(true);
@@ -145,24 +152,31 @@ describe('setupProcessViewer', () => {
     document.getElementById('process-viewer-close')?.remove();
     (window.api as { onTaskManagerOpenOwner?: unknown }).onTaskManagerOpenOwner = undefined;
     const { dispose } = setupProcessViewer();
-    expect(() => { dispose(); }).not.toThrow();
+    expect(() => {
+      dispose();
+    }).not.toThrow();
   });
 
   test('a subscription that gives no way back is left as it is', () => {
     (window.api as { onTaskManagerOpenOwner?: unknown }).onTaskManagerOpenOwner = vi.fn();
     const { dispose } = setupProcessViewer();
-    expect(() => { dispose(); }).not.toThrow();
+    expect(() => {
+      dispose();
+    }).not.toThrow();
   });
 });
 
 describe('ProcessViewerBody', () => {
-  test('draws the controller\'s snapshot', async () => {
+  test("draws the controller's snapshot", async () => {
     api.getProcessUsage.mockResolvedValue(usage([sessionOwner('a', { found: true })]));
     document.getElementById('process-viewer')?.setAttribute('style', 'display: flex');
     const { controller, dispose } = setupProcessViewer();
     const { container } = render(<ProcessViewerBody controller={controller} />);
     expect(container.innerHTML).toBe('');
-    await act(async () => { controller.openViewer(); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => {
+      controller.openViewer();
+      await vi.advanceTimersByTimeAsync(0);
+    });
     expect(container.querySelector('.pm-owner')).not.toBeNull();
     dispose();
   });

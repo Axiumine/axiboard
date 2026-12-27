@@ -11,7 +11,12 @@ export interface GitChange {
   oldPath?: string;
 }
 
-export interface GitCommit { subject: string; shortHash: string; author: string; date: string }
+export interface GitCommit {
+  subject: string;
+  shortHash: string;
+  author: string;
+  date: string;
+}
 
 /** A repository of the project: its branch, its last commits and its changes. */
 export interface GitRepo {
@@ -34,20 +39,44 @@ export interface GitRepo {
 }
 
 /** get-project-git-info. */
-export interface GitInfoAnswer { ok?: boolean; error?: string; repositories?: GitRepo[] }
+export interface GitInfoAnswer {
+  ok?: boolean;
+  error?: string;
+  repositories?: GitRepo[];
+}
 
 /** get-project-git-diff. */
-export interface GitDiffAnswer { ok?: boolean; diff?: string; truncated?: boolean; diffId?: string; error?: string }
+export interface GitDiffAnswer {
+  ok?: boolean;
+  diff?: string;
+  truncated?: boolean;
+  diffId?: string;
+  error?: string;
+}
 
 /** What staging, discarding and ignoring answer; `FOLDER` (with `folders`) when an ignore would take whole folders. */
 export interface GitActionAnswer {
-  ok?: boolean; error?: string; code?: string;
+  ok?: boolean;
+  error?: string;
+  code?: string;
   failed?: { path: string; error: string }[];
   folders?: { path: string; files: number | null }[];
 }
 
 /** The message main wrote for what is staged. */
-export interface GitCommitMessageAnswer { ok?: boolean; error?: string; empty?: boolean; message?: string }
+export interface GitCommitMessageAnswer {
+  ok?: boolean;
+  error?: string;
+  empty?: boolean;
+  message?: string;
+}
 
 /** A file opened in the Changes tab's edit mode, and what a save of it answers. */
-export interface GitEditFileAnswer { ok?: boolean; error?: string; code?: string; version?: unknown; base?: string; content?: string }
+export interface GitEditFileAnswer {
+  ok?: boolean;
+  error?: string;
+  code?: string;
+  version?: unknown;
+  base?: string;
+  content?: string;
+}

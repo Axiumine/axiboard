@@ -8,20 +8,56 @@ const assert = require('node:assert/strict');
 const { GRAPH_TOKEN_ENV, claudeArgs } = require(srcPaths.file('factory/claude-args'));
 
 const BASE = {
-  cwd: '/work', prompt: 'the prompt', model: 'opus', jsonSchema: '{"type":"object"}', maxBudgetUsd: 2,
-  addDirs: [], env: {}, launch: null, timeoutMs: 1000,
+  cwd: '/work',
+  prompt: 'the prompt',
+  model: 'opus',
+  jsonSchema: '{"type":"object"}',
+  maxBudgetUsd: 2,
+  addDirs: [],
+  env: {},
+  launch: null,
+  timeoutMs: 1000,
 };
 
 test('a judge reads only its working folder and the job folders (never a credential file), answers a schema and keeps no session', () => {
   assert.deepEqual(claudeArgs({ ...BASE, mode: 'judge', addDirs: ['/jobs/a', '/jobs/b'] }), [
-    '-p', '--output-format', 'stream-json', '--verbose', '--model', 'opus',
-    '--permission-mode', 'dontAsk', '--tools', 'Read', 'Grep', 'Glob',
-    '--allowedTools', 'Read(//work/**)', 'Read(//jobs/a/**)', 'Read(//jobs/b/**)',
-    '--disallowedTools', 'Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.config/gh/**)', 'Read(~/.netrc)', 'Read(~/.gnupg/**)',
-    'Read(~/.claude/.credentials.json)', 'Read(**/.env)', 'Read(**/.env.*)',
-    '--permission-prompts', 'none',
-    '--json-schema', '{"type":"object"}', '--max-budget-usd', '2', '--strict-mcp-config', '--no-session-persistence',
-    '--add-dir', '/jobs/a', '--add-dir', '/jobs/b',
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--model',
+    'opus',
+    '--permission-mode',
+    'dontAsk',
+    '--tools',
+    'Read',
+    'Grep',
+    'Glob',
+    '--allowedTools',
+    'Read(//work/**)',
+    'Read(//jobs/a/**)',
+    'Read(//jobs/b/**)',
+    '--disallowedTools',
+    'Read(~/.ssh/**)',
+    'Read(~/.aws/**)',
+    'Read(~/.config/gh/**)',
+    'Read(~/.netrc)',
+    'Read(~/.gnupg/**)',
+    'Read(~/.claude/.credentials.json)',
+    'Read(**/.env)',
+    'Read(**/.env.*)',
+    '--permission-prompts',
+    'none',
+    '--json-schema',
+    '{"type":"object"}',
+    '--max-budget-usd',
+    '2',
+    '--strict-mcp-config',
+    '--no-session-persistence',
+    '--add-dir',
+    '/jobs/a',
+    '--add-dir',
+    '/jobs/b',
   ]);
 });
 
@@ -34,9 +70,27 @@ test('a judge ignores the session of a builder, and takes an effort', () => {
 
 test('a builder edits, cannot push or call gh, and starts its conversation with an id', () => {
   assert.deepEqual(claudeArgs({ ...BASE, mode: 'builder', maxBudgetUsd: 10, sessionId: 'id-1', addDirs: ['/jobs/a'] }), [
-    '-p', '--output-format', 'stream-json', '--verbose', '--model', 'opus',
-    '--permission-mode', 'bypassPermissions', '--disallowedTools', 'Bash(git push:*)', 'Bash(gh:*)', 'Bash(git remote:*)',
-    '--json-schema', '{"type":"object"}', '--max-budget-usd', '10', '--strict-mcp-config', '--session-id', 'id-1', '--add-dir', '/jobs/a',
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--model',
+    'opus',
+    '--permission-mode',
+    'bypassPermissions',
+    '--disallowedTools',
+    'Bash(git push:*)',
+    'Bash(gh:*)',
+    'Bash(git remote:*)',
+    '--json-schema',
+    '{"type":"object"}',
+    '--max-budget-usd',
+    '10',
+    '--strict-mcp-config',
+    '--session-id',
+    'id-1',
+    '--add-dir',
+    '/jobs/a',
   ]);
 });
 
@@ -47,7 +101,7 @@ test('a builder resumes an earlier conversation, never both flags, and takes an 
   assert.ok(!args.includes('--session-id'));
 });
 
-test('a builder in the sandbox writes only in its worktree, reads no credentials of the home folder and none of the user\'s settings', () => {
+test("a builder in the sandbox writes only in its worktree, reads no credentials of the home folder and none of the user's settings", () => {
   const args = claudeArgs({ ...BASE, mode: 'builder', cwd: '/trees/001', sandbox: '{"sandbox":{}}', sessionId: 'id-1' });
   const between = (from, to) => args.slice(args.indexOf(from) + 1, args.indexOf(to));
   assert.deepEqual(between('--permission-mode', '--allowedTools'), ['dontAsk']);
@@ -93,21 +147,19 @@ test('a builder is not limited to the three reading tools', () => {
 
 const GRAPH = { url: 'http://127.0.0.1:41234/mcp' };
 // Every tool the factory's graph server offers: all of them read, and all of them are bound to the graph of the job (graph-tools.ts).
-const READ_TOOLS = [
-  'search_graph', 'trace_path', 'get_architecture', 'get_file_outline', 'check_index_coverage', 'get_code_snippet', 'search_code', 'query_graph', 'get_graph_schema',
-].map(tool => `mcp__codebase-memory-mcp__${tool}`);
-const WRITE_TOOLS = ['index_repository', 'delete_project', 'manage_adr', 'ingest_traces'].map(tool => `mcp__codebase-memory-mcp__${tool}`);
+const READ_TOOLS = ['search_graph', 'trace_path', 'get_architecture', 'get_file_outline', 'check_index_coverage', 'get_code_snippet', 'search_code', 'query_graph', 'get_graph_schema'].map((tool) => `mcp__codebase-memory-mcp__${tool}`);
+const WRITE_TOOLS = ['index_repository', 'delete_project', 'manage_adr', 'ingest_traces'].map((tool) => `mcp__codebase-memory-mcp__${tool}`);
 const after = (args, flag) => args[args.indexOf(flag) + 1];
 
 test('every run says --strict-mcp-config, so that no server of the user starts in a worktree and indexes it', () => {
   for (const mode of ['judge', 'builder']) {
     const args = claudeArgs({ ...BASE, mode });
-    assert.equal(args.filter(arg => arg === '--strict-mcp-config').length, 1, mode);
+    assert.equal(args.filter((arg) => arg === '--strict-mcp-config').length, 1, mode);
     assert.ok(!args.includes('--mcp-config'), `${mode}: without a graph no server is named`);
   }
 });
 
-test('with a graph the one server is the factory\'s own, over HTTP, and its token is a variable the CLI expands, never an argument', () => {
+test("with a graph the one server is the factory's own, over HTTP, and its token is a variable the CLI expands, never an argument", () => {
   for (const mode of ['judge', 'builder']) {
     const args = claudeArgs({ ...BASE, mode, graph: GRAPH, env: { AXIBOARD_GRAPH_TOKEN: 'a-secret-token' } });
     assert.equal(args.indexOf('--mcp-config'), args.indexOf('--strict-mcp-config') + 1, mode);

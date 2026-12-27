@@ -24,9 +24,11 @@ export function folderChipLabelHtml(project: ShellProject, folder: ShellFolder):
 export function folderChipHtml(project: ShellProject, folder: ShellFolder): string {
   const isWorktree = folder.mode === 'worktree';
   const icon = isWorktree ? PICONS.branch(12) : PICONS.folder(12);
-  return `<span class="ws-chip ws-chip--folder mono ${isWorktree ? 'ws-chip--worktree' : ''}" data-path="${escapeAttr(folder.path)}" title="${escapeAttr(folder.path)}">${icon}<span class="ws-chip-label">${folderChipLabelHtml(project, folder)}</span>` +
+  return (
+    `<span class="ws-chip ws-chip--folder mono ${isWorktree ? 'ws-chip--worktree' : ''}" data-path="${escapeAttr(folder.path)}" title="${escapeAttr(folder.path)}">${icon}<span class="ws-chip-label">${folderChipLabelHtml(project, folder)}</span>` +
     (maybe.repoWebLinkHtml ? maybe.repoWebLinkHtml(folder.path) : '') +
-    `<button type="button" class="ws-chip-x" title="Detach from the project" aria-label="${escapeAttr(`Detach ${pathBasename(folder.path)}`)}">${PICONS.x(10)}</button></span>`;
+    `<button type="button" class="ws-chip-x" title="Detach from the project" aria-label="${escapeAttr(`Detach ${pathBasename(folder.path)}`)}">${PICONS.x(10)}</button></span>`
+  );
 }
 
 /** A tab of the strip with the button beside it that opens the tab in a window of its own. */
@@ -38,10 +40,12 @@ export function tabWithWindow(tab: string, tabButton: string): string {
 /** The header of a project window: the project, the tab it shows and the pin. */
 export function projectWindowHeaderHtml(project: ShellProject, tabName: string): string {
   const { label, tabs, state } = windowHeaderModel(project, tabName);
-  const tabStrip = tabs ? `
+  const tabStrip = tabs
+    ? `
         <nav class="ws-window-tabs" aria-label="Tabs of ${escapeAttr(project.name)}">
-          ${PROJECT_WINDOW_TAB_ORDER.map(tab => `<button type="button" class="ws-window-tab-btn${tab === tabName ? ' active' : ''}" data-window-tab="${tab}"${tab === tabName ? ' aria-current="page"' : ''}>${escapeHtml(PROJECT_WINDOW_TAB_LABELS[tab])}</button>`).join('')}
-        </nav>` : '';
+          ${PROJECT_WINDOW_TAB_ORDER.map((tab) => `<button type="button" class="ws-window-tab-btn${tab === tabName ? ' active' : ''}" data-window-tab="${tab}"${tab === tabName ? ' aria-current="page"' : ''}>${escapeHtml(PROJECT_WINDOW_TAB_LABELS[tab])}</button>`).join('')}
+        </nav>`
+    : '';
   return `
     <div class="ws-header ws-header--window">
       <div class="ws-title-row">

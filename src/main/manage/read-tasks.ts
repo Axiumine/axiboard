@@ -36,22 +36,25 @@ const CONTROLS = /[^\P{Cc}\n\t]/gu;
 
 /** A log as a terminal shows it: without its sequences, and of a line written over, the last. */
 function plainLog(raw: string): string {
-  return raw.replaceAll('\r\n', '\n').split('\n')
-    .map(line => stripVTControlCharacters(line.split('\r').findLast(Boolean) ?? '').replace(CONTROLS, ''))
+  return raw
+    .replaceAll('\r\n', '\n')
+    .split('\n')
+    .map((line) => stripVTControlCharacters(line.split('\r').findLast(Boolean) ?? '').replace(CONTROLS, ''))
     .join('\n');
 }
 
 const lastLines = (output: string, lines: number): string => output.trimEnd().split('\n').slice(-lines).join('\n').slice(-MAX_CHARS);
 
-const pause = (ms: number, signal: AbortSignal | undefined): Promise<void> => new Promise((resolve) => {
-  const done = () => {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', done);
-    resolve();
-  };
-  const timer = setTimeout(done, ms);
-  signal?.addEventListener('abort', done, { once: true });
-});
+const pause = (ms: number, signal: AbortSignal | undefined): Promise<void> =>
+  new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
 
 export function createReadTasks({ app, taskFolders, refuse, pollMs = POLL_MS }: ReadTasksDeps) {
   async function logOf(folder: string, label: string): Promise<Log> {

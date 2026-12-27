@@ -20,7 +20,12 @@ import { must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 
 const plan: HandoffPlan = {
-  title: 'Fix parser', cli: 'claude', projectPath: '/demo/shop', projectId: 'p1', trackId: 't1', running: false,
+  title: 'Fix parser',
+  cli: 'claude',
+  projectPath: '/demo/shop',
+  projectId: 'p1',
+  trackId: 't1',
+  running: false,
   head: "Continue the work of an earlier session in this folder, titled 'Fix parser'.",
 };
 const harnesses = [
@@ -30,7 +35,7 @@ const harnesses = [
   { id: 'off', label: 'Off', enabled: false },
 ];
 const api = { planHandoff: vi.fn(), writeHandoff: vi.fn(), getEffectiveSettings: vi.fn(), getHarnesses: vi.fn() };
-const settle = () => act(() => new Promise<void>(resolve => setTimeout(resolve)));
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve)));
 
 const found = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
 const dialog = (): Element | null => document.querySelector('.continue-dialog');
@@ -85,11 +90,11 @@ afterEach(async () => {
 });
 
 describe('what the window shows', () => {
-  test('the old session\'s CLI among those switched on, the fixed part, the instructions, and no worktree', async () => {
+  test("the old session's CLI among those switched on, the fixed part, the instructions, and no worktree", async () => {
     await open();
     expect(api.planHandoff).toHaveBeenCalledWith('old');
     expect(found('h3').textContent).toBe('Continue session — Fix parser');
-    expect([...agent().options].map(option => option.value)).toEqual(['claude', 'codex', 'opencode']);
+    expect([...agent().options].map((option) => option.value)).toEqual(['claude', 'codex', 'opencode']);
     expect(agent().value).toBe('claude');
     expect(found('.continue-head').textContent).toBe(plan.head);
     expect(instructions().value).toBe(DEFAULT_INSTRUCTIONS);
@@ -149,10 +154,10 @@ describe('what the window shows', () => {
   test.each([
     ['cannot be read', () => api.getHarnesses.mockRejectedValue(new Error('closed'))],
     ['has none switched on', () => api.getHarnesses.mockResolvedValue([])],
-  ])('a list of CLIs that %s leaves the old session\'s own', async (_case, arrange) => {
+  ])("a list of CLIs that %s leaves the old session's own", async (_case, arrange) => {
     arrange();
     await open();
-    expect([...agent().options].map(option => option.value)).toEqual(['claude']);
+    expect([...agent().options].map((option) => option.value)).toEqual(['claude']);
   });
 
   test('a session that cannot be continued says why, with no window', async () => {
@@ -200,7 +205,11 @@ describe('Start', () => {
 
   test('pressed twice it starts once, and Cancel while the copy is written starts nothing', async () => {
     let answer: (value: { path: string }) => void = () => {};
-    api.writeHandoff.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    api.writeHandoff.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
     await open();
     await press('.new-session-start-btn');
     await press('.new-session-start-btn');

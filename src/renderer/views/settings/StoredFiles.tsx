@@ -15,20 +15,36 @@ export function StoredFiles({ files }: Readonly<{ files: readonly StoredFile[] }
   if (files.length === 0) return null;
   const label = SHOW[window.api.platform] ?? 'Show in folder';
   const show = (path: string): void => {
-    void window.api.revealFile(path).then((done) => { setProblem(done?.error ?? null); });
+    void window.api.revealFile(path).then((done) => {
+      setProblem(done?.error ?? null);
+    });
   };
   return (
     <>
       <ul className="voice-files" aria-label="On this disk">
         {files.map(({ path, bytes }) => (
           <li key={path}>
-            <button type="button" className="voice-file-show" title={label} aria-label={`${label}: ${path}`} onClick={() => { show(path); }}><SvgIcon html={ICONS.folderOpen(14)} /></button>
+            <button
+              type="button"
+              className="voice-file-show"
+              title={label}
+              aria-label={`${label}: ${path}`}
+              onClick={() => {
+                show(path);
+              }}
+            >
+              <SvgIcon html={ICONS.folderOpen(14)} />
+            </button>
             <span className="voice-file-size">{sizeText(bytes)}</span>
             <span className="voice-file-path">{path}</span>
           </li>
         ))}
       </ul>
-      {problem ? <div className="settings-notice" role="alert">{problem}</div> : null}
+      {problem ? (
+        <div className="settings-notice" role="alert">
+          {problem}
+        </div>
+      ) : null}
     </>
   );
 }

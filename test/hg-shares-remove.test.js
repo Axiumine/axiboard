@@ -42,7 +42,12 @@ test('the other things only the share holds keep it too', skip, async (t) => {
   const share = await p.share('topic');
   const refused = async () => (await p.shares.removeWorktree(p.projectId, share)).error;
   const meta = (name) => path.join(share, '.hg', name);
-  for (const [file, what] of [['rebasestate', 'rebase'], ['histedit-state', 'histedit'], ['graftstate', 'graft'], ['shelvedstate', 'unshelve']]) {
+  for (const [file, what] of [
+    ['rebasestate', 'rebase'],
+    ['histedit-state', 'histedit'],
+    ['graftstate', 'graft'],
+    ['shelvedstate', 'unshelve'],
+  ]) {
     fs.writeFileSync(meta(file), '');
     assert.ok((await refused()).includes(`an unfinished ${what}`), what);
     fs.rmSync(meta(file));
@@ -98,7 +103,9 @@ test('the pre-remove command runs first and its failure keeps the share', skip, 
   const share = await p.share('topic', { attach: true });
   p.settings({ preRemoveCmd: 'echo busy; exit 1' });
   assert.deepEqual(await p.shares.removeWorktree(p.projectId, share), {
-    error: 'The pre-remove command exited with code 1: the worktree was kept', hookFailed: true, output: 'busy',
+    error: 'The pre-remove command exited with code 1: the worktree was kept',
+    hookFailed: true,
+    output: 'busy',
   });
   p.settings({ preRemoveCmd: 'echo "$AXIBOARD_BRANCH" > ../ran' });
   assert.equal((await p.shares.removeWorktree(p.projectId, share)).ok, true);
@@ -138,10 +145,7 @@ test('a share whose folder is gone shows as missing, and removing it forgets it'
   const only = (await p.listed()).at;
   assert.equal(only.has(share), false, 'not recorded any more');
   const missing = only.get(attached);
-  assert.deepEqual(
-    [missing.exists, missing.prunable, missing.prunableReason, missing.dirty, missing.head, missing.detached],
-    [false, true, 'The folder is gone', null, '', false],
-  );
+  assert.deepEqual([missing.exists, missing.prunable, missing.prunableReason, missing.dirty, missing.head, missing.detached], [false, true, 'The folder is gone', null, '', false]);
   await assert.rejects(p.shares.worktreeChanges(p.projectId, attached), /The worktree folder is gone/);
   assert.equal((await p.shares.removeWorktree(p.projectId, attached)).ok, true);
   assert.deepEqual(p.folders(), [p.workspace]);
@@ -208,7 +212,7 @@ test('"remove merged" offers the shares whose bookmark the base holds', skip, as
   assert.deepEqual(await p.shares.mergedWorktrees(p.projectId, bare), { error: 'This repository has no commit yet' });
 });
 
-test('a share moves with its record and the project\'s folder', skip, async (t) => {
+test("a share moves with its record and the project's folder", skip, async (t) => {
   const p = await setup(t);
   const share = await p.share('topic', { attach: true });
   const move = (from, to) => p.shares.moveWorktree(p.projectId, from, to);
@@ -251,10 +255,7 @@ test('the changes panel reads what is uncommitted, shelved and not pushed', skip
   fx.write(share, { 'mine.txt': 'a\nd\n' });
 
   const local = await p.shares.worktreeChanges(p.projectId, share);
-  assert.deepEqual(
-    [local.ok, local.hg, local.isMain, local.branch, local.detached, local.operation, local.shelved, local.changesTotal, local.lastCommit.subject],
-    [true, true, false, 'topic', false, null, 1, 1, 'mine'],
-  );
+  assert.deepEqual([local.ok, local.hg, local.isMain, local.branch, local.detached, local.operation, local.shelved, local.changesTotal, local.lastCommit.subject], [true, true, false, 'topic', false, null, 1, 1, 'mine']);
   assert.equal(local.changes[0].path, 'mine.txt');
   assert.deepEqual([local.unpushed.kind, local.unpushed.base, local.unpushed.total, local.unpushed.truncated], ['local', 'default', 1, false]);
   const [commit] = local.unpushed.commits;

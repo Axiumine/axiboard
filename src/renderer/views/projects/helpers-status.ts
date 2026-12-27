@@ -101,7 +101,8 @@ export function statusHelpers(env: HelpersEnv, h: () => Pick<StatePeers, 'sessio
 
     applyProjectDotState(dot: HTMLElement, state: string): void {
       for (const name of PROJECT_DOT_STATES) dot.classList.toggle(name, state === name);
-      if (GROUP_STATE_LABEL[state]) dot.title = GROUP_STATE_LABEL[state]; else dot.removeAttribute('title');
+      if (GROUP_STATE_LABEL[state]) dot.title = GROUP_STATE_LABEL[state];
+      else dot.removeAttribute('title');
     },
   };
 }
@@ -130,7 +131,7 @@ function updateTrackCards(h: () => DotPeers): void {
     const cardProject = h().findTreeProject(el.dataset.projectId);
     if (!cardProject) return;
     const key = el.dataset.trackKey;
-    const sessions = key === 'general' ? cardProject.sessions : (present(cardProject.tracks, 'tracks').find((t) => t.id === key)?.sessions || []);
+    const sessions = key === 'general' ? cardProject.sessions : present(cardProject.tracks, 'tracks').find((t) => t.id === key)?.sessions || [];
     applyState(h, el, h().groupState(sessions));
   });
 }

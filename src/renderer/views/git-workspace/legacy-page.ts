@@ -21,5 +21,7 @@ let instance = 0;
 /** A loadLegacy `beforeScripts` hook that installs the helpers in the page. */
 export async function gitWorkspaceBeforeScripts(): Promise<(env: { window: unknown }) => void> {
   const workspace: unknown = await import(/* @vite-ignore */ `${WORKSPACE}?page=${++instance}`);
-  return (env) => { installGitWorkspace(env.window, workspace); };
+  return (env) => {
+    installGitWorkspace(env.window, workspace);
+  };
 }

@@ -50,10 +50,7 @@ export function settingsSection(settings: Record<string, unknown> | null | undef
 }
 
 /** The client's initialize params, completed for this folder and server. */
-export function completeInitialize(
-  params: RpcParams | null | undefined,
-  { rootUri, folder, server, pid = process.pid }: { rootUri: string; folder: string; server: Pick<ServerDef, 'initializationOptions'>; pid?: number },
-): RpcParams {
+export function completeInitialize(params: RpcParams | null | undefined, { rootUri, folder, server, pid = process.pid }: { rootUri: string; folder: string; server: Pick<ServerDef, 'initializationOptions'>; pid?: number }): RpcParams {
   const p: RpcParams = { ...(params || {}) };
   p.processId = pid;
   p.rootUri = rootUri;
@@ -74,23 +71,26 @@ export function completeInitialize(
 
 /** The server's requests that are answered with null: registrations, progress tokens and refreshes. */
 const NOTHING_TO_SAY = new Set([
-  'client/registerCapability', 'client/unregisterCapability',
-  'window/workDoneProgress/create', 'window/showMessageRequest',
-  'workspace/semanticTokens/refresh', 'workspace/inlayHint/refresh', 'workspace/codeLens/refresh',
-  'workspace/diagnostic/refresh', 'workspace/inlineValue/refresh', 'workspace/foldingRange/refresh',
+  'client/registerCapability',
+  'client/unregisterCapability',
+  'window/workDoneProgress/create',
+  'window/showMessageRequest',
+  'workspace/semanticTokens/refresh',
+  'workspace/inlayHint/refresh',
+  'workspace/codeLens/refresh',
+  'workspace/diagnostic/refresh',
+  'workspace/inlineValue/refresh',
+  'workspace/foldingRange/refresh',
 ]);
 
 /**
  * The answer to a server's request the manager gives itself, or undefined to
  * pass it to the client.
  */
-export function answerServerRequest(
-  message: RpcMessage,
-  { server, rootUri, folder }: { server: Pick<ServerDef, 'settings'>; rootUri: string; folder: string },
-): unknown {
+export function answerServerRequest(message: RpcMessage, { server, rootUri, folder }: { server: Pick<ServerDef, 'settings'>; rootUri: string; folder: string }): unknown {
   const { method, params } = message;
   if (method === 'workspace/configuration') {
-    return ((params && params.items) || []).map(item => settingsSection(server.settings, item.section));
+    return ((params && params.items) || []).map((item) => settingsSection(server.settings, item.section));
   }
   if (method === 'workspace/workspaceFolders') return [{ uri: rootUri, name: path.basename(folder) }];
   if (method === 'workspace/applyEdit') return { applied: false, failureReason: 'The editor does not apply edits a server sends on its own' };

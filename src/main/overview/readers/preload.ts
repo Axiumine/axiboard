@@ -14,7 +14,10 @@ import { SourceError, type SourceReader } from '../reading';
 import { changedAtOf, FOLDERS_AT_ONCE, readRestart, type ProjectFolder } from '../restart';
 
 /** A folder, and where it really is. */
-interface Placed { real: string; folder: EnvFolder }
+interface Placed {
+  real: string;
+  folder: EnvFolder;
+}
 
 /** Each folder once, wherever it is attached from: the project's own is the first. */
 function eachOnce(all: readonly Placed[]): EnvFolder[] {
@@ -26,7 +29,7 @@ function eachOnce(all: readonly Placed[]): EnvFolder[] {
 async function envFolder(folder: string, isOwn: boolean): Promise<Placed> {
   const looked = await look(folder, async () => {
     const real = await realpathAsync(folder);
-    const hasFile = await changedAtOf(path.join(folder, ENV_FILE_NAME)) !== null;
+    const hasFile = (await changedAtOf(path.join(folder, ENV_FILE_NAME))) !== null;
     // Git is asked only about a file that is there.
     return { real, about: { hasFile, isIgnored: hasFile ? await isIgnored(folder, ENV_FILE_NAME) : null } };
   });

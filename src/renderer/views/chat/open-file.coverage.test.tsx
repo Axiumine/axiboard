@@ -62,12 +62,7 @@ describe('openFileRef', () => {
   });
 
   test('several matches ask which one where the click was; each entry opens its own file', async () => {
-    resolveTerminalFiles.mockResolvedValue([{ choices: [
-      { filePath: '/work/a.ts', line: 3, column: 7, label: 'the first' },
-      { filePath: '/work/b.ts', line: 5 },
-      { filePath: '/work/c.ts' },
-      { line: 8 },
-    ] }]);
+    resolveTerminalFiles.mockResolvedValue([{ choices: [{ filePath: '/work/a.ts', line: 3, column: 7, label: 'the first' }, { filePath: '/work/b.ts', line: 5 }, { filePath: '/work/c.ts' }, { line: 8 }] }]);
     const menu = { el: true };
     showContextMenu.mockReturnValue(menu);
     await openFileRef('s1', 'x.ts', { x: 40, y: 50 });

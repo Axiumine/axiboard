@@ -54,15 +54,14 @@ describe('binaryText', () => {
 });
 
 describe('commitKnowledgeField', () => {
-  const run = (kind: 'limit' | 'count', key: string, raw: string, saved?: string, save = jest.fn(async (_k: string, _v: string) => {})) =>
-    commitKnowledgeField(key, kind, raw, saved, save).then((result) => ({ result, save }));
+  const run = (kind: 'limit' | 'count', key: string, raw: string, saved?: string, save = jest.fn(async (_k: string, _v: string) => {})) => commitKnowledgeField(key, kind, raw, saved, save).then((result) => ({ result, save }));
 
-  it('refuses an empty limit with the computer\'s words, sending nothing', async () => {
+  it("refuses an empty limit with the computer's words, sending nothing", async () => {
     const { result, save } = await run('limit', 'index_max_files', '  ', '5000');
     expect(result).toEqual({ saved: false, error: 'index_max_files takes a whole number or off' });
     expect(save).not.toHaveBeenCalled();
   });
-  it('refuses an empty count with the count\'s words', async () => {
+  it("refuses an empty count with the count's words", async () => {
     const { result, save } = await run('count', 'auto_index_limit', '', '50000');
     expect(result).toEqual({ saved: false, error: 'auto_index_limit takes a whole number' });
     expect(save).not.toHaveBeenCalled();
@@ -78,14 +77,20 @@ describe('commitKnowledgeField', () => {
     expect(save).toHaveBeenCalledWith('auto_index_limit', '12');
   });
   it('sends nothing, and says nothing, for an unchanged value', async () => {
-    for (const [kind, raw, saved] of [['count', ' 50000 ', '50000'], ['limit', '', undefined], ['limit', 'off', undefined]] as const) {
+    for (const [kind, raw, saved] of [
+      ['count', ' 50000 ', '50000'],
+      ['limit', '', undefined],
+      ['limit', 'off', undefined],
+    ] as const) {
       const { result, save } = await run(kind, 'k', raw, saved);
       expect(result).toEqual({ saved: false, error: null });
       expect(save).not.toHaveBeenCalled();
     }
   });
-  it('gives the computer\'s reason when it refuses the value', async () => {
-    const save = jest.fn(async () => { throw new Error('index_max_files takes a whole number or off'); });
+  it("gives the computer's reason when it refuses the value", async () => {
+    const save = jest.fn(async () => {
+      throw new Error('index_max_files takes a whole number or off');
+    });
     const { result } = await run('limit', 'index_max_files', 'abc', '5', save);
     expect(result).toEqual({ saved: false, error: 'index_max_files takes a whole number or off' });
   });

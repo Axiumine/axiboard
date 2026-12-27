@@ -28,7 +28,11 @@ function PageTab({ tab, number, lit, onPress, at }: TabProps & { at?: Ref<ViewIn
   return (
     <Pressable ref={at} style={styles.page} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: lit }} accessibilityLabel={tab.label}>
       <Ionicons name={tab.icon} size={PAGE_ICON} color={color} />
-      {number ? <Text style={[styles.number, { color }]} aria-hidden>{number}</Text> : null}
+      {number ? (
+        <Text style={[styles.number, { color }]} aria-hidden>
+          {number}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -76,9 +80,11 @@ export function SideStrip({ side, main, onTab, bottomInset }: { side: string; ma
         })}
       </View>
       <View style={styles.row}>
-        {tabs.filter((tab) => isSideTab(tab.name)).map((tab) => (
-          <ListTab key={tab.name} tab={tab} number={numbers[tab.name]} lit={isLit(tab.name)} here={tab.name === side} onPress={() => onTab(tab.name)} />
-        ))}
+        {tabs
+          .filter((tab) => isSideTab(tab.name))
+          .map((tab) => (
+            <ListTab key={tab.name} tab={tab} number={numbers[tab.name]} lit={isLit(tab.name)} here={tab.name === side} onPress={() => onTab(tab.name)} />
+          ))}
       </View>
       {bubble ? <NotificationsBubble {...bubble} onClose={() => setBubble(null)} /> : null}
     </View>

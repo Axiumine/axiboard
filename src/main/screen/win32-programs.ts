@@ -36,7 +36,10 @@ export const written = ([value = 0]: number[]): number => value;
 export const textOf = (letters: Uint16Array, length: number): string => String.fromCharCode(...letters.subarray(0, length));
 
 /** `isAbove`: also when nobody may know. */
-export interface Program { app: string; isAbove: boolean }
+export interface Program {
+  app: string;
+  isAbove: boolean;
+}
 
 interface Calls {
   processOf: KoffiFunc<(window: Handle, pid: number[]) => number>;

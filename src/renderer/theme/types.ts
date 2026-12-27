@@ -42,10 +42,11 @@ export interface AppFontApi {
 }
 
 /** The window as the theme's scripts see it. */
-export type ThemeWindow = Window & typeof globalThis & {
-  AccentColor?: AccentColorApi;
-  AppTheme?: AppThemeApi;
-  AppFont?: AppFontApi;
-  AppThemes?: AppThemesApi;
-  AppThemeData?: typeof AppThemeDataModule;
-};
+export type ThemeWindow = Window &
+  typeof globalThis & {
+    AccentColor?: AccentColorApi;
+    AppTheme?: AppThemeApi;
+    AppFont?: AppFontApi;
+    AppThemes?: AppThemesApi;
+    AppThemeData?: typeof AppThemeDataModule;
+  };

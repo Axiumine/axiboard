@@ -30,7 +30,7 @@ const lsp: WidgetDef = {
   ...CATALOG.lsp,
   sources: ['lsp'],
   shape: 'rows',
-  view: input => fromSources(input, ['lsp'], ({ lsp: source }) => lspView(source)),
+  view: (input) => fromSources(input, ['lsp'], ({ lsp: source }) => lspView(source)),
 };
 
 /** What git says of a folder, when it could read it. Two folders of one checkout are one part, by the path of the first: its key is where the checkout is. */
@@ -38,7 +38,7 @@ type StateOf = (path: string) => GitState | undefined;
 
 function statesIn(git: GitSource | null): StateOf {
   const parts = (git?.parts ?? []).filter(({ failed }) => !failed);
-  return path => (parts.find(({ repoPath }) => repoPath === path) ?? parts.find(({ key }) => path === key || path.startsWith(`${key}/`)))?.items[0];
+  return (path) => (parts.find(({ repoPath }) => repoPath === path) ?? parts.find(({ key }) => path === key || path.startsWith(`${key}/`)))?.items[0];
 }
 
 /** The longest branch that leaves room for the name of its folder, in a narrow card. */
@@ -57,7 +57,7 @@ function workedIn({ isWorktree, branch }: AttachedFolder, git: GitState | undefi
 
 function folderRow(folder: AttachedFolder, stateOf: StateOf): Row {
   const { path, name, isWorktree, trouble } = folder;
-  const row = { key: path, icon: isWorktree ? 'branch' as const : 'folder' as const, text: name, open: { op: 'open-tab', tab: 'files', repoPath: path } as const };
+  const row = { key: path, icon: isWorktree ? ('branch' as const) : ('folder' as const), text: name, open: { op: 'open-tab', tab: 'files', repoPath: path } as const };
   if (trouble) return { ...row, detail: isWorktree ? 'worktree' : 'in place', state: trouble.isGone ? 'not there' : 'cannot be opened', tone: 'bad' };
   return { ...row, ...workedIn(folder, stateOf(path)) };
 }
@@ -67,14 +67,14 @@ function foldersView({ folders }: FoldersSource, git: GitSource | null): WidgetV
   const stateOf = statesIn(git);
   // One that cannot be worked in is the first to see.
   const inOrder = [...folders.filter(({ trouble }) => trouble), ...folders.filter(({ trouble }) => !trouble)];
-  return { state: 'ready', body: { kind: 'rows', rows: inOrder.map(folder => folderRow(folder, stateOf)) }, count: numberText(folders.length), total: folders.length };
+  return { state: 'ready', body: { kind: 'rows', rows: inOrder.map((folder) => folderRow(folder, stateOf)) }, count: numberText(folders.length), total: folders.length };
 }
 
 const folders: WidgetDef = {
   ...CATALOG.folders,
   sources: ['folders', 'git'],
   shape: 'rows',
-  view: input => fromSources(input, ['folders'], ({ folders: source }) => foldersView(source, softSource(input, 'git'))),
+  view: (input) => fromSources(input, ['folders'], ({ folders: source }) => foldersView(source, softSource(input, 'git'))),
 };
 
 function setupRow({ path, name, files }: SetupSource['folders'][number]): Row {
@@ -85,20 +85,27 @@ function setupRow({ path, name, files }: SetupSource['folders'][number]): Row {
 function setupView({ folders: changed }: SetupSource): WidgetView {
   if (!changed.length) return { state: 'empty', text: 'Nothing changed' };
   const rows = changed.map(setupRow);
-  return { state: 'ready', body: { kind: 'rows', rows }, count: countText(changed.reduce((sum, { files }) => sum + files, 0), 'file'), total: rows.length };
+  return {
+    state: 'ready',
+    body: { kind: 'rows', rows },
+    count: countText(
+      changed.reduce((sum, { files }) => sum + files, 0),
+      'file',
+    ),
+    total: rows.length,
+  };
 }
 
 const setup: WidgetDef = {
   ...CATALOG.setup,
   sources: ['setup'],
   shape: 'rows',
-  view: input => fromSources(input, ['setup'], ({ setup: source }) => setupView(source)),
+  view: (input) => fromSources(input, ['setup'], ({ setup: source }) => setupView(source)),
 };
 
 function spaceView({ bytes, actions, sessions, days }: SpaceSource): WidgetView {
   const open = { op: 'open-tab', tab: 'settings' } as const;
-  const old = (count: number, noun: string): { value: string; label: string; hint: string } =>
-    ({ value: numberText(count), label: `old ${noun}${count === 1 ? '' : 's'}`, hint: `Older than ${days} days` });
+  const old = (count: number, noun: string): { value: string; label: string; hint: string } => ({ value: numberText(count), label: `old ${noun}${count === 1 ? '' : 's'}`, hint: `Older than ${days} days` });
   return {
     state: 'ready',
     body: {
@@ -117,7 +124,7 @@ const space: WidgetDef = {
   ...CATALOG.space,
   sources: ['space'],
   shape: 'figures',
-  view: input => fromSources(input, ['space'], ({ space: source }) => spaceView(source)),
+  view: (input) => fromSources(input, ['space'], ({ space: source }) => spaceView(source)),
 };
 
 export { folders, lsp, setup, setupRow, space };

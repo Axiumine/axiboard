@@ -25,7 +25,12 @@ export function FolderChips({ chips, onAttach }: { chips: readonly FolderChip[];
           <Ionicons name={chip.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={14} color={colors.textFaint} />
           <Text style={styles.label} numberOfLines={1}>
             {chip.name}
-            {chip.branch ? <>{' · '}<Text style={styles.branch}>{chip.branch}</Text></> : null}
+            {chip.branch ? (
+              <>
+                {' · '}
+                <Text style={styles.branch}>{chip.branch}</Text>
+              </>
+            ) : null}
           </Text>
         </View>
       ))}

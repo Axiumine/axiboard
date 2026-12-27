@@ -26,7 +26,12 @@ export function useOpenFile(): OpenFile | null {
 export function OpenFileProvider({ cwd, children }: { cwd?: string; children: ReactNode }) {
   const files = useFileOpener(cwd);
   const open = files.open;
-  const value = useCallback<OpenFile>((path, section) => { open(path, section).catch(() => {}); }, [open]);
+  const value = useCallback<OpenFile>(
+    (path, section) => {
+      open(path, section).catch(() => {});
+    },
+    [open],
+  );
   const check = useCallback((ref: string) => isKnownFile(ref, cwd), [cwd]);
   return (
     <OpenFileContext.Provider value={files.can ? value : null}>
@@ -49,7 +54,10 @@ function isKnownFile(ref: string, cwd?: string): Promise<boolean> {
   const key = `${cwd || ''}\n${stripLocation(ref.trim())}`;
   const hit = knownFiles.get(key);
   if (hit && Date.now() - hit.at < KNOWN_MS) return hit.found;
-  const found = locatePath(ref, cwd).then(() => true, () => false);
+  const found = locatePath(ref, cwd).then(
+    () => true,
+    () => false,
+  );
   knownFiles.delete(key);
   knownFiles.set(key, { at: Date.now(), found });
   if (knownFiles.size > KNOWN_MAX) knownFiles.delete(knownFiles.keys().next().value!);
@@ -66,12 +74,15 @@ export function useFileKnown(ref: string): boolean {
   useEffect(() => {
     if (!check) return;
     let live = true;
-    check(ref).then((known) => { if (live) setAnswer({ ref, known }); });
-    return () => { live = false; };
+    check(ref).then((known) => {
+      if (live) setAnswer({ ref, known });
+    });
+    return () => {
+      live = false;
+    };
   }, [check, ref]);
   return !!check && answer?.ref === ref && answer.known;
 }
-
 
 /** The name a path ends with, for titles and messages. */
 const nameOf = baseName;
@@ -118,30 +129,36 @@ export async function openPath(ref: string, cwd?: string, section?: string) {
 export function useFileOpener(cwd?: string) {
   const can = useCapability('locate-file');
   const [pick, setPick] = useState<{ name: string; section?: string; choices: Place[] } | null>(null);
-  const open = useCallback(async (ref: string, section?: string, { quiet = false }: { quiet?: boolean } = {}) => {
-    const name = nameOf(stripLocation(ref.trim()));
-    let found: Located;
-    try {
-      found = await locatePath(ref, cwd);
-    } catch (err: any) {
-      if (!quiet) Alert.alert(`Could not open ${name}`, err?.message || String(err));
-      return false;
-    }
-    if (found.type !== 'directory' && found.choices && found.choices.length > 1) setPick({ name, section, choices: found.choices });
-    else showPlace(found, section);
-    return true;
-  }, [cwd]);
-  const sheet = useMemo(() => (
-    <Sheet
-      visible={pick !== null}
-      title={pick ? `${pick.choices.length} files are called ${pick.name}` : undefined}
-      onClose={() => setPick(null)}
-      options={pick?.choices.map((choice) => ({
-        label: choice.relativePath,
-        hint: homeShort(choice.root),
-        onPress: () => showPlace(choice, pick.section),
-      }))}
-    />
-  ), [pick]);
+  const open = useCallback(
+    async (ref: string, section?: string, { quiet = false }: { quiet?: boolean } = {}) => {
+      const name = nameOf(stripLocation(ref.trim()));
+      let found: Located;
+      try {
+        found = await locatePath(ref, cwd);
+      } catch (err: any) {
+        if (!quiet) Alert.alert(`Could not open ${name}`, err?.message || String(err));
+        return false;
+      }
+      if (found.type !== 'directory' && found.choices && found.choices.length > 1) setPick({ name, section, choices: found.choices });
+      else showPlace(found, section);
+      return true;
+    },
+    [cwd],
+  );
+  const sheet = useMemo(
+    () => (
+      <Sheet
+        visible={pick !== null}
+        title={pick ? `${pick.choices.length} files are called ${pick.name}` : undefined}
+        onClose={() => setPick(null)}
+        options={pick?.choices.map((choice) => ({
+          label: choice.relativePath,
+          hint: homeShort(choice.root),
+          onPress: () => showPlace(choice, pick.section),
+        }))}
+      />
+    ),
+    [pick],
+  );
   return { can, open, sheet };
 }

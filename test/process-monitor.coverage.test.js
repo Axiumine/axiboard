@@ -34,7 +34,10 @@ test('Windows: the table and the command lines come from PowerShell, and a query
     },
   });
   const result = await monitor.measure([{ id: 'a', pid: 900 }]);
-  assert.deepEqual(calls, [['powershell.exe', 'table'], ['powershell.exe', 'lines']]);
+  assert.deepEqual(calls, [
+    ['powershell.exe', 'table'],
+    ['powershell.exe', 'lines'],
+  ]);
   assert.equal(result[0].processCount, 2);
   assert.equal(result[0].processes[0].command, 'C:\\Tools\\claude.exe --ide');
 
@@ -70,22 +73,21 @@ test('ps that exits with an error still gives the lines it printed', async () =>
 });
 
 test("a Mac's disks: the startup disk is named by the link in /Volumes, and the others by their mount point", async (t) => {
-  const df = [
-    'Filesystem     1024-blocks      Used Available Capacity  Mounted on',
-    '/dev/disk3s1s1   482797652  12348196  17515580    42%    /',
-    '/dev/disk8s1    1953514552 953514552 1000000000    49%    /Volumes/Backup Disk',
-  ].join('\n');
-  const mount = [
-    '/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)',
-    '/dev/disk8s1 on /Volumes/Backup Disk (apfs, local, nodev, nosuid, journaled, noowners)',
-  ].join('\n');
+  const df = ['Filesystem     1024-blocks      Used Available Capacity  Mounted on', '/dev/disk3s1s1   482797652  12348196  17515580    42%    /', '/dev/disk8s1    1953514552 953514552 1000000000    49%    /Volumes/Backup Disk'].join('\n');
+  const mount = ['/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)', '/dev/disk8s1 on /Volumes/Backup Disk (apfs, local, nodev, nosuid, journaled, noowners)'].join('\n');
   t.mock.method(fs.promises, 'readdir', async () => ['Startup', 'Backup Disk']);
   t.mock.method(fs.promises, 'readlink', async (file) => {
     if (file === '/Volumes/Startup') return '/';
     throw new Error('not a link');
   });
   const monitor = createProcessMonitor({ platform: 'darwin', exec: async (file) => (file === 'df' ? df : mount) });
-  assert.deepEqual((await monitor.disks()).map((disk) => [disk.name, disk.primary]), [['Startup', true], ['Backup Disk', false]]);
+  assert.deepEqual(
+    (await monitor.disks()).map((disk) => [disk.name, disk.primary]),
+    [
+      ['Startup', true],
+      ['Backup Disk', false],
+    ],
+  );
 });
 
 test('a process that cannot be signalled is an error, and one that was killed already does not stop the others', async () => {
@@ -93,7 +95,9 @@ test('a process that cannot be signalled is an error, and one that was killed al
   const monitor = createProcessMonitor({
     platform: 'linux',
     exec: async () => table,
-    kill: () => { throw new Error('EPERM: operation not permitted'); },
+    kill: () => {
+      throw new Error('EPERM: operation not permitted');
+    },
   });
   assert.deepEqual(await monitor.killInTree(100, 101), { ok: false, error: 'EPERM: operation not permitted' });
   assert.deepEqual(await monitor.killTree(100), { ok: true, killed: 0 });
@@ -101,7 +105,12 @@ test('a process that cannot be signalled is an error, and one that was killed al
 });
 
 test('an environment that cannot be read is undefined, not an error', async () => {
-  const monitor = createProcessMonitor({ platform: 'linux', exec: async () => { throw new Error('ps is not here'); } });
+  const monitor = createProcessMonitor({
+    platform: 'linux',
+    exec: async () => {
+      throw new Error('ps is not here');
+    },
+  });
   assert.equal(await monitor.claudeConfigDir(100), undefined);
   assert.equal(parseEnvironmentValue('', '', 'CLAUDE_CONFIG_DIR'), null);
   assert.equal(parseEnvironmentValue('claude --ide HOME=/h CLAUDE_CONFIG_DIR=/a b TERM=x', 'claude --ide', 'CLAUDE_CONFIG_DIR'), '/a b');

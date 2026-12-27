@@ -57,7 +57,14 @@ class MenuKeys {
   private move(to: (at: number, count: number) => number): void {
     const rows = rowsOf(this.top());
     const at = focused(this.doc);
-    focusRow(rows[to(rows.findIndex(row => row === at), rows.length)]);
+    focusRow(
+      rows[
+        to(
+          rows.findIndex((row) => row === at),
+          rows.length,
+        )
+      ],
+    );
   }
 
   private choose(): void {
@@ -76,18 +83,39 @@ class MenuKeys {
   }
 
   private readonly keys: Record<string, (() => void) | undefined> = {
-    ArrowDown: () => { this.move((at, count) => (at + 1) % count); },
-    ArrowUp: () => { this.move((at, count) => (at < 1 ? count : at) - 1); },
-    Home: () => { this.move(() => 0); },
-    End: () => { this.move((_at, count) => count - 1); },
-    ArrowRight: () => { if (this.doc.activeElement?.querySelector('.ctx-arrow')) this.choose(); },
-    ArrowLeft: () => { this.back(); },
-    Enter: () => { this.choose(); },
-    Escape: () => { this.stop(); this.close(); this.before?.focus(); },
+    ArrowDown: () => {
+      this.move((at, count) => (at + 1) % count);
+    },
+    ArrowUp: () => {
+      this.move((at, count) => (at < 1 ? count : at) - 1);
+    },
+    Home: () => {
+      this.move(() => 0);
+    },
+    End: () => {
+      this.move((_at, count) => count - 1);
+    },
+    ArrowRight: () => {
+      if (this.doc.activeElement?.querySelector('.ctx-arrow')) this.choose();
+    },
+    ArrowLeft: () => {
+      this.back();
+    },
+    Enter: () => {
+      this.choose();
+    },
+    Escape: () => {
+      this.stop();
+      this.close();
+      this.before?.focus();
+    },
   };
 
   private readonly onKey = (event: KeyboardEvent): void => {
-    if (!this.menu()) { this.stop(); return; }
+    if (!this.menu()) {
+      this.stop();
+      return;
+    }
     const run = this.keys[event.key];
     if (!run) return;
     event.preventDefault();

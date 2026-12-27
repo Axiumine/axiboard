@@ -47,8 +47,8 @@ function savedWindows({ getSetting, windowsToRestore, log, TOOL_WINDOWS, PROJECT
     return windowsToRestore((getSetting('global') || {}).openWindows, {
       toolKinds: new Set(Object.keys(TOOL_WINDOWS)),
       projectTabs: PROJECT_WINDOW_TABS,
-      projectExists: id => !!dbModule.getProject(id),
-      sessionRuns: id => sessionWindows.runs(id),
+      projectExists: (id) => !!dbModule.getProject(id),
+      sessionRuns: (id) => sessionWindows.runs(id),
     });
   } catch (err) {
     log.warn(`[windows] could not read the windows to open again: ${saidBy(err)}`);

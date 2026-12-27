@@ -25,13 +25,19 @@ test('line ranges', () => {
 
 test('tables: plain rows, grouped rows with qn and file from the group, query columns', () => {
   assert.deepEqual(KM.tableRows({ cols: ['qn', 'label'], rows: [['shop.a.f', 'Function']] }), [{ qn: 'shop.a.f', label: 'Function' }]);
-  assert.deepEqual(KM.tableRows({
-    cols: ['name', 'label', 'lines'],
-    groups: [{ qn_prefix: 'shop.api.orders', file: 'api/orders.js', rows: [['createOrder', 'Function', '3-9']] }, { qn_prefix: '', rows: [['top', 'Module', '1-1']] }],
-  }), [
-    { name: 'createOrder', label: 'Function', lines: '3-9', qn: 'shop.api.orders.createOrder', file: 'api/orders.js' },
-    { name: 'top', label: 'Module', lines: '1-1', qn: 'top' },
-  ]);
+  assert.deepEqual(
+    KM.tableRows({
+      cols: ['name', 'label', 'lines'],
+      groups: [
+        { qn_prefix: 'shop.api.orders', file: 'api/orders.js', rows: [['createOrder', 'Function', '3-9']] },
+        { qn_prefix: '', rows: [['top', 'Module', '1-1']] },
+      ],
+    }),
+    [
+      { name: 'createOrder', label: 'Function', lines: '3-9', qn: 'shop.api.orders.createOrder', file: 'api/orders.js' },
+      { name: 'top', label: 'Module', lines: '1-1', qn: 'top' },
+    ],
+  );
   assert.deepEqual(KM.tableRows({ columns: ['f.name'], rows: [['x']] }), [{ 'f.name': 'x' }]);
   assert.deepEqual(KM.tableRows(null), []);
 });
@@ -40,9 +46,13 @@ test('search results: BM25 rows, semantic rows and paging', () => {
   const r = KM.searchResults({
     cols: ['qn', 'label', 'file', 'lines', 'rank'],
     rows: [["shop.api.main.'place-order'", 'Function', 'api/main.js', '20-31', -21.5]],
-    total: 7, has_more: true, next_offset: 1, search_mode: 'bm25',
+    total: 7,
+    has_more: true,
+    next_offset: 1,
+    search_mode: 'bm25',
     semantic: { cols: ['qn', 'label', 'file', 'lines'], rows: [['shop.web.cart.checkout', 'Function', 'web/cart.ts', '5-12']] },
-    semantic_total: 3, semantic_has_more: false,
+    semantic_total: 3,
+    semantic_has_more: false,
   });
   assert.deepEqual(r.items[0], { qn: "shop.api.main.'place-order'", name: 'place-order', label: 'Function', file: 'api/main.js', start: 20, end: 31, rank: -21.5 });
   assert.equal(r.total, 7);
@@ -58,11 +68,16 @@ test('code search: symbols with their match lines, plain matches and folders', (
     rows: [['shop.api.pay.charge', 'Function', 'api/pay.js', '10-30', [12, 18], 0, 2, 3]],
     raw_matches: { cols: ['file', 'line', 'content'], rows: [['README.md', 4, 'charge the card']] },
     directories: { 'api/': 2, 'README.md': 1 },
-    total_results: 1, total_grep_matches: 3, has_more: false,
+    total_results: 1,
+    total_grep_matches: 3,
+    has_more: false,
   });
   assert.deepEqual(r.items[0].matches, [12, 18]);
   assert.deepEqual(r.raw, [{ file: 'README.md', line: 4, content: 'charge the card' }]);
-  assert.deepEqual(r.directories, [{ path: 'api/', count: 2 }, { path: 'README.md', count: 1 }]);
+  assert.deepEqual(r.directories, [
+    { path: 'api/', count: 2 },
+    { path: 'README.md', count: 1 },
+  ]);
   assert.equal(r.matches, 3);
 });
 
@@ -87,11 +102,29 @@ test('snippet and outline', () => {
 test('trace sides come sorted by hop, with risk levels', () => {
   const t = KM.traceSides({
     function: 'charge',
-    callers: { cols: ['name', 'hop', 'risk'], groups: [{ qn_prefix: 'shop.api', rows: [['main', 2, 'HIGH'], ['checkout', 1, 'CRITICAL']] }] },
+    callers: {
+      cols: ['name', 'hop', 'risk'],
+      groups: [
+        {
+          qn_prefix: 'shop.api',
+          rows: [
+            ['main', 2, 'HIGH'],
+            ['checkout', 1, 'CRITICAL'],
+          ],
+        },
+      ],
+    },
     callees: { cols: ['name', 'hop', 'risk'], groups: [{ qn_prefix: 'shop.api.pay', rows: [['round', 1, 'odd']] }] },
-    callers_total: 2, callees_total: 1,
+    callers_total: 2,
+    callees_total: 1,
   });
-  assert.deepEqual(t.callers.map(c => [c.name, c.hop, c.risk]), [['checkout', 1, 'CRITICAL'], ['main', 2, 'HIGH']]);
+  assert.deepEqual(
+    t.callers.map((c) => [c.name, c.hop, c.risk]),
+    [
+      ['checkout', 1, 'CRITICAL'],
+      ['main', 2, 'HIGH'],
+    ],
+  );
   assert.equal(t.callees[0].risk, null, 'an unknown level is none');
   assert.equal(t.callersTotal, 2);
   assert.equal(KM.riskColor('critical'), KM.RISK_COLORS.CRITICAL);
@@ -100,12 +133,26 @@ test('trace sides come sorted by hop, with risk levels', () => {
 
 test('trace layout: callers left, callees right, parents centred on their children, edges along the calls', () => {
   const tree = {
-    qn: 'shop.api.pay.charge', name: 'charge',
-    callers: [{ qn: 'shop.api.checkout', name: 'checkout', children: [{ qn: 'shop.api.main', name: 'main' }, { qn: 'shop.api.retry', name: 'retry' }] }],
-    callees: [{ qn: 'shop.api.round', name: 'round' }, { qn: 'shop.api.send', name: 'send' }, { qn: 'shop.api.log', name: 'log' }],
+    qn: 'shop.api.pay.charge',
+    name: 'charge',
+    callers: [
+      {
+        qn: 'shop.api.checkout',
+        name: 'checkout',
+        children: [
+          { qn: 'shop.api.main', name: 'main' },
+          { qn: 'shop.api.retry', name: 'retry' },
+        ],
+      },
+    ],
+    callees: [
+      { qn: 'shop.api.round', name: 'round' },
+      { qn: 'shop.api.send', name: 'send' },
+      { qn: 'shop.api.log', name: 'log' },
+    ],
   };
   const L = KM.traceLayout(tree, { colWidth: 100, rowHeight: 10 });
-  const at = (name) => L.nodes.find(n => n.name === name);
+  const at = (name) => L.nodes.find((n) => n.name === name);
   assert.equal(at('charge').x, 0);
   assert.equal(at('checkout').x, -100);
   assert.equal(at('main').x, -200);
@@ -115,7 +162,7 @@ test('trace layout: callers left, callees right, parents centred on their childr
   assert.equal(at('send').y, 10);
   assert.equal(L.height, 30);
   assert.equal(L.width, 400);
-  const edge = (a, b) => L.edges.some(e => e.from === at(a).id && e.to === at(b).id);
+  const edge = (a, b) => L.edges.some((e) => e.from === at(a).id && e.to === at(b).id);
   assert.ok(edge('checkout', 'charge'), 'a caller points at what it calls');
   assert.ok(edge('main', 'checkout'));
   assert.ok(edge('charge', 'round'), 'the root points at its callees');
@@ -133,15 +180,24 @@ test('expandTrace opens one node by its id, leaving the tree it came from as it 
   assert.equal(second.callees[0].children[0].children[0].qn, 'a2');
   assert.equal(KM.expandTrace(tree, 'e/missing', []), tree);
   const L = KM.traceLayout(second);
-  assert.ok(L.nodes.some(n => n.id === 'e/a/a1/a2' && n.depth === 3));
+  assert.ok(L.nodes.some((n) => n.id === 'e/a/a1/a2' && n.depth === 3));
 });
 
 test('impact of a change', () => {
   const r = KM.impactModel({
-    base: 'main', merge_base: 'abc', changed_total: 4, changed_has_more: true, changed_next_cursor: 'c1',
-    changed_files: ['api/pay.js', 'api/cart.js'], seed_symbols: 12, impacted_total: 30, impacted_has_more: true, impacted_next_cursor: 'i1',
+    base: 'main',
+    merge_base: 'abc',
+    changed_total: 4,
+    changed_has_more: true,
+    changed_next_cursor: 'c1',
+    changed_files: ['api/pay.js', 'api/cart.js'],
+    seed_symbols: 12,
+    impacted_total: 30,
+    impacted_has_more: true,
+    impacted_next_cursor: 'i1',
     impacted: [{ qn: 'shop.api.checkout', label: 'Function', file: 'api/checkout.js', hop: 1, via_qn: 'shop.api.pay.charge', via_edge: 'CALLS' }],
-    impacted_modules: [{ module: 'api', count: 30 }], truncated: true,
+    impacted_modules: [{ module: 'api', count: 30 }],
+    truncated: true,
   });
   assert.equal(r.changedCursor, 'c1');
   assert.equal(r.impacted[0].viaName, 'charge');
@@ -154,23 +210,31 @@ test('impact of a change', () => {
 
 test('architecture sections in a fixed order, cycles apart', () => {
   const a = KM.architectureModel({
-    total_nodes: 100, total_edges: 300,
+    total_nodes: 100,
+    total_edges: 300,
     hotspots: { cols: ['qn', 'fan_in'], rows: [['shop.util.escape', 40]] },
     languages: { cols: ['language', 'files'], rows: [['JavaScript', 30]] },
-    cycles: [{ size: 2, members: ['shop.a.x', 'shop.a.y'] }], cycles_total: 1,
+    cycles: [{ size: 2, members: ['shop.a.x', 'shop.a.y'] }],
+    cycles_total: 1,
   });
-  assert.deepEqual(a.sections.map(s => s.id), ['languages', 'hotspots']);
+  assert.deepEqual(
+    a.sections.map((s) => s.id),
+    ['languages', 'hotspots'],
+  );
   assert.deepEqual(a.sections[1].rows, [{ qn: 'shop.util.escape', fan_in: 40 }]);
   assert.equal(a.cycles[0].size, 2);
 });
 
 test('schema, index status and coverage', () => {
-  assert.deepEqual(KM.schemaModel({ node_labels: [{ label: 'Function', count: 9 }], edge_types: [{ type: 'CALLS', count: 4 }], adr_present: true }),
-    { labels: [{ label: 'Function', count: 9 }], edges: [{ type: 'CALLS', count: 4 }], adr: true });
+  assert.deepEqual(KM.schemaModel({ node_labels: [{ label: 'Function', count: 9 }], edge_types: [{ type: 'CALLS', count: 4 }], adr_present: true }), { labels: [{ label: 'Function', count: 9 }], edges: [{ type: 'CALLS', count: 4 }], adr: true });
   const s = KM.indexSummary({
-    status: 'ready', nodes: 10, edges: 20, indexed_at: '2026-01-02T03:04:05Z',
+    status: 'ready',
+    nodes: 10,
+    edges: 20,
+    indexed_at: '2026-01-02T03:04:05Z',
     cross_repo: { status: 'ran', targets: ['web'], total_cross_edges: 5, last_run_at: '2026-01-02T03:05:00Z', outcome: 'complete' },
-    parse_partial: { count: 2 }, not_indexed: { files_count: 7, dirs_count: 1 },
+    parse_partial: { count: 2 },
+    not_indexed: { files_count: 7, dirs_count: 1 },
   });
   assert.deepEqual(s.crossRepo, { status: 'ran', lastRunAt: '2026-01-02T03:05:00Z', targets: ['web'], edges: 5, outcome: 'complete' });
   assert.deepEqual(s.gaps, { partial: 2, unusable: 0, skipped: 0, files: 7, dirs: 1 });
@@ -187,7 +251,10 @@ test('index gaps: files read in part with their lines, left out with why', () =>
     coverage_note: 'Best-effort signal',
   });
   assert.deepEqual(g.partial, [{ path: 'web/style.css', ranges: '40-40' }]);
-  assert.deepEqual(g.notIndexed, [{ path: 'web/logo.png', reason: 'ignored-suffix' }, { path: 'gen/out.js', reason: null }]);
+  assert.deepEqual(g.notIndexed, [
+    { path: 'web/logo.png', reason: 'ignored-suffix' },
+    { path: 'gen/out.js', reason: null },
+  ]);
   assert.deepEqual(g.notIndexedDirs, ['.cache']);
   assert.equal(g.truncated, true);
   assert.equal(g.note, 'Best-effort signal');
@@ -206,7 +273,17 @@ test('index gaps with full diagnostics: whole counts beside the rows listed, fol
   const g = KM.indexGaps({
     parse_partial: { files: partial, count: 410, truncated: false },
     parse_unusable: { files: [], count: 0 },
-    not_indexed: { dirs, dirs_count: dirs.length, files: [{ path: '.DS_Store', reason: 'gitignore' }, { path: 'a.png', reason: 'binary' }, { path: 'b.png', reason: 'binary' }], files_count: 1345, truncated: true },
+    not_indexed: {
+      dirs,
+      dirs_count: dirs.length,
+      files: [
+        { path: '.DS_Store', reason: 'gitignore' },
+        { path: 'a.png', reason: 'binary' },
+        { path: 'b.png', reason: 'binary' },
+      ],
+      files_count: 1345,
+      truncated: true,
+    },
   });
   assert.deepEqual(g.counts, { partial: 410, unusable: 0, skipped: 0, notIndexed: 1345, notIndexedDirs: 11 });
   assert.deepEqual(g.listed, { partial: 4, unusable: 0, skipped: 0, notIndexed: 3, notIndexedDirs: 11 });
@@ -214,9 +291,23 @@ test('index gaps with full diagnostics: whole counts beside the rows listed, fol
   assert.equal(g.truncated, true);
   // .claude is one rule in eight places, not a folder left out in one module only.
   assert.deepEqual(g.dirsByName[0], { name: '.claude', count: 8, where: ['.', 'backend', 'backend/src', 'frontend', 'frontend/supabase', 'frontend/src/hooks', 'frontend/supabase/migrations', 'frontend/supabase/functions'] });
-  assert.deepEqual(g.dirsByName.slice(1).map(x => [x.name, x.count]), [['.agents', 1], ['.git', 1], ['node_modules', 1]]);
-  assert.deepEqual(g.partialByFolder, [{ folder: 'frontend', count: 2 }, { folder: '.', count: 1 }, { folder: 'backend', count: 1 }]);
-  assert.deepEqual(g.reasons, [{ reason: 'binary', count: 2 }, { reason: 'gitignore', count: 1 }]);
+  assert.deepEqual(
+    g.dirsByName.slice(1).map((x) => [x.name, x.count]),
+    [
+      ['.agents', 1],
+      ['.git', 1],
+      ['node_modules', 1],
+    ],
+  );
+  assert.deepEqual(g.partialByFolder, [
+    { folder: 'frontend', count: 2 },
+    { folder: '.', count: 1 },
+    { folder: 'backend', count: 1 },
+  ]);
+  assert.deepEqual(g.reasons, [
+    { reason: 'binary', count: 2 },
+    { reason: 'gitignore', count: 1 },
+  ]);
   // A count CBM leaves out is never below the rows it sent.
   assert.equal(KM.indexGaps({ parse_partial: { files: partial } }).counts.partial, 4);
   // Directories may come as rows.
@@ -224,27 +315,58 @@ test('index gaps with full diagnostics: whole counts beside the rows listed, fol
 });
 
 test('modules: each repository inside a folder, with where its code is', () => {
-  const m = KM.modulesModel({ modules: [
-    { path: '/w/p/libs/a', rel: 'libs/a', kind: 'submodule', state: 'in', gaps: 2, graph: 'p' },
-    { path: '/w/p/tools/x', rel: 'tools/x', kind: 'clone', state: 'out', gaps: 0, graph: null },
-    { path: '/w/p/odd', rel: 'odd', kind: 'weird', state: 'nope' },
-  ], limited: true });
+  const m = KM.modulesModel({
+    modules: [
+      { path: '/w/p/libs/a', rel: 'libs/a', kind: 'submodule', state: 'in', gaps: 2, graph: 'p' },
+      { path: '/w/p/tools/x', rel: 'tools/x', kind: 'clone', state: 'out', gaps: 0, graph: null },
+      { path: '/w/p/odd', rel: 'odd', kind: 'weird', state: 'nope' },
+    ],
+    limited: true,
+  });
   assert.equal(m.limited, true);
-  assert.deepEqual(m.modules.map(x => [x.rel, x.kind, x.state, x.gaps]), [['libs/a', 'submodule', 'in', 2], ['tools/x', 'clone', 'out', 0], ['odd', 'clone', 'unknown', 0]]);
+  assert.deepEqual(
+    m.modules.map((x) => [x.rel, x.kind, x.state, x.gaps]),
+    [
+      ['libs/a', 'submodule', 'in', 2],
+      ['tools/x', 'clone', 'out', 0],
+      ['odd', 'clone', 'unknown', 0],
+    ],
+  );
   assert.match(KM.MODULE_STATE_TEXT.out, /no graph/);
   assert.deepEqual(KM.modulesModel(null), { modules: [], limited: false });
 });
 
 test('query tables and cells', () => {
-  const q = KM.queryTable({ columns: ['f.name', 'n'], rows: [['main', 3], ['x', { a: 1 }]], total: 2, has_more: false });
+  const q = KM.queryTable({
+    columns: ['f.name', 'n'],
+    rows: [
+      ['main', 3],
+      ['x', { a: 1 }],
+    ],
+    total: 2,
+    has_more: false,
+  });
   assert.deepEqual(q.columns, ['f.name', 'n']);
   assert.equal(KM.cellText(q.rows[1][1]), '{"a":1}');
   assert.equal(KM.cellText(null), '');
 });
 
 test('ADR outline and its byte limit', () => {
-  const o = KM.adrOutline({ headings: [{ heading: '# Decisions', level: 1, start_line: 1, end_line: 2 }, { heading: '## Context', level: 2, start_line: 3, end_line: 5 }], total_lines: 5, full_content_available: true });
-  assert.deepEqual(o.headings.map(h => [h.level, h.title]), [[1, 'Decisions'], [2, 'Context']]);
+  const o = KM.adrOutline({
+    headings: [
+      { heading: '# Decisions', level: 1, start_line: 1, end_line: 2 },
+      { heading: '## Context', level: 2, start_line: 3, end_line: 5 },
+    ],
+    total_lines: 5,
+    full_content_available: true,
+  });
+  assert.deepEqual(
+    o.headings.map((h) => [h.level, h.title]),
+    [
+      [1, 'Decisions'],
+      [2, 'Context'],
+    ],
+  );
   assert.equal(o.empty, false);
   assert.equal(KM.adrOutline({ headings: [], full_content_available: false }).empty, true);
   assert.equal(KM.utf8Bytes('aé€😀'), 1 + 2 + 3 + 4);
@@ -264,10 +386,19 @@ test('compare: project names are taken off, what both sides have is dropped, par
       removed: { items: [{ source: node('shop-main.api.pay.charge'), target: node('shop-main.api.pay.legacy'), type: 'CALLS' }] },
     },
   });
-  assert.deepEqual(c.addedNodes.map(n => n.name), ['refund']);
-  assert.deepEqual(c.removedNodes.map(n => n.name), ['legacy']);
+  assert.deepEqual(
+    c.addedNodes.map((n) => n.name),
+    ['refund'],
+  );
+  assert.deepEqual(
+    c.removedNodes.map((n) => n.name),
+    ['legacy'],
+  );
   assert.deepEqual(c.addedEdges, [{ type: 'CALLS', from: 'charge', to: 'refund', fromFile: null }]);
-  assert.deepEqual(c.removedEdges.map(e => e.to), ['legacy']);
+  assert.deepEqual(
+    c.removedEdges.map((e) => e.to),
+    ['legacy'],
+  );
   assert.equal(c.partial, true);
   assert.equal(c.base.project, 'shop-main');
 });
@@ -285,7 +416,7 @@ test('jobs and times', () => {
 });
 
 test('the views list marks the Lens as desktop only', () => {
-  assert.equal(KM.VIEWS.find(v => v.id === 'lens').desktopOnly, true);
-  assert.ok(KM.VIEWS.filter(v => !v.desktopOnly).every(v => v.id !== 'lens'));
+  assert.equal(KM.VIEWS.find((v) => v.id === 'lens').desktopOnly, true);
+  assert.ok(KM.VIEWS.filter((v) => !v.desktopOnly).every((v) => v.id !== 'lens'));
   assert.ok(KM.CYPHER_EXAMPLES.length >= 5);
 });

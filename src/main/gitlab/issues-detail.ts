@@ -19,7 +19,15 @@ const AWARD_BATCH = 6;
 const MAX_RELATED = 20;
 
 /** What the account may do with the issue; `write` stands for what GitLab gives the project's reporters and above. */
-export interface Can { update: boolean; close: boolean; reopen: boolean; react: boolean; write: boolean; delete: boolean; comment: boolean }
+export interface Can {
+  update: boolean;
+  close: boolean;
+  reopen: boolean;
+  react: boolean;
+  write: boolean;
+  delete: boolean;
+  comment: boolean;
+}
 
 const REPORTER = 20;
 const GUEST = 10;
@@ -31,7 +39,11 @@ export function canOf(viewer: Viewer | null, authorId: string, locked: boolean):
   const write = viewer.admin || viewer.level >= REPORTER;
   const own = write || viewer.id === authorId;
   return {
-    update: own, close: own, reopen: own, react: true, write,
+    update: own,
+    close: own,
+    reopen: own,
+    react: true,
+    write,
     delete: viewer.admin || viewer.level >= OWNER,
     comment: !locked || viewer.admin || viewer.level >= GUEST,
   };
@@ -42,7 +54,7 @@ const answerList = (answer: RestResult<unknown> | null): unknown[] => (answer &&
 /** Runs `work` on every item, `size` at a time. */
 async function inBatches<T, R>(items: T[], size: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const done: R[] = [];
-  for (let at = 0; at < items.length; at += size) done.push(...await Promise.all(items.slice(at, at + size).map(work)));
+  for (let at = 0; at < items.length; at += size) done.push(...(await Promise.all(items.slice(at, at + size).map(work))));
   return done;
 }
 
@@ -54,7 +66,10 @@ async function awardsOf(target: ProjectTarget, base: string): Promise<unknown[]>
 /** The labels of the project by their id, for the system notes that name them (`added ~12 label`). */
 async function labelsById(target: ProjectTarget, seed: unknown[]): Promise<Map<string, Label>> {
   const known = new Map<string, Label>();
-  const add = (value: unknown): void => { const raw = rec(value); if (raw) known.set(String(num(raw.id)), labelOf(raw)); };
+  const add = (value: unknown): void => {
+    const raw = rec(value);
+    if (raw) known.set(String(num(raw.id)), labelOf(raw));
+  };
   seed.forEach(add);
   const more = await restGet(target, projectEndpoint(target, '/labels?per_page=100&include_ancestor_groups=true'));
   answerList(more).forEach(add);
@@ -64,8 +79,8 @@ async function labelsById(target: ProjectTarget, seed: unknown[]): Promise<Map<s
 /** The notes of one page as the view's timeline items. */
 async function timelineOf({ target, base, url, viewer, seed }: { target: ProjectTarget; base: string; url: string; viewer: Viewer | null; seed: unknown[] }, notes: unknown[]) {
   const sources = notes.map(obj);
-  const known = sources.some(note => flag(note.system) && namesLabels(str(note.body))) ? await labelsById(target, seed) : new Map<string, Label>();
-  const awards = await inBatches(sources, AWARD_BATCH, note => (flag(note.system) ? Promise.resolve([]) : awardsOf(target, `${base}/notes/${num(note.id)}`)));
+  const known = sources.some((note) => flag(note.system) && namesLabels(str(note.body))) ? await labelsById(target, seed) : new Map<string, Label>();
+  const awards = await inBatches(sources, AWARD_BATCH, (note) => (flag(note.system) ? Promise.resolve([]) : awardsOf(target, `${base}/notes/${num(note.id)}`)));
   const items: (Message | TimelineEvent)[] = [];
   sources.forEach((note, at) => {
     if (flag(note.system)) items.push(...eventsOf(target.host, note, known));
@@ -75,10 +90,12 @@ async function timelineOf({ target, base, url, viewer, seed }: { target: Project
 }
 
 function relatedOf(host: string, answer: RestResult<unknown>) {
-  return answerList(answer).slice(0, MAX_RELATED).map((value) => {
-    const mr = obj(value);
-    return { number: num(mr.iid), title: str(mr.title), url: str(mr.web_url), state: str(mr.state), draft: flag(mr.draft), author: personOf(host, mr.author).login };
-  });
+  return answerList(answer)
+    .slice(0, MAX_RELATED)
+    .map((value) => {
+      const mr = obj(value);
+      return { number: num(mr.iid), title: str(mr.title), url: str(mr.web_url), state: str(mr.state), draft: flag(mr.draft), author: personOf(host, mr.author).login };
+    });
 }
 
 /** The issue itself, as its page shows it. */
@@ -91,7 +108,7 @@ function headOf(target: ProjectTarget, issue: Json, viewer: Viewer | null, extra
     id: 'description',
     title: str(issue.title),
     url,
-    state: issue.state === 'closed' ? 'CLOSED' as const : 'OPEN' as const,
+    state: issue.state === 'closed' ? ('CLOSED' as const) : ('OPEN' as const),
     locked,
     confidential: flag(issue.confidential),
     createdAt: text(issue.created_at),
@@ -103,7 +120,7 @@ function headOf(target: ProjectTarget, issue: Json, viewer: Viewer | null, extra
     message: messageOf(target.host, 'description', { ...issue, body: str(issue.description) }, { url, viewer, reactions: reactionsOf(extras.awards, viewer) }),
     commentCount: num(issue.user_notes_count),
     labels: list(issue.labels).map(labelOf),
-    assignees: list(issue.assignees).map(user => personOf(target.host, user)),
+    assignees: list(issue.assignees).map((user) => personOf(target.host, user)),
     milestone: milestoneOf(issue.milestone),
     relatedMergeRequests: extras.related,
     can: canOf(viewer, author.id, locked),
@@ -122,7 +139,11 @@ async function readNotes(target: ProjectTarget, number: number, page: number) {
   return restGet(target, endpoint);
 }
 
-export interface DetailOptions { remote?: string | null; number?: unknown; page?: unknown }
+export interface DetailOptions {
+  remote?: string | null;
+  number?: unknown;
+  page?: unknown;
+}
 
 /** The address of an issue's page, which its notes' own addresses hang from. */
 const issueUrl = (target: ProjectTarget, number: number): string => `https://${target.host}/${target.path}/-/issues/${number}`;
@@ -138,12 +159,13 @@ function askedOf(number: unknown, page: unknown): { number: number; page: number
 async function readAll(target: ProjectTarget, number: number, page: number) {
   const base = `/issues/${number}`;
   const first = page === 1;
-  const [found, notes, viewer, awards, related] = await Promise.all([
-    first ? readIssue(target, number) : null, readNotes(target, number, page), viewerFor(target),
-    first ? awardsOf(target, base) : [], first ? restGet(target, projectEndpoint(target, `${base}/related_merge_requests?per_page=${MAX_RELATED}`)) : null,
-  ]);
+  const [found, notes, viewer, awards, related] = await Promise.all([first ? readIssue(target, number) : null, readNotes(target, number, page), viewerFor(target), first ? awardsOf(target, base) : [], first ? restGet(target, projectEndpoint(target, `${base}/related_merge_requests?per_page=${MAX_RELATED}`)) : null]);
   return {
-    issue: found && 'issue' in found ? found.issue : null, failure: found && 'failure' in found ? found.failure : null, notes, viewer, awards,
+    issue: found && 'issue' in found ? found.issue : null,
+    failure: found && 'failure' in found ? found.failure : null,
+    notes,
+    viewer,
+    awards,
     related: related ? relatedOf(target.host, related) : [],
   };
 }
@@ -171,5 +193,5 @@ export async function detail(dir: string, { remote = null, number, page = 1 }: D
   if (read.failure) return { ...read.failure, ...summary(target) };
   const { notes } = read;
   if ('error' in notes) return { ...notes, ...summary(target) };
-  return { ...await pageOf(target, asked.number, read, notes), ...summary(target) };
+  return { ...(await pageOf(target, asked.number, read, notes)), ...summary(target) };
 }

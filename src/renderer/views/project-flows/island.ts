@@ -15,7 +15,9 @@ let pageEnv: FlowsEnv | null = null;
  * The page's environment (flows-env.ts, from the modules that define each name): the flows read it when
  * called, so this module does not import the page's modules. installProjectList() gives it (projects/page-envs.ts).
  */
-export function setPageFlowsEnv(env: FlowsEnv): void { pageEnv = env; }
+export function setPageFlowsEnv(env: FlowsEnv): void {
+  pageEnv = env;
+}
 
 const lazyEnv: FlowsEnv = lateBound<FlowsEnv>(() => {
   if (!pageEnv) throw new ReferenceError('the project flows environment is not installed');

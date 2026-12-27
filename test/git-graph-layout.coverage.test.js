@@ -18,7 +18,10 @@ test('a linear history stays in one lane and one colour', () => {
     { hash: 'c2', lane: 0, color: 0, edges: ['c1:0/0:same-lane'] },
     { hash: 'c1', lane: 0, color: 0, edges: [] },
   ]);
-  assert.deepEqual(rows.map((r) => r.row), [0, 1, 2]);
+  assert.deepEqual(
+    rows.map((r) => r.row),
+    [0, 1, 2],
+  );
 });
 
 test('two tips that meet at one commit: the lower lane wins and the other merges into it', () => {
@@ -85,11 +88,7 @@ test('a merge parent awaited by several lanes goes into the lowest one', () => {
 });
 
 test('a lane freed by a root commit is taken again, the lowest free one first', () => {
-  const rows = computeGitGraphLayout([
-    commit('A', 'a2'), commit('B', 'b2'), commit('C', 'c2'),
-    commit('c2'), commit('a2'), commit('b2'),
-    commit('D', 'd2'), commit('E', 'e2'), commit('F', 'f2'),
-  ], 'date');
+  const rows = computeGitGraphLayout([commit('A', 'a2'), commit('B', 'b2'), commit('C', 'c2'), commit('c2'), commit('a2'), commit('b2'), commit('D', 'd2'), commit('E', 'e2'), commit('F', 'f2')], 'date');
   assert.deepEqual(lanes(rows), { A: 0, B: 1, C: 2, c2: 2, a2: 0, b2: 1, D: 0, E: 1, F: 2 });
 });
 
@@ -114,8 +113,14 @@ test('odd input is read as far as it goes: a missing list, empty entries, number
   assert.deepEqual(computeGitGraphLayout(null, 'date'), []);
   assert.deepEqual(computeGitGraphLayout(undefined), []);
   const rows = computeGitGraphLayout([null, { hash: 7, parents: [null, 'p'] }, { hash: null, parents: 'nope' }, { parents: [] }], 'date');
-  assert.deepEqual(rows.map((r) => r.hash), ['', '7', '', '']);
-  assert.deepEqual(rows[1].edges.map((e) => e.parentHash), ['', 'p']);
+  assert.deepEqual(
+    rows.map((r) => r.hash),
+    ['', '7', '', ''],
+  );
+  assert.deepEqual(
+    rows[1].edges.map((e) => e.parentHash),
+    ['', 'p'],
+  );
   assert.deepEqual(rows[2].edges, []);
 });
 
@@ -130,18 +135,15 @@ test('the state for the next call is on the array but not among its entries', ()
   assert.equal(rows.state.colorCounter, 2);
 });
 
-test('a second page laid out from the first one\'s state gives the rows of laying out both at once', () => {
-  const all = [
-    commit('m1', 'a', 'h'), commit('t', 'b'), commit('a', 'h'), commit('b', 'c'),
-    commit('c', 'h'), commit('h', 'r'), commit('r'),
-  ];
+test("a second page laid out from the first one's state gives the rows of laying out both at once", () => {
+  const all = [commit('m1', 'a', 'h'), commit('t', 'b'), commit('a', 'h'), commit('b', 'c'), commit('c', 'h'), commit('h', 'r'), commit('r')];
   const whole = computeGitGraphLayout(all, 'date');
   for (let cut = 1; cut < all.length; cut++) {
     const first = computeGitGraphLayout(all.slice(0, cut), 'date');
     const before = structuredClone(first.state);
     const second = computeGitGraphLayout(all.slice(cut), 'date', { priorState: first.state });
     assert.deepEqual(summary([...first, ...second]), summary(whole), `cut after ${cut}`);
-    assert.deepEqual(first.state.freeLanes, before.freeLanes, 'the first page\'s state is left as it was');
+    assert.deepEqual(first.state.freeLanes, before.freeLanes, "the first page's state is left as it was");
     assert.equal(first.state.nextNewLane, before.nextNewLane);
   }
 });

@@ -27,7 +27,9 @@ const bridge = require(srcPaths.file('mcp-bridge'));
 
 const log = { info() {}, debug() {}, warn() {}, error() {} };
 const events = [];
-addSink((channel, args) => { if (channel.startsWith('mcp-')) events.push([channel, ...args]); });
+addSink((channel, args) => {
+  if (channel.startsWith('mcp-')) events.push([channel, ...args]);
+});
 
 let ideBridge = null;
 function spawnBridge() {
@@ -49,7 +51,10 @@ const tokenOf = (port) => JSON.parse(fs.readFileSync(path.join(ideDir, `${port}.
 async function connect(server) {
   const ws = new WebSocket(`ws://127.0.0.1:${server.port}`, 'mcp', { headers: { 'x-claude-code-ide-authorization': tokenOf(server.port) } });
   clients.add(ws);
-  await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+  await new Promise((resolve, reject) => {
+    ws.once('open', resolve);
+    ws.once('error', reject);
+  });
   const replies = new Map();
   ws.on('message', (data) => {
     const message = JSON.parse(data.toString());

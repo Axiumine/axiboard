@@ -13,7 +13,7 @@ const { spawnSync } = require('node:child_process');
 // Real database: the source and its claimed fork each keep their own token and parent.
 const electronBin = require('electron');
 
-test('a session\'s own transcript is never a change of id, a plan with ExitPlanMode in it included', () => {
+test("a session's own transcript is never a change of id, a plan with ExitPlanMode in it included", () => {
   const w = world([['P', 'P', {}]]);
   try {
     // One row is enough for the old plan match: its slug and plan content, and ExitPlanMode in the tail of the same file.
@@ -24,7 +24,9 @@ test('a session\'s own transcript is never a change of id, a plan with ExitPlanM
     assert.deepEqual(w.rekeyed, []);
     assert.deepEqual(w.events, []);
     assert.ok(w.sessions.P.knownJsonlFiles.has('P.jsonl'), 'it counts as known');
-  } finally { w.cleanup(); }
+  } finally {
+    w.cleanup();
+  }
 });
 
 // A fork that an older build started under a temporary id and herdr-core kept running.
@@ -43,13 +45,18 @@ test('a waiting fork of an older build gets its id from the file the CLI writes,
       assert.equal(w.sessions.W.pendingLaunch, null);
       assert.equal(w.activeSessions.get('W-id'), w.sessions.W);
       assert.deepEqual(w.rekeyed, [['temp-w', 'W-id']]);
-    } finally { w.cleanup(); }
+    } finally {
+      w.cleanup();
+    }
   }
 });
 
 test('a waiting fork of an older build does not take a plan transcript or the /branch of a live session', () => {
   // Plan: its rows carry the plan's own id, a slug and plan content.
-  let w = world([['W', 'temp-w', waitingFork('Z')], ['A', 'A', {}]]);
+  let w = world([
+    ['W', 'temp-w', waitingFork('Z')],
+    ['A', 'A', {}],
+  ]);
   try {
     w.write('A', { type: 'assistant', slug: 'calm-river', message: 'ExitPlanMode' });
     w.sessions.A.knownJsonlFiles = new Set(['A.jsonl']);
@@ -58,23 +65,34 @@ test('a waiting fork of an older build does not take a plan transcript or the /b
     assert.equal(w.sessions.W.realSessionId, undefined);
     assert.equal(w.sessions.W.pendingLaunch !== null, true);
     assert.equal(w.sessions.A.realSessionId, 'P');
-  } finally { w.cleanup(); }
+  } finally {
+    w.cleanup();
+  }
   // /branch in A names A as its source, not the waiting fork's.
-  w = world([['W', 'temp-w', waitingFork('Z')], ['A', 'A', {}]]);
+  w = world([
+    ['W', 'temp-w', waitingFork('Z')],
+    ['A', 'A', {}],
+  ]);
   try {
     w.write('C', ...branchOf('C', 'A'));
     w.detect();
     assert.equal(w.sessions.W.realSessionId, undefined);
     assert.equal(w.sessions.A.realSessionId, 'C');
     assert.deepEqual(w.rekeyed, [['A', 'C']]);
-  } finally { w.cleanup(); }
+  } finally {
+    w.cleanup();
+  }
 });
 
 test('with the real database, a live source and its claimed fork keep their own tokens, parents and squad names', () => {
   for (const order of ['source first', 'fork first']) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-transitions-db-'));
     try {
-      const r = spawnSync(electronBin, ['-e', `
+      const r = spawnSync(
+        electronBin,
+        [
+          '-e',
+          `
         const assert = require('node:assert/strict');
         const fs = require('fs');
         const path = require('path');
@@ -107,21 +125,30 @@ test('with the real database, a live source and its claimed fork keep their own 
         assert.equal(db.getMeta('A').launchedBy, 'root');
         assert.equal(db.getMeta('child').launchedBy, 'A', 'the source keeps its children');
         db.closeDb();
-      `], {
-        cwd: path.join(__dirname, '..'),
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
-        encoding: 'utf8',
-      });
+      `,
+        ],
+        {
+          cwd: path.join(__dirname, '..'),
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
+          encoding: 'utf8',
+        },
+      );
       assert.equal(r.status, 0, `${order}: ${r.stderr || r.stdout}`);
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 
-test('with the real database, an identified fork does not take its source\'s transcript or its token', () => {
+test("with the real database, an identified fork does not take its source's transcript or its token", () => {
   for (const order of ['source first', 'fork first']) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-transitions-db-'));
     try {
-      const r = spawnSync(electronBin, ['-e', `
+      const r = spawnSync(
+        electronBin,
+        [
+          '-e',
+          `
         const assert = require('node:assert/strict');
         const fs = require('fs');
         const path = require('path');
@@ -153,13 +180,18 @@ test('with the real database, an identified fork does not take its source\'s tra
         assert.deepEqual([meta.launchedBy, meta.squadName], ['X', 'codex-1'], 'F follows its parent to the new id and keeps its own data');
         assert.deepEqual([db.getMeta('X').launchedBy, db.getMeta('X').squadName], ['root', 'claude-1']);
         db.closeDb();
-      `], {
-        cwd: path.join(__dirname, '..'),
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
-        encoding: 'utf8',
-      });
+      `,
+        ],
+        {
+          cwd: path.join(__dirname, '..'),
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
+          encoding: 'utf8',
+        },
+      );
       assert.equal(r.status, 0, `${order}: ${r.stderr || r.stdout}`);
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 
@@ -167,7 +199,11 @@ test('with the real database, a live session and a new fork of a session branche
   for (const order of ['source first', 'fork first']) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-transitions-db-'));
     try {
-      const r = spawnSync(electronBin, ['-e', `
+      const r = spawnSync(
+        electronBin,
+        [
+          '-e',
+          `
         const assert = require('node:assert/strict');
         const fs = require('fs');
         const path = require('path');
@@ -202,12 +238,17 @@ test('with the real database, a live session and a new fork of a session branche
         assert.deepEqual([meta.launchedBy, meta.squadName], ['Z', 'codex-1']);
         assert.equal(db.getMeta('G').launchedBy, 'root');
         db.closeDb();
-      `], {
-        cwd: path.join(__dirname, '..'),
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
-        encoding: 'utf8',
-      });
+      `,
+        ],
+        {
+          cwd: path.join(__dirname, '..'),
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
+          encoding: 'utf8',
+        },
+      );
       assert.equal(r.status, 0, `${order}: ${r.stderr || r.stdout}`);
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 });

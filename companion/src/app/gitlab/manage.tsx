@@ -13,7 +13,11 @@ export default function GitlabManageScreen() {
   const supported = useCapability('get-gitlab-ci-file');
   const ref = refFrom(params);
   if (!supported || !ref) {
-    return <View style={formStyles.center}><Text style={formStyles.empty}>This list needs a newer Axiboard on the computer.</Text></View>;
+    return (
+      <View style={formStyles.center}>
+        <Text style={formStyles.empty}>This list needs a newer Axiboard on the computer.</Text>
+      </View>
+    );
   }
   return <ManageList gitlabRef={ref} section={params.section ?? 'runners'} />;
 }

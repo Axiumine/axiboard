@@ -5,7 +5,10 @@ import type { InstallerSettings } from '../installers/prompt';
 import type { InstallersState } from '../installers/state';
 
 /** How often a skill was used; `lastUsedAt` in milliseconds. */
-export interface SkillUse { count: number; lastUsedAt?: number }
+export interface SkillUse {
+  count: number;
+  lastUsedAt?: number;
+}
 
 /** By entry id of the catalog: the file of a skill or command, and its use (absent: not tracked). */
 export type SkillUsageMap = Record<string, { file?: string; used?: SkillUse }>;

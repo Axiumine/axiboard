@@ -128,10 +128,11 @@ function addCached(projects: Projects, rows: CachedRow[], { metaMap, hidden, sho
 
 /** The names of the folders of Claude's sessions. */
 function folderNames(folderMeta: Map<string, FolderMeta>): string[] {
-  if (cache.indexer) return [...folderMeta.keys()].filter(folder => !harnesses.harnessForFolder(folder).folderPrefix);
-  return fs.readdirSync(cache.projectsDir, { withFileTypes: true })
-    .filter(d => d.isDirectory() && d.name !== '.git')
-    .map(d => d.name);
+  if (cache.indexer) return [...folderMeta.keys()].filter((folder) => !harnesses.harnessForFolder(folder).folderPrefix);
+  return fs
+    .readdirSync(cache.projectsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name !== '.git')
+    .map((d) => d.name);
 }
 
 /** The project of a folder; one the indexer has not seen is read from disk once, and kept. */
@@ -159,7 +160,9 @@ function addEmptyProjects(projects: Projects, hidden: Set<string>): void {
       if (hidden.has(projectPath)) continue;
       entryOf(projects, projectPath);
     }
-  } catch { /* No folder of projects yet: there is none to add. */ }
+  } catch {
+    /* No folder of projects yet: there is none to add. */
+  }
 }
 
 /** Inject active plain terminal sessions so they participate in sorting. */
@@ -169,11 +172,16 @@ function addTerminals(projects: Projects, { metaMap, hidden }: Listing): void {
     if (!session.projectPath) continue;
     if (hidden.has(session.projectPath)) continue;
     const proj = entryOf(projects, session.projectPath);
-    if (proj.sessions.some(s => s.sessionId === sessionId)) continue;
+    if (proj.sessions.some((s) => s.sessionId === sessionId)) continue;
     // A terminal has no transcript, so its name and star live only in session_meta.
     proj.sessions.push({
-      sessionId, summary: 'Terminal', firstPrompt: '', projectPath: session.projectPath,
-      ...starredFields(metaMap.get(sessionId)), archived: 0, messageCount: 0,
+      sessionId,
+      summary: 'Terminal',
+      firstPrompt: '',
+      projectPath: session.projectPath,
+      ...starredFields(metaMap.get(sessionId)),
+      archived: 0,
+      messageCount: 0,
       modified: new Date(session._openedAt).toISOString(),
       created: new Date(session._openedAt).toISOString(),
       type: 'terminal',
@@ -201,11 +209,16 @@ const startingFiled = (session: ActiveSession, meta: SessionMeta | undefined) =>
 // anything (session_meta), a star, an archive, the project it was filed in.
 function startingSession(sessionId: string, session: ActiveSession, projectPath: string, meta: SessionMeta | undefined): ProjectSession {
   return {
-    sessionId, summary: 'New session', firstPrompt: '', projectPath,
+    sessionId,
+    summary: 'New session',
+    firstPrompt: '',
+    projectPath,
     runtime: session.runtime || 'claude',
     // The title the CLI shows in the terminal stands in for the transcript's.
     aiTitle: session._cliTitle || null,
-    ...starredFields(meta), archived: meta?.archived || 0, messageCount: 0,
+    ...starredFields(meta),
+    archived: meta?.archived || 0,
+    messageCount: 0,
     modified: new Date(session._openedAt).toISOString(),
     created: new Date(session._openedAt).toISOString(),
     ...startingFiled(session, meta),

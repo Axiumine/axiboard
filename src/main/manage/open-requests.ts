@@ -84,10 +84,12 @@ export class OpenRequests {
     if (!asked) refuse(`A question of yours already waits for the user${this.openOf(asker.sessionId)}. ${goOn}`);
     const waiting: RequestState = { status: 'waiting', message: `The user has not answered yet: the question is open in Axiboard. ${goOn}` };
     const request: Request = { id: randomUUID(), asker: asker.sessionId, state: waiting, endedAt: null, over: Promise.resolve() };
-    request.over = asked.answer.then(outcome => (outcome === 'yes' ? this.done(asking.tool, act) : NOT_DONE[outcome])).then((state) => {
-      request.state = state;
-      request.endedAt = this.now();
-    });
+    request.over = asked.answer
+      .then((outcome) => (outcome === 'yes' ? this.done(asking.tool, act) : NOT_DONE[outcome]))
+      .then((state) => {
+        request.state = state;
+        request.endedAt = this.now();
+      });
     this.requests.set(request.id, request);
     return request.id;
   }
@@ -119,7 +121,7 @@ export class OpenRequests {
 
   /** The id of the request that waits, in words; '' when the question is not of this list. */
   private openOf(asker: string): string {
-    const open = [...this.requests.values()].find(request => request.asker === asker && request.endedAt === null);
+    const open = [...this.requests.values()].find((request) => request.asker === asker && request.endedAt === null);
     return open ? ` ("requestId": "${open.id}")` : '';
   }
 

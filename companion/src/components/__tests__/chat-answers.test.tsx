@@ -22,10 +22,18 @@ jest.mock('@/components/chat/ImageViewer', () => ({ ImageViewer: () => null, ope
 jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/components/project/SwipeTabs', () => ({}));
 
-const ask: ChatItem = { kind: 'tool', id: 't1', name: 'AskUserQuestion', summary: '', input: { questions: [
-  { header: 'Store', question: 'Which database?', options: [{ label: 'SQLite', description: 'One file' }, { label: 'Postgres' }] },
-  { question: 'Which checks?', multiSelect: true, options: [{ label: 'Lint' }, { label: 'Tests' }] },
-] } };
+const ask: ChatItem = {
+  kind: 'tool',
+  id: 't1',
+  name: 'AskUserQuestion',
+  summary: '',
+  input: {
+    questions: [
+      { header: 'Store', question: 'Which database?', options: [{ label: 'SQLite', description: 'One file' }, { label: 'Postgres' }] },
+      { question: 'Which checks?', multiSelect: true, options: [{ label: 'Lint' }, { label: 'Tests' }] },
+    ],
+  },
+};
 const plan: ChatItem = { kind: 'tool', id: 'p1', name: 'ExitPlanMode', summary: '', input: { plan: '# Ship it' } };
 
 const mounted: ReturnType<typeof createRoot>[] = [];
@@ -33,19 +41,31 @@ type Renderer = (typeof mounted)[number];
 async function show(items: ChatItem[], cli = 'Claude', onOpenTerminal?: () => void): Promise<Renderer> {
   const renderer = createRoot();
   mounted.push(renderer);
-  await act(async () => { renderer.render(<ChatView sessionId="s1" cli={cli} items={items} error="" state="running" onOpenTerminal={onOpenTerminal} />); });
+  await act(async () => {
+    renderer.render(<ChatView sessionId="s1" cli={cli} items={items} error="" state="running" onOpenTerminal={onOpenTerminal} />);
+  });
   return renderer;
 }
 async function write(renderer: Renderer, label: string, text: string) {
   const [field] = renderer.container.queryAll((node) => node.props.accessibilityLabel === label);
-  await act(async () => { (field.props.onChangeText as (value: string) => void)(text); });
+  await act(async () => {
+    (field.props.onChangeText as (value: string) => void)(text);
+  });
 }
 const typed = () => mockRequest.mock.calls.map(([method, params]) => [method, ...params]);
-const typing = () => act(async () => { await jest.advanceTimersByTimeAsync(2000); });
+const typing = () =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(2000);
+  });
 
-beforeEach(() => { jest.useFakeTimers(); mockRequest.mockReset().mockResolvedValue(true); });
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockRequest.mockReset().mockResolvedValue(true);
+});
 afterEach(async () => {
-  await act(async () => { for (const renderer of mounted.splice(0)) renderer.unmount(); });
+  await act(async () => {
+    for (const renderer of mounted.splice(0)) renderer.unmount();
+  });
   jest.useRealTimers();
 });
 

@@ -35,5 +35,11 @@ type Golden<V> = {
 export async function renderPromptImproverMain<V>(golden: Golden<V>, opts: Record<string, unknown>): Promise<V> {
   const env = await golden.loadLegacy(opts);
   // The Commands palette gives the improver the session in front (commandCatalogTarget…).
-  return golden.renderReact(<><CommandsMain /><PromptImproverMain /></>, { env, lexical: true });
+  return golden.renderReact(
+    <>
+      <CommandsMain />
+      <PromptImproverMain />
+    </>,
+    { env, lexical: true },
+  );
 }

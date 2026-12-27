@@ -19,7 +19,9 @@ import type { PlanArchive, PlanData } from './plan-model';
 const PLAN_FILES = ['plan-tracker.md', 'todos.md'];
 const CHECKLISTS = ['plan-tracker.md', 'todos.md'];
 
-export function fileKey(project: { id: string }, name: string): string { return `${project.id}:${name}`; }
+export function fileKey(project: { id: string }, name: string): string {
+  return `${project.id}:${name}`;
+}
 
 export function fileContent(project: ShellProject, name: string): string | null {
   return ui().files.get(own.fileKey(project, name))?.content ?? null;
@@ -30,15 +32,21 @@ export async function loadProjectFiles(project: ShellProject, { force = false, n
     const cached = ui().files.get(own.fileKey(project, name));
     return !force && !!cached && Date.now() - cached.at < 5000;
   };
-  const wanted = names.filter(name => !fresh(name));
+  const wanted = names.filter((name) => !fresh(name));
   await Promise.all([
-    ...wanted.filter(name => !PLAN_FILES.includes(name)).map(async name => {
-      let content: unknown = '';
-      try { content = await window.api.readMemory(project.root + '/' + name); } catch { /* an unreadable file is an empty one */ }
-      ui().files.set(own.fileKey(project, name), { content: typeof content === 'string' ? content : '', at: Date.now() });
-    }),
+    ...wanted
+      .filter((name) => !PLAN_FILES.includes(name))
+      .map(async (name) => {
+        let content: unknown = '';
+        try {
+          content = await window.api.readMemory(project.root + '/' + name);
+        } catch {
+          /* an unreadable file is an empty one */
+        }
+        ui().files.set(own.fileKey(project, name), { content: typeof content === 'string' ? content : '', at: Date.now() });
+      }),
     // The phases and the todos: one get-project-plan, which rememberPlanFiles draws as their files.
-    wanted.some(name => CHECKLISTS.includes(name)) ? own.loadProjectPlan(project) : null,
+    wanted.some((name) => CHECKLISTS.includes(name)) ? own.loadProjectPlan(project) : null,
   ]);
 }
 
@@ -56,13 +64,15 @@ export function rememberPlanFiles(project: ShellProject, data: PlanData | null |
     }
     return;
   }
-  const tracker = renderTracker(active(data.plan?.phases).map(phase => ({
-    id: phase.id ?? null,
-    text: phase.title,
-    done: phase.headingDone ?? null,
-    items: (phase.items || []).map(item => ({ id: item.id ?? null, text: item.text, done: item.done })),
-  })));
-  const todos = renderTodos(active(data.todos).map(todo => ({ id: todo.id ?? null, text: todo.text, done: todo.done })));
+  const tracker = renderTracker(
+    active(data.plan?.phases).map((phase) => ({
+      id: phase.id ?? null,
+      text: phase.title,
+      done: phase.headingDone ?? null,
+      items: (phase.items || []).map((item) => ({ id: item.id ?? null, text: item.text, done: item.done })),
+    })),
+  );
+  const todos = renderTodos(active(data.todos).map((todo) => ({ id: todo.id ?? null, text: todo.text, done: todo.done })));
   ui().files.set(own.fileKey(project, 'plan-tracker.md'), { content: tracker.text, at, ...(data.archive && { archive: data.archive }) });
   ui().files.set(own.fileKey(project, 'todos.md'), { content: todos.text, at });
 }
@@ -76,7 +86,10 @@ export function archivedCounts(project: { id: string }): PlanArchive {
 /** Add an open todo at the end of the list. */
 export async function appendTodo(project: ShellProject, text: string): Promise<boolean> {
   const error = await changePlan(project, [{ op: 'add_todo', text }]);
-  if (error) { alertOnTarget(error); return false; }
+  if (error) {
+    alertOnTarget(error);
+    return false;
+  }
   await own.loadProjectFiles(project, { force: true, names: CHECKLISTS });
   return true;
 }

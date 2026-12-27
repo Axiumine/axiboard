@@ -11,7 +11,11 @@ const { spawnSync } = require('child_process');
 test('one indexing worker commits searchable results, queues changes, and keeps the caller responsive', () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-index-worker-'));
   try {
-    const result = spawnSync(require('electron'), ['-e', `
+    const result = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const fs = require('fs');
       const path = require('path');
@@ -85,9 +89,10 @@ test('one indexing worker commits searchable results, queues changes, and keeps 
         await indexer.close();
         db.closeDb();
       })().catch(err => { console.error(err); process.exit(1); });
-    `], { cwd: path.join(__dirname, '..'),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir },
-      encoding: 'utf8', timeout: 60000 });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir }, encoding: 'utf8', timeout: 60000 },
+    );
     assert.equal(result.status, 0, result.stderr || result.error?.message);
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
@@ -98,7 +103,11 @@ test('the indexing worker reads OpenCode sessions from its database', () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-index-opencode-'));
   try {
     const opencodeDb = path.join(dataDir, 'opencode.db');
-    const result = spawnSync(require('electron'), ['-e', `
+    const result = spawnSync(
+      require('electron'),
+      [
+        '-e',
+        `
       const assert = require('node:assert/strict');
       const { DatabaseSync } = require('node:sqlite');
       const oc = new DatabaseSync(process.env.OPENCODE_DB);
@@ -136,9 +145,10 @@ test('the indexing worker reads OpenCode sessions from its database', () => {
         clearInterval(keepAlive);
         console.log('ALL ASSERTIONS RAN');
       })().catch(err => { console.error(err); process.exit(1); });
-    `], { cwd: path.join(__dirname, '..'),
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir, OPENCODE_DB: opencodeDb },
-      encoding: 'utf8', timeout: 60000 });
+    `,
+      ],
+      { cwd: path.join(__dirname, '..'), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dataDir, OPENCODE_DB: opencodeDb }, encoding: 'utf8', timeout: 60000 },
+    );
     assert.equal(result.status, 0, result.stderr || result.error?.message);
     assert.match(result.stdout, /ALL ASSERTIONS RAN/);
   } finally {

@@ -22,16 +22,14 @@ describe('an alert from the computer', () => {
 
 describe('a computer without alerts', () => {
   it('is followed through its notifications', () => {
-    expect(alertFromEvent('terminal-notification', ['s1', 'Claude needs your permission', 'attention'], title))
-      .toEqual({ sessionId: 's1', kind: 'attention', title: 'Session s1', body: 'Claude needs your permission' });
+    expect(alertFromEvent('terminal-notification', ['s1', 'Claude needs your permission', 'attention'], title)).toEqual({ sessionId: 's1', kind: 'attention', title: 'Session s1', body: 'Claude needs your permission' });
     expect(alertFromEvent('terminal-notification', ['s1', '', 'attention'], title)?.body).toBe('Needs your input');
     expect(alertFromEvent('terminal-notification', ['s1', 'waiting', 'idle'], title)?.kind).toBe('finished');
     expect(alertFromEvent('terminal-notification', ['s1', 'hello', null], title)).toBeNull();
   });
 
   it('and through the changes it asks to review', () => {
-    expect(alertFromEvent('mcp-open-diff', ['s1', 'd1', { oldFilePath: '/work/app/index.ts' }], title))
-      .toEqual({ sessionId: 's1', diffId: 'd1', kind: 'attention', title: 'Session s1', body: 'Wants to change index.ts' });
+    expect(alertFromEvent('mcp-open-diff', ['s1', 'd1', { oldFilePath: '/work/app/index.ts' }], title)).toEqual({ sessionId: 's1', diffId: 'd1', kind: 'attention', title: 'Session s1', body: 'Wants to change index.ts' });
   });
 
   it('says nothing of other events', () => {
@@ -57,12 +55,19 @@ it('after a reconnect shows what was missed and takes back what was read', () =>
     { sessionId: 'newer', kind: 'attention' as const, title: 't', body: 'b', at: 9 },
     { sessionId: 'new', kind: 'finished' as const, title: 't', body: 'b', at: 3 },
   ];
-  const { missed, gone } = catchUp(new Map([['same', 1], ['newer', 2], ['read', 4]]), standing);
+  const { missed, gone } = catchUp(
+    new Map([
+      ['same', 1],
+      ['newer', 2],
+      ['read', 4],
+    ]),
+    standing,
+  );
   expect(missed.map((a) => a.sessionId)).toEqual(['newer', 'new']);
   expect(gone).toEqual(['read']);
 });
 
-it('says on the connection\'s notification how the connection is', () => {
+it("says on the connection's notification how the connection is", () => {
   expect(keepAliveText({ state: 'offline', retryInMs: 1000, error: 'lost' }, 'Studio')).toBe('Reconnecting to Studio…');
   expect(keepAliveText({ state: 'connecting' }, 'Studio')).toBe('Connecting to Studio…');
   expect(keepAliveText({ state: 'online', address: '192.0.2.10', hello: {} as any }, 'Studio')).toBe('Connected to Studio');

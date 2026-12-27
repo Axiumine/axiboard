@@ -23,26 +23,26 @@ const CHANGES = {
   'unknown fields': ({ records }) => records.map(addFields),
   'unknown blocks': ({ records }) => records.map(addBlocks),
   'unknown records': ({ records, unknown }) => addRecords(records, unknown),
-  'all of them': ({ records, unknown }) => addRecords(records, unknown).map(record => addFields(addBlocks(record))),
+  'all of them': ({ records, unknown }) => addRecords(records, unknown).map((record) => addFields(addBlocks(record))),
 };
 
 /** The events of a line reader, and what it keeps for the next read. */
 function readLines(create, records) {
   const events = [];
-  const reader = create(event => events.push(event), { agent: null });
+  const reader = create((event) => events.push(event), { agent: null });
   for (const record of records) reader.line(JSON.stringify(record));
   return { events, state: reader.state() };
 }
 
 function readRows(records) {
   const events = [];
-  readOpencodeMessages(records, event => events.push(event), { agent: null });
+  readOpencodeMessages(records, (event) => events.push(event), { agent: null });
   return events;
 }
 
 const EXTRACTORS = {
-  claude: records => readLines(claudeReader, records),
-  codex: records => readLines(codexReader, records),
+  claude: (records) => readLines(claudeReader, records),
+  codex: (records) => readLines(codexReader, records),
   opencode: readRows,
 };
 
@@ -55,7 +55,7 @@ async function contextOf(cli, records, t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'future-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 's.jsonl');
-  fs.writeFileSync(file, records.map(record => `${JSON.stringify(record)}\n`).join(''));
+  fs.writeFileSync(file, records.map((record) => `${JSON.stringify(record)}\n`).join(''));
   return readContextUsage({ transcriptPath: () => file }, { runtime: cli });
 }
 
@@ -71,7 +71,7 @@ function turnTextOf(cli, entries) {
 /** The chat's items. A block's place in its entry names it, so another block before it changes only the name. */
 function chatOf(entries) {
   const items = new Transcript({ thinking: true }).add(entries);
-  return items.map(item => ({ ...item, id: item.id.replace(/:\d+$/, '') }));
+  return items.map((item) => ({ ...item, id: item.id.replace(/:\d+$/, '') }));
 }
 
 async function readAll(cli, records, t) {
@@ -96,12 +96,15 @@ for (const [cli, transcript] of Object.entries(transcripts)) {
   test(`${cli}: the readers read the conversation the changes are made to`, async (t) => {
     const read = await readAll(cli, transcript.records, t);
     const events = read.activity.events ?? read.activity;
-    assert.deepEqual({
-      actions: events.filter(({ kind }) => kind === 'call').length,
-      messages: read.messages.length,
-      tokens: read.context.tokens,
-      chat: read.chat.length,
-    }, HOLDS[cli]);
+    assert.deepEqual(
+      {
+        actions: events.filter(({ kind }) => kind === 'call').length,
+        messages: read.messages.length,
+        tokens: read.context.tokens,
+        chat: read.chat.length,
+      },
+      HOLDS[cli],
+    );
     assert.equal(read.turnText, 'All tests pass');
   });
 

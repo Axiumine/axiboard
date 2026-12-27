@@ -6,10 +6,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const { calls, spy } = vi.hoisted(() => {
   const list: { name: string; args: unknown[] }[] = [];
-  const make = (name: string, answer: unknown = `${name} answer`) => (...args: unknown[]) => {
-    list.push({ name, args });
-    return answer;
-  };
+  const make =
+    (name: string, answer: unknown = `${name} answer`) =>
+    (...args: unknown[]) => {
+      list.push({ name, args });
+      return answer;
+    };
   return { calls: { list }, spy: make };
 });
 

@@ -60,9 +60,15 @@ export interface MainWindowCalls {
 export const mainWindowCalls: MainWindowCalls = {
   setActiveSession: (id) => setActiveSession(id),
   refreshSidebar: () => refreshSidebar(),
-  selectSession: (session: SessionInfo & { sessionId: string }) => { void selectSession(session); },
-  showSession: (id) => { showSession(id); },
-  showTaskLog: (projectPath: string, label: string) => { void showTaskLog(projectPath, label); },
+  selectSession: (session: SessionInfo & { sessionId: string }) => {
+    void selectSession(session);
+  },
+  showSession: (id) => {
+    showSession(id);
+  },
+  showTaskLog: (projectPath: string, label: string) => {
+    void showTaskLog(projectPath, label);
+  },
   hideProjectChrome: () => hideProjectChrome(),
   noteScreen: () => noteScreen(),
   reopenCoveredOverview: () => reopenCoveredOverview(),

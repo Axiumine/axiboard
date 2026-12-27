@@ -59,9 +59,15 @@ interface ArchiveSpec {
   suggestedName?: unknown;
 }
 
-const isString = (max: number) => (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
+const isString =
+  (max: number) =>
+  (v: unknown): v is string =>
+    typeof v === 'string' && v.length > 0 && v.length <= max;
 // Free text a phone may also send empty, which then means "not set".
-const isText = (max: number) => (v: unknown): v is string => typeof v === 'string' && v.length <= max;
+const isText =
+  (max: number) =>
+  (v: unknown): v is string =>
+    typeof v === 'string' && v.length <= max;
 const isId = isString(200);
 /** A file of the repository: not the repository itself. */
 const isRelative = (v: unknown): v is string => isInside(v) && v.length > 0;
@@ -69,28 +75,76 @@ const isRelative = (v: unknown): v is string => isInside(v) && v.length > 0;
 const isRev = (v: unknown): v is string => isString(300)(v) && !v.startsWith('-');
 const isHash = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{4,40}$/.test(v);
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
-const isInt = (min: number, max: number) => (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
-const optional = (check: Check) => (v: unknown): boolean => v === undefined || v === null || check(v);
+const isInt =
+  (min: number, max: number) =>
+  (v: unknown): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+const optional =
+  (check: Check) =>
+  (v: unknown): boolean =>
+    v === undefined || v === null || check(v);
 const isPlainObject = (v: unknown): v is Params => !!v && typeof v === 'object' && !Array.isArray(v);
 const selection = (v: unknown): boolean => v === 'all' || (isList(v) && v.length <= 1000 && v.every(isRev));
-const oneOf = (...values: unknown[]) => (v: unknown): boolean => values.includes(v);
+const oneOf =
+  (...values: unknown[]) =>
+  (v: unknown): boolean =>
+    values.includes(v);
 /** An object with only these keys, each passing its check; `required` keys must be there. */
-const fields = (checks: Record<string, Check>, required: string[] = []) => (v: unknown): boolean => isPlainObject(v)
-  && required.every(key => v[key] !== undefined)
-  && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
+const fields =
+  (checks: Record<string, Check>, required: string[] = []) =>
+  (v: unknown): boolean =>
+    isPlainObject(v) && required.every((key) => v[key] !== undefined) && Object.keys(v).every((key) => Object.hasOwn(checks, key) && checks[key](v[key]));
 
 const GRAPH_OPTIONS = fields({
-  limit: isInt(1, 5000), skip: isInt(0, 10_000_000), order: (v: unknown) => ['date', 'author-date', 'topo'].some((known) => known === v),
-  branches: selection, tags: selection, showRemote: isBool, showTags: isBool, includeReflogCommits: isBool,
-  firstParentOnly: isBool, refsUnchanged: isBool, showStashes: isBool, showUncommittedChanges: isBool,
+  limit: isInt(1, 5000),
+  skip: isInt(0, 10_000_000),
+  order: (v: unknown) => ['date', 'author-date', 'topo'].some((known) => known === v),
+  branches: selection,
+  tags: selection,
+  showRemote: isBool,
+  showTags: isBool,
+  includeReflogCommits: isBool,
+  firstParentOnly: isBool,
+  refsUnchanged: isBool,
+  showStashes: isBool,
+  showUncommittedChanges: isBool,
 });
 
 const PHONE_ACTIONS = new Set<string>([
-  'addTag', 'createBranch', 'checkoutCommit', 'checkoutBranchImmediate', 'checkoutRemoteBranch', 'renameBranch',
-  'deleteBranch', 'deleteRemoteBranch', 'cherryPick', 'revert', 'dropCommit', 'merge', 'rebase', 'resetToCommit',
-  'resetUncommitted', 'cleanUntracked', 'stashPush', 'stashApply', 'stashPop', 'stashDrop', 'stashCreateBranch',
-  'pushBranch', 'pushTag', 'deleteTag', 'fetchRemote', 'fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch',
-  'addRemote', 'editRemote', 'deleteRemote', 'setUserDetails', 'resetFileToRevision', 'rebaseInteractive',
+  'addTag',
+  'createBranch',
+  'checkoutCommit',
+  'checkoutBranchImmediate',
+  'checkoutRemoteBranch',
+  'renameBranch',
+  'deleteBranch',
+  'deleteRemoteBranch',
+  'cherryPick',
+  'revert',
+  'dropCommit',
+  'merge',
+  'rebase',
+  'resetToCommit',
+  'resetUncommitted',
+  'cleanUntracked',
+  'stashPush',
+  'stashApply',
+  'stashPop',
+  'stashDrop',
+  'stashCreateBranch',
+  'pushBranch',
+  'pushTag',
+  'deleteTag',
+  'fetchRemote',
+  'fetchAllRemotes',
+  'fetchIntoLocalBranch',
+  'pullBranch',
+  'addRemote',
+  'editRemote',
+  'deleteRemote',
+  'setUserDetails',
+  'resetFileToRevision',
+  'rebaseInteractive',
 ]);
 
 // git reads these in a path as a pathspec pattern.
@@ -103,8 +157,7 @@ const PATHSPEC_CHARACTERS = /[*?[\]\\]/;
  * `:(top)a`), so the resolved form is checked as well as the one given.
  */
 function readsAsPathspec(relPath: string): boolean {
-  return [relPath, path.posix.normalize(relPath)].some((candidate) => PATHSPEC_CHARACTERS.test(candidate)
-    || candidate.split('/').some((segment) => segment.startsWith(':')));
+  return [relPath, path.posix.normalize(relPath)].some((candidate) => PATHSPEC_CHARACTERS.test(candidate) || candidate.split('/').some((segment) => segment.startsWith(':')));
 }
 
 const REMOTE_LISTS = ['remotes', 'pushToRemotes', 'deleteOnRemotes'];
@@ -113,10 +166,7 @@ const REMOTE_LISTS = ['remotes', 'pushToRemotes', 'deleteOnRemotes'];
  * (actionId, params) → null when a phone may run it, or why not.
  * remotesOf() lists the repository's remotes; revParse(ref) is the hash a ref names.
  */
-function checkPhoneAction({ remotesOf, revParse }: {
-  remotesOf: () => Promise<string[]> | string[];
-  revParse: (ref: string) => Promise<string | null>;
-}) {
+function checkPhoneAction({ remotesOf, revParse }: { remotesOf: () => Promise<string[]> | string[]; revParse: (ref: string) => Promise<string | null> }) {
   return async (actionId: string, params: Params): Promise<string | null> => {
     const named: unknown[] = [
       ...(typeof params.remote === 'string' ? [params.remote] : []),
@@ -148,8 +198,20 @@ function checkPhoneAction({ remotesOf, revParse }: {
  * is the suggested one (or the ref) as a single file name.
  */
 function archivePath(downloads: string, suggestedName: unknown, ref: string, format: string): string {
-  const name = String(suggestedName || ref).replace(/[/\\]/g, '-').replace(/[\u0000-\u001f]/g, '-').replace(/^\.+/, '').slice(0, 200) || 'archive';
-  const taken = (file: string) => { try { fs.lstatSync(file); return true; } catch { return false; } };
+  const name =
+    String(suggestedName || ref)
+      .replace(/[/\\]/g, '-')
+      .replace(/[\u0000-\u001f]/g, '-')
+      .replace(/^\.+/, '')
+      .slice(0, 200) || 'archive';
+  const taken = (file: string) => {
+    try {
+      fs.lstatSync(file);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   let file = path.join(downloads, `${name}.${format}`);
   for (let n = 2; taken(file); n++) file = path.join(downloads, `${name} (${n}).${format}`);
   return file;
@@ -161,11 +223,7 @@ function archivePath(downloads: string, suggestedName: unknown, ref: string, for
  * downloadsDir() is the folder; remotesOf(projectId, folderPath) lists the
  * repository's remotes; getHandler gives the window's run-git-graph-action.
  */
-function archiveForPhone({ downloadsDir, getHandler, remotesOf }: {
-  downloadsDir: () => string;
-  getHandler: GetHandler;
-  remotesOf: (projectId: string, folderPath: string) => Promise<string[]>;
-}) {
+function archiveForPhone({ downloadsDir, getHandler, remotesOf }: { downloadsDir: () => string; getHandler: GetHandler; remotesOf: (projectId: string, folderPath: string) => Promise<string[]> }) {
   return async (_client: unknown, projectId: string, folderPath: string, { ref, refType, remote, format, suggestedName }: ArchiveSpec) => {
     const remoteName = remote || undefined;
     if (remoteName !== undefined && !(await remotesOf(projectId, folderPath)).includes(remoteName)) {
@@ -198,8 +256,7 @@ function commitForPhone(getHandler: GetHandler) {
 
 /** pull-project-git-branch: the window's run-git-graph-action with pullCurrentBranch. */
 function pullForPhone(getHandler: GetHandler) {
-  return (_client: unknown, projectId: string, folderPath: string, expectedBranch: string) => getHandler('run-git-graph-action')
-    .fn(null, projectId, folderPath, 'pullCurrentBranch', { expectedBranch });
+  return (_client: unknown, projectId: string, folderPath: string, expectedBranch: string) => getHandler('run-git-graph-action').fn(null, projectId, folderPath, 'pullCurrentBranch', { expectedBranch });
 }
 
 allow('get-project-git-graph', [isId, isPath, optional(GRAPH_OPTIONS)]);
@@ -231,7 +288,12 @@ const isMercurial = (projectId: string): boolean => splitVcsId(projectId).vcs ==
 
 /** The hash of what the stash `ref` names now: Git's stash, or on the Mercurial screen the shelve of that name. */
 function stashHashOf(projectId: string, folderPath: string): (ref: string) => Promise<string | null> {
-  if (!isMercurial(projectId)) return (ref) => git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then((out) => String(out).trim(), () => null);
+  if (!isMercurial(projectId))
+    return (ref) =>
+      git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then(
+        (out) => String(out).trim(),
+        () => null,
+      );
   return async (ref) => (await listShelves(rootOf(folderPath))).find((shelf) => shelf.ref === ref)?.hash ?? null;
 }
 
@@ -239,17 +301,23 @@ const wiring = {
   setGitLabHost: (projectId: string, folderPath: string, host: string | null): unknown => {
     // GitLab's views are not offered for Mercurial, and projects.ts does not know the scoped id.
     if (isMercurial(projectId)) return { error: 'A GitLab host is set for Git repositories only' };
-    return (require('./projects') as {
-      setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
-    }).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
+    return (
+      require('./projects') as {
+        setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
+      }
+    ).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
   },
   downloadsDir: (): string => path.join(os.homedir(), 'Downloads'),
 };
 allow('run-git-graph-action', [isId, isPath, (v: unknown) => typeof v === 'string' && PHONE_ACTIONS.has(v), isPlainObject], {
-  run: (client: unknown, projectId: string, folderPath: string, ...rest: [actionId: string, params: Params]) => runForPhone(checkPhoneAction({
-    remotesOf: () => remoteNames(projectId, folderPath),
-    revParse: stashHashOf(projectId, folderPath),
-  }), getHandler)(client, projectId, folderPath, ...rest),
+  run: (client: unknown, projectId: string, folderPath: string, ...rest: [actionId: string, params: Params]) =>
+    runForPhone(
+      checkPhoneAction({
+        remotesOf: () => remoteNames(projectId, folderPath),
+        revParse: stashHashOf(projectId, folderPath),
+      }),
+      getHandler,
+    )(client, projectId, folderPath, ...rest),
 });
 allow('cancel-git-graph-action', [isId, isPath, optional(isString(100))]);
 
@@ -282,17 +350,31 @@ allow('set-git-graph-avatars-gitlab-host', [isId, isPath, isHostName], {
   run: (_client: unknown, projectId: string, folderPath: string, host: string | null) => wiring.setGitLabHost(projectId, folderPath, host),
 });
 
-allow('create-git-graph-archive', [isId, isPath, fields({
-  ref: isString(300),
-  refType: oneOf('hash', 'branch', 'tag', 'remote-branch'),
-  remote: optional(isText(200)),
-  format: oneOf('zip', 'tar'),
-  suggestedName: optional(isText(200)),
-}, ['ref', 'refType', 'format'])], {
-  run: (client: unknown, projectId: string, folderPath: string, spec: ArchiveSpec) => archiveForPhone({
-    downloadsDir: wiring.downloadsDir, getHandler, remotesOf: remoteNames,
-  })(client, projectId, folderPath, spec),
-});
+allow(
+  'create-git-graph-archive',
+  [
+    isId,
+    isPath,
+    fields(
+      {
+        ref: isString(300),
+        refType: oneOf('hash', 'branch', 'tag', 'remote-branch'),
+        remote: optional(isText(200)),
+        format: oneOf('zip', 'tar'),
+        suggestedName: optional(isText(200)),
+      },
+      ['ref', 'refType', 'format'],
+    ),
+  ],
+  {
+    run: (client: unknown, projectId: string, folderPath: string, spec: ArchiveSpec) =>
+      archiveForPhone({
+        downloadsDir: wiring.downloadsDir,
+        getHandler,
+        remotesOf: remoteNames,
+      })(client, projectId, folderPath, spec),
+  },
+);
 
 allowEvent('git-graph-repo-changed');
 allowEvent('git-graph-action-progress');

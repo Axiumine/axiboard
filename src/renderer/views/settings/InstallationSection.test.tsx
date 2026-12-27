@@ -7,7 +7,11 @@ import type { InstallationPart, InstallationRow } from '../../../../shared/src/i
 import { present } from '../../../common/present';
 import { InstallationSection } from './InstallationSection';
 
-const PARTS: InstallationPart[] = [{ id: 'gh', label: 'GitHub CLI (gh)' }, { id: 'glab', label: 'GitLab CLI (glab)' }, { id: 'git-mq', label: 'Merge queue (git-mq)' }];
+const PARTS: InstallationPart[] = [
+  { id: 'gh', label: 'GitHub CLI (gh)' },
+  { id: 'glab', label: 'GitLab CLI (glab)' },
+  { id: 'git-mq', label: 'Merge queue (git-mq)' },
+];
 const GH: InstallationRow = { id: 'gh', label: 'GitHub CLI (gh)', state: 'fix', version: '2.94.0', source: 'app', text: 'Not signed in.', command: 'gh auth login' };
 const GLAB: InstallationRow = { id: 'glab', label: 'GitLab CLI (glab)', state: 'ok', version: '1.80.1', source: 'installed', text: 'Signed in.' };
 const GIT_MQ: InstallationRow = { id: 'git-mq', label: 'Merge queue (git-mq)', state: 'unavailable', text: 'It works on macOS and Linux only.' };
@@ -25,17 +29,29 @@ let answer: Map<string, (row: InstallationRow | { error: string }) => void>;
 let observed: { callback: IntersectionObserverCallback; disconnect: ReturnType<typeof vi.fn> }[];
 class Observer {
   readonly disconnect = vi.fn();
-  constructor(callback: IntersectionObserverCallback) { observed.push({ callback, disconnect: this.disconnect }); }
-  observe(): void { /* the test says when */ }
+  constructor(callback: IntersectionObserverCallback) {
+    observed.push({ callback, disconnect: this.disconnect });
+  }
+  observe(): void {
+    /* the test says when */
+  }
 }
-const settle = (): Promise<void> => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const settle = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 async function comeIntoView(isIntersecting = true): Promise<void> {
   const { callback } = present(observed.at(-1), 'observer');
-  act(() => { Reflect.apply(callback, undefined, [[{ isIntersecting }]]); });
+  act(() => {
+    Reflect.apply(callback, undefined, [[{ isIntersecting }]]);
+  });
   await settle();
 }
 async function tell(id: string, row: InstallationRow | { error: string }): Promise<void> {
-  act(() => { present(answer.get(id), `question about ${id}`)(row); });
+  act(() => {
+    present(answer.get(id), `question about ${id}`)(row);
+  });
   await settle();
 }
 const summary = (): string => present(document.getElementById('sv-installation-summary'), 'summary').textContent;
@@ -49,12 +65,20 @@ beforeEach(() => {
   answer = new Map();
   vi.stubGlobal('IntersectionObserver', Observer);
   api.getInstallationParts.mockResolvedValue(PARTS);
-  api.checkInstallationPart.mockImplementation(id => new Promise((resolve) => { answer.set(id, resolve); }));
+  api.checkInstallationPart.mockImplementation(
+    (id) =>
+      new Promise((resolve) => {
+        answer.set(id, resolve);
+      }),
+  );
   api.showLog.mockResolvedValue(undefined);
   api.writeClipboard.mockResolvedValue(undefined);
   Reflect.set(window, 'api', api);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 test('nothing is checked before the section comes into view, and then once', async () => {
   render(<InstallationSection />);

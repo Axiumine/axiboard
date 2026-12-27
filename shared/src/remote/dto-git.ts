@@ -85,12 +85,24 @@ export type SaveEditFileResult = { ok?: boolean; code?: string; error?: string; 
 export type Refs = { heads: string[]; remotes: { remote: string; name: string }[]; tags: string[] };
 
 export type GraphCommit = {
-  hash: string; shortHash: string; parents: string[];
-  authorName: string; authorEmail: string; authorDate: string; commitDate: string;
-  subject: string; refs?: Refs; isHead?: boolean;
+  hash: string;
+  shortHash: string;
+  parents: string[];
+  authorName: string;
+  authorEmail: string;
+  authorDate: string;
+  commitDate: string;
+  subject: string;
+  refs?: Refs;
+  isHead?: boolean;
 };
 export type Stash = {
-  hash: string; index: number | null; branch?: string | null; message: string; date: string; baseCommitHash: string | null;
+  hash: string;
+  index: number | null;
+  branch?: string | null;
+  message: string;
+  date: string;
+  baseCommitHash: string | null;
   /** What a stash is asked by when it is not stash@{index}: a Mercurial shelve's name. */
   ref?: string;
 };
@@ -101,8 +113,12 @@ export type ProjectVcs = { ok?: boolean; git?: boolean; hg?: boolean; error?: st
 
 /** What get-project-git-graph answers for a folder. */
 export type GraphData = {
-  ok?: boolean; error?: string; hasMore: boolean;
-  commits: GraphCommit[]; stashes: Stash[]; uncommitted: Uncommitted | null;
+  ok?: boolean;
+  error?: string;
+  hasMore: boolean;
+  commits: GraphCommit[];
+  stashes: Stash[];
+  uncommitted: Uncommitted | null;
   refs: { heads: { name: string; hash: string; isHead: boolean; upstream: string | null }[] } | null;
 };
 
@@ -110,10 +126,17 @@ export type GraphData = {
 export type FileChange = { path: string; oldPath: string | null; status: Change['status']; insertions: number; deletions: number };
 
 export type CommitInfo = {
-  hash: string; shortHash: string; parents: string[];
-  authorName: string; authorEmail: string; authorDate: string;
-  committerName: string; committerEmail: string; commitDate: string;
-  subject: string; body: string;
+  hash: string;
+  shortHash: string;
+  parents: string[];
+  authorName: string;
+  authorEmail: string;
+  authorDate: string;
+  committerName: string;
+  committerEmail: string;
+  commitDate: string;
+  subject: string;
+  body: string;
 };
 
 /** What get-git-graph-commit-detail (and get-git-graph-compare-detail) answers. */
@@ -136,8 +159,16 @@ export type PullBranchResult = GitGraphActionResult & { branch?: string; upstrea
 
 /** One commit of get-file-timeline. */
 export type TimelineEntry = {
-  hash: string; shortHash: string; parents: string[]; authorName: string; authorEmail: string;
-  date: number; subject: string; status: string; path: string | null; oldPath: string | null;
+  hash: string;
+  shortHash: string;
+  parents: string[];
+  authorName: string;
+  authorEmail: string;
+  date: number;
+  subject: string;
+  status: string;
+  path: string | null;
+  oldPath: string | null;
 };
 
 export type Timeline = { ok: boolean; error?: string; repoRoot: string | null; repoPath?: string; isDirectory?: boolean; uncommitted?: boolean; entries: TimelineEntry[] };

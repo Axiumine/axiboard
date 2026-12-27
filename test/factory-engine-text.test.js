@@ -56,7 +56,13 @@ test('an excerpt is cut at the end of a sentence, or else after a whole word, ne
   const words = publicText(`${'alpha beta gamma '.repeat(30)}`);
   assert.ok([...words].length <= 300);
   assert.match(words, /(alpha|beta|gamma)\u2026$/);
-  assert.equal(words.replace(/\u2026$/, '').split(' ').every((word) => ['alpha', 'beta', 'gamma'].includes(word)), true);
+  assert.equal(
+    words
+      .replace(/\u2026$/, '')
+      .split(' ')
+      .every((word) => ['alpha', 'beta', 'gamma'].includes(word)),
+    true,
+  );
   const early = `Short start. ${'word '.repeat(80)}`;
   assert.match(publicText(early), /word\u2026$/, 'a sentence end in the first half does not shorten the excerpt');
   assert.ok([...publicText(early)].length > 250);

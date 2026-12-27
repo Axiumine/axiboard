@@ -32,18 +32,23 @@ function setup(over = {}) {
         return state.createResult || { ok: true, schedule: { id: 'task-1', runAt: spec.runAt } };
       },
     },
-    refuse: message => { throw new Refused(message); },
+    refuse: (message) => {
+      throw new Refused(message);
+    },
     runningSession: () => state.session,
-    settingsFor: folder => state.folders[folder] || { agentSessions: true },
-    isCliEnabled: cli => !state.cliOff.has(cli),
-    destination: (...args) => { destinations.push(args); return state.place; },
+    settingsFor: (folder) => state.folders[folder] || { agentSessions: true },
+    isCliEnabled: (cli) => !state.cliOff.has(cli),
+    destination: (...args) => {
+      destinations.push(args);
+      return state.place;
+    },
     written: () => {},
     checkedPrompt: (prompt) => {
       if (!prompt.trim()) throw new Refused('blank');
       return prompt;
     },
   });
-  const call = args => scheduleTask({ id: 'lead' }, { name: 'Digest', prompt: 'Summarise the week.', at: when(), ...args });
+  const call = (args) => scheduleTask({ id: 'lead' }, { name: 'Digest', prompt: 'Summarise the week.', at: when(), ...args });
   return { state, made, destinations, call };
 }
 
@@ -57,18 +62,21 @@ function refusal(call, args) {
   return assert.fail('it was not refused');
 }
 
-test('the task is made in the caller\'s place, for the minute asked, with its CLI and a catch-up', () => {
+test("the task is made in the caller's place, for the minute asked, with its CLI and a catch-up", () => {
   const { made, destinations, call } = setup();
   const at = when(3 * DAY);
   assert.deepEqual(call({ at, prompt: 'Do it.' }), { scheduleId: 'task-1', runsAt: at, project: 'App', folder: '/work/app', cli: 'codex' });
   assert.deepEqual(made, [{ name: 'Digest', prompt: 'Do it.', every: 'once', runAt: at, cli: 'codex', catchUp: true, projectId: 'p1', trackId: 't1' }]);
-  assert.deepEqual(destinations.map(([id, folder]) => [id, folder]), [['lead', '/work/app']]);
+  assert.deepEqual(
+    destinations.map(([id, folder]) => [id, folder]),
+    [['lead', '/work/app']],
+  );
 });
 
-test('a date with no zone is the computer\'s time, and one with a zone is that instant', () => {
+test("a date with no zone is the computer's time, and one with a zone is that instant", () => {
   const { made, call } = setup();
   const soon = new Date(Date.now() + 5 * DAY);
-  const pad = n => String(n).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, '0');
   call({ at: `${soon.getFullYear()}-${pad(soon.getMonth() + 1)}-${pad(soon.getDate())}T${pad(soon.getHours())}:${pad(soon.getMinutes())}` });
   assert.equal(Date.parse(made[0].runAt), new Date(soon.getFullYear(), soon.getMonth(), soon.getDate(), soon.getHours(), soon.getMinutes()).getTime());
   const zoned = new Date(Date.now() + 4 * DAY);
@@ -83,7 +91,7 @@ test('a caller without a project gets a folder task, and the CLI it names wins',
   assert.deepEqual([made[0].cwd, made[0].projectId, made[0].cli], ['/work/app', undefined, 'claude']);
   assert.deepEqual([result.project, result.cli], [null, 'claude']);
   state.session = { id: 'lead', projectPath: '/work/app' };
-  assert.equal(call({}).cli, 'claude', 'a session from before the CLI was recorded is Claude\'s');
+  assert.equal(call({}).cli, 'claude', "a session from before the CLI was recorded is Claude's");
 });
 
 test('what is not a session that runs, or has the tools off, or a CLI that is off, is refused', () => {
@@ -116,10 +124,7 @@ test('a date that does not exist, or is too far, is refused', () => {
 test('only so many tasks may wait: those on, not yet run, and one-time', () => {
   const { state, made, call } = setup();
   const waiting = { every: 'once', enabled: true, lastRunAt: null };
-  state.schedules = [
-    ...Array.from({ length: MAX_WAITING - 1 }, () => waiting),
-    { ...waiting, enabled: false }, { ...waiting, lastRunAt: '2026-01-01T00:00:00.000Z' }, { ...waiting, every: 'day' },
-  ];
+  state.schedules = [...Array.from({ length: MAX_WAITING - 1 }, () => waiting), { ...waiting, enabled: false }, { ...waiting, lastRunAt: '2026-01-01T00:00:00.000Z' }, { ...waiting, every: 'day' }];
   call({});
   assert.equal(made.length, 1, 'those that do not wait do not count');
   state.schedules.push(waiting);
@@ -137,7 +142,7 @@ test('what the schedules refuse is said as it is, and a call with no answer has 
   assert.equal(refusal(call, {}), 'Axiboard could not schedule this task.');
 });
 
-test('a review of the harness is the user\'s to schedule', () => {
+test("a review of the harness is the user's to schedule", () => {
   const { made, call } = setup();
   assert.match(refusal(call, { prompt: ' /review-sessions ' }), /^Only the user can schedule a review/);
   assert.deepEqual(made, []);

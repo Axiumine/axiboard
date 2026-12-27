@@ -23,12 +23,7 @@ describe('the bar of terminal-buttons.yml', () => {
   });
 
   it('names a real action everywhere', () => {
-    const actions = [
-      ...rows.flat().flatMap((key) => [key.action, key.up?.action ?? 'Esc']),
-      ...more.map((key) => key.action),
-      ...Object.values(fn),
-      ...repeat,
-    ];
+    const actions = [...rows.flat().flatMap((key) => [key.action, key.up?.action ?? 'Esc']), ...more.map((key) => key.action), ...Object.values(fn), ...repeat];
     for (const action of actions) expect([action, parseAction(action)]).not.toEqual([action, null]);
   });
 

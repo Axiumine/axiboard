@@ -16,10 +16,25 @@ function makeHost(remote: string | null) {
   const log: string[] = [];
   const notices: (Notice | null)[] = [];
   const host: ManageHost = {
-    projectId: 'p1', repoPath: '/repo', remote: () => remote, canWrite: () => true,
-    setNotice: (notice) => { notices.push(notice); }, setRate: () => {}, loaded: () => {},
-    setDialogOpen: (open) => { log.push(`dialog ${open}`); }, refreshSoon: () => { log.push('refresh'); },
-    openRun: () => {}, retry: () => {}, openGitHubPage: () => {}, openLink: () => {},
+    projectId: 'p1',
+    repoPath: '/repo',
+    remote: () => remote,
+    canWrite: () => true,
+    setNotice: (notice) => {
+      notices.push(notice);
+    },
+    setRate: () => {},
+    loaded: () => {},
+    setDialogOpen: (open) => {
+      log.push(`dialog ${open}`);
+    },
+    refreshSoon: () => {
+      log.push('refresh');
+    },
+    openRun: () => {},
+    retry: () => {},
+    openGitHubPage: () => {},
+    openLink: () => {},
   };
   return { host, log, notices };
 }
@@ -29,7 +44,12 @@ let answer: unknown;
 beforeEach(() => {
   edits = [];
   answer = { ok: true };
-  window.api = partly<WindowApi>({ editActions: (...args: unknown[]) => { edits.push(args); return Promise.resolve(answer); } });
+  window.api = partly<WindowApi>({
+    editActions: (...args: unknown[]) => {
+      edits.push(args);
+      return Promise.resolve(answer);
+    },
+  });
 });
 afterEach(() => {
   cleanup();
@@ -45,10 +65,16 @@ function open(remote: string | null, options: Partial<Parameters<typeof confirmE
   return { ...fixture, controller };
 }
 
-const settled = async (fn: () => void) => { await act(async () => { fn(); await Promise.resolve(); await Promise.resolve(); }); };
+const settled = async (fn: () => void) => {
+  await act(async () => {
+    fn();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
 
 describe('confirmEdit', () => {
-  test('asks first, holds the tab\'s polling, and Cancel lets it go', () => {
+  test("asks first, holds the tab's polling, and Cancel lets it go", () => {
     const { log, controller } = open(null);
     expect(log).toEqual(['dialog true']);
     expect(screen.getByRole('dialog')).toHaveClass('pr-dialog', 'act-dialog');

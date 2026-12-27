@@ -23,14 +23,14 @@ export const TREE_SCENARIOS: Record<string, Scenario> = {
       d.snap('archived shown', { tree: ids(await d.call('currentProjectTree')) });
       d.snap('find', {
         none: await d.call('findTreeProject', null),
-        p1: (json(await d.call('findTreeProject', 'p1'))).name,
-        p2: (json(await d.call('findTreeProject', 'p2'))).name,
+        p1: json(await d.call('findTreeProject', 'p1')).name,
+        p2: json(await d.call('findTreeProject', 'p2')).name,
         missing: await d.call('findTreeProject', 'nope'),
       });
       d.world.cachedProjectTree = undefined;
-      d.snap('only the full tree', { p3: (json(await d.call('findTreeProject', 'p3'))).name });
+      d.snap('only the full tree', { p3: json(await d.call('findTreeProject', 'p3')).name });
       ui.selectedProjectId = 'p2';
-      d.snap('selected', { name: (json(await d.call('selectedProject'))).name });
+      d.snap('selected', { name: json(await d.call('selectedProject')).name });
       ui.selectedProjectId = 'gone';
       d.snap('selected gone', { value: await d.call('selectedProject') });
     },
@@ -97,12 +97,7 @@ export const TREE_SCENARIOS: Record<string, Scenario> = {
         inside: await d.call('projectRootLabel', `${HOME}/shop/packages/ui`),
         other: await d.call('projectRootLabel', '/elsewhere'),
         mode: [await d.call('projectFolderMode', `${HOME}/shop.worktrees/feat`), await d.call('projectFolderMode', `${HOME}/shop`), await d.call('projectFolderMode', '/nope')],
-        branch: [
-          await d.call('projectBranchName', project('p1', d.world)),
-          await d.call('projectBranchName', project('p2', d.world)),
-          await d.call('projectBranchName', project('p3', d.world)),
-          await d.call('projectBranchName', { id: 'x', sharedBranch: true }),
-        ],
+        branch: [await d.call('projectBranchName', project('p1', d.world)), await d.call('projectBranchName', project('p2', d.world)), await d.call('projectBranchName', project('p3', d.world)), await d.call('projectBranchName', { id: 'x', sharedBranch: true })],
       });
       const owner = async (session: unknown): Promise<unknown> => {
         const found = jsonOrNull(await d.call('projectForSession', session));
@@ -119,10 +114,12 @@ export const TREE_SCENARIOS: Record<string, Scenario> = {
   },
   'tree-mutations': {
     async run(d) {
-      const names = (tree: unknown): unknown => jsonList(json(tree).projects).map((p) => ({
-        id: p.id, sessions: jsonList(p.sessions).map((s) => s.sessionId),
-        tracks: jsonList(p.tracks || []).map((t) => [t.id, jsonList(t.sessions).map((s) => s.sessionId)]),
-      }));
+      const names = (tree: unknown): unknown =>
+        jsonList(json(tree).projects).map((p) => ({
+          id: p.id,
+          sessions: jsonList(p.sessions).map((s) => s.sessionId),
+          tracks: jsonList(p.tracks || []).map((t) => [t.id, jsonList(t.sessions).map((s) => s.sessionId)]),
+        }));
       const working = json(d.world.cachedProjectTree);
       const before = firstSession(working);
       session(d.world, 's1').name = 'Fix login (renamed)';
@@ -130,8 +127,11 @@ export const TREE_SCENARIOS: Record<string, Scenario> = {
       await d.callSync('dedupTree', working);
       const after = firstSession(working);
       d.snap('dedup', {
-        merged: after.name, sameObject: after === d.world.sessionMap.get('s1'), replaced: before !== after,
-        addedToMap: d.world.sessionMap.has('s6'), tree: names(working),
+        merged: after.name,
+        sameObject: after === d.world.sessionMap.get('s1'),
+        replaced: before !== after,
+        addedToMap: d.world.sessionMap.has('s6'),
+        tree: names(working),
       });
       await d.callSync('dedupTree', null);
       await d.callSync('injectPendingIntoTree', null);
@@ -162,7 +162,13 @@ export const TREE_SCENARIOS: Record<string, Scenario> = {
         withDefault: await d.call('launchTargetFor', { ...p1, defaultCwd: `${HOME}/default` }),
       });
       d.snap('no tasks', { pseudo: await d.call('taskPseudoProject', p1), running: await d.call('runningTasksFor', p1) });
-      d.world.tasksByPath.set(root, { tasks: [{ label: 'build', run: { running: true } }, { label: 'lint', run: null }], hasTaskFile: true });
+      d.world.tasksByPath.set(root, {
+        tasks: [
+          { label: 'build', run: { running: true } },
+          { label: 'lint', run: null },
+        ],
+        hasTaskFile: true,
+      });
       d.snap('one folder', { pseudo: await d.call('taskPseudoProject', p1), running: await d.call('runningTasksFor', p1) });
       d.world.tasksByPath.set(feat, { tasks: [{ label: 'dev', run: { running: true } }], error: 'bad json' });
       d.world.tasksByPath.set('/unrelated', { tasks: [{ label: 'x' }] });

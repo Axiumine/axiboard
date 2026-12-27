@@ -15,7 +15,9 @@ const inSight: OpenEdit[] = [];
 /** The edit is on screen until the function it returns is called. */
 export function setInSight(open: OpenEdit): () => void {
   inSight.push(open);
-  return () => { inSight.splice(inSight.indexOf(open), 1); };
+  return () => {
+    inSight.splice(inSight.indexOf(open), 1);
+  };
 }
 
 /** The edit of the project on screen. */
@@ -25,11 +27,16 @@ type Choice = 'save' | 'discard' | 'stay';
 
 function askToSave(name: string): Promise<Choice> {
   return new Promise((resolve) => {
-    Alert.alert(`Do you want to save the changes you made to ${name}?`, "Your changes will be lost if you don't save them.", [
-      { text: "Don't save", style: 'destructive', onPress: () => resolve('discard') },
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve('stay') },
-      { text: 'Save', onPress: () => resolve('save') },
-    ], { cancelable: true, onDismiss: () => resolve('stay') });
+    Alert.alert(
+      `Do you want to save the changes you made to ${name}?`,
+      "Your changes will be lost if you don't save them.",
+      [
+        { text: "Don't save", style: 'destructive', onPress: () => resolve('discard') },
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve('stay') },
+        { text: 'Save', onPress: () => resolve('save') },
+      ],
+      { cancelable: true, onDismiss: () => resolve('stay') },
+    );
   });
 }
 
@@ -61,7 +68,9 @@ const asked = new Map<OpenEdit, Promise<boolean>>();
 export function leaveEdit(open: OpenEdit): Promise<boolean> {
   const before = asked.get(open);
   if (before) return before;
-  const answer = ask(open).finally(() => { asked.delete(open); });
+  const answer = ask(open).finally(() => {
+    asked.delete(open);
+  });
   asked.set(open, answer);
   return answer;
 }
@@ -74,7 +83,9 @@ export async function leaveOverviews(): Promise<boolean> {
 
 /** Ends the edit with everything as it was, after asking when something changed. */
 export function cancelEdit(open: OpenEdit): void {
-  void leaveEdit(open).then((isLeft) => { if (isLeft) closeEdit(open); });
+  void leaveEdit(open).then((isLeft) => {
+    if (isLeft) closeEdit(open);
+  });
 }
 
 const askedOf = new WeakSet<object>();
@@ -86,11 +97,21 @@ export function askWhichStays(open: OpenEdit): void {
   if (!found || askedOf.has(found)) return;
   askedOf.add(found);
   const goBack = () => store.closeFound();
-  Alert.alert(CHANGED_ELSEWHERE, CHANGED_HINT, [
-    { text: 'Cancel', style: 'cancel', onPress: goBack },
-    { text: 'Load the new one', onPress: () => store.loadFound() },
-    { text: 'Keep mine', onPress: () => { void saveAndClose(open, () => store.keepMine()); } },
-  ], { cancelable: true, onDismiss: goBack });
+  Alert.alert(
+    CHANGED_ELSEWHERE,
+    CHANGED_HINT,
+    [
+      { text: 'Cancel', style: 'cancel', onPress: goBack },
+      { text: 'Load the new one', onPress: () => store.loadFound() },
+      {
+        text: 'Keep mine',
+        onPress: () => {
+          void saveAndClose(open, () => store.keepMine());
+        },
+      },
+    ],
+    { cancelable: true, onDismiss: goBack },
+  );
 }
 
 /** Goes elsewhere from the project once its Overview on screen can be left: at once when it has nothing unsaved. */

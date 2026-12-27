@@ -24,10 +24,20 @@ import { fieldOf, fieldsIn } from '../../../common/unknown-values';
 async function followUnread(): Promise<void> {
   let unread = 0;
   let wanted = true;
-  const draw = (): void => { setTabFigure('notifications', wanted ? unreadText(unread) : ''); };
-  const follow = (settings: unknown): void => { wanted = fieldsIn(settings).notificationsNumber !== false; draw(); };
-  notificationsApi().onNotificationsChanged((counts, own) => { unread = countsFor(counts, own, DESKTOP).unread; draw(); });
-  window.api.onGlobalSettingsChanged((change) => { follow(fieldOf(change, 'settings')); });
+  const draw = (): void => {
+    setTabFigure('notifications', wanted ? unreadText(unread) : '');
+  };
+  const follow = (settings: unknown): void => {
+    wanted = fieldsIn(settings).notificationsNumber !== false;
+    draw();
+  };
+  notificationsApi().onNotificationsChanged((counts, own) => {
+    unread = countsFor(counts, own, DESKTOP).unread;
+    draw();
+  });
+  window.api.onGlobalSettingsChanged((change) => {
+    follow(fieldOf(change, 'settings'));
+  });
   follow(await window.api.getSetting('global'));
   unread = (await notificationsApi().getNotifications('unread')).counts.unread;
   draw();
@@ -40,11 +50,20 @@ export function startNotifications(): void {
   const shown = new ObservableValue(false);
   mountIsland(bell, <Icon svg={bellIcon(15)} />, { sync: true });
   bell.setAttribute('aria-expanded', 'false');
-  bell.addEventListener('click', () => { shown.set(!shown.get()); });
+  bell.addEventListener('click', () => {
+    shown.set(!shown.get());
+  });
   const host = document.createElement('div');
   host.hidden = true;
   appendToPageBody(host);
-  mountIsland(host, <><NotificationsBubble bell={bell} shown={shown} /><NotificationDialogs /></>, { sync: true });
+  mountIsland(
+    host,
+    <>
+      <NotificationsBubble bell={bell} shown={shown} />
+      <NotificationDialogs />
+    </>,
+    { sync: true },
+  );
   void followUnread();
 }
 
@@ -57,7 +76,8 @@ export function installNotifications(): void {
 export function installNotificationsWindow(): void {
   const root = document.getElementById('notifications-window');
   if (!root) return;
-  mountIsland(root, (
+  mountIsland(
+    root,
     <>
       <div className="notif-head">
         <h3 className="notif-heading">Notifications</h3>
@@ -66,6 +86,6 @@ export function installNotificationsWindow(): void {
       </div>
       <NotificationCenter store={new NotificationsStore()} onOpened={() => undefined} />
       <NotificationDialogs />
-    </>
-  ));
+    </>,
+  );
 }

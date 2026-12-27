@@ -23,7 +23,10 @@ const delicateFile = (job: Pick<FactoryJob, 'round'>): string => `round-${job.ro
 
 /** What a person may want to look at after a merge nobody was asked about: the content of `delicateFile`, or null. */
 function delicateLine(delicate: string | null): string[] {
-  const reasons = publicText(delicate ?? '').split('\n').map((reason) => reason.trim().replace(/\.$/, '')).filter(Boolean);
+  const reasons = publicText(delicate ?? '')
+    .split('\n')
+    .map((reason) => reason.trim().replace(/\.$/, ''))
+    .filter(Boolean);
   return reasons.length === 0 ? [] : [`Worth a look: ${reasons.join('; ')}.`];
 }
 
@@ -41,9 +44,7 @@ function testsLine(tests: number | null): string {
 
 /** How to undo the merge in one line: `git revert -m 1` of the merge commit, by its short hash when it is known. */
 function undoLine(commit: string | null): string {
-  return commit === null
-    ? 'To undo it, run git revert -m 1 on the merge commit of the pull request.'
-    : `To undo it, run git revert -m 1 ${commit.slice(0, 7)}.`;
+  return commit === null ? 'To undo it, run git revert -m 1 on the merge commit of the pull request.' : `To undo it, run git revert -m 1 ${commit.slice(0, 7)}.`;
 }
 
 /** What the notice says first: a merge made alone, or a commit that landed although its job had left the merge. */
@@ -63,18 +64,11 @@ function assumedLine(job: FactoryJob): string[] {
 
 /** The notice of a pull request the factory merged by itself, at the level where nobody reads a change before it is merged. */
 function mergedAloneText(job: FactoryJob, facts: MergedAlone, delicate: string | null): string {
-  return [
-    mergedHead(job, facts.despite),
-    ...delicateLine(delicate),
-    ...assumedLine(job),
-    testsLine(facts.tests),
-    undoLine(facts.commit),
-  ].join(' ');
+  return [mergedHead(job, facts.despite), ...delicateLine(delicate), ...assumedLine(job), testsLine(facts.tests), undoLine(facts.commit)].join(' ');
 }
 
 /** The notice of turning merging alone on: who did not do it learns of it, and where to lower it. */
-const MERGE_ALONE_ON =
-  'Merging alone is on: the factory now merges the pull requests its approver approves, and nobody reads them first. To lower it, choose another level of autonomy in the Factory tab, on the computer or on a phone.';
+const MERGE_ALONE_ON = 'Merging alone is on: the factory now merges the pull requests its approver approves, and nobody reads them first. To lower it, choose another level of autonomy in the Factory tab, on the computer or on a phone.';
 
 /** Tells the user that the project's level of autonomy went up to merging alone. */
 function mergeAloneIsOn(deps: Pick<EngineDeps, 'notifyProject'>, projectId: string): void {
@@ -95,10 +89,7 @@ function failedMerging(job: FactoryJob): boolean {
 /** The notice of a stage a person has to act on, and of a job that ended. A merge that was held back or failed says what to do. */
 const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string]>> = {
   'needs-info': (job) => ['needs-info', `Needs your answer: ${String(job.question)}`],
-  'needs-human': (job) =>
-    failedMerging(job)
-      ? ['needs-human', `The merge needs you: ${job.item.title}. ${String(job.question)} Merge it yourself, or open the job and send it back.`]
-      : ['needs-human', `Needs your decision: ${String(job.question)}`],
+  'needs-human': (job) => (failedMerging(job) ? ['needs-human', `The merge needs you: ${job.item.title}. ${String(job.question)} Merge it yourself, or open the job and send it back.`] : ['needs-human', `Needs your decision: ${String(job.question)}`]),
   'pr-ready': (job) => ['pr-ready', readyText(job)],
   merged: (job) => ['merged', `Merged: ${job.item.title}`],
   rejected: (job) => ['rejected', `Rejected: ${job.item.title}`],

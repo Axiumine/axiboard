@@ -28,13 +28,16 @@ interface MethodSpec {
   added: unknown[];
 }
 
-const isString = (max = 4096): Check => v => typeof v === 'string' && v.length <= max;
+const isString =
+  (max = 4096): Check =>
+  (v) =>
+    typeof v === 'string' && v.length <= max;
 const isId = isString(200);
 // A phone's upload travels in one message (the protocol's frame limit is 16 MB).
 export const MAX_PHONE_UPLOAD_BYTES = 8 * 1024 * 1024;
 const MAX_BASE64_LENGTH = Math.ceil(MAX_PHONE_UPLOAD_BYTES / 3) * 4;
-const isBase64: Check = v => typeof v === 'string' && v.length <= MAX_BASE64_LENGTH && /^[A-Za-z0-9+/]*={0,2}$/.test(v);
-const isVersion: Check = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
+const isBase64: Check = (v) => typeof v === 'string' && v.length <= MAX_BASE64_LENGTH && /^[A-Za-z0-9+/]*={0,2}$/.test(v);
+const isVersion: Check = (v) => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 
 const METHODS = new Map<string, MethodSpec>();
 
@@ -48,29 +51,26 @@ const METHODS = new Map<string, MethodSpec>();
  * `added` is what a handler gets after the phone's parameters, which the phone
  * can neither see nor send.
  */
-export function allow(
-  method: string,
-  params: Check[] = [],
-  { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: unknown[] } = {},
-): void {
+export function allow(method: string, params: Check[] = [], { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: unknown[] } = {}): void {
   METHODS.set(method, { channel, params, local, run, added });
 }
 
 // Any CLI the desktop has registered, or a plain terminal.
-export const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some(h => h.id === r && h.buildLaunchArgs);
+export const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some((h) => h.id === r && h.buildLaunchArgs);
 
-const isLaunchSpec: Check = (v) => isPlainObject(v)
-  && oneOf('new', 'resume', 'fork')(v.mode)
-  && optional(isId)(v.sessionId)
-  && optional(isPath)(v.projectPath)
-  && optional(isId)(v.projectId)
-  && optional(isId)(v.trackId)
-  && optional(isLaunchRuntime)(v.runtime)
-  && optional(isString(100000))(v.initialPrompt)
-  && optional(isPlainObject)(v.options)
+const isLaunchSpec: Check = (v) =>
+  isPlainObject(v) &&
+  oneOf('new', 'resume', 'fork')(v.mode) &&
+  optional(isId)(v.sessionId) &&
+  optional(isPath)(v.projectPath) &&
+  optional(isId)(v.projectId) &&
+  optional(isId)(v.trackId) &&
+  optional(isLaunchRuntime)(v.runtime) &&
+  optional(isString(100000))(v.initialPrompt) &&
+  optional(isPlainObject)(v.options) &&
   // Started on a phase or a todo of the project's plan, or by a schedule.
-  && optional((p) => isPlainObject(p) && oneOf('plan', 'todos')(p.file) && isString(2000)(p.itemText))(v.planItem)
-  && optional(isId)(v.scheduleId);
+  optional((p) => isPlainObject(p) && oneOf('plan', 'todos')(p.file) && isString(2000)(p.itemText))(v.planItem) &&
+  optional(isId)(v.scheduleId);
 
 // Sessions
 allow('get-projects', [optional(isBool)]);
@@ -140,19 +140,43 @@ allow('unfit-terminal', [isId], { local: true });
 
 // Projects
 const isName = isString(200);
-const isFolderSpec = fields({
-  path: isPath, mode: optional(oneOf('in-place', 'worktree')), branch: optional(isName), copyEnv: optional(arrayOf(isName, 50)),
-}, ['path']);
+const isFolderSpec = fields(
+  {
+    path: isPath,
+    mode: optional(oneOf('in-place', 'worktree')),
+    branch: optional(isName),
+    copyEnv: optional(arrayOf(isName, 50)),
+  },
+  ['path'],
+);
 allow('get-project-tree', [optional(isBool)]);
 allow('get-projects-root');
 allow('list-templates');
-allow('create-project', [fields({
-  name: isName, folders: optional(arrayOf(isFolderSpec, 100)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
-}, ['name'])]);
-allow('update-project', [isId, fields({
-  name: isName, status: oneOf('active', 'done'), sharedBranch: isBool, branchName: optional(isName),
-  defaultCwd: optional(isPath), claudeConfigDir: optional(isString(4096)), snoozedUntil: optional(isString(40)), starred: isBool,
-})]);
+allow('create-project', [
+  fields(
+    {
+      name: isName,
+      folders: optional(arrayOf(isFolderSpec, 100)),
+      branchName: optional(isName),
+      sharedBranch: optional(isBool),
+      template: optional(isName),
+    },
+    ['name'],
+  ),
+]);
+allow('update-project', [
+  isId,
+  fields({
+    name: isName,
+    status: oneOf('active', 'done'),
+    sharedBranch: isBool,
+    branchName: optional(isName),
+    defaultCwd: optional(isPath),
+    claudeConfigDir: optional(isString(4096)),
+    snoozedUntil: optional(isString(40)),
+    starred: isBool,
+  }),
+]);
 // The Starred section, in the order it was dragged into.
 allow('set-starred-order', [arrayOf(isId, 1000)]);
 // A project's picture: read to show it in the project's square, and set from a
@@ -164,9 +188,16 @@ allow('remove-project-icon', [isId], { channel: 'set-project-icon', added: [null
 // Forgets the project; its folder stays on disk.
 allow('delete-project', [isId]);
 allow('create-track', [isId, fields({ name: isName, cwd: optional(isPath), cli: optional(isString(40)) }, ['name'])]);
-allow('update-track', [isId, fields({
-  name: isName, cwd: optional(isPath), cli: optional(isString(40)), status: oneOf('active', 'done'), sortOrder: isInt(-1e6, 1e6),
-})]);
+allow('update-track', [
+  isId,
+  fields({
+    name: isName,
+    cwd: optional(isPath),
+    cli: optional(isString(40)),
+    status: oneOf('active', 'done'),
+    sortOrder: isInt(-1e6, 1e6),
+  }),
+]);
 allow('delete-track', [isId, optional(fields({ archiveSessions: isBool }))]);
 allow('attach-project-folder', [isId, isFolderSpec]);
 allow('detach-project-folder', [isId, isPath, optional(fields({ removeWorktree: isBool, force: isBool }))]);
@@ -180,7 +211,7 @@ allow('create-folder', [isPath, isString(255)], { local: true });
 // a plan that moved meanwhile is not changed in the wrong place.
 const isPlanFile = oneOf('plan', 'todos');
 const isLine = isInt(0, 1_000_000);
-const isItemText: Check = v => typeof v === 'string' && isString(2000)(v) && !/[\r\n]/.test(v);
+const isItemText: Check = (v) => typeof v === 'string' && isString(2000)(v) && !/[\r\n]/.test(v);
 allow('get-project-plan', [isId]);
 allow('set-plan-item', [isId, isPlanFile, isLine, isBool, isString(2000)], { local: true });
 allow('edit-plan-item', [isId, isPlanFile, isLine, isItemText, isString(2000)], { local: true });
@@ -192,15 +223,18 @@ allow('create-project-file', [isId, oneOf('plan.md', 'plan-tracker.md', 'todos.m
 // meanwhile answers { conflict, revision, body }). `id`, `phase` and `after`
 // are an entry's id, or the `ref` of one added earlier in the same list;
 // `after` null is the first place, left out the last.
-const isPlanOp = fields({
-  op: oneOf('add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'archive', 'unarchive', 'move'),
-  id: isId,
-  phase: isId,
-  text: isItemText,
-  done: optional(isBool),
-  after: optional(isId),
-  ref: isString(100),
-}, ['op']);
+const isPlanOp = fields(
+  {
+    op: oneOf('add_phase', 'add_item', 'add_todo', 'set_done', 'set_text', 'delete', 'restore', 'archive', 'unarchive', 'move'),
+    id: isId,
+    phase: isId,
+    text: isItemText,
+    done: optional(isBool),
+    after: optional(isId),
+    ref: isString(100),
+  },
+  ['op'],
+);
 allow('apply-plan-ops', [isId, arrayOf(isPlanOp, 200)]);
 allow('save-project-brief', [isId, isString(2_000_000)]);
 // The Preload tab: the local.sh of the project folder and of each attached folder
@@ -233,14 +267,26 @@ allow('manage-project-entry', [isPath, isRelative, oneOf('rename', 'trash'), opt
 allow('trash-project-entries', [isPath, arrayOf(isRelative, 5000)], { local: true });
 // A file from the phone into a folder, a piece at a time (remote-files.js): `upload` names it,
 // `last` puts it in the folder, `conflict` says what an entry of that name already there becomes.
-allow('upload-project-file-chunk', [isPath, isRelative, isString(255), fields({
-  upload: v => typeof v === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(v),
-  offset: isInt(0, Number.MAX_SAFE_INTEGER),
-  base64: optional(isBase64),
-  last: optional(isBool),
-  conflict: optional(oneOf('replace', 'keep-both')),
-  abort: optional(isBool),
-}, ['upload', 'offset'])], { local: true });
+allow(
+  'upload-project-file-chunk',
+  [
+    isPath,
+    isRelative,
+    isString(255),
+    fields(
+      {
+        upload: (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(v),
+        offset: isInt(0, Number.MAX_SAFE_INTEGER),
+        base64: optional(isBase64),
+        last: optional(isBool),
+        conflict: optional(oneOf('replace', 'keep-both')),
+        abort: optional(isBool),
+      },
+      ['upload', 'offset'],
+    ),
+  ],
+  { local: true },
+);
 // The explorer of the Files tab: a new file or folder (name may hold "/"), a copy next to an
 // entry, a copied or cut entry pasted into a folder of the same or another known root.
 allow('create-project-entry', [isPath, isRelative, isString(1000), oneOf('file', 'folder')], { local: true });
@@ -248,18 +294,33 @@ allow('duplicate-project-entry', [isPath, isRelative], { local: true });
 allow('paste-project-entry', [isPath, isRelative, isPath, isRelative, oneOf('copy', 'move')], { local: true });
 // The Timeline of a file: the commits that changed it, and the file before and after one (hash null: uncommitted).
 allow('get-file-timeline', [isPath, isRelative], { local: true });
-allow('get-file-timeline-diff', [isPath, isRelative, v => v === null || isString(64)(v), optional(isString(4096)), optional(isString(4096))], { local: true });
+allow('get-file-timeline-diff', [isPath, isRelative, (v) => v === null || isString(64)(v), optional(isString(4096)), optional(isString(4096))], { local: true });
 // Search and replace across a folder, as the Files tab's Search does.
 const isSearchQuery = {
-  query: isString(1000), isRegex: optional(isBool), matchCase: optional(isBool), wholeWord: optional(isBool),
-  include: optional(isString(2000)), exclude: optional(isString(2000)),
+  query: isString(1000),
+  isRegex: optional(isBool),
+  matchCase: optional(isBool),
+  wholeWord: optional(isBool),
+  include: optional(isString(2000)),
+  exclude: optional(isString(2000)),
 };
 const isReplaceMatch = fields({ line: isInt(1, 100_000_000), column: isInt(0, 100_000_000), length: isInt(0, 100_000_000), text: isString(100_000) }, ['line', 'column', 'text']);
 allow('search-project-files', [isPath, fields({ ...isSearchQuery, maxResults: optional(isInt(1, 20000)) }, ['query'])], { local: true });
-allow('replace-in-project-files', [isPath, fields({
-  ...isSearchQuery, replace: isString(100_000),
-  files: arrayOf(fields({ path: isRelative, matches: optional(arrayOf(isReplaceMatch, 20000)) }, ['path']), 20000),
-}, ['query', 'replace', 'files'])], { local: true });
+allow(
+  'replace-in-project-files',
+  [
+    isPath,
+    fields(
+      {
+        ...isSearchQuery,
+        replace: isString(100_000),
+        files: arrayOf(fields({ path: isRelative, matches: optional(arrayOf(isReplaceMatch, 20000)) }, ['path']), 20000),
+      },
+      ['query', 'replace', 'files'],
+    ),
+  ],
+  { local: true },
+);
 // The sidebar's Files tab: its opened and pinned files and the agent files, wherever
 // they are, and pinning or dropping one. Its files are read and saved one by one, only
 // those the lists hold (remote-listed-files.js): their folders stay closed to the phone.
@@ -281,10 +342,18 @@ allow('save-session-attachment', [isId, isString(255), isBase64], { local: true 
 const isScheduleCondition = fields({ commits: isBool, checks: isBool, pulls: isBool, command: optional(isString(4000)) });
 // Schedules: the timings the window offers (no cron, which only comes from imported files).
 const scheduleFields = {
-  name: isName, prompt: isString(100000), trackId: optional(isId),
+  name: isName,
+  prompt: isString(100000),
+  trackId: optional(isId),
   every: oneOf('15m', '30m', 'hour', 'day', 'weekdays', 'week', 'once'),
-  atHour: optional(isInt(0, 23)), atMinute: optional(isInt(0, 59)), weekday: optional(isInt(0, 6)), runAt: optional(isString(40)),
-  cli: optional(isString(40)), enabled: isBool, catchUp: isBool, sessionConfig: isPlainObject,
+  atHour: optional(isInt(0, 23)),
+  atMinute: optional(isInt(0, 59)),
+  weekday: optional(isInt(0, 6)),
+  runAt: optional(isString(40)),
+  cli: optional(isString(40)),
+  enabled: isBool,
+  catchUp: isBool,
+  sessionConfig: isPlainObject,
   // A command in it runs on the computer: a paired device can run any command already, and its app shows it in full first.
   condition: optional(isScheduleCondition),
 };
@@ -305,11 +374,11 @@ allow('get-project-vcs', [isId]);
 allow('get-project-forges', [isId, optional(fields({ fresh: optional(isBool) }))]);
 allow('get-project-git-diff', [isId, isPath, isString(4096), optional(oneOf('unstaged', 'staged'))]);
 // Staging, as the Git tab does it: whole files, or the picked lines of one side's diff.
-allow('stage-project-git-files', [isId, isPath, v => v === null || arrayOf(isString(4096), 5000)(v), isBool]);
+allow('stage-project-git-files', [isId, isPath, (v) => v === null || arrayOf(isString(4096), 5000)(v), isBool]);
 allow('stage-project-git-lines', [isId, isPath, isString(4096), oneOf('unstaged', 'staged'), isVersion, arrayOf(isInt(0, 10_000_000), 200_000)]);
 // The Changes list's row menu: discard working-tree changes (null: all of them; untracked files go to
 // the Trash on the computer, after the phone asked), add paths to .gitignore, optionally leaving Git too.
-allow('discard-project-git-files', [isId, isPath, v => v === null || arrayOf(isString(4096), 5000)(v)]);
+allow('discard-project-git-files', [isId, isPath, (v) => v === null || arrayOf(isString(4096), 5000)(v)]);
 // The last one, from a newer phone: the folders it asked about and may ignore whole.
 allow('ignore-project-git-paths', [isId, isPath, arrayOf(isString(4096), 5000), isBool, optional(arrayOf(isString(4096), 5000))]);
 allow('read-project-git-edit-file', [isId, isPath, isString(4096)]);
@@ -370,25 +439,26 @@ const localImplementation = (local: LocalMethod | undefined): Implementation | n
 /** The first of a phone's parameters that is not what the method takes. */
 function wrongParameter(method: string, { params }: MethodSpec, args: unknown[]): string | null {
   const wrong = params.findIndex((check, i) => {
-    try { return !check(args[i]); } catch { return true; }
+    try {
+      return !check(args[i]);
+    } catch {
+      return true;
+    }
   });
   return wrong < 0 ? null : `Wrong parameter ${wrong + 1} for ${method}`;
 }
 
 /** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
-export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: {
-  getHandler: (channel: string) => RemoteHandler | null | undefined;
-  localMethods?: Record<string, LocalMethod | undefined>;
-  isScreenOpenTo?: (sessionId: string) => boolean;
-}) {
+export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: { getHandler: (channel: string) => RemoteHandler | null | undefined; localMethods?: Record<string, LocalMethod | undefined>; isScreenOpenTo?: (sessionId: string) => boolean }) {
   const heldBack = phoneWords(isScreenOpenTo);
-  const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
-    : spec.local ? localImplementation(localMethods[spec.channel])
-    : getHandler(spec.channel));
+  const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run } : spec.local ? localImplementation(localMethods[spec.channel]) : getHandler(spec.channel));
 
   /** The methods this desktop actually has: listed here and implemented. */
   function capabilities() {
-    return [...METHODS].filter(([, spec]) => implementation(spec)).map(([method]) => method).sort();
+    return [...METHODS]
+      .filter(([, spec]) => implementation(spec))
+      .map(([method]) => method)
+      .sort();
   }
 
   /** Call a method for a phone. Resolves { result } or { error }. */

@@ -13,9 +13,7 @@ import { pageDeps } from '../src/renderer/views/gitlab/page-deps';
 import { MrsController, resetMrsControllers } from '../src/renderer/views/gitlab/mrs/controller';
 import type { MrCtx } from '../src/renderer/views/gitlab/mrs/mr-actions';
 import { emptyDetail } from '../src/renderer/views/gitlab/mrs/model';
-import type {
-  Approvals, CommitView, FileView, JobView, Label, Mergeability, MrDetail, MrHead, MrRow, MrsData, NoteView, Person, PipelineView, TimelineItem,
-} from '../src/renderer/views/gitlab/mrs/model';
+import type { Approvals, CommitView, FileView, JobView, Label, Mergeability, MrDetail, MrHead, MrRow, MrsData, NoteView, Person, PipelineView, TimelineItem } from '../src/renderer/views/gitlab/mrs/model';
 import type { MenuItem } from '../src/renderer/ui/menu-model';
 
 export const PROJECT = { id: 'p1' };
@@ -32,28 +30,88 @@ export const bug: Label = { name: 'bug', color: 'd9534f', description: 'Broken' 
 export const ok: Mergeability = { code: 'mergeable', text: 'Ready to merge', tone: 'ok' };
 
 export const row = (iid: number, extra: Partial<MrRow> = {}): MrRow => ({
-  iid, id: 900 + iid, title: `Merge request ${iid}`, url: URL_OF(iid), state: 'opened', draft: false, ref: `${FULL}!${iid}`, author: ann,
-  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', mergedAt: null, closedAt: null, labels: [], assignees: [], reviewers: [], milestone: null,
-  sourceBranch: 'feat/x', targetBranch: 'main', comments: 0, upvotes: 0, hasConflicts: false, mergeability: ok, pipeline: null, approval: null, sha: 'a'.repeat(40), ...extra,
+  iid,
+  id: 900 + iid,
+  title: `Merge request ${iid}`,
+  url: URL_OF(iid),
+  state: 'opened',
+  draft: false,
+  ref: `${FULL}!${iid}`,
+  author: ann,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-02T00:00:00Z',
+  mergedAt: null,
+  closedAt: null,
+  labels: [],
+  assignees: [],
+  reviewers: [],
+  milestone: null,
+  sourceBranch: 'feat/x',
+  targetBranch: 'main',
+  comments: 0,
+  upvotes: 0,
+  hasConflicts: false,
+  mergeability: ok,
+  pipeline: null,
+  approval: null,
+  sha: 'a'.repeat(40),
+  ...extra,
 });
 
 export const head = (extra: Partial<MrHead> = {}): MrHead => ({
-  ...row(12), description: 'Adds **widgets**.', mergeWhenPipelineSucceeds: false, squash: false, removeSourceBranch: false, changesCount: 2, divergedCommits: 0,
-  rebaseInProgress: false, mergeError: null, blockingDiscussionsResolved: true, locked: false, mergedBy: null, closedBy: null, canMerge: true, subscribed: false, ...extra,
+  ...row(12),
+  description: 'Adds **widgets**.',
+  mergeWhenPipelineSucceeds: false,
+  squash: false,
+  removeSourceBranch: false,
+  changesCount: 2,
+  divergedCommits: 0,
+  rebaseInProgress: false,
+  mergeError: null,
+  blockingDiscussionsResolved: true,
+  locked: false,
+  mergedBy: null,
+  closedBy: null,
+  canMerge: true,
+  subscribed: false,
+  ...extra,
 });
 
 export const note = (id: number, extra: Partial<NoteView> = {}): NoteView => ({
-  id, author: bob, createdAt: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', edited: false, body: `Note ${id}`, mine: false, resolvable: false, resolved: false, ...extra,
+  id,
+  author: bob,
+  createdAt: '2026-01-02T00:00:00Z',
+  updatedAt: '2026-01-02T00:00:00Z',
+  edited: false,
+  body: `Note ${id}`,
+  mine: false,
+  resolvable: false,
+  resolved: false,
+  ...extra,
 });
 
 export const comment = (id: number, extra: Partial<NoteView> = {}): TimelineItem => ({ kind: 'note', id: `n${id}`, discussionId: `d${id}`, note: note(id, extra) });
 
 export const event = (type: string, body = 'approved this merge request', extra: Partial<Extract<TimelineItem, { kind: 'event' }>> = {}): TimelineItem => ({
-  kind: 'event', id: `e-${type}`, type, actor: bob, createdAt: '2026-01-03T00:00:00Z', body, ...extra,
+  kind: 'event',
+  id: `e-${type}`,
+  type,
+  actor: bob,
+  createdAt: '2026-01-03T00:00:00Z',
+  body,
+  ...extra,
 });
 
 export const thread = (id: string, notes: NoteView[], extra: Partial<Extract<TimelineItem, { kind: 'thread' }>> = {}): TimelineItem => ({
-  kind: 'thread', id, resolvable: true, resolved: false, resolvedBy: null, resolvedAt: null, notes, position: null, ...extra,
+  kind: 'thread',
+  id,
+  resolvable: true,
+  resolved: false,
+  resolvedBy: null,
+  resolvedAt: null,
+  notes,
+  position: null,
+  ...extra,
 });
 
 export const approvals = (extra: Partial<Approvals> = {}): Approvals => ({ approved: false, required: 0, left: 0, approvedBy: [], userHasApproved: false, userCanApprove: true, ...extra });
@@ -62,7 +120,18 @@ export const commit = (sha: string, extra: Partial<CommitView> = {}): CommitView
 
 export const file = (path: string, extra: Partial<FileView> = {}): FileView => ({ path, oldPath: path, status: 'modified', diff: '@@ -1 +1 @@\n-a\n+b', insertions: 1, deletions: 1, tooLarge: false, collapsed: false, ...extra });
 
-export const pipeline = (id: number, extra: Partial<PipelineView> = {}): PipelineView => ({ id, status: 'success', url: `https://gitlab.com/p/${id}`, iid: id + 1000, ref: 'refs/merge-requests/12/merge', sha: 's', source: 'merge_request_event', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', ...extra });
+export const pipeline = (id: number, extra: Partial<PipelineView> = {}): PipelineView => ({
+  id,
+  status: 'success',
+  url: `https://gitlab.com/p/${id}`,
+  iid: id + 1000,
+  ref: 'refs/merge-requests/12/merge',
+  sha: 's',
+  source: 'merge_request_event',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-02T00:00:00Z',
+  ...extra,
+});
 
 export const job = (id: number, extra: Partial<JobView> = {}): JobView => ({ id, name: `job-${id}`, stage: 'test', status: 'success', allowFailure: false, duration: 12.4, url: `https://gitlab.com/j/${id}`, ...extra });
 
@@ -114,9 +183,15 @@ export function tearDownWorld(): void {
   Reflect.deleteProperty(window, 'DOMPurify');
 }
 
-export const flush = (): Promise<void> => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+export const flush = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
-export interface Rig { ctl: MrsController; data: MrsData }
+export interface Rig {
+  ctl: MrsController;
+  data: MrsData;
+}
 
 /** A real controller of the project, with the list's data as a read leaves it. */
 export function makeCtl(extra: Partial<MrsData> = {}): Rig {
@@ -147,7 +222,7 @@ export const renderLive = (ctl: MrsController, view: () => ReactElement): Render
 export const menuOf = (show: Mock): MenuItem[] => (show.mock.lastCall?.[0] as MenuItem[] | undefined) ?? [];
 
 /** What a row of a menu says: its label, its heading, or "-" for a separator. */
-export const menuText = (item: MenuItem): string => (item.sep ? '-' : item.label ?? item.head ?? '');
+export const menuText = (item: MenuItem): string => (item.sep ? '-' : (item.label ?? item.head ?? ''));
 
 /** The row of the last menu with this label. */
-export const menuEntry = (show: Mock, label: string): MenuItem => menuOf(show).find(item => item.label === label) ?? {};
+export const menuEntry = (show: Mock, label: string): MenuItem => menuOf(show).find((item) => item.label === label) ?? {};

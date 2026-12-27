@@ -16,16 +16,32 @@ const LOTS = 10 ** 12;
 
 async function setUp(t, { bytes = FILE, free = LOTS, stallMs = 2000 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-download-'));
-  t.after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   const server = await serveFile(t, bytes);
   const target = path.join(dir, 'models', 'model.gguf');
   const seen = [];
   const controller = new AbortController();
-  const start = (over = {}) => download(
-    { address: server.address, target, bytes: bytes.length, sha256: sha256(bytes), signal: controller.signal, onProgress: (step) => { seen.push(step); }, ...over },
-    { fetchImpl: fetch, freeBytes: () => free, stallMs },
-  );
-  const leave = (part) => { fs.mkdirSync(path.dirname(target), { recursive: true }); fs.writeFileSync(partOf(target), part); };
+  const start = (over = {}) =>
+    download(
+      {
+        address: server.address,
+        target,
+        bytes: bytes.length,
+        sha256: sha256(bytes),
+        signal: controller.signal,
+        onProgress: (step) => {
+          seen.push(step);
+        },
+        ...over,
+      },
+      { fetchImpl: fetch, freeBytes: () => free, stallMs },
+    );
+  const leave = (part) => {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(partOf(target), part);
+  };
   return { server, target, seen, controller, start, leave, files: () => fs.readdirSync(path.dirname(target)).sort() };
 }
 
@@ -38,7 +54,10 @@ test('a model is downloaded, checked, and takes its name only then', async (t) =
   assert.equal(seen.at(-1).phase, 'checking');
   const received = seen.filter((step) => step.phase === 'downloading').map((step) => step.bytes);
   assert.equal(received.at(-1), FILE.length);
-  assert.deepEqual(received, received.toSorted((a, b) => a - b));
+  assert.deepEqual(
+    received,
+    received.toSorted((a, b) => a - b),
+  );
 });
 
 test('when the network drops, what came is kept, and the next download goes on from there', async (t) => {
@@ -146,7 +165,10 @@ test('a disk that fills up on the way gets its room back', async (t) => {
   const open = fs.promises.open.bind(fs.promises);
   t.mock.method(fs.promises, 'open', async (file, flags) => {
     const handle = await open(file, flags);
-    if (flags !== 'r') t.mock.method(handle, 'appendFile', async () => { throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); });
+    if (flags !== 'r')
+      t.mock.method(handle, 'appendFile', async () => {
+        throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+      });
     return handle;
   });
   await assert.rejects(start(), { code: 'disk-full' });
@@ -156,7 +178,9 @@ test('a disk that fills up on the way gets its room back', async (t) => {
 test('another error of the disk is told as it is, and keeps the part', async (t) => {
   const { start, leave, files } = await setUp(t);
   leave(FILE.subarray(0, 10));
-  t.mock.method(fs.promises, 'open', async () => { throw Object.assign(new Error('permission denied'), { code: 'EACCES', syscall: 'open' }); });
+  t.mock.method(fs.promises, 'open', async () => {
+    throw Object.assign(new Error('permission denied'), { code: 'EACCES', syscall: 'open' });
+  });
   await assert.rejects(start(), /permission denied/);
   assert.deepEqual(files(), ['model.gguf.part']);
 });
@@ -164,14 +188,28 @@ test('another error of the disk is told as it is, and keeps the part', async (t)
 test('cancelled while it comes, it stops and says so', async (t) => {
   const { start, server, controller, files } = await setUp(t);
   server.behave.stallAfter = 100_000;
-  await assert.rejects(start({ onProgress: () => { controller.abort(); } }), { code: 'cancelled' });
+  await assert.rejects(
+    start({
+      onProgress: () => {
+        controller.abort();
+      },
+    }),
+    { code: 'cancelled' },
+  );
   assert.deepEqual(files(), ['model.gguf.part']);
 });
 
 test('cancelled before it starts, or while the file is checked, it does not take its name', async (t) => {
   const { start, controller, leave, files } = await setUp(t);
   leave(FILE);
-  await assert.rejects(start({ onProgress: (step) => { if (step.phase === 'checking') controller.abort(); } }), { code: 'cancelled' });
+  await assert.rejects(
+    start({
+      onProgress: (step) => {
+        if (step.phase === 'checking') controller.abort();
+      },
+    }),
+    { code: 'cancelled' },
+  );
   assert.deepEqual(files(), ['model.gguf.part']);
   await assert.rejects(start(), { code: 'cancelled' });
 });

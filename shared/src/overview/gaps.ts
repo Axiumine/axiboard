@@ -20,7 +20,10 @@ interface Gaps {
   asOf?: number;
 }
 
-const FORGES = [['github', 'GitHub'], ['gitlab', 'GitLab']] as const;
+const FORGES = [
+  ['github', 'GitHub'],
+  ['gitlab', 'GitLab'],
+] as const;
 
 /** “the queue, the plan and the runs”. */
 const listed = (labels: readonly string[]): string => [labels.slice(0, -1).join(', '), ...labels.slice(-1)].filter(Boolean).join(' and ');
@@ -31,12 +34,12 @@ type PartedName = 'mine' | 'pulls' | 'runs';
 const isParted = (name: SourceName): name is PartedName => name === 'mine' || name === 'pulls' || name === 'runs';
 
 /** The repositories of a source of GitHub and GitLab, as they were last read. */
-const partsOf = (input: WidgetInput, name: SourceName): readonly RepoPart<unknown>[] => (isParted(name) ? softSource(input, name)?.parts ?? [] : []);
+const partsOf = (input: WidgetInput, name: SourceName): readonly RepoPart<unknown>[] => (isParted(name) ? (softSource(input, name)?.parts ?? []) : []);
 
 /** What of some repositories could not be read: a service when none of its own could, else how many of them. */
 function partsText(parts: readonly RepoPart<unknown>[]): string[] {
   const whole = FORGES.filter(([service]) => {
-    const own = parts.filter(part => part.service === service);
+    const own = parts.filter((part) => part.service === service);
     return own.length > 0 && own.every(({ failed }) => failed);
   });
   const left = failedParts(parts).filter(({ service }) => !whole.some(([name]) => name === service)).length;
@@ -46,11 +49,16 @@ function partsText(parts: readonly RepoPart<unknown>[]): string[] {
 
 /** Where all of a source failed: the services it was read from or, when it never was, the ones that the error names. */
 function wholeText(parts: readonly RepoPart<unknown>[], name: SourceName, message: string): string[] {
-  const services = FORGES.filter(([service, word]) => (parts.length ? parts.some(part => part.service === service) : isParted(name) && message.includes(word)));
+  const services = FORGES.filter(([service, word]) => (parts.length ? parts.some((part) => part.service === service) : isParted(name) && message.includes(word)));
   return services.length ? services.map(([, word]) => word) : [SOURCE_LABELS[name]];
 }
 
-interface Failure { name: SourceName; texts: string[]; why: string; times: number[] }
+interface Failure {
+  name: SourceName;
+  texts: string[];
+  why: string;
+  times: number[];
+}
 
 function failureOf(input: WidgetInput, name: SourceName): Failure | null {
   const answer: SourceAnswer<unknown> | undefined = input.sources[name];
@@ -69,19 +77,21 @@ function isReading({ sources }: WidgetInput, name: SourceName): boolean {
 
 /** What the services ask for before they can be read. */
 function todoIn({ sources }: WidgetInput, names: readonly SourceName[]): string | undefined {
-  return names.flatMap((name) => {
-    const answer = sources[name];
-    return answer?.state === 'missing' && answer.act ? answer.text : [];
-  }).at(0);
+  return names
+    .flatMap((name) => {
+      const answer = sources[name];
+      return answer?.state === 'missing' && answer.act ? answer.text : [];
+    })
+    .at(0);
 }
 
 function gapsIn(input: WidgetInput, names: readonly SourceName[]): Gaps {
   const todo = todoIn(input, names);
-  const gaps: Gaps = { reading: names.filter(name => isReading(input, name)), ...(todo && { todo }) };
-  const failures = names.flatMap(name => failureOf(input, name) ?? []);
+  const gaps: Gaps = { reading: names.filter((name) => isReading(input, name)), ...(todo && { todo }) };
+  const failures = names.flatMap((name) => failureOf(input, name) ?? []);
   if (!failures.length) return gaps;
-  const why = [...new Set(failures.flatMap(one => one.why.split('\n')).filter(Boolean))].join('\n');
-  const times = failures.flatMap(one => one.times);
+  const why = [...new Set(failures.flatMap((one) => one.why.split('\n')).filter(Boolean))].join('\n');
+  const times = failures.flatMap((one) => one.times);
   return {
     ...gaps,
     trouble: {
@@ -110,7 +120,7 @@ function withoutRows(none: string, { reading, todo, trouble }: Gaps): WidgetView
 function joinedView({ rows, none, note, ...rest }: Joined, gaps: Gaps): WidgetView {
   if (!rows.length) return withoutRows(none, gaps);
   const { reading, todo, trouble, asOf } = gaps;
-  const notes = [note, reading.length > 0 && `Still reading ${listed(reading.map(name => SOURCE_LABELS[name]))}`, todo].filter(Boolean).join(' · ');
+  const notes = [note, reading.length > 0 && `Still reading ${listed(reading.map((name) => SOURCE_LABELS[name]))}`, todo].filter(Boolean).join(' · ');
   return {
     state: 'ready',
     body: { kind: 'rows', rows },

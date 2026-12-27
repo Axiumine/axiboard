@@ -9,7 +9,7 @@ import { must } from '../../../testing/must';
 const ID = 'aB3dE6gH9j';
 
 describe('findGenUiLinks', () => {
-  test('finds the link of show_ui\'s result line', () => {
+  test("finds the link of show_ui's result line", () => {
     const text = `Shown to the user in Axiboard: axiboard-ui://${ID} (Release plan)`;
     const start = text.indexOf('axiboard-ui://');
     expect(findGenUiLinks(text)).toEqual([{ id: ID, start, end: start + 'axiboard-ui://'.length + 10 }]);
@@ -17,7 +17,7 @@ describe('findGenUiLinks', () => {
 
   test('finds several links in one line, in order', () => {
     const text = `axiboard-ui://${ID} and axiboard-ui://Zz09Zz09Zz, (axiboard-ui://abcdefghij).`;
-    expect(findGenUiLinks(text).map(m => m.id)).toEqual([ID, 'Zz09Zz09Zz', 'abcdefghij']);
+    expect(findGenUiLinks(text).map((m) => m.id)).toEqual([ID, 'Zz09Zz09Zz', 'abcdefghij']);
   });
 
   test('ignores an id of 9 or 11 characters, a missing id and other schemes', () => {
@@ -30,8 +30,8 @@ describe('findGenUiLinks', () => {
   });
 
   test('stops at punctuation after the id', () => {
-    expect(findGenUiLinks(`see axiboard-ui://${ID}.`).map(m => m.id)).toEqual([ID]);
-    expect(findGenUiLinks(`<axiboard-ui://${ID}>`).map(m => m.id)).toEqual([ID]);
+    expect(findGenUiLinks(`see axiboard-ui://${ID}.`).map((m) => m.id)).toEqual([ID]);
+    expect(findGenUiLinks(`<axiboard-ui://${ID}>`).map((m) => m.id)).toEqual([ID]);
   });
 });
 
@@ -48,11 +48,22 @@ describe('genUiIdOfUri', () => {
 function fakeTerminal(rows: [string, boolean][], cols: number) {
   // getCell fills the cell it is given, as xterm's does.
   type Cell = { chars: string; getWidth(): number; getChars(): string };
-  const nullCell = (): Cell => ({ chars: '', getWidth() { return 1; }, getChars() { return this.chars; } });
+  const nullCell = (): Cell => ({
+    chars: '',
+    getWidth() {
+      return 1;
+    },
+    getChars() {
+      return this.chars;
+    },
+  });
   const lines = rows.map(([text, isWrapped]) => ({
     isWrapped,
     length: cols,
-    getCell: (x: number, cell: Cell = nullCell()) => { cell.chars = text[x] ?? ''; return cell; },
+    getCell: (x: number, cell: Cell = nullCell()) => {
+      cell.chars = text[x] ?? '';
+      return cell;
+    },
   }));
   return {
     cols,
@@ -62,7 +73,9 @@ function fakeTerminal(rows: [string, boolean][], cols: number) {
 
 const provide = (provider: ReturnType<typeof createGenUiLinkProvider>, y: number) => {
   let got: Parameters<Parameters<typeof provider.provideLinks>[1]>[0];
-  provider.provideLinks(y, links => { got = links; });
+  provider.provideLinks(y, (links) => {
+    got = links;
+  });
   return got;
 };
 
@@ -95,7 +108,16 @@ describe('createGenUiLinkProvider', () => {
     const open = vi.fn();
     const cols = 20;
     const full = `Shown: axiboard-ui://${ID}`; // 7 + 24 = 31 cells
-    const provider = createGenUiLinkProvider(fakeTerminal([[full.slice(0, cols), false], [full.slice(cols), true]], cols), open);
+    const provider = createGenUiLinkProvider(
+      fakeTerminal(
+        [
+          [full.slice(0, cols), false],
+          [full.slice(cols), true],
+        ],
+        cols,
+      ),
+      open,
+    );
     for (const y of [1, 2]) {
       const links = must(provide(provider, y));
       expect(links).toHaveLength(1);
@@ -106,7 +128,17 @@ describe('createGenUiLinkProvider', () => {
   });
 
   test('gives only the links that touch the asked row', () => {
-    const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID}`, false], ['nothing here', false], [`axiboard-ui://Zz09Zz09Zz`, false]], 40), vi.fn());
+    const provider = createGenUiLinkProvider(
+      fakeTerminal(
+        [
+          [`axiboard-ui://${ID}`, false],
+          ['nothing here', false],
+          [`axiboard-ui://Zz09Zz09Zz`, false],
+        ],
+        40,
+      ),
+      vi.fn(),
+    );
     expect(provide(provider, 1)).toHaveLength(1);
     expect(provide(provider, 2)).toBeUndefined();
     expect(must(provide(provider, 3)?.[0]).text).toBe('axiboard-ui://Zz09Zz09Zz');
@@ -114,7 +146,7 @@ describe('createGenUiLinkProvider', () => {
 
   test('two links on a row, and none for a junk id', () => {
     const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID} axiboard-ui://Zz09Zz09Zz axiboard-ui://short`, false]], 80), vi.fn());
-    expect(must(provide(provider, 1)).map(l => l.text)).toEqual([`axiboard-ui://${ID}`, 'axiboard-ui://Zz09Zz09Zz']);
+    expect(must(provide(provider, 1)).map((l) => l.text)).toEqual([`axiboard-ui://${ID}`, 'axiboard-ui://Zz09Zz09Zz']);
   });
 
   test('shows the hint on hover and hides it on leave, and gives nothing once disposed', () => {

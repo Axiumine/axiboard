@@ -78,30 +78,79 @@ function sameRow(a: RowProps, b: RowProps) {
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
   if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running;
-  return y.kind === 'tools' && x.running === y.running && x.summary === y.summary
-    && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
+  return y.kind === 'tools' && x.running === y.running && x.summary === y.summary && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
 const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting, next, onLongPress }: RowProps) {
-  if (row.kind === 'time') return <View style={styles.timeRow}><TimeSeparator label={row.label} /></View>;
+  if (row.kind === 'time')
+    return (
+      <View style={styles.timeRow}>
+        <TimeSeparator label={row.label} />
+      </View>
+    );
   if (row.kind === 'tools') {
-    return <View style={styles.groupRow}><ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} width={width} /></View>;
+    return (
+      <View style={styles.groupRow}>
+        <ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} width={width} />
+      </View>
+    );
   }
   const item = row.item;
   switch (item.kind) {
-    case 'user': return <View style={styles.messageRow}><UserBubble item={item} maxWidth={bubble} onLongPress={onLongPress} /></View>;
-    case 'assistant': return <View style={styles.messageRow}><AssistantMessage item={item} width={width} onLongPress={onLongPress} /></View>;
-    case 'command': return <View style={styles.messageRow}><CommandChip item={item} onLongPress={onLongPress} /></View>;
-    case 'compact': return <View style={styles.messageRow}><CompactSummary item={item} width={width} onLongPress={onLongPress} /></View>;
-    case 'notice': return <View style={styles.groupRow}><NoticeLine item={item} width={width} onLongPress={onLongPress} /></View>;
-    case 'thinking': return <ThinkingRow id={item.id} text={item.text} />;
+    case 'user':
+      return (
+        <View style={styles.messageRow}>
+          <UserBubble item={item} maxWidth={bubble} onLongPress={onLongPress} />
+        </View>
+      );
+    case 'assistant':
+      return (
+        <View style={styles.messageRow}>
+          <AssistantMessage item={item} width={width} onLongPress={onLongPress} />
+        </View>
+      );
+    case 'command':
+      return (
+        <View style={styles.messageRow}>
+          <CommandChip item={item} onLongPress={onLongPress} />
+        </View>
+      );
+    case 'compact':
+      return (
+        <View style={styles.messageRow}>
+          <CompactSummary item={item} width={width} onLongPress={onLongPress} />
+        </View>
+      );
+    case 'notice':
+      return (
+        <View style={styles.groupRow}>
+          <NoticeLine item={item} width={width} onLongPress={onLongPress} />
+        </View>
+      );
+    case 'thinking':
+      return <ThinkingRow id={item.id} text={item.text} />;
     case 'tool': {
       const ui = genUiOf(item);
-      if (ui) return <View style={styles.messageRow}><GenUiCard ui={ui} /></View>;
+      if (ui)
+        return (
+          <View style={styles.messageRow}>
+            <GenUiCard ui={ui} />
+          </View>
+        );
       const plan = planOf(item);
-      if (plan) return <View style={styles.messageRow}><PlanCard tool={item} plan={plan} waiting={(!!row.running && active) || waiting} next={next} width={width} onLongPress={onLongPress} /></View>;
+      if (plan)
+        return (
+          <View style={styles.messageRow}>
+            <PlanCard tool={item} plan={plan} waiting={(!!row.running && active) || waiting} next={next} width={width} onLongPress={onLongPress} />
+          </View>
+        );
       const questions = cards ? questionsOf(item) : null;
-      if (questions) return <View style={styles.messageRow}><QuestionCard tool={item} questions={questions} waiting={waiting} next={next} /></View>;
+      if (questions)
+        return (
+          <View style={styles.messageRow}>
+            <QuestionCard tool={item} questions={questions} waiting={waiting} next={next} />
+          </View>
+        );
       return <ToolRow tool={item} running={row.running && busy} width={width} />;
     }
   }
@@ -124,10 +173,33 @@ const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting
  * folded too (chat-find). Going to a match opens the folds around it, which
  * stay open, scrolls to its row and marks it.
  */
-export function ChatView({ sessionId = null, cli, items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen, onOpenTerminal }: {
-  sessionId?: string | null; cli?: string; items: ChatItem[]; error: string; state: SessionState; loading?: boolean; cwd?: string;
-  earlier?: number; loadingEarlier?: boolean; onLoadEarlier?: (count: number) => void;
-  findOpen?: boolean; onFindOpen?: (open: boolean) => void;
+export function ChatView({
+  sessionId = null,
+  cli,
+  items,
+  error,
+  state,
+  loading = false,
+  cwd,
+  earlier = 0,
+  loadingEarlier = false,
+  onLoadEarlier,
+  findOpen = false,
+  onFindOpen,
+  onOpenTerminal,
+}: {
+  sessionId?: string | null;
+  cli?: string;
+  items: ChatItem[];
+  error: string;
+  state: SessionState;
+  loading?: boolean;
+  cwd?: string;
+  earlier?: number;
+  loadingEarlier?: boolean;
+  onLoadEarlier?: (count: number) => void;
+  findOpen?: boolean;
+  onFindOpen?: (open: boolean) => void;
   onOpenTerminal?: () => void;
 }) {
   const areaWidth = useAreaWidth();
@@ -147,14 +219,19 @@ export function ChatView({ sessionId = null, cli, items, error, state, loading =
   const [away, setAway] = useState(false);
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = event.nativeEvent.contentOffset.y > AWAY;
-    if (next !== awayRef.current) { awayRef.current = next; setAway(next); }
+    if (next !== awayRef.current) {
+      awayRef.current = next;
+      setAway(next);
+    }
   }, []);
 
   // The oldest row's id while it is in view. Asked of the rows, not of how far
   // the list is scrolled: it lays its rows out as they come, so its end moves.
   const oldest = rows.length ? rows[rows.length - 1].id : null;
   const oldestRef = useRef(oldest);
-  useEffect(() => { oldestRef.current = oldest; }, [oldest]);
+  useEffect(() => {
+    oldestRef.current = oldest;
+  }, [oldest]);
   const [oldestSeen, setOldestSeen] = useState<string | null>(null);
   // The rows on screen: a new find starts at a match in one of them.
   const shownRows = useRef<ReadonlySet<string>>(NO_FOLDS);
@@ -174,34 +251,47 @@ export function ChatView({ sessionId = null, cli, items, error, state, loading =
   const search = useMemo(() => searchRows(forward, query, cards), [forward, query, cards]);
   const index = search ? locate(search.matches, current?.match ?? null, current?.index ?? 0) : -1;
   const latest = useRef({ forward, rows, search, index, cards });
-  useEffect(() => { latest.current = { forward, rows, search, index, cards }; });
+  useEffect(() => {
+    latest.current = { forward, rows, search, index, cards };
+  });
 
   const go = useCallback((matches: readonly ChatMatch[], at: number) => {
     const match = matches[at];
-    if (!match) { setCurrent(null); return; }
+    if (!match) {
+      setCurrent(null);
+      return;
+    }
     setCurrent({ match, index: at });
     if (match.folds.length) setOpened((prev) => (match.folds.every((id) => prev.has(id)) ? prev : new Set([...prev, ...match.folds])));
     setReveal({ row: match.row, at: Date.now() });
   }, []);
-  const findTarget = useMemo<{ current: FindTarget }>(() => ({
-    current: {
-      find(text: string, options: FindOptions) {
-        if (!text) { setQuery(null); setCurrent(null); return; }
-        const next = { text, options: { matchCase: options.matchCase, wholeWord: options.wholeWord, isRegex: options.isRegex } };
-        setQuery(next);
-        const found = searchRows(latest.current.forward, next, latest.current.cards);
-        if (found) go(found.matches, startIndex(found.matches, shownRows.current));
+  const findTarget = useMemo<{ current: FindTarget }>(
+    () => ({
+      current: {
+        find(text: string, options: FindOptions) {
+          if (!text) {
+            setQuery(null);
+            setCurrent(null);
+            return;
+          }
+          const next = { text, options: { matchCase: options.matchCase, wholeWord: options.wholeWord, isRegex: options.isRegex } };
+          setQuery(next);
+          const found = searchRows(latest.current.forward, next, latest.current.cards);
+          if (found) go(found.matches, startIndex(found.matches, shownRows.current));
+        },
+        findNext(direction: 1 | -1) {
+          const { search: now, index: at } = latest.current;
+          if (now?.matches.length) go(now.matches, stepIndex(now.matches.length, at, direction));
+        },
+        clearFind() {
+          setQuery(null);
+          setCurrent(null);
+        },
       },
-      findNext(direction: 1 | -1) {
-        const { search: now, index: at } = latest.current;
-        if (now?.matches.length) go(now.matches, stepIndex(now.matches.length, at, direction));
-      },
-      clearFind() { setQuery(null); setCurrent(null); },
-    },
-  }), [go]);
-  const found: FindResult | null = search
-    ? { count: search.matches.length, current: index + 1, limited: search.limited, error: search.error || undefined }
-    : null;
+    }),
+    [go],
+  );
+  const found: FindResult | null = search ? { count: search.matches.length, current: index + 1, limited: search.limited, error: search.error || undefined } : null;
   const marks = useMemo(() => marksByText(search?.matches ?? [], index), [search, index]);
   const hits = useMemo(() => rowHits(search?.matches ?? [], index), [search, index]);
   const findContext = useMemo(() => ({ opened, marks }), [opened, marks]);
@@ -222,78 +312,109 @@ export function ChatView({ sessionId = null, cli, items, error, state, loading =
   return (
     <OpenFileProvider cwd={cwd}>
       <ChatSessionContext.Provider value={sessionId}>
-      <ChatFindContext.Provider value={findContext}>
-      <OpenTerminalContext.Provider value={onOpenTerminal}>
-      <SessionKeysContext.Provider value={typeAnswer}>
-      <View style={styles.container}>
-        {findOpen ? <FindBar target={findTarget} result={found} placeholder="Find in chat" onClose={() => onFindOpen?.(false)} /> : null}
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {loading && !rows.length ? (
-          <View style={styles.loading} accessibilityLiveRegion="polite">
-            <ActivityIndicator size="large" color={colors.accent} />
-            <Text style={styles.loadingText}>Loading the conversation…</Text>
-          </View>
-        ) : <FlatList
-          ref={list}
-          data={rows}
-          inverted
-          keyExtractor={(row) => row.id}
-          renderItem={({ item: row }) => (
-            <View style={[styles.column, { width }]}>
-              {hits.has(row.id) ? <View style={[styles.hit, hits.get(row.id) === 'active' && styles.hitActive]} pointerEvents="none" /> : null}
-              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} cards={cards} waiting={row.kind === 'item' && !!row.open && state !== 'idle'} next={row.kind === 'item' && !!row.next} onLongPress={onLongPress} />
-            </View>
-          )}
-          extraData={hits}
-          // Rows differ in height: a row not drawn yet (the find's) is reached in two steps.
-          onScrollToIndexFailed={({ index: at, averageItemLength }) => {
-            list.current?.scrollToOffset({ offset: averageItemLength * at, animated: false });
-            setTimeout(() => list.current?.scrollToIndex({ index: at, viewPosition: 0.5, animated: true }), 120);
-          }}
-          contentContainerStyle={styles.list}
-          // With messages before these, "none yet" would be wrong: the line above says how many.
-          ListEmptyComponent={earlier ? undefined : <Text style={styles.empty}>No messages yet.</Text>}
-          // The list is upside down: its footer is the top, above the oldest message shown.
-          ListFooterComponent={earlier ? <Text style={styles.earlier}>{earlier} earlier {earlier === 1 ? 'message is' : 'messages are'} not shown here.</Text> : undefined}
-          onViewableItemsChanged={onViewable}
-          viewabilityConfig={VIEWABILITY}
-          onScroll={onScroll}
-          scrollEventThrottle={100}
-          // Stay on the newest message when one arrives, unless scrolled up to read.
-          maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 80 }}
-          keyboardShouldPersistTaps="handled"
-          initialNumToRender={20}
-          windowSize={11}
-        />}
-        {onLoadEarlier && (atOldest || loadingEarlier) && !loading ? (
-          <View style={[styles.loadEarlier, away && styles.aboveJump]} pointerEvents="box-none">
-            <LoadEarlier earlier={earlier} loading={loadingEarlier} onLoad={onLoadEarlier} />
-          </View>
-        ) : null}
-        {away ? (
-          <Pressable onPress={() => list.current?.scrollToOffset({ offset: 0, animated: true })} style={styles.jump} accessibilityRole="button">
-            <Ionicons name="arrow-down" size={16} color={colors.text} />
-            <Text style={styles.jumpText}>Jump to latest</Text>
-          </Pressable>
-        ) : null}
-        <ImageViewer />
-        <Sheet
-          visible={menu !== null}
-          onClose={() => setMenu(null)}
-          options={[
-            { label: 'Copy text', onPress: () => { if (menu) Clipboard.setStringAsync(menu).catch(() => {}); } },
-            { label: 'Select text', onPress: () => { const text = menu; setTimeout(() => setSelecting(text), AFTER_SHEET_MS); } },
-          ]}
-        />
-        <Sheet visible={selecting !== null} title="Select text" onClose={() => setSelecting(null)}>
-          <ScrollView style={styles.selectBox}>
-            <Text style={styles.selectText} selectable>{selecting}</Text>
-          </ScrollView>
-        </Sheet>
-      </View>
-      </SessionKeysContext.Provider>
-      </OpenTerminalContext.Provider>
-      </ChatFindContext.Provider>
+        <ChatFindContext.Provider value={findContext}>
+          <OpenTerminalContext.Provider value={onOpenTerminal}>
+            <SessionKeysContext.Provider value={typeAnswer}>
+              <View style={styles.container}>
+                {findOpen ? <FindBar target={findTarget} result={found} placeholder="Find in chat" onClose={() => onFindOpen?.(false)} /> : null}
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+                {loading && !rows.length ? (
+                  <View style={styles.loading} accessibilityLiveRegion="polite">
+                    <ActivityIndicator size="large" color={colors.accent} />
+                    <Text style={styles.loadingText}>Loading the conversation…</Text>
+                  </View>
+                ) : (
+                  <FlatList
+                    ref={list}
+                    data={rows}
+                    inverted
+                    keyExtractor={(row) => row.id}
+                    renderItem={({ item: row }) => (
+                      <View style={[styles.column, { width }]}>
+                        {hits.has(row.id) ? <View style={[styles.hit, hits.get(row.id) === 'active' && styles.hitActive]} pointerEvents="none" /> : null}
+                        <Row
+                          row={row}
+                          width={width}
+                          bubble={bubble}
+                          busy={row.kind !== 'time' && row.running ? busy : false}
+                          active={row.kind !== 'time' && row.running ? active : false}
+                          cards={cards}
+                          waiting={row.kind === 'item' && !!row.open && state !== 'idle'}
+                          next={row.kind === 'item' && !!row.next}
+                          onLongPress={onLongPress}
+                        />
+                      </View>
+                    )}
+                    extraData={hits}
+                    // Rows differ in height: a row not drawn yet (the find's) is reached in two steps.
+                    onScrollToIndexFailed={({ index: at, averageItemLength }) => {
+                      list.current?.scrollToOffset({ offset: averageItemLength * at, animated: false });
+                      setTimeout(() => list.current?.scrollToIndex({ index: at, viewPosition: 0.5, animated: true }), 120);
+                    }}
+                    contentContainerStyle={styles.list}
+                    // With messages before these, "none yet" would be wrong: the line above says how many.
+                    ListEmptyComponent={earlier ? undefined : <Text style={styles.empty}>No messages yet.</Text>}
+                    // The list is upside down: its footer is the top, above the oldest message shown.
+                    ListFooterComponent={
+                      earlier ? (
+                        <Text style={styles.earlier}>
+                          {earlier} earlier {earlier === 1 ? 'message is' : 'messages are'} not shown here.
+                        </Text>
+                      ) : undefined
+                    }
+                    onViewableItemsChanged={onViewable}
+                    viewabilityConfig={VIEWABILITY}
+                    onScroll={onScroll}
+                    scrollEventThrottle={100}
+                    // Stay on the newest message when one arrives, unless scrolled up to read.
+                    maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 80 }}
+                    keyboardShouldPersistTaps="handled"
+                    initialNumToRender={20}
+                    windowSize={11}
+                  />
+                )}
+                {onLoadEarlier && (atOldest || loadingEarlier) && !loading ? (
+                  <View style={[styles.loadEarlier, away && styles.aboveJump]} pointerEvents="box-none">
+                    <LoadEarlier earlier={earlier} loading={loadingEarlier} onLoad={onLoadEarlier} />
+                  </View>
+                ) : null}
+                {away ? (
+                  <Pressable onPress={() => list.current?.scrollToOffset({ offset: 0, animated: true })} style={styles.jump} accessibilityRole="button">
+                    <Ionicons name="arrow-down" size={16} color={colors.text} />
+                    <Text style={styles.jumpText}>Jump to latest</Text>
+                  </Pressable>
+                ) : null}
+                <ImageViewer />
+                <Sheet
+                  visible={menu !== null}
+                  onClose={() => setMenu(null)}
+                  options={[
+                    {
+                      label: 'Copy text',
+                      onPress: () => {
+                        if (menu) Clipboard.setStringAsync(menu).catch(() => {});
+                      },
+                    },
+                    {
+                      label: 'Select text',
+                      onPress: () => {
+                        const text = menu;
+                        setTimeout(() => setSelecting(text), AFTER_SHEET_MS);
+                      },
+                    },
+                  ]}
+                />
+                <Sheet visible={selecting !== null} title="Select text" onClose={() => setSelecting(null)}>
+                  <ScrollView style={styles.selectBox}>
+                    <Text style={styles.selectText} selectable>
+                      {selecting}
+                    </Text>
+                  </ScrollView>
+                </Sheet>
+              </View>
+            </SessionKeysContext.Provider>
+          </OpenTerminalContext.Provider>
+        </ChatFindContext.Provider>
       </ChatSessionContext.Provider>
     </OpenFileProvider>
   );
@@ -320,8 +441,18 @@ const styles = StyleSheet.create({
   loadEarlier: { position: 'absolute', left: 0, right: 0, bottom: spacing.md, alignItems: 'center', zIndex: 1 },
   aboveJump: { bottom: spacing.md + JUMP_HEIGHT + spacing.sm },
   jump: {
-    position: 'absolute', right: PADDING, bottom: spacing.md, height: JUMP_HEIGHT, borderRadius: JUMP_HEIGHT / 2, paddingHorizontal: spacing.lg,
-    flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.raised, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
+    position: 'absolute',
+    right: PADDING,
+    bottom: spacing.md,
+    height: JUMP_HEIGHT,
+    borderRadius: JUMP_HEIGHT / 2,
+    paddingHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.raised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
   jumpText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   selectBox: { maxHeight: 420, paddingHorizontal: spacing.xl, paddingBottom: spacing.md },

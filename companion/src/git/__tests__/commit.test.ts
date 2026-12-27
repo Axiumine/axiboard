@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import {
-  canCommitWith, clearCommitDraft, commitDraft, commitOutcome, expectedBranch, MAX_MESSAGE, pullError, setCommitDraft,
-} from '../commit';
+import { canCommitWith, clearCommitDraft, commitDraft, commitOutcome, expectedBranch, MAX_MESSAGE, pullError, setCommitDraft } from '../commit';
 import { commitStaged, pullBranch } from '../stage-requests';
 
 const mockRequest = jest.fn<(method: string, params?: unknown[], options?: unknown) => Promise<unknown>>();
@@ -28,7 +26,7 @@ describe('the branch the computer checks', () => {
 });
 
 describe('a commit message', () => {
-  it('needs something besides blanks, within the computer\'s limit', () => {
+  it("needs something besides blanks, within the computer's limit", () => {
     expect(canCommitWith('Fix the build')).toBe(true);
     expect(canCommitWith('')).toBe(false);
     expect(canCommitWith(' \n\t ')).toBe(false);
@@ -38,7 +36,11 @@ describe('a commit message', () => {
 });
 
 describe('the draft of a message', () => {
-  beforeEach(() => { clearCommitDraft('p1', '/work/app'); clearCommitDraft('p1', '/work/lib'); clearCommitDraft('p2', '/work/app'); });
+  beforeEach(() => {
+    clearCommitDraft('p1', '/work/app');
+    clearCommitDraft('p1', '/work/lib');
+    clearCommitDraft('p2', '/work/app');
+  });
 
   it('is kept per project and repository, so closing and opening again finds the text', () => {
     expect(commitDraft('p1', '/work/app')).toBe('');
@@ -78,7 +80,7 @@ describe('the answer of a pull', () => {
     expect(pullError({})).toBeNull();
   });
 
-  it('is the computer\'s message otherwise', () => {
+  it("is the computer's message otherwise", () => {
     expect(pullError({ error: 'Not possible to fast-forward' })).toBe('Not possible to fast-forward');
     expect(pullError({ ok: false })).toBe('Git could not pull');
     expect(pullError(undefined)).toBe('Git could not pull');
@@ -86,7 +88,9 @@ describe('the answer of a pull', () => {
 });
 
 describe('the requests', () => {
-  beforeEach(() => { mockRequest.mockReset(); });
+  beforeEach(() => {
+    mockRequest.mockReset();
+  });
 
   it('commits with the branch shown, waiting up to ten minutes for the hooks', async () => {
     mockRequest.mockResolvedValue({ ok: true, hash: 'b'.repeat(40) });

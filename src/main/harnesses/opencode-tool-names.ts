@@ -24,33 +24,42 @@ function defined(obj: Record<string, unknown>): Record<string, unknown> {
 }
 
 const TOOL_MAP: Record<string, ToolMapper> = {
-  shell: input => ['Bash', input],
-  bash: input => ['Bash', input],
-  edit: input => ['Edit', defined({
-    file_path: pathOf(input), old_string: input.oldString, new_string: input.newString, replace_all: input.replaceAll,
-  })],
-  write: input => ['Write', defined({ file_path: pathOf(input), content: input.content })],
-  read: input => ['Read', defined({ file_path: pathOf(input), offset: input.offset, limit: input.limit })],
-  glob: input => ['Glob', defined({ pattern: input.pattern, path: input.path })],
-  grep: input => ['Grep', defined({ pattern: input.pattern, path: input.path, glob: input.include })],
-  list: input => ['LS', defined({ path: input.path })],
-  patch: input => ['apply_patch', input.patchText ?? ''],
-  apply_patch: input => ['apply_patch', input.patchText ?? ''],
-  webfetch: input => ['WebFetch', defined({ url: input.url, prompt: input.format })],
-  websearch: input => ['WebSearch', defined({ query: input.query })],
-  subagent: input => ['Task', defined({ subagent_type: input.agent, description: input.description, prompt: input.prompt })],
-  task: input => ['Task', defined({ subagent_type: input.agent ?? input.subagent_type, description: input.description, prompt: input.prompt })],
-  todowrite: input => ['TodoWrite', input],
-  question: input => ['AskUserQuestion', {
-    ...input,
-    questions: isList(input.questions)
-      ? input.questions.map(question => {
-        const { multiple, ...q } = fieldsIn(present(question, 'question'));
-        return defined({ ...q, multiSelect: multiple });
-      })
-      : input.questions,
-  }],
-  skill: input => ['Skill', defined({ skill: input.id ?? input.name })],
+  shell: (input) => ['Bash', input],
+  bash: (input) => ['Bash', input],
+  edit: (input) => [
+    'Edit',
+    defined({
+      file_path: pathOf(input),
+      old_string: input.oldString,
+      new_string: input.newString,
+      replace_all: input.replaceAll,
+    }),
+  ],
+  write: (input) => ['Write', defined({ file_path: pathOf(input), content: input.content })],
+  read: (input) => ['Read', defined({ file_path: pathOf(input), offset: input.offset, limit: input.limit })],
+  glob: (input) => ['Glob', defined({ pattern: input.pattern, path: input.path })],
+  grep: (input) => ['Grep', defined({ pattern: input.pattern, path: input.path, glob: input.include })],
+  list: (input) => ['LS', defined({ path: input.path })],
+  patch: (input) => ['apply_patch', input.patchText ?? ''],
+  apply_patch: (input) => ['apply_patch', input.patchText ?? ''],
+  webfetch: (input) => ['WebFetch', defined({ url: input.url, prompt: input.format })],
+  websearch: (input) => ['WebSearch', defined({ query: input.query })],
+  subagent: (input) => ['Task', defined({ subagent_type: input.agent, description: input.description, prompt: input.prompt })],
+  task: (input) => ['Task', defined({ subagent_type: input.agent ?? input.subagent_type, description: input.description, prompt: input.prompt })],
+  todowrite: (input) => ['TodoWrite', input],
+  question: (input) => [
+    'AskUserQuestion',
+    {
+      ...input,
+      questions: isList(input.questions)
+        ? input.questions.map((question) => {
+            const { multiple, ...q } = fieldsIn(present(question, 'question'));
+            return defined({ ...q, multiSelect: multiple });
+          })
+        : input.questions,
+    },
+  ],
+  skill: (input) => ['Skill', defined({ skill: input.id ?? input.name })],
 };
 
 /** A tool part of a message, as Claude Code would name the tool and its arguments. */

@@ -14,19 +14,7 @@ import { act, useProjectTree } from '@/projects/queries';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { colors, spacing } from '@/theme';
-import {
-  PLAN_GROUPS,
-  PLAN_SORTS,
-  filterPlans,
-  groupPlans,
-  loadPlanListPrefs,
-  planFilterChoices,
-  planPlaceLabel,
-  savePlanListPrefs,
-  sortPlans,
-  type Plan,
-  type PlanListPrefs,
-} from '@axiboard/shared/plans-list-model';
+import { PLAN_GROUPS, PLAN_SORTS, filterPlans, groupPlans, loadPlanListPrefs, planFilterChoices, planPlaceLabel, savePlanListPrefs, sortPlans, type Plan, type PlanListPrefs } from '@axiboard/shared/plans-list-model';
 import type { LocatedFile } from '@axiboard/shared/remote/dto-files';
 
 type Menu = 'group' | 'sort' | 'project' | null;
@@ -97,15 +85,16 @@ export default function PlansScreen() {
     if (menu === 'group') return PLAN_GROUPS.map(([value, text]) => ({ label: text, onPress: () => choose({ group: value }) }));
     if (menu === 'sort') return PLAN_SORTS.map(([value, text]) => ({ label: text, onPress: () => choose({ sort: value }) }));
     if (menu === 'project') {
-      return [{ label: 'All projects', onPress: () => choose({ project: 'all' }) },
-        ...projects.map((p) => ({ label: p.label, hint: String(p.count), onPress: () => choose({ project: p.value }) }))];
+      return [{ label: 'All projects', onPress: () => choose({ project: 'all' }) }, ...projects.map((p) => ({ label: p.label, hint: String(p.count), onPress: () => choose({ project: p.value }) }))];
     }
     return [];
   };
 
   const chip = (key: Exclude<Menu, null>, text: string) => (
     <Pressable key={key} onPress={() => setMenu(key)} style={styles.chip} accessibilityRole="button">
-      <Text style={styles.chipText} numberOfLines={1}>{text}</Text>
+      <Text style={styles.chipText} numberOfLines={1}>
+        {text}
+      </Text>
     </Pressable>
   );
 
@@ -130,30 +119,31 @@ export default function PlansScreen() {
         renderSectionHeader={({ section }) => (section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null)}
         renderItem={({ item }) => (
           <View style={styles.line}>
-          <Pressable
-            onPress={() => open(item)}
-            onLongPress={canAdopt ? () => setAdopting(item) : undefined}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={item.title || item.filename}
-          >
-            <Text style={styles.title} numberOfLines={2}>{item.title || item.filename}</Text>
-            <Text style={styles.meta} numberOfLines={1}>
-              {[planPlaceLabel(item, prefs.group), item.modified ? new Date(item.modified).toLocaleDateString() : null].filter(Boolean).join(' · ')}
-            </Text>
-          </Pressable>
-          {canAdopt ? (
-            <Pressable onPress={() => setAdopting(item)} hitSlop={10} style={styles.more} accessibilityRole="button" accessibilityLabel={`Adopt ${item.title || item.filename} into a project`}>
-              <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
+            <Pressable onPress={() => open(item)} onLongPress={canAdopt ? () => setAdopting(item) : undefined} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={item.title || item.filename}>
+              <Text style={styles.title} numberOfLines={2}>
+                {item.title || item.filename}
+              </Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {[planPlaceLabel(item, prefs.group), item.modified ? new Date(item.modified).toLocaleDateString() : null].filter(Boolean).join(' · ')}
+              </Text>
             </Pressable>
-          ) : null}
+            {canAdopt ? (
+              <Pressable onPress={() => setAdopting(item)} hitSlop={10} style={styles.more} accessibilityRole="button" accessibilityLabel={`Adopt ${item.title || item.filename} into a project`}>
+                <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
+              </Pressable>
+            ) : null}
           </View>
         )}
       />
       <Sheet
         visible={!!adopting}
         title="Adopt into project"
-        options={targets.map((p) => ({ label: p.name, onPress: () => { if (adopting) adopt(adopting, p); } }))}
+        options={targets.map((p) => ({
+          label: p.name,
+          onPress: () => {
+            if (adopting) adopt(adopting, p);
+          },
+        }))}
         onClose={() => setAdopting(null)}
       />
       <Sheet visible={!!menu} title={menu === 'group' ? 'Group' : menu === 'sort' ? 'Sort' : 'Project'} options={menuOptions()} onClose={() => setMenu(null)} />

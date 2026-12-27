@@ -18,9 +18,14 @@ export function Timeline({ projectId, session, round }: Readonly<{ projectId: st
   return (
     <div className="ac-timeline">
       <div className="ac-timeline-bar">
-        <label className="ws-check"><input type="checkbox" checked={onlyErrors} onChange={event => setOnlyErrors(event.currentTarget.checked)} />Only errors</label>
+        <label className="ws-check">
+          <input type="checkbox" checked={onlyErrors} onChange={(event) => setOnlyErrors(event.currentTarget.checked)} />
+          Only errors
+        </label>
         <span className="ws-flex"></span>
-        <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => openConversation(session.sessionId, session.title)}>Open the conversation</button>
+        <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => openConversation(session.sessionId, session.title)}>
+          Open the conversation
+        </button>
       </div>
       <AgentFilter agents={pages.agents} value={agent} onChange={setAgent} />
       <ActionList pages={pages} onShow={({ callId, at }) => openConversation(session.sessionId, session.title, { id: callId, at })} empty={agent ? 'No action matches.' : nothing} />

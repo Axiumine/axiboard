@@ -59,7 +59,7 @@ test('the command reports each problem to GitHub Actions and fails, or names the
   assert.deepEqual(lines.splice(0), ['latest-mac.yml: the files are those it describes\n']);
   assert.equal(await main([dist(t, 'latest-mac.yml', MAC.slice(1))], { write, version: VERSION }), 1);
   assert.deepEqual(lines.splice(0), ['::error::latest-mac.yml has no -arm64.zip\n']);
-  assert.equal(await main([], { write, cwd: path.dirname(dist(t, 'latest.yml', [])) }), 1, 'dist, at the package\'s version');
+  assert.equal(await main([], { write, cwd: path.dirname(dist(t, 'latest.yml', [])) }), 1, "dist, at the package's version");
 });
 
 test('run as a command, its exit status says it', (t) => {

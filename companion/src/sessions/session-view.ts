@@ -23,8 +23,11 @@ export function useOpeningView(sessionId: string, asked: SessionView | undefined
   const twoPanes = useTwoPanes();
   const desktopLike = ON_COMPUTER || (twoPanes && hasSidebar());
   const opening: SessionView = asked ?? remembered ?? (desktopLike && running ? 'terminal' : 'chat');
-  const remember = useCallback((view: SessionView) => {
-    if (projectId) useProjectUiStore.getState().patch(projectId, { sessionView: view });
-  }, [projectId]);
+  const remember = useCallback(
+    (view: SessionView) => {
+      if (projectId) useProjectUiStore.getState().patch(projectId, { sessionView: view });
+    },
+    [projectId],
+  );
   return { opening, remember };
 }

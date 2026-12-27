@@ -18,8 +18,7 @@ export interface NewFolder {
   note: string;
 }
 
-const newFolder = (path: string, git: FolderGitAnswer | null, mode: NewFolder['mode']): NewFolder =>
-  ({ path, mode, branch: '', git, envFiles: [], copyEnv: [], note: '' });
+const newFolder = (path: string, git: FolderGitAnswer | null, mode: NewFolder['mode']): NewFolder => ({ path, mode, branch: '', git, envFiles: [], copyEnv: [], note: '' });
 
 /** What Create sends for the folders. */
 export function folderSpecs(folders: NewFolder[], sharedBranch: boolean) {
@@ -47,13 +46,20 @@ export function useNewFolders() {
 
   const read = async (path: string) => {
     if (!canAsk) return;
-    const [git, env] = await Promise.all([
-      request<FolderGitAnswer>('get-folder-git-status', [path]).catch(() => ({ git: false })),
-      canReadEnv ? request<WorktreeEnvFiles>('list-folder-env-files', [path]).catch(() => null) : null,
-    ]);
-    setFolders((all) => all.map((f) => (f.path !== path ? f : {
-      ...f, git, envFiles: env?.files || [], copyEnv: env?.defaults || [], mode: f.mode ?? (git?.git ? null : 'in-place'),
-    })));
+    const [git, env] = await Promise.all([request<FolderGitAnswer>('get-folder-git-status', [path]).catch(() => ({ git: false })), canReadEnv ? request<WorktreeEnvFiles>('list-folder-env-files', [path]).catch(() => null) : null]);
+    setFolders((all) =>
+      all.map((f) =>
+        f.path !== path
+          ? f
+          : {
+              ...f,
+              git,
+              envFiles: env?.files || [],
+              copyEnv: env?.defaults || [],
+              mode: f.mode ?? (git?.git ? null : 'in-place'),
+            },
+      ),
+    );
   };
 
   const append = (paths: string[]) => {

@@ -8,9 +8,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {
-  OUTPUTS, SETTINGS, enable, jobsOf, quiet, rig, stageOf, until, untilAsync,
-} = require('../testing/factory-wiring-rig');
+const { OUTPUTS, SETTINGS, enable, jobsOf, quiet, rig, stageOf, until, untilAsync } = require('../testing/factory-wiring-rig');
 
 const KEY = 'sk-or-v1-0123456789abcdef0123';
 const FREE = 'openrouter/z-ai/glm-test:free';
@@ -73,7 +71,10 @@ test('the model list of OpenRouter comes through the global fetch, on the reques
   assert.deepEqual(r.fetched, [], 'nothing leaves at start-up');
   await offer(r);
   const answer = await r.ipc.invoke('factory-models', 'openrouter', { refresh: true });
-  assert.equal(answer.models.some((one) => one.id === 'z-ai/glm-test:free' && one.free), true);
+  assert.equal(
+    answer.models.some((one) => one.id === 'z-ai/glm-test:free' && one.free),
+    true,
+  );
   assert.equal(r.fetched[0][0], 'https://openrouter.ai/api/v1/models');
   assert.deepEqual(await r.ipc.invoke('factory-models', 'nope', {}), { error: 'Only OpenRouter has a model list.' });
 });
@@ -88,7 +89,15 @@ test('a stage given to OpenCode runs opencode through the shell with the saved k
   assert.equal(opencode.env.OPENROUTER_API_KEY, KEY);
   assert.ok(opencode.args.includes(FREE));
   assert.match(opencode.stdin, /There is no code graph for this run: find your way with your own file tools/);
-  assert.deepEqual(jobsOf(r)[0].runs.slice(0, 2).map((run) => [run.stage, run.provider, run.model]), [['intake', 'opencode', FREE], ['spec', 'claude', 'opus']]);
+  assert.deepEqual(
+    jobsOf(r)[0]
+      .runs.slice(0, 2)
+      .map((run) => [run.stage, run.provider, run.model]),
+    [
+      ['intake', 'opencode', FREE],
+      ['spec', 'claude', 'opus'],
+    ],
+  );
 });
 
 test('a limit that OpenRouter reports in a run pauses OpenCode alone: the job waits, Claude Code and Codex are not paused', async (t) => {
@@ -119,7 +128,10 @@ test('the spending limit of the key, read from OpenRouter, keeps the stages of O
   assert.equal(waiting.providerQuota.opencode.resetsAt, reset);
   assert.equal(waiting.quota.pausedBy, null);
   assert.equal(cliRuns(r, 'opencode').length, 0);
-  assert.equal(r.fetched.every(([url, headers]) => url === 'https://openrouter.ai/api/v1/key' && headers.authorization === `Bearer ${KEY}`), true);
+  assert.equal(
+    r.fetched.every(([url, headers]) => url === 'https://openrouter.ai/api/v1/key' && headers.authorization === `Bearer ${KEY}`),
+    true,
+  );
 });
 
 test('with no consent no opencode or codex process starts and no request leaves for openrouter.ai: the stages run on Claude Code', async (t) => {
@@ -142,7 +154,13 @@ test('a patch of the settings replaces the providers and their models whole, so 
   await enable(r, SETTINGS);
   const save = async (patch) => (await r.ipc.invoke('save-factory-settings', 'p1', patch)).settings;
   const two = await save({ providers: { intake: 'codex', spec: 'opencode' }, providerModels: { intake: 'a', spec: 'b' } });
-  assert.deepEqual([two.providers, two.providerModels], [{ intake: 'codex', spec: 'opencode' }, { intake: 'a', spec: 'b' }]);
+  assert.deepEqual(
+    [two.providers, two.providerModels],
+    [
+      { intake: 'codex', spec: 'opencode' },
+      { intake: 'a', spec: 'b' },
+    ],
+  );
   const one = await save({ providers: { intake: 'codex' }, providerModels: { intake: 'a' } });
   assert.deepEqual([one.providers, one.providerModels], [{ intake: 'codex' }, { intake: 'a' }]);
   const none = await save({ providers: {}, providerModels: {} });
@@ -155,7 +173,8 @@ test('a consent that is taken back puts its stages back on Claude Code, whatever
   const r = await opencodeRig(t, { codex: process.execPath });
   r.store.saveSettings('p1', {
     ...r.store.settings('p1'),
-    providers: { intake: 'opencode', spec: 'codex' }, providerModels: { intake: FREE, spec: 'gpt-x' },
+    providers: { intake: 'opencode', spec: 'codex' },
+    providerModels: { intake: FREE, spec: 'gpt-x' },
     providerConsents: { opencode: WHEN, codex: WHEN },
   });
   assert.deepEqual(await action(r, { op: 'provider-consent', provider: 'opencode', on: false }), { ok: true });
@@ -171,7 +190,9 @@ test('a consent that is taken back puts its stages back on Claude Code, whatever
 async function askServer(spec, method, params, token = spec.env.AXIBOARD_GRAPH_TOKEN) {
   const config = JSON.parse(spec.args[spec.args.indexOf('--mcp-config') + 1]).mcpServers['codebase-memory-mcp'];
   const answer = await fetch(config.url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   return { status: answer.status, json: answer.status === 200 ? await answer.json() : null };
 }
@@ -189,7 +210,10 @@ test('the code graph is read by Claude Code only: its server is in the run, conf
   };
   const during = [];
   const claude = rig(t, {
-    graphs: graph, cbmBinary: '/opt/bin/cbm', cbm: ask, cbmTools: CBM_TOOLS,
+    graphs: graph,
+    cbmBinary: '/opt/bin/cbm',
+    cbm: ask,
+    cbmTools: CBM_TOOLS,
     duringRun: async (spec) => {
       if (spec.binary !== '/opt/bin/claude' || !spec.args.includes('--mcp-config')) return;
       during.push({
@@ -221,7 +245,10 @@ test('the code graph is read by Claude Code only: its server is in the run, conf
   assert.match(first.another.content[0].text, /Do not pass "project"/);
   assert.equal(first.listing.isError, true);
   assert.equal(first.wrong, 401);
-  assert.deepEqual(claude.cbm.filter(([tool]) => tool === 'search_graph').map(([, args]) => args.project), ['repo-graph', ...Array(claude.cbm.filter(([tool]) => tool === 'search_graph').length - 1).fill('repo-graph')]);
+  assert.deepEqual(
+    claude.cbm.filter(([tool]) => tool === 'search_graph').map(([, args]) => args.project),
+    ['repo-graph', ...Array(claude.cbm.filter(([tool]) => tool === 'search_graph').length - 1).fill('repo-graph')],
+  );
   // The run is over: its token is dead.
   assert.equal((await askServer(first.spec, 'ping', {})).status, 401);
   claude.factory.stop();
@@ -236,7 +263,10 @@ test('the code graph is read by Claude Code only: its server is in the run, conf
   const [own] = cliRuns(codex, 'codex');
   assert.match(own.stdin, /There is no code graph for this run: find your way with your own file tools/);
   assert.doesNotMatch(own.stdin, /repo-graph/);
-  assert.equal(own.args.some((arg) => String(arg).includes('codebase-memory')), false);
+  assert.equal(
+    own.args.some((arg) => String(arg).includes('codebase-memory')),
+    false,
+  );
 });
 
 test('at start the graphs of worktrees that are gone are deleted, and only those; a failure of CBM is logged and the engine starts', async (t) => {
@@ -249,10 +279,18 @@ test('at start the graphs of worktrees that are gone are deleted, and only those
   fs.mkdirSync(path.join(r.dataDir, 'factory', 'worktrees'), { recursive: true });
   r.factory.start();
   await until(() => r.cbm.some(([tool]) => tool === 'delete_project'), 'the sweep');
-  assert.deepEqual(r.cbm.filter(([tool]) => tool === 'delete_project'), [['delete_project', { project: 'wt-gone' }]]);
+  assert.deepEqual(
+    r.cbm.filter(([tool]) => tool === 'delete_project'),
+    [['delete_project', { project: 'wt-gone' }]],
+  );
   r.factory.stop();
 
-  const broken = rig(t, { cbmBinary: '/opt/bin/cbm', cbm: () => { throw new Error('CBM is down'); } });
+  const broken = rig(t, {
+    cbmBinary: '/opt/bin/cbm',
+    cbm: () => {
+      throw new Error('CBM is down');
+    },
+  });
   fs.mkdirSync(path.join(broken.dataDir, 'factory', 'worktrees'), { recursive: true });
   broken.factory.start();
   await until(() => broken.warned.some((line) => line[0] === '[factory] code graph sweep' && line[1] instanceof Error), 'the warning');
@@ -261,7 +299,10 @@ test('at start the graphs of worktrees that are gone are deleted, and only those
 
 test('a folder the Node Knowledge tab keeps no graph of, or one not indexed yet, gives the runs no graph', async (t) => {
   const quiet = () => ({ projects: [] });
-  for (const graphs of [{ names: {}, indexed: {} }, { names: { '/repo': 'repo-graph' }, indexed: {} }]) {
+  for (const graphs of [
+    { names: {}, indexed: {} },
+    { names: { '/repo': 'repo-graph' }, indexed: {} },
+  ]) {
     const r = rig(t, { graphs, cbmBinary: '/opt/bin/cbm', cbm: quiet });
     await enable(r, SETTINGS);
     await action(r, { op: 'enqueue', keys: ['todo:t1'] });
@@ -272,7 +313,7 @@ test('a folder the Node Knowledge tab keeps no graph of, or one not indexed yet,
   }
 });
 
-test('a folder that asks for the graph of each worktree has one made after the setup, by the app\'s CBM', async (t) => {
+test("a folder that asks for the graph of each worktree has one made after the setup, by the app's CBM", async (t) => {
   const r = rig(t, {
     cbmBinary: '/opt/bin/cbm',
     graphs: { names: { '/repo': 'repo-graph' }, indexed: { '/repo': true } },
@@ -296,7 +337,10 @@ test('the first stage on Codex after the app started waits for the probe of Code
   await action(r, { op: 'enqueue', keys: ['todo:t1'] });
   await until(() => cliRuns(r, 'codex').length > 0, 'a run of codex');
   await until(() => jobsOf(r).some((one) => one.stage === 'pr-ready'), 'pr-ready');
-  assert.equal(jobsOf(r).some((one) => /Checking Codex/.test(one.error ?? '')), false);
+  assert.equal(
+    jobsOf(r).some((one) => /Checking Codex/.test(one.error ?? '')),
+    false,
+  );
 });
 
 test('OpenCode is off until a project offers it: no opencode process, no program or version shown, no request to openrouter.ai, no model list, no key saved', async (t) => {
@@ -347,7 +391,7 @@ test('Claude Code that stops on its usage limit pauses Claude Code until the tim
   assert.equal((await state(r)).providerPause, undefined, 'the pause lifted by itself');
 });
 
-test('a builder on Codex is denied the app\'s data folder but for factory/, which holds its worktree', async (t) => {
+test("a builder on Codex is denied the app's data folder but for factory/, which holds its worktree", async (t) => {
   const layout = (args) => (args.includes('--git-common-dir') ? { code: 0, stdout: '/repo/.git\n/repo/.git/worktrees/001\n', stderr: '' } : undefined);
   const r = rig(t, { codex: process.execPath, codexRuns: [OUTPUTS.build], runs: Object.values(OUTPUTS).slice(0, 2), codexUsage: USAGE, git: layout });
   await enable(r, { ...SETTINGS, providers: { build: 'codex' } });

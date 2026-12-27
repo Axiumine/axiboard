@@ -41,7 +41,9 @@ function expandHome(filePath: string): string {
 function realFolders(listed: string[]): RealFolder[] {
   const folders: RealFolder[] = [];
   for (const folder of listed) {
-    try { folders.push({ folder, real: fs.realpathSync(folder) }); } catch {
+    try {
+      folders.push({ folder, real: fs.realpathSync(folder) });
+    } catch {
       // A folder that is gone holds nothing.
     }
   }
@@ -52,10 +54,7 @@ function realFolders(listed: string[]): RealFolder[] {
 /** The paths a mention can be: itself when absolute, else in the session's folder (`cwd`), then in each folder. */
 function candidatesFor(wanted: string, cwd: unknown, folders: RealFolder[]): string[] {
   if (path.isAbsolute(wanted)) return [wanted];
-  return [
-    ...(typeof cwd === 'string' && path.isAbsolute(cwd) ? [path.resolve(cwd, wanted)] : []),
-    ...folders.map(({ folder }) => path.resolve(folder, wanted)),
-  ];
+  return [...(typeof cwd === 'string' && path.isAbsolute(cwd) ? [path.resolve(cwd, wanted)] : []), ...folders.map(({ folder }) => path.resolve(folder, wanted))];
 }
 
 /** The first candidate that is in one of the folders; `outside` says that one was there, but in none of them. */
@@ -63,9 +62,16 @@ function firstInside(candidates: string[], folders: RealFolder[]): { found: Loca
   let outside = false;
   for (const candidate of candidates) {
     let real: string;
-    try { real = fs.realpathSync(candidate); } catch { continue; }
+    try {
+      real = fs.realpathSync(candidate);
+    } catch {
+      continue;
+    }
     const match = folders.find(({ real: folder }) => isInside(folder, real));
-    if (!match) { outside = true; continue; }
+    if (!match) {
+      outside = true;
+      continue;
+    }
     const type = fs.statSync(real).isDirectory() ? 'directory' : 'file';
     return { found: { ok: true, root: match.folder, relativePath: path.relative(match.real, real), type }, outside };
   }
@@ -83,7 +89,7 @@ function searchOrder(cwd: unknown, folders: RealFolder[], listed: string[]): str
       // A session's folder that is gone is not searched.
     }
   }
-  for (const folder of listed) if (folders.some(entry => entry.folder === folder)) searched.push(folder);
+  for (const folder of listed) if (folders.some((entry) => entry.folder === folder)) searched.push(folder);
   return searched;
 }
 
@@ -92,7 +98,11 @@ async function locateByName(name: string, searched: string[], folders: RealFolde
   const placed: LocatedFile[] = [];
   for (const match of await findFilesByName(name, searched)) {
     let real: string;
-    try { real = fs.realpathSync(match.filePath); } catch { continue; }
+    try {
+      real = fs.realpathSync(match.filePath);
+    } catch {
+      continue;
+    }
     const owner = folders.find(({ real: folder }) => isInside(folder, real));
     if (owner) placed.push({ root: owner.folder, relativePath: path.relative(owner.real, real) });
   }

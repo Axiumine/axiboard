@@ -14,8 +14,14 @@ const { createRig } = require('../testing/factory-engine-rig');
 const { createGitOps } = require(srcPaths.file('src/main/factory/git-ops.ts'));
 
 const GIT_ENV = {
-  PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_SYSTEM: os.devNull,
-  GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid',
+  PATH: process.env.PATH,
+  HOME: os.tmpdir(),
+  GIT_CONFIG_GLOBAL: os.devNull,
+  GIT_CONFIG_SYSTEM: os.devNull,
+  GIT_AUTHOR_NAME: 'T',
+  GIT_AUTHOR_EMAIL: 't@example.invalid',
+  GIT_COMMITTER_NAME: 'T',
+  GIT_COMMITTER_EMAIL: 't@example.invalid',
 };
 
 /** Real git, never throwing for a non-zero code. */
@@ -29,21 +35,33 @@ async function realGit(args, cwd) {
 function makeRepo(t) {
   const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-secrets-')));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
-  const sh = async (...args) => { const { code, stderr } = await realGit(args, repo); assert.equal(code, 0, stderr); };
+  const sh = async (...args) => {
+    const { code, stderr } = await realGit(args, repo);
+    assert.equal(code, 0, stderr);
+  };
   const write = (file, content) => fs.writeFileSync(path.join(repo, file), content);
-  const commit = async (message) => { await sh('add', '-A'); await sh('commit', '-q', '-m', message); };
+  const commit = async (message) => {
+    await sh('add', '-A');
+    await sh('commit', '-q', '-m', message);
+  };
   return { repo, sh, write, commit, ops: createGitOps(realGit) };
 }
 
 test('a commit with a file that may hold a secret never leaves the computer: the builder takes it out, then the branch is sent', async () => {
   const h = createRig();
   h.enable();
-  const added = [['src/a.ts', 'config/.env', 'certs/site.pem', '.env.example'], ['src/a.ts', '.env.example']];
+  const added = [
+    ['src/a.ts', 'config/.env', 'certs/site.pem', '.env.example'],
+    ['src/a.ts', '.env.example'],
+  ];
   let looks = 0;
   h.deps.gitOps.addedPaths = async () => added[Math.min(looks++, 1)];
   const { build } = h.deps.stages.impl;
   let sentBefore = null;
-  h.deps.stages.impl.build = async (job, input) => { sentBefore = [h.names('push').length, h.names('createDraftPr').length, h.names('runGate').length]; return build(job, input); };
+  h.deps.stages.impl.build = async (job, input) => {
+    sentBefore = [h.names('push').length, h.names('createDraftPr').length, h.names('runGate').length];
+    return build(job, input);
+  };
   h.job({ stage: 'gate', round: 1, worktree: '/wt/job', branch: 'job/001-job' });
   await h.settle();
   assert.deepEqual(sentBefore, [0, 0, 0], 'nothing was checked or sent before the builder had it back');

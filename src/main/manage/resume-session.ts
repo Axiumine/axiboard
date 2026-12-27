@@ -28,7 +28,7 @@ const KEEPS_NAME = 'That session is already in your squad and keeps its name: le
 const PLACE = ['cli', 'folder', 'projectId', 'project', 'trackId', 'track', 'worktree'] as const;
 
 /** The arguments of start_session that are read here. */
-export type ResumeArgs = Partial<Record<typeof PLACE[number] | 'resume' | 'forkFrom' | 'name' | 'model' | 'effort', string>>;
+export type ResumeArgs = Partial<Record<(typeof PLACE)[number] | 'resume' | 'forkFrom' | 'name' | 'model' | 'effort', string>>;
 
 /** The session to go on from. */
 interface Source {
@@ -101,7 +101,7 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
   private named(caller: Caller, args: ResumeArgs): { id: string; forks: boolean } {
     const { reads, refuse } = this.deps;
     if (args.resume !== undefined && args.forkFrom !== undefined) refuse(BOTH);
-    const extra = PLACE.find(key => args[key] !== undefined);
+    const extra = PLACE.find((key) => args[key] !== undefined);
     if (extra) refuse(`"${extra}" does not go with "resume" or "forkFrom": the session keeps its own folder and CLI.`);
     return { id: reads.readableId(caller, String(args.forkFrom ?? args.resume)), forks: args.forkFrom !== undefined };
   }
@@ -142,8 +142,7 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
   /** The folder must still be one of a project that is open, or the caller's own. */
   private checkFolder(folder: string, callerFolder: string): void {
     const { projects, hasFolder, refuse } = this.deps;
-    const owned = folder === callerFolder || projects.listProjects()
-      .some(project => project.status !== 'done' && hasFolder(project, folder));
+    const owned = folder === callerFolder || projects.listProjects().some((project) => project.status !== 'done' && hasFolder(project, folder));
     if (!owned) refuse(`The folder of that session, ${folder}, is not in a project any more.`);
   }
 
@@ -164,9 +163,15 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
 
   private async launch({ id, forks }: Source, prompt: string, options: Record<string, unknown>, link: LaunchLink): Promise<string> {
     const { launcher, live, refuse } = this.deps;
-    const launched = await launcher.launch({
-      mode: forks ? 'fork' : 'resume', sessionId: id, initialPrompt: startingPrompt(prompt), options,
-    }, { launch: link });
+    const launched = await launcher.launch(
+      {
+        mode: forks ? 'fork' : 'resume',
+        sessionId: id,
+        initialPrompt: startingPrompt(prompt),
+        options,
+      },
+      { launch: link },
+    );
     if (launched.error) refuse(launched.error);
     if (launched.alreadyRunning) refuse(OPENED_MEANWHILE);
     // Either id may have changed during the launch.

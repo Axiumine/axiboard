@@ -26,7 +26,16 @@ export interface ActionPages {
   retry: () => void;
 }
 
-interface State { key: string; actions: ActivityAction[]; titles: Partial<Record<string, string>>; more: boolean; agents: ActivityAgentCount[]; loading: boolean; loadingMore: boolean; error: string | null }
+interface State {
+  key: string;
+  actions: ActivityAction[];
+  titles: Partial<Record<string, string>>;
+  more: boolean;
+  agents: ActivityAgentCount[];
+  loading: boolean;
+  loadingMore: boolean;
+  error: string | null;
+}
 const START = (key: string, agents: ActivityAgentCount[] = []): State => ({ key, actions: [], titles: {}, more: false, agents, loading: true, loadingMore: false, error: null });
 
 /** A page's answer, or the reason there is none. */
@@ -54,15 +63,15 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
     let live = true;
     const same = latest.current.state.key === key;
     // A new search starts from nothing; the same one read again keeps what shows until the answer replaces it.
-    if (!same) setState(before => START(key, before.agents));
+    if (!same) setState((before) => START(key, before.agents));
     const limit = same ? Math.min(PAGE_MAX, Math.max(PAGE, latest.current.state.actions.length)) : PAGE;
-    void ask(projectId, { ...latest.current.search, limit }).then(page => {
+    void ask(projectId, { ...latest.current.search, limit }).then((page) => {
       if (!live) return;
-      setState(before => (typeof page === 'string'
-        ? { ...before, key, loading: false, loadingMore: false, error: page }
-        : { key, actions: page.actions, titles: page.titles ?? {}, more: page.more, agents: page.agents ?? [], loading: false, loadingMore: false, error: null }));
+      setState((before) => (typeof page === 'string' ? { ...before, key, loading: false, loadingMore: false, error: page } : { key, actions: page.actions, titles: page.titles ?? {}, more: page.more, agents: page.agents ?? [], loading: false, loadingMore: false, error: null }));
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [projectId, key, round, tries]);
 
   const showMore = useCallback(() => {
@@ -70,20 +79,18 @@ export function useActionPages(projectId: string, search: ActivitySearch, round:
     const last = shown.actions.at(-1);
     if (!shown.more || asking.current || !last) return;
     asking.current = true;
-    setState(before => ({ ...before, loadingMore: true, error: null }));
-    void ask(projectId, { ...asked, after: last.id, limit: PAGE }).then(page => {
+    setState((before) => ({ ...before, loadingMore: true, error: null }));
+    void ask(projectId, { ...asked, after: last.id, limit: PAGE }).then((page) => {
       asking.current = false;
       // Another search was made while this page came, or the list was read again: this page is of another list.
       if (latest.current.key !== wanted || latest.current.round !== begun) return;
-      setState(before => (typeof page === 'string'
-        ? { ...before, loadingMore: false, error: page }
-        : { ...before, actions: [...before.actions, ...page.actions], titles: { ...before.titles, ...page.titles }, more: page.more, loadingMore: false }));
+      setState((before) => (typeof page === 'string' ? { ...before, loadingMore: false, error: page } : { ...before, actions: [...before.actions, ...page.actions], titles: { ...before.titles, ...page.titles }, more: page.more, loadingMore: false }));
     });
   }, [projectId]);
 
   const retry = useCallback(() => {
-    setState(before => ({ ...before, loading: before.actions.length === 0, error: null }));
-    setTries(before => before + 1);
+    setState((before) => ({ ...before, loading: before.actions.length === 0, error: null }));
+    setTries((before) => before + 1);
   }, []);
   // For one render after a new search, what is there is the old one's: nothing of it is shown.
   const shown = state.key === key ? state : START(key, state.agents);

@@ -5,17 +5,23 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ann, nth, setUpApi, tearDownApi } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
-import {
-  Dotted, ErrorBlock, Loading, OpenOnGitlab, PageHead, Pager, Status, Who, openOutside,
-} from './parts';
+import { Dotted, ErrorBlock, Loading, OpenOnGitlab, PageHead, Pager, Status, Who, openOutside } from './parts';
 
 let api: Api;
-beforeEach(() => { api = setUpApi(); });
+beforeEach(() => {
+  api = setUpApi();
+});
 afterEach(tearDownApi);
 
 describe('what a read shows', () => {
   test('a state has its icon and words, and the loading line says what is read', () => {
-    const { container } = render(<><Status status="failed" /><Status status="failed" allowFailure /><Loading text="Reading x…" /></>);
+    const { container } = render(
+      <>
+        <Status status="failed" />
+        <Status status="failed" allowFailure />
+        <Loading text="Reading x…" />
+      </>,
+    );
     const icons = container.querySelectorAll('.act-state');
     expect([nth([...icons], 0).getAttribute('aria-label'), nth([...icons], 1).getAttribute('aria-label')]).toEqual(['failed', 'failed, and allowed to fail']);
     expect(container.querySelector('.git-loading')?.textContent).toBe('Reading x…');
@@ -48,7 +54,11 @@ describe('links and heads', () => {
 
   test('a head has what it is given and nothing else', () => {
     const back = vi.fn();
-    const { container, rerender } = render(<PageHead title="Pipeline" sub="running" icon={<b>icon</b>} onBack={back}><button type="button">Act</button></PageHead>);
+    const { container, rerender } = render(
+      <PageHead title="Pipeline" sub="running" icon={<b>icon</b>} onBack={back}>
+        <button type="button">Act</button>
+      </PageHead>,
+    );
     expect(container.textContent).toBe('iconPipelinerunningAct');
     fireEvent.click(screen.getByLabelText('Back'));
     expect(back).toHaveBeenCalledTimes(1);

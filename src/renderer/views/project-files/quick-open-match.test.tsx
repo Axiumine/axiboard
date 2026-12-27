@@ -3,8 +3,8 @@
 import { describe, expect, test } from 'vitest';
 import { matchFiles } from './quick-open-match';
 
-const files = ['src/view.ts', 'src/ChatView.tsx', 'view/index.ts', 'backend/prod_env.env', 'backend/.env', 'docs/my file.md', 'a/view.ts'].map(rel => ({ folder: '/p', rel }));
-const found = (query: string, limit?: number): string[] => matchFiles(files, query, limit).map(file => file.rel);
+const files = ['src/view.ts', 'src/ChatView.tsx', 'view/index.ts', 'backend/prod_env.env', 'backend/.env', 'docs/my file.md', 'a/view.ts'].map((rel) => ({ folder: '/p', rel }));
+const found = (query: string, limit?: number): string[] => matchFiles(files, query, limit).map((file) => file.rel);
 
 describe('the files a query names', () => {
   test('the name first (whole, its start, a part of it), then the path; the shorter path before the longer', () => {
@@ -21,9 +21,9 @@ describe('the files a query names', () => {
   });
 
   test('words are looked for one by one, in the name and then in the path', () => {
-    const some = ['a/p_r_o_d_e_n_v.ts', 'backend/prod/x.env', 'backend/prod_env.env'].map(rel => ({ folder: '/p', rel }));
-    expect(matchFiles(some, 'env prod').map(file => file.rel)).toEqual(['backend/prod_env.env', 'backend/prod/x.env']);
-    expect(matchFiles(some, 'prod env').map(file => file.rel)).toEqual(['backend/prod_env.env', 'backend/prod/x.env', 'a/p_r_o_d_e_n_v.ts']);
+    const some = ['a/p_r_o_d_e_n_v.ts', 'backend/prod/x.env', 'backend/prod_env.env'].map((rel) => ({ folder: '/p', rel }));
+    expect(matchFiles(some, 'env prod').map((file) => file.rel)).toEqual(['backend/prod_env.env', 'backend/prod/x.env']);
+    expect(matchFiles(some, 'prod env').map((file) => file.rel)).toEqual(['backend/prod_env.env', 'backend/prod/x.env', 'a/p_r_o_d_e_n_v.ts']);
   });
 
   test('nothing typed or nothing alike gives nothing, and the list stops at its limit', () => {
@@ -33,6 +33,14 @@ describe('the files a query names', () => {
   });
 
   test('paths as long as each other come in alphabetical order', () => {
-    expect(matchFiles([{ folder: '/p', rel: 'b/x.ts' }, { folder: '/p', rel: 'a/x.ts' }], 'x.ts').map(file => file.rel)).toEqual(['a/x.ts', 'b/x.ts']);
+    expect(
+      matchFiles(
+        [
+          { folder: '/p', rel: 'b/x.ts' },
+          { folder: '/p', rel: 'a/x.ts' },
+        ],
+        'x.ts',
+      ).map((file) => file.rel),
+    ).toEqual(['a/x.ts', 'b/x.ts']);
   });
 });

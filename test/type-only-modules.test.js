@@ -24,10 +24,10 @@ function exportsOf(file) {
   return JSON.parse(run.stdout);
 }
 
-test('the plan\'s row types, which only db.ts and plan-store.ts read, export no value', () => {
+test("the plan's row types, which only db.ts and plan-store.ts read, export no value", () => {
   assert.deepEqual(exportsOf('src/main/plan-types.ts'), []);
 });
 
-test('the phone\'s data types, which the remote API and the phone share, export no value', () => {
+test("the phone's data types, which the remote API and the phone share, export no value", () => {
   assert.deepEqual(exportsOf('shared/src/remote/dto.ts'), []);
 });

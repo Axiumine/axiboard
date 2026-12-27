@@ -34,12 +34,17 @@ function makeDb({ withDelete = false } = {}) {
       });
     },
     getSetting: (key) => rows.settings.get(key) ?? null,
-    setSetting: (key, value) => { rows.settings.set(key, JSON.parse(JSON.stringify(value))); },
+    setSetting: (key, value) => {
+      rows.settings.set(key, JSON.parse(JSON.stringify(value)));
+    },
     listProjects: () => rows.projects.slice(),
     getProject: (id) => rows.projects.find((p) => p.id === id) || null,
     listProjectFolders: (id) => rows.folders.filter((f) => f.projectId === id),
   };
-  if (withDelete) db.deleteSetting = (key) => { rows.settings.delete(key); };
+  if (withDelete)
+    db.deleteSetting = (key) => {
+      rows.settings.delete(key);
+    };
   return db;
 }
 
@@ -69,7 +74,9 @@ function makeClient(/** @type {Record<string, import('./knowledge-fakes').Handle
     calls,
     prompts,
     handlers,
-    setFound: (f) => { found = f; },
+    setFound: (f) => {
+      found = f;
+    },
     resets: 0,
     async call(tool, args = {}, options) {
       calls.push({ tool, args, options });
@@ -82,7 +89,9 @@ function makeClient(/** @type {Record<string, import('./knowledge-fakes').Handle
       return `prompt ${name} for ${args.project}`;
     },
     refresh: () => found,
-    reset() { this.resets += 1; },
+    reset() {
+      this.resets += 1;
+    },
     status: () => ({ running: true, binary: found, server: null, error: null, halted: false }),
   };
 }
@@ -105,15 +114,19 @@ const locator = {
 };
 
 /** Timers that run at once, on the next turn of the loop. */
-const immediateTimers = { setTimeout: (/** @type {() => void} */ fn) => { setImmediate(fn); return 1; }, clearTimeout() {} };
+const immediateTimers = {
+  setTimeout: (/** @type {() => void} */ fn) => {
+    setImmediate(fn);
+    return 1;
+  },
+  clearTimeout() {},
+};
 
 /**
  * Starts the module over fakes. `over` is merged into the context the module
  * is given (a key set to undefined is left out: the module's own default).
  */
-function setup(
-  /** @type {import('./knowledge-fakes').SetupOptions} */ { handlers = {}, projects: list = { p1: ['/work/api', '/work/web'] }, projectExtra = {}, withDelete = false, over = {} } = {},
-) {
+function setup(/** @type {import('./knowledge-fakes').SetupOptions} */ { handlers = {}, projects: list = { p1: ['/work/api', '/work/web'] }, projectExtra = {}, withDelete = false, over = {} } = {}) {
   const db = makeDb({ withDelete });
   for (const [id, folders] of Object.entries(list)) db.addProject(id, folders, projectExtra[id]);
   const client = makeClient(handlers);
@@ -146,6 +159,8 @@ function graphOn(/** @type {FakeDb} */ db, /** @type {string} */ projectId, extr
 }
 
 /** CBM's list_projects table of graphs: [{ name, root_path }]. */
-const listed = (/** @type {unknown[]} */ ...graphs) => () => ({ projects: graphs, has_more: false });
+const listed =
+  (/** @type {unknown[]} */ ...graphs) =>
+  () => ({ projects: graphs, has_more: false });
 
 module.exports = { knowledge, quiet, flush, makeDb, makeClient, locator, registrations, immediateTimers, setup, graphOn, listed };

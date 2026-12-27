@@ -88,7 +88,12 @@ export function createScheduleTables(db: Database.Database): void {
 `);
   db.exec('CREATE INDEX IF NOT EXISTS idx_schedules_project ON schedules(projectId)');
   {
-    const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(schedules)').all().map(c => c.name));
+    const cols = new Set(
+      db
+        .prepare<[], { name: string }>('PRAGMA table_info(schedules)')
+        .all()
+        .map((c) => c.name),
+    );
     for (const column of ['sessionConfig', 'runAt']) if (!cols.has(column)) db.exec(`ALTER TABLE schedules ADD COLUMN ${column} TEXT`);
   }
 }
@@ -140,7 +145,12 @@ const SESSION_META_COLUMNS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 export function reconcileSessionMeta(db: Database.Database): void {
-  const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(session_meta)').all().map(c => c.name));
+  const cols = new Set(
+    db
+      .prepare<[], { name: string }>('PRAGMA table_info(session_meta)')
+      .all()
+      .map((c) => c.name),
+  );
   for (const [column, type] of SESSION_META_COLUMNS) if (!cols.has(column)) db.exec(`ALTER TABLE session_meta ADD COLUMN ${column} ${type}`);
 }
 
@@ -149,7 +159,10 @@ export function tintPinnedSessions(db: Database.Database): void {
   // this database, get theirs here, each one different while the palette lasts.
   const untinted = db.prepare<[], { sessionId: string }>('SELECT sessionId FROM session_meta WHERE starred = 1 AND starTint IS NULL ORDER BY sessionId').all();
   if (untinted.length) {
-    const used = db.prepare<[], { starTint: number }>('SELECT starTint FROM session_meta WHERE starred = 1 AND starTint IS NOT NULL').all().map(r => r.starTint);
+    const used = db
+      .prepare<[], { starTint: number }>('SELECT starTint FROM session_meta WHERE starred = 1 AND starTint IS NOT NULL')
+      .all()
+      .map((r) => r.starTint);
     const setTint = db.prepare<[number, string]>('UPDATE session_meta SET starTint = ? WHERE sessionId = ?');
     db.transaction(() => {
       for (const { sessionId } of untinted) {
@@ -164,7 +177,12 @@ export function tintPinnedSessions(db: Database.Database): void {
 export function reconcileProjects(db: Database.Database): void {
   // Where a project's sessions start by default (null = the project folder).
   // Tracks inherit it unless they set their own cwd.
-  const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(projects)').all().map(c => c.name));
+  const cols = new Set(
+    db
+      .prepare<[], { name: string }>('PRAGMA table_info(projects)')
+      .all()
+      .map((c) => c.name),
+  );
   if (!cols.has('defaultCwd')) db.exec('ALTER TABLE projects ADD COLUMN defaultCwd TEXT');
   // Snooze is an overlay on an active project: the row keeps status 'active'
   // and is hidden from the list while snoozedUntil is in the future. Nothing
@@ -202,7 +220,12 @@ export function createPlanLinkTables(db: Database.Database): void {
 `);
   db.exec('CREATE INDEX IF NOT EXISTS idx_plan_links_project ON plan_links(projectId)');
   {
-    const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(plan_links)').all().map(c => c.name));
+    const cols = new Set(
+      db
+        .prepare<[], { name: string }>('PRAGMA table_info(plan_links)')
+        .all()
+        .map((c) => c.name),
+    );
     // The entry a link is about, once the plan is in the database (plan-store.ts).
     if (!cols.has('entryId')) db.exec('ALTER TABLE plan_links ADD COLUMN entryId TEXT');
   }
@@ -216,7 +239,12 @@ export function createPlanLinkTables(db: Database.Database): void {
 // once, with a backup, and projects.planStore says whether it did.
 export function createPlanTextTables(db: Database.Database): void {
   {
-    const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(projects)').all().map(c => c.name));
+    const cols = new Set(
+      db
+        .prepare<[], { name: string }>('PRAGMA table_info(projects)')
+        .all()
+        .map((c) => c.name),
+    );
     // 'files' until its plan is moved; every project that existed before starts so.
     if (!cols.has('planStore')) db.exec("ALTER TABLE projects ADD COLUMN planStore TEXT DEFAULT 'files'");
   }
@@ -262,7 +290,12 @@ export function createPlanEntryTables(db: Database.Database): void {
 `);
   db.exec('CREATE INDEX IF NOT EXISTS idx_plan_entries_project ON plan_entries(projectId)');
   {
-    const cols = new Set(db.prepare<[], { name: string }>('PRAGMA table_info(plan_entries)').all().map(c => c.name));
+    const cols = new Set(
+      db
+        .prepare<[], { name: string }>('PRAGMA table_info(plan_entries)')
+        .all()
+        .map((c) => c.name),
+    );
     // 1.6 and 1.7 had no archive: what was done there goes into it, once, with the
     // column (one transaction, or a crash in between would leave it all active).
     // Done is plan-store.ts phaseDone: ticked, or no tick of its own and every item ticked.

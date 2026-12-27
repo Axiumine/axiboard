@@ -3,34 +3,8 @@
 // The types of the factory engine: what it is given (EngineDeps) and what it offers (FactoryEngine). The stage
 // runner, the sources and the preflight are described here as structural interfaces, so the engine compiles and runs
 // against any module of that shape.
-import type {
-  ApproveOutput,
-  BuildOutput,
-  GateReport,
-  IntakeOutput,
-  OpinionOutput,
-  ReviewOutput,
-  SpecOutput,
-} from '../../common/factory/outputs';
-import type {
-  FactoryAskAnswer,
-  FactoryAutonomy,
-  FactoryJob,
-  FactoryLevel,
-  FactorySettings,
-  FactorySource,
-  FactoryStage,
-  FactoryState,
-  HumanAction,
-  HumanReason,
-  QuotaView,
-  ProviderStatus,
-  RecoveryMove,
-  ReviewerRole,
-  StageOutcome,
-  StageProvider,
-  WorkItem,
-} from '../../common/factory/types';
+import type { ApproveOutput, BuildOutput, GateReport, IntakeOutput, OpinionOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
+import type { FactoryAskAnswer, FactoryAutonomy, FactoryJob, FactoryLevel, FactorySettings, FactorySource, FactoryStage, FactoryState, HumanAction, HumanReason, QuotaView, ProviderStatus, RecoveryMove, ReviewerRole, StageOutcome, StageProvider, WorkItem } from '../../common/factory/types';
 import type { FactoryQueue } from '../merge-queue/engine';
 import type { AgentStageResult, AgentStageSpec } from './agent-stage';
 import type { FactoryGraph } from './graph';
@@ -205,20 +179,12 @@ interface FactoryEngine {
   tick(): Promise<void>;
   state(projectId: string): FactoryState;
   workItems(projectId: string, source: FactorySource): Promise<WorkItem[]>;
-  enqueue(
-    projectId: string,
-    keys: string[],
-    opts?: { level?: FactoryLevel; folder?: string },
-  ): Promise<{ ok: true; jobs: string[] } | { error: string }>;
+  enqueue(projectId: string, keys: string[], opts?: { level?: FactoryLevel; folder?: string }): Promise<{ ok: true; jobs: string[] } | { error: string }>;
   act(projectId: string, jobId: string, action: HumanAction): Promise<Done>;
   pause(projectId: string, on: boolean): void;
   stopAll(projectId: string): void;
   setMark(projectId: string, key: string, on: boolean): void;
-  consent(
-    projectId: string,
-    what: 'enable' | 'autopilot' | 'merge' | 'unprotected',
-    typed?: string,
-  ): Done;
+  consent(projectId: string, what: 'enable' | 'autopilot' | 'merge' | 'unprotected', typed?: string): Done;
   /** Sets the level of autonomy (see engine-autonomy.ts). */
   setAutonomy(projectId: string, to: FactoryAutonomy, opts?: { typed?: string; runNow?: boolean }): Promise<AutonomyAnswer>;
   /** Adds a bot's login to the ones whose label starts an issue by itself. */
@@ -240,22 +206,4 @@ interface FactoryEngine {
   onPlanChanged(projectId: string): void;
 }
 
-export type {
-  AutonomyAnswer,
-  BuildInput,
-  Done,
-  EngineDeps,
-  FactoryEngine,
-  GitOps,
-  Github,
-  MachineReading,
-  Notice,
-  PreflightResult,
-  Shots,
-  Sources,
-  StageOpts,
-  StageResult,
-  StageRunInfo,
-  StageRunner,
-  StopFacts,
-};
+export type { AutonomyAnswer, BuildInput, Done, EngineDeps, FactoryEngine, GitOps, Github, MachineReading, Notice, PreflightResult, Shots, Sources, StageOpts, StageResult, StageRunInfo, StageRunner, StopFacts };

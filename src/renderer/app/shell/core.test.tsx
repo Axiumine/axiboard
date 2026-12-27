@@ -131,7 +131,9 @@ describe('what the shell remembers', () => {
     expect(rememberedTab()).toBe('projects');
     localStorage.setItem('lastTab', 'stats');
     expect(rememberedTab()).toBe('sessions');
-    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
     expect(rememberedTab()).toBe('sessions');
     get.mockRestore();
     expect(Object.keys(globals)).toEqual(['setActiveSession', 'getExpandedSlugs', 'saveExpandedSlugs', 'rememberedTab']);
@@ -167,7 +169,10 @@ describe('startCore', () => {
     const logElement = document.createElement('div');
     mocks.taskLogViews.set('log', { terminal: logTerminal, element: logElement });
     window.dispatchEvent(new Event('app-theme-changed'));
-    for (const [t, e] of [[terminal, element], [logTerminal, logElement]] as const) {
+    for (const [t, e] of [
+      [terminal, element],
+      [logTerminal, logElement],
+    ] as const) {
       expect(t.options.theme).toBe(mocks.theme);
       expect(t.options.minimumContrastRatio).toBe(4.5);
       expect(e.style.backgroundColor).not.toBe('');

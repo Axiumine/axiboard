@@ -46,8 +46,7 @@ function pageFn(value: unknown, name: string): Fn {
   if (!isFn(value)) throw new TypeError(`${name} is not a function`);
   return value;
 }
-const isConsts = (v: unknown): v is Consts => typeof v === 'object' && v !== null
-  && ['projectsUi', 'PICONS', 'PROJECT_WORKSPACE_TABS', 'PLAN_TABS', 'GROUP_STATE_ORDER', 'GROUP_STATE_LABEL', 'PROJECT_DOT_STATES'].every((key) => key in v);
+const isConsts = (v: unknown): v is Consts => typeof v === 'object' && v !== null && ['projectsUi', 'PICONS', 'PROJECT_WORKSPACE_TABS', 'PLAN_TABS', 'GROUP_STATE_ORDER', 'GROUP_STATE_LABEL', 'PROJECT_DOT_STATES'].every((key) => key in v);
 
 /** Runs a scenario on the legacy code, returns its steps. */
 export async function runLegacy(scenario: Scenario | { results?: Record<string, unknown>; run(d: Driver): Promise<void> }, wanted: Wanted): Promise<unknown[]> {
@@ -55,7 +54,9 @@ export async function runLegacy(scenario: Scenario | { results?: Record<string, 
   const html = `<!doctype html><html><body>${PAGE_BODY}${tags.map((src) => `<script src="${src}"></script>`).join('')}</body></html>`;
   let world!: World;
   const legacy = await golden.loadLegacy({
-    html, results: scenario.results, time: NOW,
+    html,
+    results: scenario.results,
+    time: NOW,
     localStorage: 'localStorage' in scenario ? scenario.localStorage : undefined,
     sessionStorage: 'sessionStorage' in scenario ? scenario.sessionStorage : undefined,
     beforeScripts: (env: { window: Window; document: Document }) => {
@@ -80,12 +81,16 @@ export async function runLegacy(scenario: Scenario | { results?: Record<string, 
     },
     async call(fn, ...args) {
       let out: unknown;
-      await legacy.run(() => { out = Reflect.apply(pageFn(win[fn], fn), win, args); });
+      await legacy.run(() => {
+        out = Reflect.apply(pageFn(win[fn], fn), win, args);
+      });
       return out;
     },
     callSync: (fn, ...args) => Reflect.apply(pageFn(win[fn], fn), win, args),
     async fire(el, type, init = {}) {
-      await legacy.run(w => { el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
+      await legacy.run((w) => {
+        el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
+      });
     },
     click: (el) => driver.fire(el, 'click'),
     tick: (ms) => legacy.tick(ms),

@@ -7,8 +7,13 @@ import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  init: vi.fn(() => Promise.resolve()), load: vi.fn(() => Promise.resolve()), reload: vi.fn(() => Promise.resolve()), paint: vi.fn(),
-  toggleSettings: vi.fn(), selectionItems: vi.fn(() => [{ label: 'x' }]), api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
+  init: vi.fn(() => Promise.resolve()),
+  load: vi.fn(() => Promise.resolve()),
+  reload: vi.fn(() => Promise.resolve()),
+  paint: vi.fn(),
+  toggleSettings: vi.fn(),
+  selectionItems: vi.fn(() => [{ label: 'x' }]),
+  api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
 }));
 vi.mock('./data', () => ({ gitGraphInitProjectFolder: mocks.init, gitGraphLoadGraph: mocks.load, gitGraphReloadSlice: mocks.reload }));
 vi.mock('./paint', () => ({ gitGraphPaint: mocks.paint }));
@@ -16,17 +21,15 @@ vi.mock('./find', () => ({ gitGraphToggleSettings: mocks.toggleSettings }));
 vi.mock('./table', async () => {
   const { createElement } = await import('react');
   return {
-    GitGraphCompareSlot: () => createElement('i', { id: 'compare-slot' }), GitGraphSelectedCount: () => createElement('i', { id: 'selected-count' }),
+    GitGraphCompareSlot: () => createElement('i', { id: 'compare-slot' }),
+    GitGraphSelectedCount: () => createElement('i', { id: 'selected-count' }),
     gitGraphSelectionMenuItems: mocks.selectionItems,
   };
 });
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
 
 import { pageDeps } from './page-deps';
-import {
-  GitGraphCommitButton, GitGraphControlBar, GitGraphHeadBranches, GitGraphProjectFolderButton, gitGraphBranchesLabel, gitGraphHeadName,
-  gitGraphHeadUpstream, gitGraphRunNetworkAction,
-} from './control-bar';
+import { GitGraphCommitButton, GitGraphControlBar, GitGraphHeadBranches, GitGraphProjectFolderButton, gitGraphBranchesLabel, gitGraphHeadName, gitGraphHeadUpstream, gitGraphRunNetworkAction } from './control-bar';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
 import { first, must } from '../../../../testing/must';
@@ -38,15 +41,29 @@ const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true, label: 'Shop', colorKey: 'shop' };
 const API = { path: '/work/api', git: true };
 
-const stateOf = (extra: object = {}): GgState => stateWith({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], remotes: [], branchSelection: 'all', rows: [], showRemoteBranches: false, refSort: undefined, ...extra,
-});
+const stateOf = (extra: object = {}): GgState =>
+  stateWith({
+    repositories: [SHOP],
+    selectedRepo: SHOP.path,
+    selectedRepos: [SHOP.path],
+    remotes: [],
+    branchSelection: 'all',
+    rows: [],
+    showRemoteBranches: false,
+    refSort: undefined,
+    ...extra,
+  });
 
-const multiState = (extra: Record<string, unknown> = {}): GgState => stateOf({
-  repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path],
-  slices: new Map([[SHOP.path, { refs: { heads: [{ name: 'main' }], remotes: [], tags: [{ name: 'v1' }] } }], [API.path, { refs: { heads: [{ name: 'dev' }, { name: 'x' }], remotes: [] } }]]),
-  ...extra,
-});
+const multiState = (extra: Record<string, unknown> = {}): GgState =>
+  stateOf({
+    repositories: [SHOP, API],
+    selectedRepos: [SHOP.path, API.path],
+    slices: new Map([
+      [SHOP.path, { refs: { heads: [{ name: 'main' }], remotes: [], tags: [{ name: 'v1' }] } }],
+      [API.path, { refs: { heads: [{ name: 'dev' }, { name: 'x' }], remotes: [] } }],
+    ]),
+    ...extra,
+  });
 
 function withTab(state: GgState, ui: React.ReactElement, body: HTMLElement = document.body.appendChild(document.createElement('div'))) {
   const ctx = { project, state, body, draw: 1 };
@@ -57,8 +74,12 @@ beforeEach(() => {
   for (const fn of Object.values(mocks)) fn.mockClear();
   Object.assign(pageDeps, {
     gitRepoSelectionOf: (state: { selectedRepos?: string[]; selectedRepo?: string }) => ({ primary: state.selectedRepo, paths: state.selectedRepos ?? [state.selectedRepo] }),
-    gitRepoTabLabel: (repo: { label?: string }) => repo.label ?? '', gitRepoColors: () => ({ shop: '#c00' }),
-    launchTerminalSession: vi.fn(), openCommitDialog: vi.fn(), showContextMenu: vi.fn(), gitGraphIcon: undefined,
+    gitRepoTabLabel: (repo: { label?: string }) => repo.label ?? '',
+    gitRepoColors: () => ({ shop: '#c00' }),
+    launchTerminalSession: vi.fn(),
+    openCommitDialog: vi.fn(),
+    showContextMenu: vi.fn(),
+    gitGraphIcon: undefined,
   });
 });
 afterEach(() => {
@@ -77,12 +98,30 @@ test('the Branches button of one repository says Show All, None, or how many bra
 test('the button of several repositories counts the branches of the filtered ones and the tags chosen, or says Show All', () => {
   expect(gitGraphBranchesLabel(multiState())).toBe('Show All');
   const slices = (extra: [string, Record<string, unknown>][]) => new Map(extra);
-  expect(gitGraphBranchesLabel(multiState({ slices: slices([[SHOP.path, { branchSelection: ['main'], refs: {} }], [API.path, { branchSelection: 'all', refs: { heads: [{ name: 'dev' }, { name: 'x' }], remotes: [] } }]]) }))).toBe('3 branches · 2 repos');
-  expect(gitGraphBranchesLabel(multiState({ slices: slices([[SHOP.path, { branchSelection: ['main'], tagSelection: ['v1'], refs: {} }], [API.path, { branchSelection: [], tagSelection: ['a', 'b'], refs: {} }]]) }))).toBe('1 branch · 2 repos · 3 tags');
+  expect(
+    gitGraphBranchesLabel(
+      multiState({
+        slices: slices([
+          [SHOP.path, { branchSelection: ['main'], refs: {} }],
+          [API.path, { branchSelection: 'all', refs: { heads: [{ name: 'dev' }, { name: 'x' }], remotes: [] } }],
+        ]),
+      }),
+    ),
+  ).toBe('3 branches · 2 repos');
+  expect(
+    gitGraphBranchesLabel(
+      multiState({
+        slices: slices([
+          [SHOP.path, { branchSelection: ['main'], tagSelection: ['v1'], refs: {} }],
+          [API.path, { branchSelection: [], tagSelection: ['a', 'b'], refs: {} }],
+        ]),
+      }),
+    ),
+  ).toBe('1 branch · 2 repos · 3 tags');
   expect(gitGraphBranchesLabel(multiState({ slices: slices([[SHOP.path, { tagSelection: ['v1'], refs: {} }]]) }))).toBe('Show All · 1 tag');
 });
 
-test('the checked-out branch is the view\'s, else the repository\'s, else the commit the head is detached at, else nothing', () => {
+test("the checked-out branch is the view's, else the repository's, else the commit the head is detached at, else nothing", () => {
   expect(gitGraphHeadName({ headBranchName: 'main' })).toBe('main');
   expect(gitGraphHeadName({}, { path: '/r', branch: 'dev' })).toBe('dev');
   expect(gitGraphHeadName({ rawCommits: [{ hash: 'abcdef123456', shortHash: 'abcdef1' }], headHash: 'abcdef123456' }, { path: '/r', detached: true, branch: 'x' })).toBe('detached at abcdef1');
@@ -166,14 +205,18 @@ test('the Commit button is there with staged files, names them and the repositor
   fireEvent.click(first(view.container, '#gg-commit-btn'));
   expect(pageDeps.openCommitDialog).toHaveBeenCalledWith({ projectId: 'p1', repoPath: SHOP.path });
   const nameless = stateOf({ stagedCount: 2, selectedRepo: null });
-  expect(render(<GitGraphCommitButton state={nameless} />).container.querySelector('#gg-commit-btn')?.getAttribute('title')).toBe('Commit the 2 staged files');
+  expect(
+    render(<GitGraphCommitButton state={nameless} />)
+      .container.querySelector('#gg-commit-btn')
+      ?.getAttribute('title'),
+  ).toBe('Commit the 2 staged files');
   const noRepo = stateOf({ stagedCount: 2, selectedRepo: '/gone', repositories: undefined });
   const other = withTab(noRepo, <GitGraphCommitButton state={noRepo} />);
   fireEvent.click(first(other.container, '#gg-commit-btn'));
   expect(pageDeps.openCommitDialog).toHaveBeenCalledTimes(1);
 });
 
-test('the bar\'s buttons act on the tab: Find, Settings, Fetch with the repository\'s prune options, Refresh, Terminal and the Selection menu', () => {
+test("the bar's buttons act on the tab: Find, Settings, Fetch with the repository's prune options, Refresh, Terminal and the Selection menu", () => {
   const state = stateOf({ remotes: [{ name: 'origin' }], repoConfig: { fetchAndPrune: true, fetchAndPruneTags: false }, loading: true, findOpen: false });
   const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
   expect(view.container.querySelector('#gg-branches-btn')?.textContent).toContain('Branches: Show All');
@@ -216,7 +259,7 @@ test('while a pull or a fetch runs Fetch is off, and a second one does not start
   expect(mocks.api).not.toHaveBeenCalled();
 });
 
-test('drawn with no tab around it the bar\'s buttons do nothing', () => {
+test("drawn with no tab around it the bar's buttons do nothing", () => {
   const state = stateOf({ remotes: [{ name: 'origin' }] });
   const { container } = render(<GitGraphControlBar project={project} state={state} />);
   for (const button of container.querySelectorAll('button')) fireEvent.click(button);

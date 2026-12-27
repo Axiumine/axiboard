@@ -50,7 +50,7 @@ export function postCreatePrefix(sessionId: string, shell: string, tokenEnv: Rec
   if (!setup || platform === 'win32' || !isPosixShell(shell)) return '';
   awaiting.add(sessionId);
   const quoted = (value: string): string => quoteArgForShell(shell, value);
-  const unset = ['TERM_PROGRAM', 'TERM_PROGRAM_VERSION', ...Object.keys(tokenEnv ?? {}).filter(isTokenVar)].map(name => `-u ${name}`).join(' ');
+  const unset = ['TERM_PROGRAM', 'TERM_PROGRAM_VERSION', ...Object.keys(tokenEnv ?? {}).filter(isTokenVar)].map((name) => `-u ${name}`).join(' ');
   const set = `AXIBOARD_WORKTREE=${quoted(setup.worktreePath)} AXIBOARD_MAIN_WORKTREE=${quoted(setup.mainPath)} AXIBOARD_BRANCH=${quoted(setup.branch)}`;
   const run = `env ${unset} ${set} ${quoted(shell)} -c ${quoted(setup.command)} </dev/null`;
   const keepTty = 'axiboard_tty=$(stty -g 2>/dev/null) || :; stty susp undef 2>/dev/null || :';

@@ -73,7 +73,7 @@ function createUsageCache(deps: UsageCacheDeps): UsageCache {
     }
   }
 
-  return { raw, transformed, last: configDir => kept.get(configDir ?? OWN) ?? null };
+  return { raw, transformed, last: (configDir) => kept.get(configDir ?? OWN) ?? null };
 }
 
 /** The one the app uses: the status bar and the factory share it. */

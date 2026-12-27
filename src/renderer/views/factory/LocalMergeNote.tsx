@@ -10,12 +10,17 @@ export function LocalMergeNote({ job }: Readonly<{ job: FactoryJobView }>): Reac
   const [copied, setCopied] = useState(false);
   const { text, command } = localMergeHint(job);
   const copy = (): void => {
-    navigator.clipboard.writeText(command).then(() => setCopied(true), () => setCopied(false));
+    navigator.clipboard.writeText(command).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
   };
   return (
     <div className="fx-local-merge">
       <span className="fx-local-merge-text">{text}</span>
-      <button type="button" className="fx-btn" onClick={copy}>{copied ? 'Copied' : 'Copy command'}</button>
+      <button type="button" className="fx-btn" onClick={copy}>
+        {copied ? 'Copied' : 'Copy command'}
+      </button>
     </div>
   );
 }

@@ -17,10 +17,12 @@ const COVERS = ['settingsViewer', 'processViewer', 'terminalArea'] as const;
 function projectInFront(): string | null {
   const place = currentPlace();
   if (place?.kind === 'project') return place.project.id;
-  return place?.kind === 'session' ? projectHelpers().projectForSession(place.session)?.project.id ?? null : null;
+  return place?.kind === 'session' ? (projectHelpers().projectForSession(place.session)?.project.id ?? null) : null;
 }
 
-const show = (): void => { showNotesOf(projectInFront()); };
+const show = (): void => {
+  showNotesOf(projectInFront());
+};
 
 function follow(): void {
   let queued = false;
@@ -28,7 +30,10 @@ function follow(): void {
   const changed = (): void => {
     if (queued) return;
     queued = true;
-    queueMicrotask(() => { queued = false; show(); });
+    queueMicrotask(() => {
+      queued = false;
+      show();
+    });
   };
   const { state } = installBridge();
   const sources = [appValue('activeTab'), appValue('activeSessionId'), appValue('cachedProjectTreeAll'), state.sessionMap, state.signals.observe(SELECTED_PROJECT)];

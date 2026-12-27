@@ -27,7 +27,14 @@ function fakeService(routes) {
 }
 
 /** Timers that run a wait on the next tick and keep the clock still. */
-const quick = { now: () => 0, setTimeout: (fn) => { queueMicrotask(fn); return 1; }, clearTimeout() {} };
+const quick = {
+  now: () => 0,
+  setTimeout: (fn) => {
+    queueMicrotask(fn);
+    return 1;
+  },
+  clearTimeout() {},
+};
 
 // --- the model and the effort ---
 
@@ -36,8 +43,7 @@ test('a model with no efforts is listed with none, and an effort that is not a n
   const sessions = createOpencodeSessions({ service, timers: quick });
   assert.deepEqual(await sessions.models(DIRECTORY), [{ id: 'p/m', variants: [] }]);
   assert.deepEqual(await sessions.choose({ id: 'ses_a', directory: DIRECTORY, isNew: true, model: 'p/m' }), { ok: true, model: 'p/m', variant: undefined });
-  assert.deepEqual(await sessions.choose({ id: 'ses_a', directory: DIRECTORY, isNew: true, model: 'p/m', variant: 5 }),
-    { ok: false, error: 'not an effort name', refusal: 'The effort must be a name.' });
+  assert.deepEqual(await sessions.choose({ id: 'ses_a', directory: DIRECTORY, isNew: true, model: 'p/m', variant: 5 }), { ok: false, error: 'not an effort name', refusal: 'The effort must be a name.' });
 });
 
 test('an effort alone has no model to be checked against when the folder has no default', async () => {
@@ -53,19 +59,22 @@ test('an effort alone is for the default model of the folder when the session id
   });
   const result = await createOpencodeSessions({ service, timers: quick }).choose({ id: 'not-an-id', directory: DIRECTORY, isNew: false, variant: 'high' });
   assert.deepEqual(result, { ok: true, model: 'p/m', variant: 'high' });
-  assert.equal(service.requests.some((request) => request.includes('not-an-id')), false, 'no request names an id that is not one');
+  assert.equal(
+    service.requests.some((request) => request.includes('not-an-id')),
+    false,
+    'no request names an id that is not one',
+  );
 });
 
 test('a model that the list does not have is refused when the wait is cut short, with the names that exist', async () => {
   const service = fakeService({ '/api/model': ok([{ providerID: 'p', id: 'm' }]) });
-  const result = await createOpencodeSessions({ service, timers: quick })
-    .choose({ id: 'ses_a', directory: DIRECTORY, isNew: true, model: 'p/missing', signal: AbortSignal.abort() });
+  const result = await createOpencodeSessions({ service, timers: quick }).choose({ id: 'ses_a', directory: DIRECTORY, isNew: true, model: 'p/missing', signal: AbortSignal.abort() });
   assert.equal(result.ok, false);
   assert.equal(result.error, 'the model is not in the list');
   assert.match(result.refusal, /OpenCode has no model named "p\/missing" for this folder\. Available: p\/m\./);
 });
 
-test('the model of a session that the list does not have is said to be the session\'s own', async () => {
+test("the model of a session that the list does not have is said to be the session's own", async () => {
   const service = fakeService({
     '/api/model': ok([{ providerID: 'p', id: 'm', variants: [{ id: 'high' }] }]),
     '/api/session/ses_a': ok({ id: 'ses_a', model: { providerID: 'p', id: 'gone' } }),
@@ -93,7 +102,11 @@ test('a state that is read after its time limit is unknown, whether it was walki
   const routes = (active) => ({ '/api/session/active': ok(active), '/api/permission/request': ok([]), '/api/form': ok([]) });
   const walking = fakeService(routes({ ses_other: {} }));
   assert.equal(await createOpencodeSessions({ service: walking, timers: lateClock() }).state(MAIN, DIRECTORY), 'unknown');
-  assert.equal(walking.requests.some((request) => request.includes('/api/session/ses_other')), false, 'a session is not asked for after the limit');
+  assert.equal(
+    walking.requests.some((request) => request.includes('/api/session/ses_other')),
+    false,
+    'a session is not asked for after the limit',
+  );
 
   const quiet = fakeService(routes({}));
   assert.equal(await createOpencodeSessions({ service: quiet, timers: lateClock() }).state(MAIN, DIRECTORY), 'unknown');
@@ -115,11 +128,17 @@ test('a session with a subagent that runs is interrupted, waited for and looked 
       '/api/session/active': () => ok(interrupted ? {} : { ses_child: {} }),
       '/api/session/ses_child': ok({ id: 'ses_child', parentID: MAIN }),
       '/api/session/ses_main': ok({ id: MAIN, parentID: null }),
-      'POST /api/session/ses_child/interrupt': () => { interrupted = true; return { status: 200, body: null }; },
+      'POST /api/session/ses_child/interrupt': () => {
+        interrupted = true;
+        return { status: 200, body: null };
+      },
       '/api/experimental/automation': ok([{ status: 'active', sessionID: 'ses_child' }]),
     });
     const result = await createOpencodeSessions({ service, timers: quick }).stop(MAIN, DIRECTORY, { signal });
     assert.deepEqual(result, { stopped: true, automations: 1 }, signal ? 'with a signal' : 'without one');
-    assert.deepEqual(service.requests.filter((request) => request.startsWith('POST')), ['POST /api/session/ses_child/interrupt']);
+    assert.deepEqual(
+      service.requests.filter((request) => request.startsWith('POST')),
+      ['POST /api/session/ses_child/interrupt'],
+    );
   }
 });

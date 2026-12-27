@@ -21,11 +21,10 @@ wait();
 `;
 
 const config = ({ push = 'auto', strategy = 'merge', gate = 'node check.js', extra = '' } = {}) =>
-  `[queue]\ntarget_branch = "main"\nauto_drain = false\ncoalesce_secs = 0\nstrategy = "${strategy}"\npush_policy = "${push}"\n${extra}\n` +
-  `[[gates]]\nname = "verify"\nrun = ${JSON.stringify(gate)}\n\n[worktrees]\npool_size = 0\n`;
+  `[queue]\ntarget_branch = "main"\nauto_drain = false\ncoalesce_secs = 0\nstrategy = "${strategy}"\npush_policy = "${push}"\n${extra}\n` + `[[gates]]\nname = "verify"\nrun = ${JSON.stringify(gate)}\n\n[worktrees]\npool_size = 0\n`;
 
 function contractRepo(/** @type {Parameters<typeof config>[0]} */ options) {
-  const repo = makeRepo({ 'a': 'a\n' });
+  const repo = makeRepo({ a: 'a\n' });
   const hang = path.join(repo.base, 'hang');
   const settings = config(options);
   commit(repo.root, { 'check.js': check(hang), '.mq.toml': settings }, 'check');
@@ -53,19 +52,25 @@ function killTree(/** @type {number} */ pid) {
     cp.spawnSync('taskkill', ['/pid', String(pid), '/T', '/F']);
     return;
   }
-  const rows = cp.execFileSync('/bin/ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' })
-    .split('\n').map(line => line.trim().split(/\s+/).map(Number));
+  const rows = cp
+    .execFileSync('/bin/ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' })
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/).map(Number));
   const found = [pid];
   for (const parent of found) for (const [child, ppid] of rows) if (child && ppid === parent) found.push(child);
   for (const one of found) {
-    try { process.kill(one, 'SIGKILL'); } catch { /* gone */ }
+    try {
+      process.kill(one, 'SIGKILL');
+    } catch {
+      /* gone */
+    }
   }
 }
 
 async function until(/** @type {() => unknown} */ what, tries = 1500) {
   for (let i = 0; i < tries; i++) {
     if (await what()) return;
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 20));
   }
   throw new Error(`never: ${String(what)}`);
 }
@@ -76,8 +81,13 @@ function drainApart(/** @type {string} */ root, /** @type {string} */ engine) {
     createEngine(${JSON.stringify(engine)}).drain(${JSON.stringify(root)}).then(() => process.exit(0), () => process.exit(1));`;
   const child = cp.spawn(process.execPath, ['-e', script], { stdio: 'ignore' });
   /** @type {Promise<void>} */
-  const ended = new Promise(resolve => child.once('close', () => resolve()));
-  return { crash: async () => { killTree(Number(child.pid)); await ended; } };
+  const ended = new Promise((resolve) => child.once('close', () => resolve()));
+  return {
+    crash: async () => {
+      killTree(Number(child.pid));
+      await ended;
+    },
+  };
 }
 
 module.exports = { contractRepo, config, by, until, killTree, drainApart };

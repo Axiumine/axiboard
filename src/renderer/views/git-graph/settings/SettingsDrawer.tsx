@@ -9,10 +9,7 @@ import { GlobalPreferences, RepositorySettings, SettingsHeader } from './Setting
 import type { RepositorySettingsProps } from './SettingsPanels';
 import type { GlobalPrefsView } from '../types';
 
-export type DrawerPanel =
-  | { kind: 'repository'; props: RepositorySettingsProps }
-  | { kind: 'global'; prefs: GlobalPrefsView; advancedJson: string }
-  | { kind: 'none' };
+export type DrawerPanel = { kind: 'repository'; props: RepositorySettingsProps } | { kind: 'global'; prefs: GlobalPrefsView; advancedJson: string } | { kind: 'none' };
 
 export interface SettingsDrawerProps {
   /** The drawer's element, where the Advanced textarea's parse error is kept. */
@@ -26,11 +23,7 @@ export function SettingsDrawerContent({ host, title, tab, panel }: SettingsDrawe
   return (
     <>
       <SettingsHeader title={title} tab={tab} />
-      {panel.kind === 'global'
-        ? <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} />
-        : panel.kind === 'repository'
-          ? <RepositorySettings {...panel.props} />
-          : <div className="gg-empty-row">No repository selected.</div>}
+      {panel.kind === 'global' ? <GlobalPreferences prefs={panel.prefs} advancedJson={panel.advancedJson} host={host} /> : panel.kind === 'repository' ? <RepositorySettings {...panel.props} /> : <div className="gg-empty-row">No repository selected.</div>}
     </>
   );
 }

@@ -7,6 +7,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { EventEmitter } = require('node:events');
 const nacl = require('tweetnacl');
 const WebSocket = require('ws');
 
@@ -14,9 +15,17 @@ const { createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protoc
 const { createRemoteAuth } = require(srcPaths.file('remote-auth'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, WS_PATH, CLOSE } = require(srcPaths.file('remote-server'));
+const { handleConnection } = require(srcPaths.file('remote-server-connection'));
 
 const protocol = createRemoteProtocol(nacl);
-const log = { warns: [], info() {}, error() {}, warn(message) { this.warns.push(message); } };
+const log = {
+  warns: [],
+  info() {},
+  error() {},
+  warn(message) {
+    this.warns.push(message);
+  },
+};
 
 function newServer() {
   const settings = new Map();
@@ -53,11 +62,19 @@ function connectPhone(port, auth) {
         resolve(phone);
       }
     });
-    ws.on('close', (code) => { phone.closeCode = code; phone.onClose?.(code); });
+    ws.on('close', (code) => {
+      phone.closeCode = code;
+      phone.onClose?.(code);
+    });
   });
 }
 
-const closed = (phone) => (phone.closeCode ? Promise.resolve(phone.closeCode) : new Promise((resolve) => { phone.onClose = resolve; }));
+const closed = (phone) =>
+  phone.closeCode
+    ? Promise.resolve(phone.closeCode)
+    : new Promise((resolve) => {
+        phone.onClose = resolve;
+      });
 
 test('a server that was never started can be stopped: it says it is off', async () => {
   const { server, statuses } = newServer();
@@ -71,11 +88,15 @@ test('a plain HTTP request is a 404, and a phone that says nothing is cut at onc
   const { port } = await server.start(0);
   t.after(() => server.stop());
   const answer = await new Promise((resolve, reject) => {
-    http.get({ host: '127.0.0.1', port, path: '/' }, (res) => {
-      let body = '';
-      res.on('data', (chunk) => { body += chunk; });
-      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
-    }).on('error', reject);
+    http
+      .get({ host: '127.0.0.1', port, path: '/' }, (res) => {
+        let body = '';
+        res.on('data', (chunk) => {
+          body += chunk;
+        });
+        res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
+      })
+      .on('error', reject);
   });
   assert.deepEqual(answer, { status: 404, type: 'text/plain', body: 'Not found\n' });
 
@@ -113,4 +134,17 @@ test('a phone that does not answer the heartbeat is dropped at the second one, a
   t.mock.timers.tick(30_000);
   t.mock.timers.tick(30_000);
   assert.equal(await closed(silent), 1006);
+});
+
+test('a socket that answers a ping is alive again, and one that fails is logged with the address of who is on it', (t) => {
+  const warned = [];
+  const ws = new EventEmitter();
+  handleConnection({ log: { info() {}, warn: (line) => warned.push(line), error() {} } }, ws, { socket: { remoteAddress: '192.0.2.7' } });
+  // The close ends the wait for the handshake.
+  t.after(() => ws.emit('close'));
+  ws.isAlive = false;
+  ws.emit('pong');
+  assert.equal(ws.isAlive, true);
+  ws.emit('error', new Error('read ECONNRESET'));
+  assert.deepEqual(warned, ['[remote] 192.0.2.7: read ECONNRESET']);
 });

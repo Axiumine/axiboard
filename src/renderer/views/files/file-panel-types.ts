@@ -7,7 +7,10 @@ import type { FileEntry } from '../viewer/file-actions';
 import type { DiffView } from './file-panel-page';
 
 /** The file shown: its tab is in the session's EditorTabs. */
-export interface FileCurrent { type: 'file'; filePath: string }
+export interface FileCurrent {
+  type: 'file';
+  filePath: string;
+}
 
 /** A diff shown, in the files' place. */
 export interface DiffCurrent {

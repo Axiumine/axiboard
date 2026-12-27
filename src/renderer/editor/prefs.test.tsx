@@ -40,7 +40,7 @@ function open(context = {}): EditorView {
 }
 
 describe('reading and setting a preference', () => {
-  test('reads the preference\'s default until a choice is stored', () => {
+  test("reads the preference's default until a choice is stored", () => {
     expect(prefs.readPref('whitespace')).toBe(false);
     expect(prefs.readPref('minimap')).toBe(true);
     expect(prefs.readPref('stickyScroll')).toBe(true);
@@ -48,9 +48,9 @@ describe('reading and setting a preference', () => {
     expect(prefs.readPref('vim')).toBe(false);
   });
 
-  test('setPref stores the choice, in localStorage under the preference\'s key, and announces it', () => {
+  test("setPref stores the choice, in localStorage under the preference's key, and announces it", () => {
     const heard: unknown[] = [];
-    window.addEventListener(prefs.PREF_EVENT, e => heard.push(Reflect.get(e, 'detail')), { once: true });
+    window.addEventListener(prefs.PREF_EVENT, (e) => heard.push(Reflect.get(e, 'detail')), { once: true });
     prefs.setPref('whitespace', true);
     expect(localStorage.getItem('editorShowWhitespace')).toBe('true');
     expect(prefs.readPref('whitespace')).toBe(true);
@@ -71,8 +71,12 @@ describe('reading and setting a preference', () => {
   });
 
   test('when the storage is closed, the default is read and a choice is still announced', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('closed'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('closed'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('closed');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('closed');
+    });
     expect(prefs.readPref('minimap')).toBe(true);
     const heard = vi.fn();
     window.addEventListener(prefs.PREF_EVENT, heard, { once: true });
@@ -129,7 +133,7 @@ describe('the global settings and the main process', () => {
 describe('onPrefChange', () => {
   test('hears a change in this window, and a change of a stored key in another one', () => {
     const heard: string[] = [];
-    const stop = prefs.onPrefChange(name => heard.push(name));
+    const stop = prefs.onPrefChange((name) => heard.push(name));
     prefs.setPref('vim', true);
     window.dispatchEvent(new StorageEvent('storage', { key: 'editorMinimap', newValue: 'false' }));
     window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated', newValue: 'x' }));
@@ -143,7 +147,9 @@ describe('onPrefChange', () => {
   test('without a window there is nothing to hear, and nothing to stop', () => {
     vi.stubGlobal('window', undefined);
     try {
-      const stop = prefs.onPrefChange(() => { throw new Error('never'); });
+      const stop = prefs.onPrefChange(() => {
+        throw new Error('never');
+      });
       expect(stop).not.toThrow();
       expect(() => prefs.setPref('whitespace', true)).not.toThrow();
     } finally {
@@ -164,7 +170,7 @@ describe('what a preference gives an editor', () => {
     expect(prefs.firstPrefExtensions()).toHaveLength(1);
   });
 
-  test('the editor\'s context is the merge of the contexts given', () => {
+  test("the editor's context is the merge of the contexts given", () => {
     const state = EditorState.create({ extensions: [prefs.editorContext.of({ readOnly: true }), prefs.editorContext.of({ merge: true })] });
     expect(state.facet(prefs.editorContext)).toEqual({ readOnly: true, merge: true });
   });
@@ -181,7 +187,7 @@ describe('what a preference gives an editor', () => {
     expect(prefs.prefActive(EditorState.create({ extensions: prefs.prefExtensions({}) }), 'whitespace')).toBe(true);
   });
 
-  test('prefActive: an editor that was not given the preference\'s compartment has nothing of it', () => {
+  test("prefActive: an editor that was not given the preference's compartment has nothing of it", () => {
     prefs.setPref('whitespace', true);
     expect(prefs.prefActive(EditorState.create(), 'whitespace')).toBe(false);
   });
@@ -253,7 +259,9 @@ describe('every open editor follows the preferences', () => {
         doc: 'x',
         extensions: [
           prefs.prefExtensions(),
-          EditorView.updateListener.of(update => { if (update.transactions.length) told.push('update'); }),
+          EditorView.updateListener.of((update) => {
+            if (update.transactions.length) told.push('update');
+          }),
         ],
       }),
       parent: host,

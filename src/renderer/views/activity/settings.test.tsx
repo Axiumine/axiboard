@@ -32,7 +32,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const flush = (): Promise<void> => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+const flush = (): Promise<void> =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 const switchOf = (label: string): HTMLInputElement => screen.getByRole('checkbox', { name: label });
 
 describe('ActivitySettingsGroup', () => {
@@ -117,12 +121,15 @@ describe('ActivitySettingsGroup', () => {
 
 describe('the history dialog', () => {
   const dialog = async (): Promise<HTMLElement> => {
-    await act(() => { showHistoryDialog('p1'); return Promise.resolve(); });
+    await act(() => {
+      showHistoryDialog('p1');
+      return Promise.resolve();
+    });
     const found = await screen.findByRole('dialog', { name: 'Download the history' });
     await flush();
     return found;
   };
-  const box = (name: string): HTMLInputElement => screen.getByRole('checkbox', { name: label => label.startsWith(name) });
+  const box = (name: string): HTMLInputElement => screen.getByRole('checkbox', { name: (label) => label.startsWith(name) });
 
   test('every section is ticked, with its hint; a section whose use is off is unticked, disabled, with the reason', async () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, review: false });
@@ -195,7 +202,10 @@ describe('the history dialog', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(/Writing the history/);
     expect(el.querySelector('fieldset.ac-history')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
-    await act(async () => { pending.resolve({ saved: '/home/user/history.md' }); await Promise.resolve(); });
+    await act(async () => {
+      pending.resolve({ saved: '/home/user/history.md' });
+      await Promise.resolve();
+    });
     expect(await screen.findByText('/home/user/history.md')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show in the folder' }));
     expect(revealFile).toHaveBeenCalledWith('/home/user/history.md');

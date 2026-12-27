@@ -42,10 +42,13 @@ const typicalStats = {
   totalSessions: 42,
   totalMessages: 10,
   dailyActivity: [0, 1, 2, 4, 5, 9, 20, 33, 60, 200, 380].map((ago, i) => ({
-    date: dateOf(ago), messageCount: (i * 7) % 23 + 1, toolCallCount: i * 3,
+    date: dateOf(ago),
+    messageCount: ((i * 7) % 23) + 1,
+    toolCallCount: i * 3,
   })),
   dailyModelTokens: [0, 1, 2, 5, 9, 20, 29, 31].map((ago, i) => ({
-    date: dateOf(ago), tokensByModel: { 'claude-opus-4-20250514': 900 * (i + 1) ** 3, 'claude-sonnet-4': 120 * i },
+    date: dateOf(ago),
+    tokensByModel: { 'claude-opus-4-20250514': 900 * (i + 1) ** 3, 'claude-sonnet-4': 120 * i },
   })),
   modelUsage: {
     'claude-opus-4-20250514': { inputTokens: 1500, outputTokens: 700 },
@@ -71,7 +74,10 @@ const claudeLimits = {
   ],
 };
 const codexLimits = {
-  limits: [{ label: '5 h', percent: 45, reset: 'at 18:00' }, { label: 'Week', percent: 100 }],
+  limits: [
+    { label: '5 h', percent: 45, reset: 'at 18:00' },
+    { label: 'Week', percent: 100 },
+  ],
   planType: 'plus',
   credits: { unlimited: false, balance: '12.50' },
   resetCredits: 1,
@@ -123,7 +129,7 @@ export function shot(view: View) {
   return {
     html: view.html('#stats-viewer-body'),
     spinning: must(view.document.getElementById('stats-window-refresh')).classList.contains('spinning'),
-    calls: view.fake.take().filter(call => !TOOL_WINDOW.has(call.method)),
+    calls: view.fake.take().filter((call) => !TOOL_WINDOW.has(call.method)),
   };
 }
 
@@ -172,11 +178,11 @@ interface MainView extends View {
 
 async function mainScenario(view: MainView) {
   const out: Record<string, unknown> = { before: { html: view.html('#stats-viewer-body'), calls: view.fake.take() } };
-  await view.run(win => invoke(win, 'loadStats'));
+  await view.run((win) => invoke(win, 'loadStats'));
   out.loaded = { html: view.html('#stats-viewer-body'), calls: view.fake.take() };
   view.fake.setResult('refreshStats', fail('gone'));
   view.fake.setResult('getStats', ok(null));
-  await view.run(win => invoke(win, 'loadStats'));
+  await view.run((win) => invoke(win, 'loadStats'));
   out.reloadedFailing = { html: view.html('#stats-viewer-body'), calls: view.fake.take() };
   return out;
 }

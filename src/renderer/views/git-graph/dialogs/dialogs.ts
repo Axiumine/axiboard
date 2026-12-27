@@ -29,7 +29,24 @@
 // function under its old global name for the pages that still call them.
 import { type DialogContext, type RemoteRef, gitGraphFieldText, gitGraphFieldCheckbox, gitGraphFieldSelect, gitGraphOpenDialog, control } from './dialog-core';
 
-export { GIT_GRAPH_DIALOG_DEFAULTS, gitGraphDefaultsFor, gitGraphCheckoutAlwaysAccept, gitGraphCheckoutAlwaysAcceptKey, gitGraphSubstituteSpaces, gitGraphValidateRefName, gitGraphValidateRemoteName, gitGraphConfirmDestructive, gitGraphRunDialogAction, gitGraphRunDialogActionMulti, gitGraphFieldText, gitGraphFieldTextarea, gitGraphFieldCheckbox, gitGraphFieldSelect, gitGraphFieldRemoteList, gitGraphOpenDialog } from './dialog-core';
+export {
+  GIT_GRAPH_DIALOG_DEFAULTS,
+  gitGraphDefaultsFor,
+  gitGraphCheckoutAlwaysAccept,
+  gitGraphCheckoutAlwaysAcceptKey,
+  gitGraphSubstituteSpaces,
+  gitGraphValidateRefName,
+  gitGraphValidateRemoteName,
+  gitGraphConfirmDestructive,
+  gitGraphRunDialogAction,
+  gitGraphRunDialogActionMulti,
+  gitGraphFieldText,
+  gitGraphFieldTextarea,
+  gitGraphFieldCheckbox,
+  gitGraphFieldSelect,
+  gitGraphFieldRemoteList,
+  gitGraphOpenDialog,
+} from './dialog-core';
 export { gitGraphShowAddTagDialog, gitGraphShowTagDetailsDialog, gitGraphShowDeleteTagDialog, gitGraphShowPushTagDialog } from './tag-dialogs';
 export { gitGraphShowCreateBranchDialog, gitGraphShowCheckoutCommitDialog, gitGraphShowCherryPickDialog, gitGraphShowRevertDialog, gitGraphShowDropCommitDialog, gitGraphShowResetFileToRevisionDialog } from './commit-dialogs';
 export { gitGraphShowMergeDialog, gitGraphShowRebaseDialog } from './merge-dialogs';
@@ -54,34 +71,47 @@ export { gitGraphSummarizeTrustFields, gitGraphShowTrustRepoConfigDialog } from 
  */
 export function gitGraphGuessIssueRegex(sampleSubjects?: string[] | null): string {
   const subjects = sampleSubjects || [];
-  if (subjects.some(s => /#\d+/.test(s))) return '#(\\d+)';
+  if (subjects.some((s) => /#\d+/.test(s))) return '#(\\d+)';
   for (const subject of subjects) {
     if (/\b[A-Z][A-Z0-9]+-\d+\b/.test(subject)) return '([A-Z][A-Z0-9]+-\\d+)';
   }
   return '';
 }
 
-export interface IssueLinkingValue { regex?: string | null; url?: string | null; useGlobally?: boolean }
+export interface IssueLinkingValue {
+  regex?: string | null;
+  url?: string | null;
+  useGlobally?: boolean;
+}
 
 export function gitGraphShowIssueLinkingDialog(ctx: DialogContext & { sampleSubjects?: string[] }, current?: IssueLinkingValue | null): Promise<{ regex: string | null; url: string | null; useGlobally: boolean } | null> {
   const existing = current || {};
   const suggestedRegex = existing.regex || gitGraphGuessIssueRegex(ctx.sampleSubjects);
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const bodyHtml = `
       ${gitGraphFieldText('gg-issuelinking-regex', 'Issue Regex', suggestedRegex, '#(\\d+)')}
       ${gitGraphFieldText('gg-issuelinking-url', 'Issue URL', existing.url || '', 'https://example.com/issues/$1')}
       ${gitGraphFieldCheckbox('gg-issuelinking-global', 'Use Globally', !!existing.useGlobally, 'Apply this repository’s Issue Regex/URL as the default for every repository that has no override of its own.')}
     `;
     const { dialog, close, showError } = gitGraphOpenDialog({
-      title: 'Issue Linking', bodyHtml, primaryLabel: 'Save',
-      onCancel: () => resolve(null), onSubmit: () => submit(), focusSelector: '#gg-issuelinking-regex',
+      title: 'Issue Linking',
+      bodyHtml,
+      primaryLabel: 'Save',
+      onCancel: () => resolve(null),
+      onSubmit: () => submit(),
+      focusSelector: '#gg-issuelinking-regex',
     });
     function submit() {
       const regex = control(dialog, '#gg-issuelinking-regex').value.trim();
       const url = control(dialog, '#gg-issuelinking-url').value.trim();
       const useGlobally = control(dialog, '#gg-issuelinking-global').checked;
       if (regex) {
-        try { new RegExp(regex); } catch { showError('Issue Regex is not a valid regular expression.'); return; }
+        try {
+          new RegExp(regex);
+        } catch {
+          showError('Issue Regex is not a valid regular expression.');
+          return;
+        }
       }
       close();
       resolve({ regex: regex || null, url: url || null, useGlobally });
@@ -101,7 +131,10 @@ export function gitGraphShowIssueLinkingDialog(ctx: DialogContext & { sampleSubj
 // here. `ctx.customProviders` is GlobalPrefs.customPullRequestProviders,
 // the catalogue a Custom selection is drawn from.
 
-export interface CustomProvider { name: string; templateUrl?: string }
+export interface CustomProvider {
+  name: string;
+  templateUrl?: string;
+}
 export interface PullRequestProviderConfig {
   kind?: string;
   name?: string;
@@ -116,51 +149,82 @@ export interface PullRequestConfigContext extends DialogContext {
   defaultBranch?: string;
 }
 
-export function gitGraphShowPullRequestConfigDialog(ctx: PullRequestConfigContext, current?: PullRequestProviderConfig | null): Promise<PullRequestProviderConfig | null> {
-  const existing = current || {};
+/** The fields of Pull Request Creation, filled with what is configured now. */
+function pullRequestConfigBody(ctx: PullRequestConfigContext, existing: PullRequestProviderConfig, customProviders: CustomProvider[]): string {
   const remotes = ctx.remotes || [];
-  const customProviders = ctx.customProviders || [];
-  const remoteOptions = remotes.map(r => ({ value: r.name, label: r.name }));
+  const remoteOptions = remotes.map((r) => ({ value: r.name, label: r.name }));
   // A leading placeholder option (empty value) so "Custom" with nothing yet
   // picked is a real, distinguishable state rather than silently defaulting
   // to whichever custom provider happens to be listed first.
-  const customOptions = [{ value: '', label: 'Select a custom provider…' }, ...customProviders.map(p => ({ value: p.name, label: p.name }))];
+  const customOptions = [{ value: '', label: 'Select a custom provider…' }, ...customProviders.map((p) => ({ value: p.name, label: p.name }))];
   const defaultRemote = (remotes[0] && remotes[0].name) || '';
-  return new Promise(resolve => {
-    const bodyHtml = `
-      ${gitGraphFieldSelect('gg-prconfig-provider', 'Provider', [
-        { value: 'github', label: 'GitHub' }, { value: 'gitlab', label: 'GitLab' },
-        { value: 'bitbucket', label: 'Bitbucket' }, { value: 'custom', label: 'Custom' },
-      ], existing.kind || 'github')}
+  return `
+      ${gitGraphFieldSelect(
+        'gg-prconfig-provider',
+        'Provider',
+        [
+          { value: 'github', label: 'GitHub' },
+          { value: 'gitlab', label: 'GitLab' },
+          { value: 'bitbucket', label: 'Bitbucket' },
+          { value: 'custom', label: 'Custom' },
+        ],
+        existing.kind || 'github',
+      )}
       <div class="gg-prconfig-custom" hidden>${gitGraphFieldSelect('gg-prconfig-customname', 'Custom Provider', customOptions, existing.name || '')}</div>
       ${gitGraphFieldSelect('gg-prconfig-sourceremote', 'Source Remote', remoteOptions, existing.sourceRemote || defaultRemote)}
       ${gitGraphFieldSelect('gg-prconfig-destremote', 'Destination Remote', remoteOptions, existing.destRemote || defaultRemote)}
       ${gitGraphFieldText('gg-prconfig-destbranch', 'Destination Branch', existing.destBranch || ctx.defaultBranch || 'main')}
     `;
+}
+
+/** What the dialog's fields configure, or null once why they cannot is shown. */
+function readPullRequestConfig(dialog: HTMLElement, kind: string, customProviders: CustomProvider[], showError: (message: string) => void): PullRequestProviderConfig | null {
+  const destBranch = control(dialog, '#gg-prconfig-destbranch').value.trim();
+  const sourceRemote = control(dialog, '#gg-prconfig-sourceremote').value || undefined;
+  const destRemote = control(dialog, '#gg-prconfig-destremote').value || undefined;
+  if (!destBranch) {
+    showError('Destination Branch is required.');
+    return null;
+  }
+  const result: PullRequestProviderConfig = { kind, sourceRemote, destRemote, destBranch };
+  if (kind === 'custom') {
+    const name = control(dialog, '#gg-prconfig-customname').value;
+    const match = customProviders.find((p) => p.name === name);
+    if (!match) {
+      showError('Select a custom provider (configured under Custom Pull Request Providers).');
+      return null;
+    }
+    result.name = match.name;
+    result.templateUrl = match.templateUrl;
+  }
+  return result;
+}
+
+export function gitGraphShowPullRequestConfigDialog(ctx: PullRequestConfigContext, current?: PullRequestProviderConfig | null): Promise<PullRequestProviderConfig | null> {
+  const existing = current || {};
+  const customProviders = ctx.customProviders || [];
+  return new Promise((resolve) => {
     const { dialog, close, showError } = gitGraphOpenDialog({
-      title: 'Pull Request Creation', bodyHtml, primaryLabel: 'Save',
-      onCancel: () => resolve(null), onSubmit: () => submit(), focusSelector: '#gg-prconfig-provider',
+      title: 'Pull Request Creation',
+      bodyHtml: pullRequestConfigBody(ctx, existing, customProviders),
+      primaryLabel: 'Save',
+      onCancel: () => resolve(null),
+      onSubmit: () => submit(),
+      focusSelector: '#gg-prconfig-provider',
     });
     const providerSelect = control(dialog, '#gg-prconfig-provider');
     const customBox = control(dialog, '.gg-prconfig-custom');
-    function syncProvider() { customBox.hidden = providerSelect.value !== 'custom'; }
-    providerSelect.onchange = syncProvider; syncProvider();
+    function syncProvider() {
+      customBox.hidden = providerSelect.value !== 'custom';
+    }
+    providerSelect.onchange = syncProvider;
+    syncProvider();
 
     function submit() {
-      const kind = providerSelect.value;
-      const destBranch = control(dialog, '#gg-prconfig-destbranch').value.trim();
-      const sourceRemote = control(dialog, '#gg-prconfig-sourceremote').value || undefined;
-      const destRemote = control(dialog, '#gg-prconfig-destremote').value || undefined;
-      if (!destBranch) { showError('Destination Branch is required.'); return; }
-      const result: PullRequestProviderConfig = { kind, sourceRemote, destRemote, destBranch };
-      if (kind === 'custom') {
-        const name = control(dialog, '#gg-prconfig-customname').value;
-        const match = customProviders.find(p => p.name === name);
-        if (!match) { showError('Select a custom provider (configured under Custom Pull Request Providers).'); return; }
-        result.name = match.name;
-        result.templateUrl = match.templateUrl;
-      }
-      close(); resolve(result);
+      const result = readPullRequestConfig(dialog, providerSelect.value, customProviders, showError);
+      if (!result) return;
+      close();
+      resolve(result);
     }
   });
 }

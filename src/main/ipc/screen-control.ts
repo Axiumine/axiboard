@@ -20,5 +20,7 @@ const isAsk = (value: unknown): value is ControlAsk => ASKS.includes(String(valu
 export function registerScreenControl(ipcMain: Pick<IpcMainLike, 'handle'>, { isFrame, now, ask }: FrameCalls): void {
   const isIts = (event: PageEvent | null): boolean => isAppPage(event) && isFrame(event?.sender);
   ipcMain.handle('get-screen-control', (event: PageEvent | null) => (isIts(event) ? now() : null));
-  ipcMain.handle('ask-screen-control', (event: PageEvent | null, what: unknown) => { if (isIts(event) && isAsk(what)) ask[what](); });
+  ipcMain.handle('ask-screen-control', (event: PageEvent | null, what: unknown) => {
+    if (isIts(event) && isAsk(what)) ask[what]();
+  });
 }

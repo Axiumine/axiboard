@@ -26,7 +26,10 @@ const REFS = 2;
 const chosen = new Map<string, string>();
 
 const PILLS: Record<CommitRef['kind'], string> = {
-  head: 'gg-pill-local gg-pill-head', branch: 'gg-pill-local', remote: 'gg-pill-remote', tag: 'gg-pill-tag',
+  head: 'gg-pill-local gg-pill-head',
+  branch: 'gg-pill-local',
+  remote: 'gg-pill-remote',
+  tag: 'gg-pill-tag',
 };
 
 function Refs({ refs }: Readonly<{ refs: readonly CommitRef[] }>): ReactElement | null {
@@ -34,7 +37,11 @@ function Refs({ refs }: Readonly<{ refs: readonly CommitRef[] }>): ReactElement 
   if (!shown.length) return null;
   return (
     <span className="ov-w-refs">
-      {shown.map(({ kind, name }) => <span key={`${kind} ${name}`} className={`gg-pill ${PILLS[kind]}`}><span>{name}</span></span>)}
+      {shown.map(({ kind, name }) => (
+        <span key={`${kind} ${name}`} className={`gg-pill ${PILLS[kind]}`}>
+          <span>{name}</span>
+        </span>
+      ))}
       {more > 0 ? <span className="ov-w-meta">+{more}</span> : null}
     </span>
   );
@@ -56,7 +63,9 @@ function Commit({ commit, repoPath, folder, now, onAction }: CommitProps): React
     <li className="ov-w-row">
       <ActionButton className="ov-w-main ov-w-open" action={{ op: 'open-commit', vcs: 'git', repoPath, hash }} label={title} title={title} onAction={onAction}>
         <Refs refs={refs} />
-        <span className="ov-w-words"><span className="ov-w-text">{subject || hash.slice(0, 7)}</span></span>
+        <span className="ov-w-words">
+          <span className="ov-w-text">{subject || hash.slice(0, 7)}</span>
+        </span>
         <span className="ov-w-detail">{author}</span>
         <span className="ov-w-meta">{[folder, agoText(at, now)].filter(Boolean).join(' · ')}</span>
       </ActionButton>
@@ -67,8 +76,12 @@ function Commit({ commit, repoPath, folder, now, onAction }: CommitProps): React
 type PickerProps = Readonly<{ graphs: GraphSource['parts']; shown: string; onPick: (repoPath: string) => void }>;
 
 const Picker = ({ graphs, shown, onPick }: PickerProps): ReactElement => (
-  <select className="ws-select ov-w-picker" aria-label="Repository" value={shown} onChange={event => onPick(event.currentTarget.value)}>
-    {graphs.map(({ repoPath, name }) => <option key={repoPath} value={repoPath}>{name}</option>)}
+  <select className="ws-select ov-w-picker" aria-label="Repository" value={shown} onChange={(event) => onPick(event.currentTarget.value)}>
+    {graphs.map(({ repoPath, name }) => (
+      <option key={repoPath} value={repoPath}>
+        {name}
+      </option>
+    ))}
   </select>
 );
 
@@ -77,8 +90,12 @@ function useGraphStyle(projectId: string): void {
   const [, drawAgain] = useReducer((times: number) => times + 1, 0);
   useEffect(() => {
     let isHere = true;
-    void gridDeps.readGraphStyle(projectId).then(() => { if (isHere) drawAgain(); });
-    return () => { isHere = false; };
+    void gridDeps.readGraphStyle(projectId).then(() => {
+      if (isHere) drawAgain();
+    });
+    return () => {
+      isHere = false;
+    };
   }, [projectId]);
 }
 
@@ -88,11 +105,17 @@ export function Graph({ project, sources, now, room, onAction }: OwnProps): Reac
   const painter = usePainter();
   const source = softSource({ sources, now }, 'graph');
   const graphs = source ? graphsOf(source) : [];
-  const graph = graphs.find(one => one.repoPath === repoPath) ?? graphs.at(0);
+  const graph = graphs.find((one) => one.repoPath === repoPath) ?? graphs.at(0);
   if (!graph) return null;
   const { field } = cardFit.heights;
   const hasPicker = graphs.length > 1 && room >= field + COMMIT_HEIGHT;
-  const commits = graph.items.slice(0, rowsThatFit(room - (hasPicker ? field : 0), graph.items.map(() => COMMIT_HEIGHT)));
+  const commits = graph.items.slice(
+    0,
+    rowsThatFit(
+      room - (hasPicker ? field : 0),
+      graph.items.map(() => COMMIT_HEIGHT),
+    ),
+  );
   const folder = graphs.length > 1 && !hasPicker ? graph.name : undefined;
   const lines = gridDeps.graphLines(project.id, commits, { rowHeight: COMMIT_HEIGHT, laneWidth: LANE_WIDTH });
   const pick = (path: string): void => {
@@ -104,7 +127,11 @@ export function Graph({ project, sources, now, room, onAction }: OwnProps): Reac
       {hasPicker ? <Picker graphs={graphs} shown={graph.repoPath} onPick={pick} /> : null}
       <div className="ov-w-graph">
         <div className="ov-w-lanes" aria-hidden="true" dangerouslySetInnerHTML={{ __html: painter.markup(lines) }} />
-        <ul className="ov-w-rows">{commits.map(commit => <Commit key={commit.hash} commit={commit} repoPath={graph.repoPath} folder={folder} now={now} onAction={onAction} />)}</ul>
+        <ul className="ov-w-rows">
+          {commits.map((commit) => (
+            <Commit key={commit.hash} commit={commit} repoPath={graph.repoPath} folder={folder} now={now} onAction={onAction} />
+          ))}
+        </ul>
       </div>
     </>
   );

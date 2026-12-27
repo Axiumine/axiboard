@@ -103,8 +103,8 @@ export class OldProjectData {
   /** The jobs that were over before a time, but those an open job builds on. */
   #oldJobs(projectId: string, before: string): FactoryJob[] {
     const jobs = this.#deps.factory.listJobs(projectId);
-    const parents = new Set(jobs.filter(job => !isOver(job)).map(({ parentJobId }) => parentJobId));
-    return jobs.filter(job => isOver(job) && job.updatedAt < before && !parents.has(job.id));
+    const parents = new Set(jobs.filter((job) => !isOver(job)).map(({ parentJobId }) => parentJobId));
+    return jobs.filter((job) => isOver(job) && job.updatedAt < before && !parents.has(job.id));
   }
 
   #deleteJobs(projectId: string, before: string): number {

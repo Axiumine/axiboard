@@ -14,7 +14,9 @@ const { createOpencodeTools, instructionsFor, NEED_VERSION, NOT_STARTED, STOP_DE
 
 const HOME = '/Users/demo';
 const APP = '/Users/demo/app';
-const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve)); };
+const settle = async () => {
+  for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+};
 
 const timers = { now: () => 0, setTimeout: (fn) => ({ fn }), clearTimeout() {} };
 
@@ -29,7 +31,12 @@ function makeTools(t, { support = 'yes', texts = { has: () => false, set() {} },
   const sessions = new Map();
   const log = { info() {}, warn() {}, debug() {}, error: (...args) => errors.push(args.map(String).join(' ')) };
   const tools = createOpencodeTools({
-    dataDir, home: HOME, env: {}, platform: 'darwin', timers, log,
+    dataDir,
+    home: HOME,
+    env: {},
+    platform: 'darwin',
+    timers,
+    log,
     hasRegistration: () => true,
     texts,
     harness: () => ({ parentSessionId: () => null, sessionFolder: () => APP }),
@@ -46,7 +53,11 @@ function makeTools(t, { support = 'yes', texts = { has: () => false, set() {} },
       request: async () => ({ status: 204, body: null }),
     }),
     makeHost: ({ name }) => ({
-      retain: (folder) => folder, release() {}, ready: async () => support === 'yes', serverName: () => name, close() {},
+      retain: (folder) => folder,
+      release() {},
+      ready: async () => support === 'yes',
+      serverName: () => name,
+      close() {},
     }),
     makeGraph: () => ({ ensure: async () => 'added', release() {}, remove: async () => true, close() {} }),
     prepare: () => new Promise(() => {}),
@@ -72,7 +83,15 @@ test('a launch script that cannot be written: an optional start goes on without 
 });
 
 test('a database that cannot be read for the instructions of a resumed session is logged, and the session starts without taking them away', async (t) => {
-  const made = makeTools(t, { agentSessions: false, texts: { has: () => { throw new Error('database is locked'); }, set() {} } });
+  const made = makeTools(t, {
+    agentSessions: false,
+    texts: {
+      has: () => {
+        throw new Error('database is locked');
+      },
+      set() {},
+    },
+  });
   const plan = made.tools.plan({ launchId: 'ses_old', projectPath: APP, isNew: false, options: {}, shell: '/opt/none/fish', graph: null });
   assert.equal(plan.script, null);
   const session = liveSession();

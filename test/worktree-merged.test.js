@@ -16,7 +16,7 @@ const merged = require(srcPaths.file('src/main/worktree-merged'));
 const { PER_REQUEST, mergedPullRequests } = require(srcPaths.file('src/main/pull-request-merged'));
 
 // Git by its full path: a test does not run what a folder of PATH might hold.
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = !GIT && 'git not installed';
 
 let base;
@@ -26,7 +26,10 @@ beforeEach(() => {
   app = path.join(base, 'app');
   noGitHub();
 });
-afterEach(() => { pr.init({}); fs.rmSync(base, { recursive: true, force: true }); });
+afterEach(() => {
+  pr.init({});
+  fs.rmSync(base, { recursive: true, force: true });
+});
 
 function gitIn(dir, ...args) {
   const r = spawnSync(GIT, args, { cwd: dir, encoding: 'utf8' });
@@ -47,7 +50,12 @@ const withLine = (...changes) => LINES.map((line, i) => changes.find(([at]) => a
 function makeRepo() {
   fs.mkdirSync(app);
   gitIn(app, 'init', '-q', '-b', 'main');
-  for (const [key, value] of [['user.email', 'test@example.com'], ['user.name', 'Test'], ['commit.gpgsign', 'false']]) gitIn(app, 'config', key, value);
+  for (const [key, value] of [
+    ['user.email', 'test@example.com'],
+    ['user.name', 'Test'],
+    ['commit.gpgsign', 'false'],
+  ])
+    gitIn(app, 'config', key, value);
   commit(app, 'text.txt', LINES.join('\n'));
 }
 
@@ -59,7 +67,13 @@ function worktreeOn(branch, ...commits) {
   return dir;
 }
 
-const noGitHub = () => pr.init({ git: { remoteList: async () => [], configListIncludes: async () => [] }, runGh: async () => { throw new Error('gh is not to be asked'); } });
+const noGitHub = () =>
+  pr.init({
+    git: { remoteList: async () => [], configListIncludes: async () => [] },
+    runGh: async () => {
+      throw new Error('gh is not to be asked');
+    },
+  });
 
 /** A GitHub remote whose answers are `answer(request)`; gives the requests made. */
 function gitHub(answer) {
@@ -73,7 +87,9 @@ function gitHub(answer) {
   });
   return asked;
 }
-const pulls = (...byField) => () => ({ data: { repository: Object.fromEntries(byField.map((nodes, i) => [`b${i}`, { nodes }])) } });
+const pulls =
+  (...byField) =>
+  () => ({ data: { repository: Object.fromEntries(byField.map((nodes, i) => [`b${i}`, { nodes }])) } });
 
 const listed = async (wanted) => merged.listMerged({ mainPath: app, list: await git.worktreeList(app) }, wanted);
 const byBranch = (result) => Object.fromEntries(result.worktrees.map(({ branch, mergedBy, eligible, fresh }) => [branch, { mergedBy, eligible, fresh }]));
@@ -97,7 +113,7 @@ test('a branch squashed or rebased into the base is listed with how that is know
     squashed: { mergedBy: 'content', eligible: true, fresh: false },
     rebased: { mergedBy: 'content', eligible: true, fresh: false },
   });
-  assert.equal(result.worktrees.find(item => item.branch === 'squashed').head, gitIn(app, 'rev-parse', 'squashed'));
+  assert.equal(result.worktrees.find((item) => item.branch === 'squashed').head, gitIn(app, 'rev-parse', 'squashed'));
 });
 
 test('a rebased branch is still known once the base changed the same lines again', { skip }, async () => {
@@ -116,12 +132,24 @@ test('GitHub is asked about the others alone: a pull request merged at the very 
   worktreeOn('moved', ['b.txt', 'b']);
   worktreeOn('never', ['c.txt', 'c']);
   const head = gitIn(done, 'rev-parse', 'HEAD');
-  const asked = gitHub(pulls([{ number: 3, headRefOid: 'f'.repeat(40) }, { number: 7, headRefOid: head }], [{ number: 8, headRefOid: 'e'.repeat(40) }], []));
+  const asked = gitHub(
+    pulls(
+      [
+        { number: 3, headRefOid: 'f'.repeat(40) },
+        { number: 7, headRefOid: head },
+      ],
+      [{ number: 8, headRefOid: 'e'.repeat(40) }],
+      [],
+    ),
+  );
   const result = await listed('origin/main');
   assert.equal(asked.length, 1);
   assert.deepEqual(asked[0].variables, { owner: 'acme', repo: 'widgets', base: 'main', b0: 'done', b1: 'moved', b2: 'never' });
   assert.match(asked[0].query, /b2: pullRequests\(headRefName: \$b2, baseRefName: \$base, states: MERGED/);
-  assert.deepEqual(result.worktrees.map(({ branch, mergedBy, pullRequest }) => [branch, mergedBy, pullRequest]), [['done', 'pull-request', 7]]);
+  assert.deepEqual(
+    result.worktrees.map(({ branch, mergedBy, pullRequest }) => [branch, mergedBy, pullRequest]),
+    [['done', 'pull-request', 7]],
+  );
 });
 
 test('GitHub that does not answer proves nothing, and the list says so', { skip }, async () => {
@@ -135,7 +163,13 @@ test('GitHub that does not answer proves nothing, and the list says so', { skip 
 
 test('many branches are asked about in more than one request', async () => {
   const branches = Array.from({ length: PER_REQUEST + 1 }, (_, i) => ({ branch: `b-${i}`, head: String(i) }));
-  const asked = gitHub(({ variables }) => pulls(...Object.keys(variables).filter(key => /^b\d/.test(key)).map(key => [{ number: 1, headRefOid: variables[key].slice(2) }]))());
+  const asked = gitHub(({ variables }) =>
+    pulls(
+      ...Object.keys(variables)
+        .filter((key) => /^b\d/.test(key))
+        .map((key) => [{ number: 1, headRefOid: variables[key].slice(2) }]),
+    )(),
+  );
   const { found } = await mergedPullRequests('/code/widgets', 'main', branches);
   assert.equal(asked.length, 2);
   assert.equal(found.size, PER_REQUEST + 1);

@@ -49,17 +49,18 @@ scenario('detach-pinned', { onTop: true }, async (p, add) => {
 });
 
 scenario('detach-collapsed', {}, async (p, add) => {
-  await p.run(w => w.document.getElementById('sidebar').classList.add('collapsed'));
+  await p.run((w) => w.document.getElementById('sidebar').classList.add('collapsed'));
   add('collapsed in the main window');
   await p.detach();
   add('detached: it opens expanded in its own window');
 });
 
 scenario('detach-keeps-scroll', {}, async (p, add) => {
-  const scrolls = () => p.run(() => ({
-    content: p.el('#sidebar-content').scrollTop,
-    projects: p.el('#projects-content').scrollTop,
-  }));
+  const scrolls = () =>
+    p.run(() => ({
+      content: p.el('#sidebar-content').scrollTop,
+      projects: p.el('#projects-content').scrollTop,
+    }));
   await p.run(() => {
     p.el('#sidebar-content').scrollTop = 120;
     p.el('#projects-content').scrollTop = 40;
@@ -67,7 +68,9 @@ scenario('detach-keeps-scroll', {}, async (p, add) => {
   add('scrolled in the main window', { html: 'none', extra: { scrolls: await scrolls() } });
   await p.detach();
   add('detached: the lists keep their scroll', { html: 'none', extra: { scrolls: await scrolls() } });
-  await p.run(() => { p.el('#sidebar-content').scrollTop = 200; });
+  await p.run(() => {
+    p.el('#sidebar-content').scrollTop = 200;
+  });
   await p.redock();
   add('back in the main window: the scroll is kept again', { html: 'none', extra: { scrolls: await scrolls() } });
 });
@@ -120,16 +123,30 @@ require('./window-scenarios-look');
 
 /** What a scenario appends to the body: [name, make(window)]. */
 /** @type {Array<[string, (w: import('./types').SidebarWindow) => import('../r18a/types').PageElement]>} */ const KINDS = [
-  ['ctx-menu', w => div(w, 'ctx-menu')],
-  ['new-session-popover', w => div(w, 'new-session-popover')],
-  ['task-popover', w => div(w, 'task-popover')],
-  ['ax-view-popover', w => div(w, 'ax-view-popover')],
-  ['x-overlay dialog', w => div(w, 'x-overlay')],
-  ['x-overlay with another class', w => div(w, 'x-overlay open')],
-  ['not a dialog: overlay-x', w => div(w, 'overlay-x')],
-  ['react-owned ctx-menu', w => { const n = div(w, 'ctx-menu'); n.setAttribute('data-react-owned', ''); return n; }],
-  ['react-owned x-overlay', w => { const n = div(w, 'x-overlay'); n.setAttribute('data-react-owned', ''); return n; }],
-  ['classless div', w => div(w, '')],
+  ['ctx-menu', (w) => div(w, 'ctx-menu')],
+  ['new-session-popover', (w) => div(w, 'new-session-popover')],
+  ['task-popover', (w) => div(w, 'task-popover')],
+  ['ax-view-popover', (w) => div(w, 'ax-view-popover')],
+  ['x-overlay dialog', (w) => div(w, 'x-overlay')],
+  ['x-overlay with another class', (w) => div(w, 'x-overlay open')],
+  ['not a dialog: overlay-x', (w) => div(w, 'overlay-x')],
+  [
+    'react-owned ctx-menu',
+    (w) => {
+      const n = div(w, 'ctx-menu');
+      n.setAttribute('data-react-owned', '');
+      return n;
+    },
+  ],
+  [
+    'react-owned x-overlay',
+    (w) => {
+      const n = div(w, 'x-overlay');
+      n.setAttribute('data-react-owned', '');
+      return n;
+    },
+  ],
+  ['classless div', (w) => div(w, '')],
 ];
 function div(/** @type {import('./types').SidebarWindow} */ w, /** @type {string} */ className) {
   const node = w.document.createElement('div');
@@ -156,13 +173,16 @@ async function appendEach(/** @type {import('./types').WindowPage} */ p, /** @ty
   for (const [kind, make] of KINDS) {
     for (const method of ['appendChild', 'append']) {
       const node = make(p.w);
-      await p.run(w => put(w, node));
+      await p.run((w) => put(w, node));
       add(`${state}: ${kind} via ${method}`, { html: 'none', extra: { landed: p.whereOf(node) } });
       node.remove();
     }
   }
   const [a, b] = [div(p.w, 'ctx-menu'), div(p.w, 'x-overlay')];
-  await p.run(w => { put(w, a); put(w, b); });
+  await p.run((w) => {
+    put(w, a);
+    put(w, b);
+  });
   add(`${state}: two nodes in one append go to the main body`, { html: 'none', extra: { landed: [p.whereOf(a), p.whereOf(b)] } });
   a.remove();
   b.remove();
@@ -193,28 +213,32 @@ scenario('routing-redocked', {}, async (p, add) => {
 
 scenario('routing-last-input', {}, async (p, add) => {
   await p.detach();
-  /** @type {import('./types').InputKind[]} */ const inputs = ['pointerdown', 'keydown', 'contextmenu']; for (const type of inputs) {
+  /** @type {import('./types').InputKind[]} */ const inputs = ['pointerdown', 'keydown', 'contextmenu'];
+  for (const type of inputs) {
     const node = div(p.w, 'ctx-menu');
     await p.press('child', type);
-    await p.run(w => w.__pageWindows.placeOverlay(node));
+    await p.run((w) => w.__pageWindows.placeOverlay(node));
     add(`a ${type} in the sidebar window: the menu goes there`, { html: 'none', extra: { landed: p.whereOf(node) } });
     node.remove();
     const back = div(p.w, 'ctx-menu');
     await p.press('main', type);
-    await p.run(w => w.__pageWindows.placeOverlay(back));
+    await p.run((w) => w.__pageWindows.placeOverlay(back));
     add(`a ${type} in the main window: the menu goes there`, { html: 'none', extra: { landed: p.whereOf(back) } });
     back.remove();
   }
   const other = div(p.w, 'ctx-menu');
   await p.press('child', 'pointerdown');
   await p.fire('child', 'body', 'mousedown');
-  await p.run(w => w.__pageWindows.placeOverlay(other));
+  await p.run((w) => w.__pageWindows.placeOverlay(other));
   add('only pointerdown, keydown and contextmenu count', { html: 'none', extra: { landed: p.whereOf(other) } });
 });
 
 scenario('routing-confirm-alert', {}, async (p, add) => {
   const ask = async (/** @type {string} */ state) => {
-    await p.run(w => { w.__pageWindows.confirmOnTarget(`${state}: sure?`); w.__pageWindows.alertOnTarget(`${state}: done`); });
+    await p.run((w) => {
+      w.__pageWindows.confirmOnTarget(`${state}: sure?`);
+      w.__pageWindows.alertOnTarget(`${state}: done`);
+    });
     add(`${state}: confirm and alert`, { html: 'none' });
   };
   await ask('attached');
@@ -231,14 +255,14 @@ scenario('routing-openers-child', {}, async (p, add) => {
   await p.detach();
   await p.press('child');
   for (const name of OPENERS) {
-    await p.run(w => w[name]('arg', 1));
+    await p.run((w) => w[name]('arg', 1));
     add(`${name} right after a press in the sidebar window`, { html: 'none' });
   }
 });
 
 scenario('routing-openers-timing', {}, async (p, add) => {
   const open = async (/** @type {string} */ label, /** @type {import('./types').OpenerName} */ name = 'openSession') => {
-    await p.run(w => w[name]('s1'));
+    await p.run((w) => w[name]('s1'));
     add(label, { html: 'none' });
   };
   await open('attached: no reveal');
@@ -268,7 +292,7 @@ scenario('keys-both-windows', {}, async (p, add) => {
   await p.listen('doc-after', 'document', 'keydown');
   await p.listen('win-after', 'window', 'keydown');
   await p.fire('child', 'document', 'keydown', { key: 'a' }, 'KeyboardEvent');
-  add('a keydown on the sidebar window\'s document is heard by the document and window listeners, added before or after', { html: 'none' });
+  add("a keydown on the sidebar window's document is heard by the document and window listeners, added before or after", { html: 'none' });
   await p.fire('child', 'window', 'keydown', { key: 'b' }, 'KeyboardEvent');
   add('on the sidebar window itself: the window listeners', { html: 'none' });
   await p.fire('child', p.el('#sidebar-collapse-btn'), 'keydown', { key: 'c' }, 'KeyboardEvent');
@@ -332,10 +356,23 @@ scenario('keys-lookups', {}, async (p, add) => {
     const here = (/** @type {import('../r18a/types').PageElement | null} */ n) => (n ? (n.ownerDocument === d ? 'main' : 'child') : null);
     const all = (/** @type {string} */ s) => pw.queryAllInPage(s);
     return {
-      byId: [['sidebar', here(sidebar)], ['sidebar-detach-btn', here(pw.byIdInPage('sidebar-detach-btn'))], ['sidebar-attach-btn', here(pw.byIdInPage('sidebar-attach-btn'))], ['nope', here(pw.byIdInPage('nope'))]],
-      one: [['.sidebar-tab.active', here(pw.queryInPage('.sidebar-tab.active'))], ['.sidebar-window-btn', here(pw.queryInPage('.sidebar-window-btn'))], ['.nope', here(pw.queryInPage('.nope'))]],
-      all: ['.sidebar-tab', '.session-row', '.sidebar-window-btn', '#elsewhere', '.nope'].map(s => [s, all(s).length]),
-      contains: [['sidebar', pw.containsInPage(sidebar)], ['elsewhere', pw.containsInPage(pw.byIdInPage('elsewhere'))], ['detached node', pw.containsInPage(d.createElement('div'))]],
+      byId: [
+        ['sidebar', here(sidebar)],
+        ['sidebar-detach-btn', here(pw.byIdInPage('sidebar-detach-btn'))],
+        ['sidebar-attach-btn', here(pw.byIdInPage('sidebar-attach-btn'))],
+        ['nope', here(pw.byIdInPage('nope'))],
+      ],
+      one: [
+        ['.sidebar-tab.active', here(pw.queryInPage('.sidebar-tab.active'))],
+        ['.sidebar-window-btn', here(pw.queryInPage('.sidebar-window-btn'))],
+        ['.nope', here(pw.queryInPage('.nope'))],
+      ],
+      all: ['.sidebar-tab', '.session-row', '.sidebar-window-btn', '#elsewhere', '.nope'].map((s) => [s, all(s).length]),
+      contains: [
+        ['sidebar', pw.containsInPage(sidebar)],
+        ['elsewhere', pw.containsInPage(pw.byIdInPage('elsewhere'))],
+        ['detached node', pw.containsInPage(d.createElement('div'))],
+      ],
     };
   };
   add('attached', { html: 'none', extra: { look: await p.run(look) } });
@@ -346,7 +383,11 @@ scenario('keys-lookups', {}, async (p, add) => {
 });
 
 scenario('keys-active-element', {}, async (p, add) => {
-  const active = () => p.run(w => { const a = w.__pageWindows.activeElementInPage(); return a ? `${a.localName}${a.id ? '#' + a.id : ''}` : null; });
+  const active = () =>
+    p.run((w) => {
+      const a = w.__pageWindows.activeElementInPage();
+      return a ? `${a.localName}${a.id ? '#' + a.id : ''}` : null;
+    });
   await p.detach();
   await p.run(() => p.el('#elsewhere').focus());
   await p.run(() => p.el('#sidebar-collapse-btn').focus());

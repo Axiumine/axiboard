@@ -25,10 +25,7 @@ export interface OverviewProject {
  * now: the value is given, but tried again as soon as the first of them can be. `isSignedOut`: what is missing is a login,
  * so nothing says that what was read before is no more.
  */
-export type Answered<T> =
-  | { value: T; failures?: readonly unknown[] }
-  | { off: string; act?: RowButton }
-  | { missing: string; act?: RowButton; isSignedOut?: boolean };
+export type Answered<T> = { value: T; failures?: readonly unknown[] } | { off: string; act?: RowButton } | { missing: string; act?: RowButton; isSignedOut?: boolean };
 
 /**
  * A repository of the project. `key` is the same for two worktrees of one repository, and for two folders inside it.

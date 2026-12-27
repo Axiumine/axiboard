@@ -11,10 +11,12 @@ const OFF = 'The merge queue is off for this project';
 
 function titlesOf({ items }: MergeQueueState, titleOf: ProjectSessions['titleOf']): Record<string, string> {
   const ids = new Set(items.flatMap(({ sessionId }) => sessionId ?? []));
-  return Object.fromEntries([...ids].flatMap((id): [string, string][] => {
-    const title = titleOf(id);
-    return title ? [[id, title]] : [];
-  }));
+  return Object.fromEntries(
+    [...ids].flatMap((id): [string, string][] => {
+      const title = titleOf(id);
+      return title ? [[id, title]] : [];
+    }),
+  );
 }
 
 export function queueReader({ titleOf }: Pick<ProjectSessions, 'titleOf'>): SourceReader<QueueSource, 'now'> {

@@ -19,7 +19,7 @@ async function waitUntil(check, { timeout = 15000, interval = 20 } = {}) {
   for (;;) {
     if (await check()) return true;
     if (Date.now() >= deadline) return false;
-    await new Promise(resolve => setTimeout(resolve, interval));
+    await new Promise((resolve) => setTimeout(resolve, interval));
   }
 }
 

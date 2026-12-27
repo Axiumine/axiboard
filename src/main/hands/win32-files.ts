@@ -38,5 +38,5 @@ export function filesOf(window: string, { kinds, hasKeys, has }: Part): Target['
   if (WINDOWS_OF_FILES.includes(window)) return isList ? inList(kinds) : 'address';
   if (window !== DIALOG || ![FILES, BAR].some(has)) return undefined;
   const isKnown = isList || !hasKeys || BESIDE.includes(kinds.at(-1) ?? '');
-  return isKnown && ![ADDRESS, SUGGESTIONS].some(each => kinds.includes(each)) ? 'list' : 'address';
+  return isKnown && ![ADDRESS, SUGGESTIONS].some((each) => kinds.includes(each)) ? 'list' : 'address';
 }

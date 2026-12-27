@@ -27,7 +27,7 @@ async function scenario(view, selector) {
   return { loaded, clicked, again: view.snapshot(selector) };
 }
 
-test('golden: the React window pin gives the legacy pin\'s HTML and calls', { skip }, async (t) => {
+test("golden: the React window pin gives the legacy pin's HTML and calls", { skip }, async (t) => {
   const React = require('react');
   const { WindowPin } = require(paths.file('src/renderer/ui/WindowPin.tsx'));
   for (const onTop of [false, true]) {

@@ -24,7 +24,7 @@ import type { ProjectFolderRow, ProjectRow } from './projects-types';
 // The block Axiboard keeps in the .gitignore of a project folder that is a Git
 // repository: the project's own local files and the repositories inside it.
 const GITIGNORE_FILE = '.gitignore';
-const GITIGNORE_START = '# axiboard:managed start (the project folder\'s local files and the repositories inside it; kept by Axiboard)';
+const GITIGNORE_START = "# axiboard:managed start (the project folder's local files and the repositories inside it; kept by Axiboard)";
 const GITIGNORE_END = '# axiboard:managed end';
 /** What a project folder's Git tab calls it. */
 const PROJECT_REPO_LABEL = 'project';
@@ -33,7 +33,12 @@ const PROJECT_REPO_LABEL = 'project';
 type GitFolder = ProjectFolderRow & { project?: boolean };
 
 function hasGitEntry(dir: string): boolean {
-  try { fs.lstatSync(path.join(dir, '.git')); return true; } catch { return false; }
+  try {
+    fs.lstatSync(path.join(dir, '.git'));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Whether the project folder is a Git repository of its own. */
@@ -54,11 +59,9 @@ export function projectGitFolders(projectId: string): GitFolder[] {
   const attached = state.db.listProjectFolders(projectId);
   if (!projectRootIsRepo(project)) return attached;
   const root = realOrResolved(project.root);
-  const same = attached.find(folder => realOrResolved(folder.path) === root) || null;
-  const first: GitFolder = same
-    ? { ...same, project: true }
-    : { projectId, path: project.root, mode: 'in-place', sourcePath: null, branch: null, sortOrder: -1, project: true };
-  return [first, ...attached.filter(folder => folder !== same)];
+  const same = attached.find((folder) => realOrResolved(folder.path) === root) || null;
+  const first: GitFolder = same ? { ...same, project: true } : { projectId, path: project.root, mode: 'in-place', sourcePath: null, branch: null, sortOrder: -1, project: true };
+  return [first, ...attached.filter((folder) => folder !== same)];
 }
 
 // Every Git call re-checks one of these boundaries before doing anything with
@@ -68,7 +71,7 @@ export function projectGitFolders(projectId: string): GitFolder[] {
 /** Throws when folderPath is not attached to projectId (the Knowledge tab's boundary too). */
 export function requireAttachedFolder(projectId: string, folderPath: string): ProjectFolderRow {
   if (!state.db.getProject(projectId)) throw new Error('Project not found');
-  const folder = state.db.listProjectFolders(projectId).find(item => item.path === folderPath);
+  const folder = state.db.listProjectFolders(projectId).find((item) => item.path === folderPath);
   if (!folder) throw new Error('Repository is not attached to this project');
   return folder;
 }
@@ -80,7 +83,7 @@ export function requireAttachedFolder(projectId: string, folderPath: string): Pr
  */
 export function requireGitFolder(projectId: string, folderPath: string): GitFolder {
   const folders = projectGitFolders(projectId);
-  const folder = folders.find(item => item.path === folderPath);
+  const folder = folders.find((item) => item.path === folderPath);
   if (!folder) throw new Error('Repository is not attached to this project');
   return folder;
 }
@@ -115,14 +118,22 @@ function projectGitignoreLines(project: ProjectRow): string[] {
 /** The .gitignore as it is, '' when there is none; null when it is to be left alone (a link, or it cannot be read). */
 function currentGitignore(file: string): string | null {
   let stat: fs.Stats;
-  try { stat = fs.lstatSync(file); } catch { return ''; }
+  try {
+    stat = fs.lstatSync(file);
+  } catch {
+    return '';
+  }
   if (!stat.isFile()) return null;
-  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
 }
 
 function withoutBlock(text: string): string {
   const lines = text.split('\n');
-  const start = lines.findIndex(line => line.trim() === GITIGNORE_START);
+  const start = lines.findIndex((line) => line.trim() === GITIGNORE_START);
   if (start < 0) return text;
   let end = lines.findIndex((line, i) => i > start && line.trim() === GITIGNORE_END);
   if (end < 0) end = start;
@@ -181,9 +192,11 @@ export async function folderGitInfo(folderPath: string, { force = false }: { for
 export async function folderGitStatus(projectId: string, { force = false }: { force?: boolean } = {}) {
   if (!state.db.getProject(projectId)) throw new Error('Project not found');
   const byPath: Record<string, Record<string, unknown>> = {};
-  await Promise.all(state.db.listProjectFolders(projectId).map(async (folder) => {
-    byPath[folder.path] = await folderGitInfo(folder.path, { force });
-  }));
+  await Promise.all(
+    state.db.listProjectFolders(projectId).map(async (folder) => {
+      byPath[folder.path] = await folderGitInfo(folder.path, { force });
+    }),
+  );
   return { ok: true, byPath };
 }
 

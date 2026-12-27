@@ -14,20 +14,16 @@ import { chrome, colors, spacing } from '@/theme';
 import { ViewSheet } from './ViewSheet';
 
 /** A pill of the tools row. */
-export function Tool({ icon, label, a11y, on, danger, badge, onPress }: {
-  icon?: keyof typeof Ionicons.glyphMap; label?: string; a11y?: string; on?: boolean; danger?: boolean; badge?: number; onPress: () => void;
-}) {
+export function Tool({ icon, label, a11y, on, danger, badge, onPress }: { icon?: keyof typeof Ionicons.glyphMap; label?: string; a11y?: string; on?: boolean; danger?: boolean; badge?: number; onPress: () => void }) {
   const color = danger ? colors.danger : on ? colors.accent : colors.textDim;
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.tool, on && styles.toolOn, danger && styles.toolDanger, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={a11y || (badge ? `${label}, ${badge} on` : label)}
-      accessibilityState={{ selected: !!on }}
-    >
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.tool, on && styles.toolOn, danger && styles.toolDanger, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={a11y || (badge ? `${label}, ${badge} on` : label)} accessibilityState={{ selected: !!on }}>
       {icon ? <Ionicons name={icon} size={15} color={color} /> : null}
-      {label ? <Text style={[styles.toolText, on && styles.toolTextOn, danger && { color }]} numberOfLines={1}>{label}</Text> : null}
+      {label ? (
+        <Text style={[styles.toolText, on && styles.toolTextOn, danger && { color }]} numberOfLines={1}>
+          {label}
+        </Text>
+      ) : null}
       {badge ? <Text style={styles.badge}>{badge}</Text> : null}
     </Pressable>
   );
@@ -55,37 +51,16 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
 
   return (
     <View style={styles.controls}>
-      <TextInput
-        value={search.query}
-        onChangeText={changeQuery}
-        placeholder="Search sessions…"
-        placeholderTextColor={colors.textFaint}
-        style={styles.search}
-        autoCorrect={false}
-        autoCapitalize="none"
-        clearButtonMode="while-editing"
-        accessibilityLabel="Search sessions"
-      />
+      <TextInput value={search.query} onChangeText={changeQuery} placeholder="Search sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search sessions" />
       {search.query ? (
-        <Pressable
-          onPress={() => update({ search: { inMessages: !prefs.search.inMessages } })}
-          style={styles.inMessages}
-          accessibilityRole="checkbox"
-          accessibilityLabel="Search in messages"
-          accessibilityState={{ checked: prefs.search.inMessages }}
-        >
+        <Pressable onPress={() => update({ search: { inMessages: !prefs.search.inMessages } })} style={styles.inMessages} accessibilityRole="checkbox" accessibilityLabel="Search in messages" accessibilityState={{ checked: prefs.search.inMessages }}>
           <Ionicons name={prefs.search.inMessages ? 'checkbox' : 'square-outline'} size={18} color={prefs.search.inMessages ? colors.accent : colors.textDim} />
           <Text style={styles.inMessagesText}>Search in messages</Text>
         </Pressable>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.bar} keyboardShouldPersistTaps="handled">
         <Tool icon="chevron-down" label={sortLabel} a11y={`Sort by: ${sortLabel}`} onPress={() => setSortOpen(true)} />
-        <Tool
-          icon="swap-vertical"
-          a11y="Reverse order"
-          on={applied.sort.dir === 'asc'}
-          onPress={() => update({ sort: { dir: applied.sort.dir === 'asc' ? 'desc' : 'asc' } })}
-        />
+        <Tool icon="swap-vertical" a11y="Reverse order" on={applied.sort.dir === 'asc'} onPress={() => update({ sort: { dir: applied.sort.dir === 'asc' ? 'desc' : 'asc' } })} />
         <Tool icon="options-outline" label="Filter & view" badge={badge} on={badge > 0} onPress={() => setViewOpen(true)} />
         <Tool label="Re-sort" onPress={resort} />
         {tools}
@@ -97,19 +72,8 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
           <FilterChips model={model} />
         </ScrollView>
       </View>
-      {search.searching ? (
-        <SearchStopBar results shown={list.total} running={list.runningSessions} leftOut={search.excluded.size} query={search.search} onRestore={search.restore} />
-      ) : null}
-      <ViewSheet
-        visible={viewOpen}
-        view={applied}
-        onChange={update}
-        onClose={() => setViewOpen(false)}
-        inProject={inProject}
-        clis={cliChoices(data.clis, applied.filters.clis)}
-        places={placeChoices(sessions, projects, applied.filters.place)}
-        windows={search.windows}
-      />
+      {search.searching ? <SearchStopBar results shown={list.total} running={list.runningSessions} leftOut={search.excluded.size} query={search.search} onRestore={search.restore} /> : null}
+      <ViewSheet visible={viewOpen} view={applied} onChange={update} onClose={() => setViewOpen(false)} inProject={inProject} clis={cliChoices(data.clis, applied.filters.clis)} places={placeChoices(sessions, projects, applied.filters.place)} windows={search.windows} />
       <Sheet visible={sortOpen} title="Sort by" options={sortOptions} onClose={() => setSortOpen(false)} />
     </View>
   );
@@ -119,14 +83,10 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
 export function FilterChips({ model }: { model: ListModel }) {
   const { applied, data, update } = model;
   return filterChips(applied.filters, data.facts.projects).map((chip) => (
-    <Pressable
-      key={chip.key}
-      onPress={() => update({ filters: chip.clear })}
-      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={`Remove the filter ${chip.label}`}
-    >
-      <Text style={styles.chipText} numberOfLines={1}>{chip.label}</Text>
+    <Pressable key={chip.key} onPress={() => update({ filters: chip.clear })} style={({ pressed }) => [styles.chip, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Remove the filter ${chip.label}`}>
+      <Text style={styles.chipText} numberOfLines={1}>
+        {chip.label}
+      </Text>
       <Ionicons name="close" size={14} color={colors.textDim} />
     </Pressable>
   ));

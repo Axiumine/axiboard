@@ -15,18 +15,31 @@ const api = {
   updaterInstall: vi.fn(() => Promise.resolve()),
   onUpdaterEvent: vi.fn<(listener: (state: UpdaterState) => void) => () => void>(() => off),
 };
-const tell = (state: UpdaterState): void => { act(() => { api.onUpdaterEvent.mock.lastCall?.[0](state); }); };
+const tell = (state: UpdaterState): void => {
+  act(() => {
+    api.onUpdaterEvent.mock.lastCall?.[0](state);
+  });
+};
 const button = (): HTMLButtonElement => screen.getByRole('button');
 const said = (): string => document.querySelector('.settings-description')?.textContent.trim() ?? '';
 const link = (): HTMLAnchorElement | null => screen.queryByRole('link');
 
 async function shown(state: UpdaterState): Promise<void> {
   api.getUpdaterState.mockResolvedValue(state);
-  await act(async () => { render(<UpdateField />); await Promise.resolve(); });
+  await act(async () => {
+    render(<UpdateField />);
+    await Promise.resolve();
+  });
 }
 
-beforeEach(() => { vi.clearAllMocks(); Reflect.set(window, 'api', api); });
-afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  Reflect.set(window, 'api', api);
+});
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(window, 'api');
+});
 
 test('before the first check it has the version in use, and looks for a new one when asked', async () => {
   await shown({ mode: 'auto', phase: 'idle' });
@@ -89,10 +102,17 @@ test('a copy that does not update says so, and opens the releases', async () => 
 
 test('what the updater says before the first answer stays, and the row stops listening when it goes', async () => {
   const answers: ((state: UpdaterState) => void)[] = [];
-  api.getUpdaterState.mockReturnValue(new Promise((resolve) => { answers.push(resolve); }));
+  api.getUpdaterState.mockReturnValue(
+    new Promise((resolve) => {
+      answers.push(resolve);
+    }),
+  );
   render(<UpdateField />);
   tell({ mode: 'auto', phase: 'checking' });
-  await act(async () => { answers[0]?.({ mode: 'auto', phase: 'idle' }); await Promise.resolve(); });
+  await act(async () => {
+    answers[0]?.({ mode: 'auto', phase: 'idle' });
+    await Promise.resolve();
+  });
   expect(said()).toBe('v1.16.0 — checking…');
   cleanup();
   expect(off).toHaveBeenCalledTimes(1);

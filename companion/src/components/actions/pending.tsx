@@ -15,7 +15,12 @@ import { colors, spacing } from '@/theme';
 import { actionStyles as s, openJob, openRun, useNow } from './parts';
 
 const COLORS: Record<ReasonInfo['bucket'], string> = {
-  running: colors.running, failure: colors.danger, action: '#d9b45c', waiting: '#d9b45c', queued: colors.textDim, neutral: colors.textFaint,
+  running: colors.running,
+  failure: colors.danger,
+  action: '#d9b45c',
+  waiting: '#d9b45c',
+  queued: colors.textDim,
+  neutral: colors.textFaint,
 };
 
 const plural = (n: number, word: string) => (n === 1 ? `${n} ${word}` : `${n} ${word}s`);
@@ -32,21 +37,21 @@ type RowProps = { job: PendingJob; where: { owner: string; repo: string }; colum
 function Row({ job, where, columns, now, actionsRef }: RowProps) {
   const has = (key: ColumnKey) => columns.includes(key);
   const reason = reasonInfo(job.reason);
-  const details = [
-    has('workflow') && job.workflow,
-    has('branch') && job.branch,
-    has('event') && job.event,
-    has('actor') && job.actor,
-    has('state') && job.state,
-    has('repository') && where.repo,
-    has('owner') && where.owner,
-  ].filter(Boolean).join(' · ');
+  const details = [has('workflow') && job.workflow, has('branch') && job.branch, has('event') && job.event, has('actor') && job.actor, has('state') && job.state, has('repository') && where.repo, has('owner') && where.owner].filter(Boolean).join(' · ');
   const open = () => (job.jobId ? openJob(actionsRef, job.runId, job.jobId, job.job) : openRun(actionsRef, job.runId, job.title));
   return (
     <Pressable onPress={open} style={({ pressed }) => [s.rowLine, pressed && s.pressed]} accessibilityRole="button">
       <View style={s.flex}>
-        {has('job') ? <Text style={s.text} numberOfLines={2}>{job.job || '(whole run)'}</Text> : null}
-        {has('title') && job.title ? <Text style={s.faint} numberOfLines={2}>{job.title}</Text> : null}
+        {has('job') ? (
+          <Text style={s.text} numberOfLines={2}>
+            {job.job || '(whole run)'}
+          </Text>
+        ) : null}
+        {has('title') && job.title ? (
+          <Text style={s.faint} numberOfLines={2}>
+            {job.title}
+          </Text>
+        ) : null}
         {has('reason') ? <Text style={[s.faint, { color: COLORS[reason.bucket] }]}>● {reason.text}</Text> : null}
         {has('reason') && reason.stuck ? <Text style={s.faint}>{reason.hint}</Text> : null}
         {details ? <Text style={s.faint}>{details}</Text> : null}
@@ -65,27 +70,39 @@ function Row({ job, where, columns, now, actionsRef }: RowProps) {
 /** Pending jobs, as on the desktop: what has not started, how long it has waited and why, the columns chosen. */
 export function PendingView({ actionsRef }: { actionsRef: ActionsRef }) {
   const [focused, setFocused] = useState(true);
-  useFocusEffect(useCallback(() => {
-    setFocused(true);
-    return () => setFocused(false);
-  }, []));
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const pending = usePendingJobs(actionsRef, focused);
   const pull = usePullRefresh(() => pending.refetch());
   const now = useNow(1000);
   const [columns, setColumns] = useState(loadColumns);
   const [choosing, setChoosing] = useState(false);
-  const keep = (next: ColumnKey[]) => { setColumns(next); saveColumns(next); };
+  const keep = (next: ColumnKey[]) => {
+    setColumns(next);
+    saveColumns(next);
+  };
   const answer = pending.data;
 
   let body;
   if (!answer) {
-    body = <View style={s.loading}><ActivityIndicator color={colors.accent} /><Text style={s.emptyText}>Reading the waiting jobs…</Text></View>;
+    body = (
+      <View style={s.loading}>
+        <ActivityIndicator color={colors.accent} />
+        <Text style={s.emptyText}>Reading the waiting jobs…</Text>
+      </View>
+    );
   } else if (!answer.ok) {
     body = (
       <View style={s.loading}>
         <Text style={s.emptyTitle}>{errorTitle(answer.code)}</Text>
         <Text style={s.emptyText}>{answer.error || 'Not connected to the computer.'}</Text>
-        <Pressable onPress={() => pending.refetch()} accessibilityRole="button"><Text style={s.link}>Try again</Text></Pressable>
+        <Pressable onPress={() => pending.refetch()} accessibilityRole="button">
+          <Text style={s.link}>Try again</Text>
+        </Pressable>
       </View>
     );
   } else {
@@ -93,9 +110,7 @@ export function PendingView({ actionsRef }: { actionsRef: ActionsRef }) {
       <>
         {answer.truncated ? <Text style={[s.faint, styles.pad]}>Only the newest {plural(answer.runs, 'unfinished run')} are looked at.</Text> : null}
         {answer.runnersComplete ? null : <Text style={[s.faint, styles.pad]}>Some runners could not be read (GitHub shows them to the admins of the repository and of its organization), so a job no known runner takes shows as “Runners not readable”.</Text>}
-        {answer.jobs.length
-          ? answer.jobs.map((job) => <Row key={job.key} job={job} where={answer} columns={columns} now={now} actionsRef={actionsRef} />)
-          : <Text style={[s.emptyText, styles.pad]}>No job is waiting.</Text>}
+        {answer.jobs.length ? answer.jobs.map((job) => <Row key={job.key} job={job} where={answer} columns={columns} now={now} actionsRef={actionsRef} />) : <Text style={[s.emptyText, styles.pad]}>No job is waiting.</Text>}
       </>
     );
   }
@@ -117,7 +132,9 @@ export function PendingView({ actionsRef }: { actionsRef: ActionsRef }) {
             <Text style={s.text}>{c.label}</Text>
           </Pressable>
         ))}
-        <Pressable onPress={() => keep(DEFAULT_COLUMNS)} style={styles.choice} accessibilityRole="button"><Text style={s.link}>Reset</Text></Pressable>
+        <Pressable onPress={() => keep(DEFAULT_COLUMNS)} style={styles.choice} accessibilityRole="button">
+          <Text style={s.link}>Reset</Text>
+        </Pressable>
       </Sheet>
     </View>
   );

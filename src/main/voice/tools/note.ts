@@ -19,12 +19,16 @@ import type { Named } from './named';
 import { projectArgument } from './reads';
 import type { NoteDone } from './record';
 
-export interface NoteDeps { named: Named; rootOf: (projectId: string) => string; record: NoteDone }
+export interface NoteDeps {
+  named: Named;
+  rootOf: (projectId: string) => string;
+  record: NoteDone;
+}
 
 const TOOL: Tool = {
   name: 'add_note',
   description: 'Add a line at the end of the notes pad of a project: for "note that", "write in the notes". For something to do, use update_plan with add_todo.',
-  inputSchema: schema({ text: text('The note, in the user\'s words.', { minLength: 1, maxLength: 2000 }), project: projectArgument() }, ['text']),
+  inputSchema: schema({ text: text("The note, in the user's words.", { minLength: 1, maxLength: 2000 }), project: projectArgument() }, ['text']),
   annotations: CHANGES,
 };
 
@@ -60,16 +64,29 @@ export function noteTool({ named, rootOf, record }: NoteDeps): VoiceTool {
   return {
     tool: TOOL,
     prepare: async (args: { text: string; project?: string }, conversation) => {
-      const { id, name, isElsewhere } = await named.project({ given: args.project, conversation, withChosen: project => ({ ...args, project }) });
+      const { id, name, isElsewhere } = await named.project({ given: args.project, conversation, withChosen: (project) => ({ ...args, project }) });
       const note = asOneLine(args.text);
       if (!note) refuse('There is nothing to write.');
       const isAskedFor = !isElsewhere && conversation.isAskedFor({ action: SAID, to: args.project, text: note });
-      const asking = { title: 'Add a note', projectId: id, details: [{ label: 'Project', value: quoted(name) }, { label: 'Note', value: visible(note) }] };
-      return { action: 'add_note', shown: { action: 'Add a note to', name }, isAskedFor, asking, act: async () => {
-        await appendLine(path.join(rootOf(id), NOTE_FILE), `- ${note}`);
-        record({ op: 'add_note', project: id });
-        return { answer: OwnWords.of({ note: 'added' }), outcome: `At the end of its notes: "${note}"` };
-      } };
+      const asking = {
+        title: 'Add a note',
+        projectId: id,
+        details: [
+          { label: 'Project', value: quoted(name) },
+          { label: 'Note', value: visible(note) },
+        ],
+      };
+      return {
+        action: 'add_note',
+        shown: { action: 'Add a note to', name },
+        isAskedFor,
+        asking,
+        act: async () => {
+          await appendLine(path.join(rootOf(id), NOTE_FILE), `- ${note}`);
+          record({ op: 'add_note', project: id });
+          return { answer: OwnWords.of({ note: 'added' }), outcome: `At the end of its notes: "${note}"` };
+        },
+      };
     },
   };
 }

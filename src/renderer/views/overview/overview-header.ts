@@ -13,7 +13,15 @@ type HeaderState = Omit<OverviewHeaderProps, keyof OverviewHeaderActions>;
 
 /** The page's header as the classic script's markup made it, before the first render. */
 export const EMPTY_HEADER: HeaderState = {
-  count: '', chips: [], pagerHidden: true, pageLabel: '', prevDisabled: false, nextDisabled: false, newHidden: true, popOutHidden: true, titleHidden: false,
+  count: '',
+  chips: [],
+  pagerHidden: true,
+  pageLabel: '',
+  prevDisabled: false,
+  nextDisabled: false,
+  newHidden: true,
+  popOutHidden: true,
+  titleHidden: false,
 };
 
 /** Draws OverviewHeaderBar into `header` (before its callers read the DOM: synchronously). */

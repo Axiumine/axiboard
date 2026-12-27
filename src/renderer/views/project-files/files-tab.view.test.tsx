@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted((): { alerts: unknown[] } => ({ alerts: [] }));
 
-vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<typeof import('../../ui/overlay-target')>()), alertOnTarget: (message: unknown) => { h.alerts.push(message); } }));
+vi.mock('../../ui/overlay-target', async (original) => ({
+  ...(await original<typeof import('../../ui/overlay-target')>()),
+  alertOnTarget: (message: unknown) => {
+    h.alerts.push(message);
+  },
+}));
 
 import { must, setHtml } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab, madePanels } from '../../../../testing/files-tab-coverage-world';
@@ -15,7 +20,6 @@ import { app } from '../../app/shell/state';
 import { partly } from '../../../../testing/stand-in';
 import type { FilesUi } from './files-tab';
 
-
 let world: TabWorld;
 beforeEach(async () => {
   h.alerts = [];
@@ -23,9 +27,13 @@ beforeEach(async () => {
   world = await loadTab();
   installApi({});
 });
-afterEach(() => { Object.assign(app, { cachedProjectTreeAll: null }); });
+afterEach(() => {
+  Object.assign(app, { cachedProjectTreeAll: null });
+});
 
-const inFilesWindow = (): void => { world.globals.PROJECT_WINDOW = { projectId: 'p1', tab: 'files' }; };
+const inFilesWindow = (): void => {
+  world.globals.PROJECT_WINDOW = { projectId: 'p1', tab: 'files' };
+};
 
 describe('leaving the view for the project window', () => {
   test('writes the roots with their open folders and selection, the open files, and no side file when none is open', () => {
@@ -61,9 +69,17 @@ describe('leaving the view for the project window', () => {
 
 describe('taking the view in the project window', () => {
   const leave = (more: Record<string, unknown> = {}): void => {
-    localStorage.setItem('projectWindowFiles:p1', JSON.stringify({
-      at: Date.now(), root: APP, trees: [{ root: APP, expanded: ['lib'], selected: 'lib/main.js' }], files: [{ path: `${APP}/lib/main.js` }], side: null, ...more,
-    }));
+    localStorage.setItem(
+      'projectWindowFiles:p1',
+      JSON.stringify({
+        at: Date.now(),
+        root: APP,
+        trees: [{ root: APP, expanded: ['lib'], selected: 'lib/main.js' }],
+        files: [{ path: `${APP}/lib/main.js` }],
+        side: null,
+        ...more,
+      }),
+    );
   };
 
   test('only a Files window takes it', () => {
@@ -126,20 +142,20 @@ describe('the project window follows what the main window leaves', () => {
     world.tab.bindProjectWindowStorage();
     world.tab.bindProjectWindowStorage();
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'renderOverview')).toEqual([]);
     inFilesWindow();
     storage('projectWindowFiles:p1', null);
     storage('other', '{}');
-    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'renderOverview')).toEqual([]);
     world.globals.findTreeProject = () => null;
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter((entry) => entry[0] === 'renderOverview')).toEqual([]);
     world.globals.findTreeProject = (id: string) => (id === 'p1' ? world.project : null);
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toHaveLength(1);
+    expect(world.log.filter((entry) => entry[0] === 'renderOverview')).toHaveLength(1);
     world.globals.PROJECT_WINDOW = { projectId: 'p1', tab: 'git' };
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toHaveLength(1);
+    expect(world.log.filter((entry) => entry[0] === 'renderOverview')).toHaveLength(1);
   });
 });
 
@@ -147,14 +163,16 @@ describe('listProjectDir', () => {
   test('lists a folder once for a while; a failed listing is an empty one with its reason', async () => {
     const api = installApi({ listProjectDirectory: { ok: true, entries: [{ name: 'a.md', relativePath: 'a.md', type: 'file' }] } });
     const state = world.tab.filesState(world.project, ROOT);
-    expect((await world.tab.listProjectDir(world.project, state, '')).map(entry => entry.name)).toEqual(['a.md']);
+    expect((await world.tab.listProjectDir(world.project, state, '')).map((entry) => entry.name)).toEqual(['a.md']);
     await world.tab.listProjectDir(world.project, state, '');
     expect(api.listProjectDirectory).toHaveBeenCalledTimes(1);
     expect(api.listProjectDirectory).toHaveBeenCalledWith(ROOT, '');
     api.listProjectDirectory.mockResolvedValue({ ok: false });
     expect(await world.tab.listProjectDir(world.project, state, 'docs')).toEqual([]);
     expect(state.cache.get('docs')?.error).toBe('Could not read the folder');
-    api.listProjectDirectory.mockImplementation(() => { throw new Error('Offline'); });
+    api.listProjectDirectory.mockImplementation(() => {
+      throw new Error('Offline');
+    });
     await world.tab.listProjectDir(world.project, state, 'src');
     expect(state.cache.get('src')?.error).toBe('Offline');
   });
@@ -164,7 +182,10 @@ describe('listProjectDir', () => {
     const state = { ...world.tab.filesState(world.project, ROOT), root: '' };
     await world.tab.listProjectDir(world.project, state, 'x');
     expect(api.listProjectDirectory).toHaveBeenCalledWith(ROOT, 'x');
-    api.listProjectDirectory.mockImplementation(() => { state.cacheGeneration = 1; return { ok: true, entries: [{ name: 'b', relativePath: 'b', type: 'file' }] }; });
+    api.listProjectDirectory.mockImplementation(() => {
+      state.cacheGeneration = 1;
+      return { ok: true, entries: [{ name: 'b', relativePath: 'b', type: 'file' }] };
+    });
     expect(await world.tab.listProjectDir(world.project, state, 'y')).toEqual([]);
     expect(state.cache.has('y')).toBe(false);
   });
@@ -173,7 +194,10 @@ describe('listProjectDir', () => {
 describe('applyProjectFileAction', () => {
   /** What main answers to a file action: the entry, where it went (nowhere for a trash), and both as absolute paths. */
   const change = (action: string, rel: string, to?: { path?: string; rel: string }): Record<string, unknown> => ({
-    action, projectPath: ROOT, relativePath: rel, filePath: `${ROOT}/${rel}`,
+    action,
+    projectPath: ROOT,
+    relativePath: rel,
+    filePath: `${ROOT}/${rel}`,
     ...(to ? { newProjectPath: to.path ?? ROOT, newRelativePath: to.rel, newFilePath: `${to.path ?? ROOT}/${to.rel}` } : {}),
   });
   const rename = change('rename', 'docs/a.md', { rel: 'docs/b.md' });

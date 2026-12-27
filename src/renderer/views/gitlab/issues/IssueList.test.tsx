@@ -12,7 +12,9 @@ import type { IssuesData } from './model';
 import { first } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 
-beforeEach(() => { setUpWorld(); });
+beforeEach(() => {
+  setUpWorld();
+});
 afterEach(tearDownWorld);
 
 function draw(extra: Partial<IssuesData> = {}) {
@@ -40,13 +42,13 @@ test('New issue opens the page to write one; Refresh reads again, and is off whi
   fireEvent.click(pick('#iss-refresh'));
   expect(ctl.go).toHaveBeenCalledWith({ kind: 'new' });
   expect(ctl.refresh).toHaveBeenCalled();
-  expect((unchecked<HTMLButtonElement>(pick('#iss-refresh'))).disabled).toBe(false);
+  expect(unchecked<HTMLButtonElement>(pick('#iss-refresh')).disabled).toBe(false);
 });
 
 test('a list that is being read says so, and the refresh button waits', () => {
   const { pick } = draw({ loadedAt: 0, loading: true });
   expect(pick('.git-loading').textContent).toBe('Reading issues…');
-  expect((unchecked<HTMLButtonElement>(pick('#iss-refresh'))).disabled).toBe(true);
+  expect(unchecked<HTMLButtonElement>(pick('#iss-refresh')).disabled).toBe(true);
 });
 
 test('a list never read says so too', () => {
@@ -83,7 +85,7 @@ test('the next page can fail while the rows stay, and Load more reads it', () =>
 
 test('Load more is off, and says so, while the page is read; with no next page there is none', () => {
   const reading = draw({ items: [issue(1)], nextPage: 2, loading: true });
-  expect([reading.pick('#iss-more').textContent, (unchecked<HTMLButtonElement>(reading.pick('#iss-more'))).disabled]).toEqual(['Reading…', true]);
+  expect([reading.pick('#iss-more').textContent, unchecked<HTMLButtonElement>(reading.pick('#iss-more')).disabled]).toEqual(['Reading…', true]);
   reading.unmount();
   expect(draw({ items: [issue(1)], nextPage: null, loading: false }).container.querySelector('#iss-more')).toBeNull();
 });
@@ -94,4 +96,3 @@ test('the line over the list shows a notice, and can be dismissed', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(ctl.data.notice).toBeNull();
 });
-

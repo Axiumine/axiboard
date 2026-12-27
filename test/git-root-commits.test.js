@@ -14,7 +14,7 @@ const git = require(srcPaths.file('git'));
 const exec = require(srcPaths.file('git-exec'));
 
 // The git the repositories are made with: one at a fixed place, not looked up on the PATH.
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find(file => fs.existsSync(file));
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'].find((file) => fs.existsSync(file));
 const skip = !GIT && 'git not installed';
 const dirs = [];
 afterEach(() => {
@@ -34,7 +34,7 @@ test('a repository with no commit has no root commit, and a git that fails is no
   const empty = tmp();
   gitIn(empty, 'init', '-q', '-b', 'main');
   assert.deepEqual(await git.rootCommitHashes(empty), []);
-  await assert.rejects(git.rootCommitHashes(tmp()), error => error.code === 128);
+  await assert.rejects(git.rootCommitHashes(tmp()), (error) => error.code === 128);
 });
 
 test('a git that does not answer in time is not a repository with no root commit', async () => {
@@ -44,7 +44,7 @@ test('a git that does not answer in time is not a repository with no root commit
     return { stdin: { end() {} }, kill() {} };
   });
   mock.timers.enable({ apis: ['setTimeout'] });
-  const caught = assert.rejects(git.rootCommitHashes('/r'), error => error.code === exec.TIMEOUT_CODE);
+  const caught = assert.rejects(git.rootCommitHashes('/r'), (error) => error.code === exec.TIMEOUT_CODE);
   mock.timers.tick(60000);
   await caught;
   assert.equal(calls.length, 1);

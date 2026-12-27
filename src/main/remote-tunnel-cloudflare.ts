@@ -11,10 +11,18 @@ const DNS_EDIT = 'Zone › DNS › Edit';
 
 export type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body: string | undefined }) => Promise<{ status: number; json(): Promise<unknown> }>;
 
-export interface CloudflareWhy { step: string; need: string }
+export interface CloudflareWhy {
+  step: string;
+  need: string;
+}
 /** What Cloudflare answers with, as far as it is read here: a zone, and anything with an id (a tunnel, a DNS record). */
-interface Entry { id: string; token?: unknown }
-interface Zone extends Entry { account: Entry }
+interface Entry {
+  id: string;
+  token?: unknown;
+}
+interface Zone extends Entry {
+  account: Entry;
+}
 export const isText = (value: unknown): value is string => typeof value === 'string';
 const isEntry = (value: unknown): value is Entry => isText(fieldsOf(value).id);
 const isEntries = (value: unknown): value is Entry[] => isList(value) && value.every(isEntry);
@@ -91,7 +99,7 @@ async function existingTunnel(ask: Ask, accountId: string, name: string): Promis
 
 async function createTunnel(ask: Ask, accountId: string, name: string): Promise<Found> {
   const created = narrowed(await ask({ method: 'POST', path: `/accounts/${accountId}/cfd_tunnel`, body: { name, config_src: 'cloudflare' }, why: { step: 'creating the tunnel', need: TUNNEL_EDIT } }), isEntry, 'a Cloudflare tunnel');
-  return { id: created.id, token: created.token || await tunnelToken(ask, accountId, created.id) };
+  return { id: created.id, token: created.token || (await tunnelToken(ask, accountId, created.id)) };
 }
 
 /** The tunnel that serves a host name: the one there is, when the name's records are its own, else a new one. */
@@ -112,13 +120,12 @@ export async function provisionTunnel(ask: Ask, { zoneName, hostname, port }: Wa
   const records = narrowed(await ask({ method: 'GET', path: `/zones/${zone.id}/dns_records?name=${encodeURIComponent(hostname)}`, why: { step: 'reading the DNS records', need: DNS_EDIT } }), isList, 'a list of DNS records');
   const tunnel = await tunnelFor(ask, accountId, hostname, records);
   await ask({
-    method: 'PUT', path: `/accounts/${accountId}/cfd_tunnel/${tunnel.id}/configurations`,
+    method: 'PUT',
+    path: `/accounts/${accountId}/cfd_tunnel/${tunnel.id}/configurations`,
     body: { config: { ingress: [{ hostname, service: `http://localhost:${port()}`, originRequest: {} }, { service: 'http_status:404' }] } },
     why: { step: 'configuring the tunnel', need: TUNNEL_EDIT },
   });
-  const record = narrowed(records.length
-    ? records[0]
-    : await ask({ method: 'POST', path: `/zones/${zone.id}/dns_records`, body: { type: 'CNAME', name: hostname, content: contentOf(tunnel.id), proxied: true }, why: { step: 'creating the DNS record', need: DNS_EDIT } }), isEntry, 'a DNS record');
+  const record = narrowed(records.length ? records[0] : await ask({ method: 'POST', path: `/zones/${zone.id}/dns_records`, body: { type: 'CNAME', name: hostname, content: contentOf(tunnel.id), proxied: true }, why: { step: 'creating the DNS record', need: DNS_EDIT } }), isEntry, 'a DNS record');
   return { accountId, zoneId: zone.id, tunnelId: tunnel.id, recordId: record.id, token: tunnel.token };
 }
 

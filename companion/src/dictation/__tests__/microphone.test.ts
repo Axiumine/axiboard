@@ -20,11 +20,25 @@ jest.mock('expo-audio', () => ({
     AudioStream: function AudioStream(options: unknown) {
       const listeners = new Map();
       const stream = {
-        options, listeners, done: [] as string[], sampleRate: 0,
-        addListener: (name: string, listener: unknown) => { listeners.set(name, listener); return { remove: () => listeners.delete(name) }; },
-        start: async () => { if (mockFails) throw new Error('The microphone is held by another app'); stream.sampleRate = mockRate; },
-        stop: () => { stream.done.push('stop'); listeners.get('audioStreamStatus')?.({ isStreaming: false }); },
-        release: () => { stream.done.push('release'); },
+        options,
+        listeners,
+        done: [] as string[],
+        sampleRate: 0,
+        addListener: (name: string, listener: unknown) => {
+          listeners.set(name, listener);
+          return { remove: () => listeners.delete(name) };
+        },
+        start: async () => {
+          if (mockFails) throw new Error('The microphone is held by another app');
+          stream.sampleRate = mockRate;
+        },
+        stop: () => {
+          stream.done.push('stop');
+          listeners.get('audioStreamStatus')?.({ isStreaming: false });
+        },
+        release: () => {
+          stream.done.push('release');
+        },
       };
       mockStreams.push(stream);
       return stream;
@@ -40,7 +54,12 @@ jest.mock('@/shell/shell', () => ({
   needShell: () => ({
     openMicrophoneSettings: mockOpenSettings,
     focused: () => mockIsFocused,
-    onFocus: (listener: (focused: boolean) => void) => { mockFocus = listener; return () => { mockFocus = null; }; },
+    onFocus: (listener: (focused: boolean) => void) => {
+      mockFocus = listener;
+      return () => {
+        mockFocus = null;
+      };
+    },
   }),
 }));
 
@@ -50,7 +69,12 @@ const computer = jest.requireActual<typeof import('../microphone.web')>('../micr
 
 const heard: number[] = [];
 const ended = jest.fn();
-const listener = { onSound: (sound: Int16Array) => { heard.push(...sound); }, onEnded: ended };
+const listener = {
+  onSound: (sound: Int16Array) => {
+    heard.push(...sound);
+  },
+  onEnded: ended,
+};
 
 beforeEach(() => {
   mockGranted = true;
@@ -92,7 +116,10 @@ describe('the microphone of a phone', () => {
     mockFails = false;
     mockRate = 48_000;
     await expect(phone.openMicrophone(listener)).rejects.toThrow('does not give the sound');
-    expect(mockStreams.map(({ done }) => done)).toEqual([['stop', 'release'], ['stop', 'release']]);
+    expect(mockStreams.map(({ done }) => done)).toEqual([
+      ['stop', 'release'],
+      ['stop', 'release'],
+    ]);
   });
 });
 
@@ -107,7 +134,10 @@ describe('the microphone of Axiboard Remote', () => {
     refusal = null;
     mockIsFocused = true;
     port = { onmessage: null };
-    const getUserMedia = async () => { if (refusal) throw Object.assign(new Error('no'), { name: refusal }); return { getTracks: () => [track] }; };
+    const getUserMedia = async () => {
+      if (refusal) throw Object.assign(new Error('no'), { name: refusal });
+      return { getTracks: () => [track] };
+    };
     Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: { getUserMedia } }, configurable: true });
     Object.assign(globalThis, { AudioContext: jest.fn(() => context), AudioWorkletNode: jest.fn(() => ({ port })) });
   });
@@ -177,7 +207,7 @@ describe('the microphone of Axiboard Remote', () => {
     expect(context.close).toHaveBeenCalledTimes(1);
   });
 
-  it('has the way to the system\'s settings', async () => {
+  it("has the way to the system's settings", async () => {
     await computer.openMicrophoneSettings();
     expect(mockOpenSettings).toHaveBeenCalledTimes(1);
   });
@@ -186,9 +216,17 @@ describe('the microphone of Axiboard Remote', () => {
 it('the program beside the page hands over a tenth of a second at a time, in 16 bits', () => {
   const given: Int16Array[] = [];
   let Microphone: any;
-  class AudioWorkletProcessor { port = { postMessage: (sound: Int16Array) => given.push(sound) }; }
+  class AudioWorkletProcessor {
+    port = { postMessage: (sound: Int16Array) => given.push(sound) };
+  }
   const file = path.join(__dirname, '../../../public/microphone-worklet.js');
-  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { AudioWorkletProcessor, registerProcessor: (name: string, made: unknown) => { expect(name).toBe('microphone'); Microphone = made; } });
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
+    AudioWorkletProcessor,
+    registerProcessor: (name: string, made: unknown) => {
+      expect(name).toBe('microphone');
+      Microphone = made;
+    },
+  });
   const microphone = new Microphone();
   expect(microphone.process([[]])).toBe(true);
   for (let i = 0; i < 25; i++) microphone.process([[Float32Array.from({ length: 128 }, (_, at) => [0, 0.5, -1, 2][at % 4]!)]]);

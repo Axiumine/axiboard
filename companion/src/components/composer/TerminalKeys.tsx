@@ -32,7 +32,10 @@ function BarKey({ button, lit, sheet, onAction }: { button: BarButton; lit?: boo
 
   useEffect(() => {
     const current = gesture.current;
-    return () => { clearTimeout(current.delay); clearInterval(current.timer); };
+    return () => {
+      clearTimeout(current.delay);
+      clearInterval(current.timer);
+    };
   }, []);
 
   const setMode = (mode: Press) => {
@@ -128,7 +131,9 @@ export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionI
     if (command === 'more') setMoreOpen(true);
     else if (command === 'paste') {
       Clipboard.getStringAsync()
-        .then((text) => { if (text) sendTerminalCommand(sessionId, { type: 'paste', text }); })
+        .then((text) => {
+          if (text) sendTerminalCommand(sessionId, { type: 'paste', text });
+        })
         .catch(() => {});
     } else sendTerminalCommand(sessionId, { type: command });
   };
@@ -153,14 +158,23 @@ export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionI
     <View style={styles.bar}>
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
-          {row.map((button, k) => <BarKey key={k} button={button} lit={litFor(button)} onAction={act} />)}
+          {row.map((button, k) => (
+            <BarKey key={k} button={button} lit={litFor(button)} onAction={act} />
+          ))}
         </View>
       ))}
       <Sheet visible={moreOpen} title="More keys" onClose={() => setMoreOpen(false)}>
         <View style={styles.grid}>
           {more.map((button, k) => (
             <View key={k} style={styles.cell}>
-              <BarKey button={button} sheet onAction={(action) => { setMoreOpen(false); act(action); }} />
+              <BarKey
+                button={button}
+                sheet
+                onAction={(action) => {
+                  setMoreOpen(false);
+                  act(action);
+                }}
+              />
             </View>
           ))}
         </View>

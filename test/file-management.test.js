@@ -16,9 +16,15 @@ function fixture(t) {
   const calls = [];
   const dependencies = {
     shell: {
-      showItemInFolder: file => calls.push(['reveal', file]),
-      openPath: async file => { calls.push(['open', file]); return ''; },
-      trashItem: async file => { calls.push(['trash', file]); fs.renameSync(file, path.join(temp, 'trashed')); },
+      showItemInFolder: (file) => calls.push(['reveal', file]),
+      openPath: async (file) => {
+        calls.push(['open', file]);
+        return '';
+      },
+      trashItem: async (file) => {
+        calls.push(['trash', file]);
+        fs.renameSync(file, path.join(temp, 'trashed'));
+      },
     },
     confirmTrash: async () => true,
   };
@@ -26,7 +32,7 @@ function fixture(t) {
   return { temp, root, calls, dependencies, run };
 }
 
-test('rename preserves file bytes and directory contents and never overwrites an existing entry', async t => {
+test('rename preserves file bytes and directory contents and never overwrites an existing entry', async (t) => {
   const { root, run } = fixture(t);
   fs.mkdirSync(path.join(root, 'source'));
   fs.writeFileSync(path.join(root, 'source', 'notes.md'), 'keep my work');
@@ -40,7 +46,7 @@ test('rename preserves file bytes and directory contents and never overwrites an
   assert.equal(fs.readFileSync(path.join(root, 'renamed', 'draft.md'), 'utf8'), 'keep my work');
 });
 
-test('file actions reject project roots, traversal, invalid names and unknown operations', async t => {
+test('file actions reject project roots, traversal, invalid names and unknown operations', async (t) => {
   const { root, run } = fixture(t);
   fs.writeFileSync(path.join(root, 'notes.md'), 'keep');
   for (const rel of ['', '.', 'folder/..', '../project', '../outside', path.join(root, 'notes.md')]) {
@@ -53,7 +59,7 @@ test('file actions reject project roots, traversal, invalid names and unknown op
   assert.equal(fs.readFileSync(path.join(root, 'notes.md'), 'utf8'), 'keep');
 });
 
-test('cancelled deletion leaves files intact; confirmed deletion uses the OS trash', async t => {
+test('cancelled deletion leaves files intact; confirmed deletion uses the OS trash', async (t) => {
   const { root, temp, calls, dependencies, run } = fixture(t);
   fs.writeFileSync(path.join(root, 'notes.md'), 'recoverable');
   dependencies.confirmTrash = async () => false;
@@ -66,25 +72,30 @@ test('cancelled deletion leaves files intact; confirmed deletion uses the OS tra
   assert.equal(fs.readFileSync(path.join(temp, 'trashed'), 'utf8'), 'recoverable');
 });
 
-test('trash errors propagate without falling back to permanent deletion', async t => {
+test('trash errors propagate without falling back to permanent deletion', async (t) => {
   const { root, dependencies, run } = fixture(t);
   fs.writeFileSync(path.join(root, 'notes.md'), 'keep');
-  dependencies.shell.trashItem = async () => { throw new Error('Trash unavailable'); };
+  dependencies.shell.trashItem = async () => {
+    throw new Error('Trash unavailable');
+  };
   await assert.rejects(run('notes.md', 'trash'), /Trash unavailable/);
   assert.equal(fs.existsSync(path.join(root, 'notes.md')), true);
 });
 
-test('reveal selects the item; opening is limited to folders', async t => {
+test('reveal selects the item; opening is limited to folders', async (t) => {
   const { root, calls, run } = fixture(t);
   fs.mkdirSync(path.join(root, 'folder'));
   fs.writeFileSync(path.join(root, 'notes.md'), 'keep');
   await run('notes.md', 'reveal');
   await run('folder', 'open-folder');
-  assert.deepEqual(calls.map(call => call[0]), ['reveal', 'open']);
+  assert.deepEqual(
+    calls.map((call) => call[0]),
+    ['reveal', 'open'],
+  );
   await assert.rejects(run('notes.md', 'open-folder'), /Not a folder/);
 });
 
-test('symlink operations affect the link and reject escapes through parent directories', { skip: process.platform === 'win32' }, async t => {
+test('symlink operations affect the link and reject escapes through parent directories', { skip: process.platform === 'win32' }, async (t) => {
   const { root, temp, run } = fixture(t);
   fs.writeFileSync(path.join(temp, 'outside.txt'), 'outside work');
   fs.symlinkSync(path.join(temp, 'outside.txt'), path.join(root, 'link'));
@@ -99,7 +110,7 @@ test('symlink operations affect the link and reject escapes through parent direc
   await assert.rejects(run('notes.md', 'rename', 'dangling'), /already exists/);
 });
 
-test('replacing an item during confirmation cannot trash its replacement', async t => {
+test('replacing an item during confirmation cannot trash its replacement', async (t) => {
   const { root, calls, dependencies, run } = fixture(t);
   const file = path.join(root, 'notes.md');
   fs.writeFileSync(file, 'original');
@@ -115,9 +126,9 @@ test('replacing an item during confirmation cannot trash its replacement', async
 
 // A real question stays open far longer than one tick of the clock the
 // kernel stamps new files with (a few milliseconds).
-const questionStaysOpen = () => new Promise(resolve => setTimeout(resolve, 50));
+const questionStaysOpen = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-test('an item deleted and made again during confirmation is not trashed, even with its inode number reused', async t => {
+test('an item deleted and made again during confirmation is not trashed, even with its inode number reused', async (t) => {
   const { root, calls, dependencies, run } = fixture(t);
   const file = path.join(root, 'notes.md');
   fs.writeFileSync(file, 'original');
@@ -136,7 +147,7 @@ test('an item deleted and made again during confirmation is not trashed, even wi
   t.diagnostic(`inode number reused: ${reused}`);
 });
 
-test('an item only edited during confirmation is still trashed', async t => {
+test('an item only edited during confirmation is still trashed', async (t) => {
   const { root, calls, dependencies, run } = fixture(t);
   const file = path.join(root, 'notes.md');
   fs.writeFileSync(file, 'original');
@@ -149,7 +160,7 @@ test('an item only edited during confirmation is still trashed', async t => {
   assert.equal(calls.length, 1);
 });
 
-test('revealFile shows any existing absolute file and never opens it', t => {
+test('revealFile shows any existing absolute file and never opens it', (t) => {
   const { temp, calls, dependencies } = fixture(t);
   const outside = path.join(temp, 'elsewhere', 'plan.md');
   fs.mkdirSync(path.dirname(outside));
@@ -162,7 +173,7 @@ test('revealFile shows any existing absolute file and never opens it', t => {
   assert.equal(calls.length, 1);
 });
 
-test('new files and folders are created inside the folder, with the folders on the way, never over an entry', t => {
+test('new files and folders are created inside the folder, with the folders on the way, never over an entry', (t) => {
   const { root } = fixture(t);
   const { createProjectEntry } = require(srcPaths.file('file-management'));
   fs.mkdirSync(path.join(root, 'src'));
@@ -184,7 +195,7 @@ test('new files and folders are created inside the folder, with the folders on t
   assert.throws(() => createProjectEntry(root, '', 'x', 'link'), /Unknown kind/);
 });
 
-test('duplicate makes a "copy" next to the entry and counts up when that name is taken', async t => {
+test('duplicate makes a "copy" next to the entry and counts up when that name is taken', async (t) => {
   const { root } = fixture(t);
   const { duplicateProjectEntry, copyName } = require(srcPaths.file('file-management'));
   fs.writeFileSync(path.join(root, 'report.md'), 'original');
@@ -200,7 +211,7 @@ test('duplicate makes a "copy" next to the entry and counts up when that name is
   await assert.rejects(duplicateProjectEntry(root, ''));
 });
 
-test('paste copies or moves between roots, never into itself and never over an entry', async t => {
+test('paste copies or moves between roots, never into itself and never over an entry', async (t) => {
   const { temp, root } = fixture(t);
   const { pasteProjectEntry } = require(srcPaths.file('file-management'));
   const other = path.join(temp, 'attached');
@@ -229,10 +240,10 @@ test('paste copies or moves between roots, never into itself and never over an e
   await assert.rejects(pasteProjectEntry({ projectPath: other, relativePath: 'src' }, { projectPath: root, folderRelative: '' }, 'link'), /Unknown paste mode/);
 });
 
-test('shareFile shares any existing absolute file, resolved, and nothing else', t => {
+test('shareFile shares any existing absolute file, resolved, and nothing else', (t) => {
   const { temp } = fixture(t);
   const shared = [];
-  const share = file => shared.push(file);
+  const share = (file) => shared.push(file);
   const outside = path.join(fs.realpathSync(temp), 'elsewhere', 'plan.md');
   fs.mkdirSync(path.dirname(outside));
   fs.writeFileSync(outside, '# plan');
@@ -257,14 +268,18 @@ function batchFixture(t) {
       fs.renameSync(file, path.join(temp, `trashed-${trashed.length}`));
     },
   };
-  const run = (rels, answer = true) => require(srcPaths.file('file-management')).trashProjectEntries(root, rels, {
-    shell,
-    confirm: async (entries) => { questions.push(entries); return answer; },
-  });
+  const run = (rels, answer = true) =>
+    require(srcPaths.file('file-management')).trashProjectEntries(root, rels, {
+      shell,
+      confirm: async (entries) => {
+        questions.push(entries);
+        return answer;
+      },
+    });
   return { temp, root, trashed, questions, run };
 }
 
-test('trashProjectEntries asks once, then trashes every entry, a folder with its contents', async t => {
+test('trashProjectEntries asks once, then trashes every entry, a folder with its contents', async (t) => {
   const { root, trashed, questions, run } = batchFixture(t);
   fs.mkdirSync(path.join(root, 'src', 'lib'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'lib', 'a.js'), 'a');
@@ -273,16 +288,25 @@ test('trashProjectEntries asks once, then trashes every entry, a folder with its
 
   const result = await run(['src/lib/a.js', 'notes.md', 'src', 'notes.md']);
   assert.equal(questions.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(questions[0])), [{ rel: 'notes.md', isDir: false }, { rel: 'src', isDir: true }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(questions[0])), [
+    { rel: 'notes.md', isDir: false },
+    { rel: 'src', isDir: true },
+  ]);
   assert.deepEqual(trashed, ['notes.md', 'src']);
   assert.equal(result.action, 'trash-many');
   assert.deepEqual(result.removed, ['notes.md', 'src']);
   assert.deepEqual(result.failed, []);
-  assert.deepEqual(result.changes.map(c => [c.action, c.relativePath]), [['trash', 'notes.md'], ['trash', 'src']]);
+  assert.deepEqual(
+    result.changes.map((c) => [c.action, c.relativePath]),
+    [
+      ['trash', 'notes.md'],
+      ['trash', 'src'],
+    ],
+  );
   assert.ok(fs.existsSync(path.join(root, 'keep.md')));
 });
 
-test('trashProjectEntries cancelled trashes nothing', async t => {
+test('trashProjectEntries cancelled trashes nothing', async (t) => {
   const { root, trashed, run } = batchFixture(t);
   fs.writeFileSync(path.join(root, 'a.md'), 'a');
   const result = await run(['a.md'], false);
@@ -291,23 +315,28 @@ test('trashProjectEntries cancelled trashes nothing', async t => {
   assert.ok(fs.existsSync(path.join(root, 'a.md')));
 });
 
-test('trashProjectEntries reports what cannot go and moves the rest', async t => {
+test('trashProjectEntries reports what cannot go and moves the rest', async (t) => {
   const { root, trashed, questions, run } = batchFixture(t);
   fs.writeFileSync(path.join(root, 'a.md'), 'a');
   const result = await run(['a.md', 'missing.md', '../outside.md', '/abs.md', '']);
   assert.deepEqual(trashed, ['a.md']);
   assert.deepEqual(JSON.parse(JSON.stringify(questions[0])), [{ rel: 'a.md', isDir: false }], 'only what can go is asked about');
   assert.deepEqual(result.removed, ['a.md']);
-  assert.deepEqual(result.failed.map(f => f.rel).sort(), ['../outside.md', '/abs.md', 'missing.md'].sort());
-  assert.equal(result.failed.find(f => f.rel === 'missing.md').error, 'No longer exists');
+  assert.deepEqual(result.failed.map((f) => f.rel).sort(), ['../outside.md', '/abs.md', 'missing.md'].sort());
+  assert.equal(result.failed.find((f) => f.rel === 'missing.md').error, 'No longer exists');
 });
 
-test('trashProjectEntries refuses an item replaced while the question was open', async t => {
+test('trashProjectEntries refuses an item replaced while the question was open', async (t) => {
   const { root, trashed, temp } = batchFixture(t);
   fs.writeFileSync(path.join(root, 'a.md'), 'a');
   fs.writeFileSync(path.join(root, 'b.md'), 'b');
   const result = await require(srcPaths.file('file-management')).trashProjectEntries(root, ['a.md', 'b.md'], {
-    shell: { trashItem: async (file) => { trashed.push(path.basename(file)); fs.renameSync(file, path.join(temp, path.basename(file))); } },
+    shell: {
+      trashItem: async (file) => {
+        trashed.push(path.basename(file));
+        fs.renameSync(file, path.join(temp, path.basename(file)));
+      },
+    },
     confirm: async () => {
       await questionStaysOpen();
       fs.rmSync(path.join(root, 'a.md'));
@@ -320,7 +349,7 @@ test('trashProjectEntries refuses an item replaced while the question was open',
   assert.equal(fs.readFileSync(path.join(root, 'a.md'), 'utf8'), 'replaced');
 });
 
-test('trashProjectEntries needs something to trash and never the folder itself', async t => {
+test('trashProjectEntries needs something to trash and never the folder itself', async (t) => {
   const { run, trashed } = batchFixture(t);
   await assert.rejects(run([]), /Nothing to move/);
   const result = await run(['.']);

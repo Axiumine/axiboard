@@ -30,7 +30,7 @@ import * as path from 'node:path';
  */
 
 /** @param {string} p */
-const posix = p => p.split(path.sep).join('/');
+const posix = (p) => p.split(path.sep).join('/');
 
 /**
  * The input's key: its path from the app folder, with forward slashes; a

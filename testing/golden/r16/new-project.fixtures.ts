@@ -14,37 +14,9 @@
 
 import type { DemoFolder, Built } from './new-project-driver';
 import { NOTES, SHOP, API, base, MONO, DOCS, deferred, GIT } from './new-project-data';
+import { CREATE, CANCEL, NAME, row, ASK_IN_PLACE, ASK_WORKTREE, SHARED, SHARED_BRANCH, ADD, CHANGE, LINKS, FOUND_BOXES, ENV_BOXES, ROW_BRANCH } from './new-project-selectors';
 export { PAGE_BODY, makeHost } from './new-project-driver';
 export type { Driver, PageSetup } from './new-project-driver';
-
-const CREATE = '.add-project-add-btn';
-
-const CANCEL = '.add-project-cancel-btn';
-
-const NAME = '#np-name';
-
-const row = (p: string) => `[data-path="${p}"]`;
-
-const ASK_IN_PLACE = '.np-ask-btn[data-mode="in-place"]';
-
-const ASK_WORKTREE = '.np-ask-btn--wt';
-
-const SHARED = '#np-shared-branch';
-
-const SHARED_BRANCH = '#np-branch-name';
-
-const ADD = '#np-add-folder';
-
-const CHANGE = '#np-branch-change';
-
-/** The Select all / Select none buttons of a row's nth checklist (0: all of the first, 1: none of the first, 2, 3: second). */
-const LINKS = '.np-env-actions .np-link';
-
-const FOUND_BOXES = '[aria-label^="Repositories found"] input';
-
-const ENV_BOXES = '[aria-label^="Environment files"] input';
-
-const ROW_BRANCH = '.np-folder-branch input';
 
 const FOLDERS_ASKING: DemoFolder[] = [{ path: NOTES }, { path: SHOP }, { path: API }];
 
@@ -74,7 +46,13 @@ export const SCENARIOS: Record<string, () => Built> = {
   'open-decided-by-caller': () => ({
     results: base(),
     async run(d) {
-      await d.open({ folders: [{ path: SHOP, mode: 'worktree' }, { path: API, mode: 'in-place' }, { path: DOCS, mode: 'worktree' }] });
+      await d.open({
+        folders: [
+          { path: SHOP, mode: 'worktree' },
+          { path: API, mode: 'in-place' },
+          { path: DOCS, mode: 'worktree' },
+        ],
+      });
       d.snap('open');
     },
   }),
@@ -163,7 +141,13 @@ export const SCENARIOS: Record<string, () => Built> = {
   'branch-shared': () => ({
     results: base(),
     async run(d) {
-      await d.open({ name: 'My Project', folders: [{ path: SHOP, mode: 'worktree' }, { path: API, mode: 'worktree' }] });
+      await d.open({
+        name: 'My Project',
+        folders: [
+          { path: SHOP, mode: 'worktree' },
+          { path: API, mode: 'worktree' },
+        ],
+      });
       d.snap('open');
       await d.click(CHANGE);
       d.snap('change opened (focus on the branch)');
@@ -182,7 +166,14 @@ export const SCENARIOS: Record<string, () => Built> = {
   'branch-per-repository': () => ({
     results: base(),
     async run(d) {
-      await d.open({ name: 'Per Repo', folders: [{ path: SHOP, mode: 'worktree' }, { path: API, mode: 'worktree' }, { path: DOCS, mode: 'in-place' }] });
+      await d.open({
+        name: 'Per Repo',
+        folders: [
+          { path: SHOP, mode: 'worktree' },
+          { path: API, mode: 'worktree' },
+          { path: DOCS, mode: 'in-place' },
+        ],
+      });
       await d.check(SHARED, false);
       d.snap('shared unticked: a branch field on each worktree row');
       await d.input(ROW_BRANCH, 'shop-work', 0);
@@ -212,7 +203,7 @@ export const SCENARIOS: Record<string, () => Built> = {
       d.snap('another worktree: the branch box stays closed');
     },
   }),
-  'checklists': () => ({
+  checklists: () => ({
     results: base(),
     async run(d) {
       await d.open({ name: 'Mono', folders: [{ path: MONO }] });
@@ -252,7 +243,13 @@ export const SCENARIOS: Record<string, () => Built> = {
   'add-folder': () => {
     const picks: Array<string | null | undefined> = [DOCS, DOCS, null, undefined, SHOP, API];
     return {
-      results: { ...base(), browseFolders: () => { const pick = picks.shift(); return Promise.resolve(pick ? [pick] : pick); } },
+      results: {
+        ...base(),
+        browseFolders: () => {
+          const pick = picks.shift();
+          return Promise.resolve(pick ? [pick] : pick);
+        },
+      },
       async run(d) {
         await d.open({ name: 'Add' });
         d.snap('open');
@@ -406,7 +403,12 @@ export const SCENARIOS: Record<string, () => Built> = {
     },
   }),
   'create-throws-at-once': () => ({
-    results: { ...base(), createProject: () => { throw new Error('sync failure'); } },
+    results: {
+      ...base(),
+      createProject: () => {
+        throw new Error('sync failure');
+      },
+    },
     async run(d) {
       await d.open({ name: 'Thrown' });
       await d.click(CREATE);
@@ -423,7 +425,7 @@ export const SCENARIOS: Record<string, () => Built> = {
       d.snap('enter creates it in place anyway');
     },
   }),
-  'cancel': () => ({
+  cancel: () => ({
     results: base(),
     async run(d) {
       await d.open({ name: 'Never' });
@@ -431,7 +433,7 @@ export const SCENARIOS: Record<string, () => Built> = {
       d.snap('closed');
     },
   }),
-  'escape': () => ({
+  escape: () => ({
     results: base(),
     async run(d) {
       await d.open({ name: 'Never' });

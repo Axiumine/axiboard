@@ -40,7 +40,9 @@ export function createIconRenderer({ BrowserWindow, timeoutMs = RENDER_TIMEOUT_M
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       win = new BrowserWindow({
-        show: false, width: 300, height: 300,
+        show: false,
+        width: 300,
+        height: 300,
         webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
       });
       const target = win;
@@ -49,7 +51,9 @@ export function createIconRenderer({ BrowserWindow, timeoutMs = RENDER_TIMEOUT_M
         // Both go in as JSON strings, so nothing in them is read as code.
         return await target.webContents.executeJavaScript(`projectIconFromBase64(${JSON.stringify(String(name))}, ${JSON.stringify(base64)})`);
       };
-      const late = new Promise<IconRenderResult>((resolve) => { timer = setTimeout(() => resolve({ error: 'The image took too long to read' }), timeoutMs); });
+      const late = new Promise<IconRenderResult>((resolve) => {
+        timer = setTimeout(() => resolve({ error: 'The image took too long to read' }), timeoutMs);
+      });
       return await Promise.race([draw(), late]);
     } catch (err) {
       return { error: `Could not read this image: ${messageOf(err)}` };

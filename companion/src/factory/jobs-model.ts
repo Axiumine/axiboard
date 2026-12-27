@@ -1,8 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import {
-  cardChips, cardNotes, clipReason, columnsOf, factoryCardText, formatAge, isLocalReady, issueNumberOf, jobCostText, localMergeHint, needsYou, prOfJob, prReady, queuedNote, readyGroupLabel, rejectedReason, reportGroups,
-  REPORT_SEEN, sourceLine, stageLabelOf, superviseLabel, waitingCount, type CardChip, type ReportGroup,
+  cardChips,
+  cardNotes,
+  clipReason,
+  columnsOf,
+  factoryCardText,
+  formatAge,
+  isLocalReady,
+  issueNumberOf,
+  jobCostText,
+  localMergeHint,
+  needsYou,
+  prOfJob,
+  prReady,
+  queuedNote,
+  readyGroupLabel,
+  rejectedReason,
+  reportGroups,
+  REPORT_SEEN,
+  sourceLine,
+  stageLabelOf,
+  superviseLabel,
+  waitingCount,
+  type CardChip,
+  type ReportGroup,
 } from '@axiboard/shared/factory-board-model';
 import { COMPOSERS, MODE_OF, ROW_ACTION_LABELS, SPEC_HELP, isSpecReview, questionOf, reasonOf, rowActions, type ComposerMode, type RowAction } from '@axiboard/shared/factory-job-actions';
 import type { FactoryAutonomyDto, FactoryJobDto, FactoryRemoteAction, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
@@ -36,7 +58,10 @@ export type JobRow = {
 
 /** The facts the rules of a queued job's note read of the state. */
 const queueState = (state: FactoryStateDto) => ({
-  startedToday: state.startedToday, running: state.running, paused: state.paused, settings: { dailyJobs: state.dailyJobs, concurrency: state.concurrency },
+  startedToday: state.startedToday,
+  running: state.running,
+  paused: state.paused,
+  settings: { dailyJobs: state.dailyJobs, concurrency: state.concurrency },
 });
 
 /** What a screen reader says of a row of the board: all that the row draws, in the order it draws it. */

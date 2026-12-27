@@ -8,17 +8,29 @@ import { byId, callArg, callsOf, instance, must } from '../../../../testing/must
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag('AppTheme', 'activeSessionId', 'fileContent', 'findTreeProject', 'projectForSession', 'projectsContent', 'projectsUi', 'saveProjectsUi', 'searchMatchIds', 'sessionMap', 'setActiveSession', 'terminalHeader', 'updateProjectStatusDots'), render: spyBag('commitListModel', 'listModel', 'renderDetached', 'renderProjectList', 'ts'), model: spyBag('groupSessions', 'otherSessionsOpen', 'paneGroupMode', 'projectDrawerOpen') };
+  return {
+    env: spyBag('AppTheme', 'activeSessionId', 'fileContent', 'findTreeProject', 'projectForSession', 'projectsContent', 'projectsUi', 'saveProjectsUi', 'searchMatchIds', 'sessionMap', 'setActiveSession', 'terminalHeader', 'updateProjectStatusDots'),
+    render: spyBag('commitListModel', 'listModel', 'renderDetached', 'renderProjectList', 'ts'),
+    model: spyBag('groupSessions', 'otherSessionsOpen', 'paneGroupMode', 'projectDrawerOpen'),
+  };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));
 vi.mock('./list-render', () => ({
-  commitListModel: bags.render.commitListModel, listModel: bags.render.listModel, renderDetached: bags.render.renderDetached,
+  commitListModel: bags.render.commitListModel,
+  listModel: bags.render.listModel,
+  renderDetached: bags.render.renderDetached,
   renderProjectList: bags.render.renderProjectList,
 }));
 vi.mock('./drawers-model', () => ({
-  GROUP_MODES: [['time', 'Time'], ['track', 'Track']], groupSessions: bags.model.groupSessions, otherSessionsOpen: bags.model.otherSessionsOpen,
-  paneGroupMode: bags.model.paneGroupMode, projectDrawerOpen: bags.model.projectDrawerOpen,
+  GROUP_MODES: [
+    ['time', 'Time'],
+    ['track', 'Track'],
+  ],
+  groupSessions: bags.model.groupSessions,
+  otherSessionsOpen: bags.model.otherSessionsOpen,
+  paneGroupMode: bags.model.paneGroupMode,
+  projectDrawerOpen: bags.model.projectDrawerOpen,
 }));
 vi.mock('./list-rows', () => ({ applyProjectSubline: vi.fn() }));
 const reset = vi.hoisted(() => vi.fn());
@@ -27,10 +39,7 @@ vi.mock('../overview/edit/leave', () => ({ afterOverview: after }));
 vi.mock('./order-row', () => ({ resetOrderRowMarks: reset }));
 vi.mock('./ProjectList', () => ({ OtherSessionsList: () => null, SessionPaneList: () => null }));
 
-import {
-  buildOtherSessionsDrawer, buildProjectDrawer, buildSessionPaneList, refreshProjectDrawer, refreshProjectDrawers, renderProjectDrawer, selectProject,
-  toggleOtherSessions, wireGroupSelect,
-} from './drawers-render';
+import { buildOtherSessionsDrawer, buildProjectDrawer, buildSessionPaneList, refreshProjectDrawer, refreshProjectDrawers, renderProjectDrawer, selectProject, toggleOtherSessions, wireGroupSelect } from './drawers-render';
 import type { PProject } from './types';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
@@ -69,14 +78,14 @@ beforeEach(() => {
 
 describe('the detached builds', () => {
   test('buildProjectDrawer, buildOtherSessionsDrawer and buildSessionPaneList draw their list outside the tree', () => {
-    const asked = (): Array<{ type: unknown; options: unknown }> => callsOf(render.renderDetached).map(([element, options]: unknown[]) => ({ type: (unchecked<{ type: unknown }>(element)).type, options }));
+    const asked = (): Array<{ type: unknown; options: unknown }> => callsOf(render.renderDetached).map(([element, options]: unknown[]) => ({ type: unchecked<{ type: unknown }>(element).type, options }));
     buildProjectDrawer(project, { rawColors: true });
     buildOtherSessionsDrawer({ rawColors: true });
     buildSessionPaneList(project);
     buildProjectDrawer(project);
     buildOtherSessionsDrawer();
-    expect(asked().map(call => call.type)).toEqual(['div', 'div', expect.any(Function), 'div', 'div']);
-    expect(asked().map(call => call.options)).toEqual([{ rawColors: true }, { rawColors: true }, undefined, { rawColors: false }, { rawColors: false }]);
+    expect(asked().map((call) => call.type)).toEqual(['div', 'div', expect.any(Function), 'div', 'div']);
+    expect(asked().map((call) => call.options)).toEqual([{ rawColors: true }, { rawColors: true }, undefined, { rawColors: false }, { rawColors: false }]);
   });
 });
 
@@ -92,7 +101,7 @@ describe('a drawer drawn outside the tree of the list', () => {
     expect(el.firstChild).toBe(child);
   });
 
-  test('is drawn the same way when the drawer is not one the model lists, or is not in the page\'s list', () => {
+  test("is drawn the same way when the drawer is not one the model lists, or is not in the page's list", () => {
     const el = drawer('proj-drawer-p1');
     render.listModel.mockReturnValue({ entries: [{ kind: 'drawer', id: 'other-project' }], drawers: new Map<string, unknown>() });
     renderProjectDrawer(project, el);
@@ -190,7 +199,9 @@ describe('toggleOtherSessions', () => {
 
 describe('selectProject', () => {
   beforeEach(() => {
-    after.mockReset().mockImplementation((go) => { go(); });
+    after.mockReset().mockImplementation((go) => {
+      go();
+    });
     env.findTreeProject.mockReturnValue(null);
     Object.assign(env, { sessionMap: new Map([['s1', { sessionId: 's1' }]]) });
   });
@@ -213,7 +224,7 @@ describe('selectProject', () => {
     Object.assign(env, { terminalHeader: undefined });
     selectProject('p1');
     expect(env.setActiveSession).toHaveBeenCalledTimes(2);
-    expect((unchecked<{ selectedProjectId: string }>(env.projectsUi)).selectedProjectId).toBe('p1');
+    expect(unchecked<{ selectedProjectId: string }>(env.projectsUi).selectedProjectId).toBe('p1');
   });
 
   test('a project that woke from its snooze is opened for good, even when main cannot be told', async () => {
@@ -222,7 +233,9 @@ describe('selectProject', () => {
     const api = unchecked<{ api: { updateProject: ReturnType<typeof vi.fn> } }>(window);
     api.api = { updateProject: vi.fn().mockRejectedValue(new Error('offline')) };
     selectProject('p1');
-    await new Promise(resolve => { setTimeout(resolve, 0); });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(woke).toMatchObject({ snoozedUntil: null, snoozedAt: null });
     expect(api.api.updateProject).toHaveBeenCalledWith('p1', { snoozedUntil: null });
     expect(env.updateProjectStatusDots).toHaveBeenCalledTimes(1);
@@ -230,7 +243,9 @@ describe('selectProject', () => {
 
   test('an Overview that is not saved is asked about first, told where the user goes: nothing is selected until then', () => {
     let go = (): void => undefined;
-    after.mockImplementation((then) => { go = then; });
+    after.mockImplementation((then) => {
+      go = then;
+    });
     const picked = (): string => unchecked<{ selectedProjectId: string }>(env.projectsUi).selectedProjectId;
     const before = picked();
     selectProject('p9', { tab: 'plan' });
@@ -249,7 +264,9 @@ describe('selectProject', () => {
 
   test('a page without the list cannot select, as the bare read of the list could not', () => {
     Object.assign(env, { projectsContent: null });
-    expect(() => { selectProject('p1'); }).toThrow(TypeError);
+    expect(() => {
+      selectProject('p1');
+    }).toThrow(TypeError);
   });
 });
 
@@ -262,10 +279,12 @@ describe('wireGroupSelect', () => {
     expect(select.value).toBe('track');
     select.value = 'time';
     select.dispatchEvent(new Event('change'));
-    expect((unchecked<{ groupMode: string }>(env.projectsUi)).groupMode).toBe('time');
+    expect(unchecked<{ groupMode: string }>(env.projectsUi).groupMode).toBe('time');
   });
 
   test('does nothing in a page without the combo', () => {
-    expect(() => { wireGroupSelect(); }).not.toThrow();
+    expect(() => {
+      wireGroupSelect();
+    }).not.toThrow();
   });
 });

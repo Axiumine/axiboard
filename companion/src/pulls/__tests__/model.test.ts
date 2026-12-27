@@ -3,22 +3,91 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  ACTION_COPY, badges, canEdit, DEFAULT_FILE_VIEW, DEFAULT_FILTER, emptyText, errorTitle, FILE_TOOLS, fileRows, filterLabel, isDefaultFilter, menuActions, mergeBlock,
-  mergeLists, mergeRepoPullRequests, mergeWarnings, morePages, summaryTextMany, noPatchText, pagedWords, pageStates, prStatus, summaryText, toggleFilter, webUrl, whenText, inAppWebUrl,
-  baseChoices, checkDuration, checkFinishedJob, checkGroups, checksSummaryText, commentType, commitDays, detailCounts, eventText, hunkTail, labelColor,
-  logLines, messageActions, messageVerb, quoteText, reviewChoices, reviewProblem, rowMenu, sideChange, statusRows, timelineBlocks, titleProblem, toggleReaction,
-  type Check, type Message, type PullRequest, type PullRequestFile, type PullRequestHead, type PullRequestRepo, type ReviewThread, type TimelineItem,
+  ACTION_COPY,
+  badges,
+  canEdit,
+  DEFAULT_FILE_VIEW,
+  DEFAULT_FILTER,
+  emptyText,
+  errorTitle,
+  FILE_TOOLS,
+  fileRows,
+  filterLabel,
+  isDefaultFilter,
+  menuActions,
+  mergeBlock,
+  mergeLists,
+  mergeRepoPullRequests,
+  mergeWarnings,
+  morePages,
+  summaryTextMany,
+  noPatchText,
+  pagedWords,
+  pageStates,
+  prStatus,
+  summaryText,
+  toggleFilter,
+  webUrl,
+  whenText,
+  inAppWebUrl,
+  baseChoices,
+  checkDuration,
+  checkFinishedJob,
+  checkGroups,
+  checksSummaryText,
+  commentType,
+  commitDays,
+  detailCounts,
+  eventText,
+  hunkTail,
+  labelColor,
+  logLines,
+  messageActions,
+  messageVerb,
+  quoteText,
+  reviewChoices,
+  reviewProblem,
+  rowMenu,
+  sideChange,
+  statusRows,
+  timelineBlocks,
+  titleProblem,
+  toggleReaction,
+  type Check,
+  type Message,
+  type PullRequest,
+  type PullRequestFile,
+  type PullRequestHead,
+  type PullRequestRepo,
+  type ReviewThread,
+  type TimelineItem,
 } from '../model';
 
 const HEAD = 'c'.repeat(40);
 
 function pr(number: number, extra: Partial<PullRequest> = {}): PullRequest {
   return {
-    number, title: `Change ${number}`, url: '', state: 'OPEN', isDraft: false,
-    createdAt: `2026-03-${String(number).padStart(2, '0')}T09:00:00Z`, closedAt: null, mergedAt: null,
-    author: 'dev-one', head: `feature-${number}`, headOid: HEAD, base: 'main', crossRepository: false,
-    additions: 4, deletions: 2, changedFiles: 3, mergeable: 'MERGEABLE', reviewDecision: null, checks: null,
-    viewerDidAuthor: false, ...extra,
+    number,
+    title: `Change ${number}`,
+    url: '',
+    state: 'OPEN',
+    isDraft: false,
+    createdAt: `2026-03-${String(number).padStart(2, '0')}T09:00:00Z`,
+    closedAt: null,
+    mergedAt: null,
+    author: 'dev-one',
+    head: `feature-${number}`,
+    headOid: HEAD,
+    base: 'main',
+    crossRepository: false,
+    additions: 4,
+    deletions: 2,
+    changedFiles: 3,
+    mergeable: 'MERGEABLE',
+    reviewDecision: null,
+    checks: null,
+    viewerDidAuthor: false,
+    ...extra,
   };
 }
 
@@ -72,19 +141,25 @@ describe('the pull requests of several repositories', () => {
   });
 
   it('lists every open one of every repository, newest first, ties by repository then number', () => {
-    const merged = mergeRepoPullRequests([
-      { key: 'app', open: [day(4), day(2)], pages: [], hasMore: false },
-      { key: 'lib', open: [day(3), day(2, { number: 12 })], pages: [], hasMore: false },
-    ], all);
+    const merged = mergeRepoPullRequests(
+      [
+        { key: 'app', open: [day(4), day(2)], pages: [], hasMore: false },
+        { key: 'lib', open: [day(3), day(2, { number: 12 })], pages: [], hasMore: false },
+      ],
+      all,
+    );
     // lib's #12 is made the same moment as app's #2: the first repository goes first.
     expect(keys(merged)).toEqual(['app#4', 'lib#3', 'app#2', 'lib#12']);
   });
 
   it('keeps the same number of two repositories apart', () => {
-    const merged = mergeRepoPullRequests([
-      { key: 'app', open: [day(5)], pages: [], hasMore: false },
-      { key: 'lib', open: [day(5, { title: 'Other' })], pages: [], hasMore: false },
-    ], all);
+    const merged = mergeRepoPullRequests(
+      [
+        { key: 'app', open: [day(5)], pages: [], hasMore: false },
+        { key: 'lib', open: [day(5, { title: 'Other' })], pages: [], hasMore: false },
+      ],
+      all,
+    );
     expect(keys(merged)).toEqual(['app#5', 'lib#5']);
     expect(merged.items[1].pr.title).toBe('Other');
   });
@@ -104,10 +179,13 @@ describe('the pull requests of several repositories', () => {
   });
 
   it('shows open ones even where a repository has more pages to load', () => {
-    const merged = mergeRepoPullRequests([
-      { key: 'app', open: [day(9)], pages: [], hasMore: true },
-      { key: 'lib', open: [day(8)], pages: [day(3, { state: 'MERGED' })], hasMore: false },
-    ], all);
+    const merged = mergeRepoPullRequests(
+      [
+        { key: 'app', open: [day(9)], pages: [], hasMore: true },
+        { key: 'lib', open: [day(8)], pages: [day(3, { state: 'MERGED' })], hasMore: false },
+      ],
+      all,
+    );
     expect(keys(merged)).toEqual(['app#9', 'lib#8']);
   });
 
@@ -121,9 +199,7 @@ describe('the pull requests of several repositories', () => {
   });
 
   it('applies the filter, and an open one hides its number in a page', () => {
-    const merged = mergeRepoPullRequests([
-      { key: 'app', open: [day(3), day(2, { isDraft: true })], pages: [day(3, { state: 'CLOSED' }), day(1, { state: 'CLOSED' })], hasMore: false },
-    ], ['open']);
+    const merged = mergeRepoPullRequests([{ key: 'app', open: [day(3), day(2, { isDraft: true })], pages: [day(3, { state: 'CLOSED' }), day(1, { state: 'CLOSED' })], hasMore: false }], ['open']);
     expect(keys(merged)).toEqual(['app#3']);
   });
 
@@ -162,16 +238,13 @@ describe('what may be done', () => {
 
   it('warns before merging about checks, the review and an unknown mergeability', () => {
     expect(mergeWarnings(pr(1))).toEqual([]);
-    expect(mergeWarnings(pr(1, { checks: 'FAILURE', reviewDecision: 'CHANGES_REQUESTED', mergeable: 'UNKNOWN' }))).toEqual([
-      'Its checks failed.', 'A reviewer asked for changes.', 'GitHub has not worked out yet whether it can be merged.',
-    ]);
+    expect(mergeWarnings(pr(1, { checks: 'FAILURE', reviewDecision: 'CHANGES_REQUESTED', mergeable: 'UNKNOWN' }))).toEqual(['Its checks failed.', 'A reviewer asked for changes.', 'GitHub has not worked out yet whether it can be merged.']);
   });
 });
 
 describe('rows', () => {
   it('badges an open pull request, not a merged one', () => {
-    expect(badges(pr(1, { isDraft: true, mergeable: 'CONFLICTING', reviewDecision: 'APPROVED', checks: 'PENDING' })).map((b) => b.text))
-      .toEqual(['Draft', 'Conflicts', 'Approved', 'Checks running']);
+    expect(badges(pr(1, { isDraft: true, mergeable: 'CONFLICTING', reviewDecision: 'APPROVED', checks: 'PENDING' })).map((b) => b.text)).toEqual(['Draft', 'Conflicts', 'Approved', 'Checks running']);
     expect(badges(pr(1, { state: 'MERGED', checks: 'FAILURE' }))).toEqual([]);
   });
 
@@ -207,25 +280,29 @@ describe('rows', () => {
 
 describe('files', () => {
   const file = (path: string, lines: number | null, extra: Partial<PullRequestFile> = {}): PullRequestFile => ({
-    path, oldPath: null, status: 'modified', insertions: 1, deletions: 0,
-    patch: lines === null ? null : Array.from({ length: lines }, () => '+x').join('\n'), ...extra,
+    path,
+    oldPath: null,
+    status: 'modified',
+    insertions: 1,
+    deletions: 0,
+    patch: lines === null ? null : Array.from({ length: lines }, () => '+x').join('\n'),
+    ...extra,
   });
 
   it('shows them as a tree at first, folders first and a chain of single folders on one row', () => {
     expect(DEFAULT_FILE_VIEW).toBe('tree');
     const files = [file('README.md', 1), file('apps/web/src/b.js', 1), file('apps/web/src/a.js', 1), file('apps/api/x.js', 1)];
-    const show = (rows: ReturnType<typeof fileRows>) => rows.map((row) => (row.kind === 'folder'
-      ? `${'  '.repeat(row.depth)}${row.name}/ (${row.count})${row.collapsed ? ' closed' : ''}`
-      : `${'  '.repeat(row.depth)}${row.item.path}`));
-    expect(show(fileRows(files, 'tree'))).toEqual([
-      'apps/ (3)', '  api/ (1)', '    apps/api/x.js', '  web / src/ (2)', '    apps/web/src/a.js', '    apps/web/src/b.js', 'README.md',
-    ]);
+    const show = (rows: ReturnType<typeof fileRows>) => rows.map((row) => (row.kind === 'folder' ? `${'  '.repeat(row.depth)}${row.name}/ (${row.count})${row.collapsed ? ' closed' : ''}` : `${'  '.repeat(row.depth)}${row.item.path}`));
+    expect(show(fileRows(files, 'tree'))).toEqual(['apps/ (3)', '  api/ (1)', '    apps/api/x.js', '  web / src/ (2)', '    apps/web/src/a.js', '    apps/web/src/b.js', 'README.md']);
     expect(show(fileRows(files, 'tree', new Set(['apps/web/src'])))).toEqual(['apps/ (3)', '  api/ (1)', '    apps/api/x.js', '  web / src/ (2) closed', 'README.md']);
   });
 
-  it('as a list, keeps GitHub\'s order, every file at the top level', () => {
+  it("as a list, keeps GitHub's order, every file at the top level", () => {
     const files = [file('b/two.js', 1), file('a/one.js', 1)];
-    expect(fileRows(files, 'list').map((row) => [row.kind, row.depth, row.name])).toEqual([['file', 0, 'two.js'], ['file', 0, 'one.js']]);
+    expect(fileRows(files, 'list').map((row) => [row.kind, row.depth, row.name])).toEqual([
+      ['file', 0, 'two.js'],
+      ['file', 0, 'one.js'],
+    ]);
   });
 
   it('names its four tools for their long press', () => {
@@ -243,19 +320,57 @@ describe('files', () => {
 
 function message(extra: Partial<Message> = {}): Message {
   return {
-    kind: 'comment', id: 'IC_1', url: 'https://github.com/acme/widgets/pull/7#issuecomment-1', author: 'dev-two', avatar: null, association: 'MEMBER',
-    body: 'Looks good', bodyHtml: '<p>Looks good</p>', createdAt: '2026-03-02T09:00:00Z', editedAt: null, mine: true,
-    can: { update: true, delete: true, minimize: false, react: true }, minimized: null, reactions: [], ...extra,
+    kind: 'comment',
+    id: 'IC_1',
+    url: 'https://github.com/acme/widgets/pull/7#issuecomment-1',
+    author: 'dev-two',
+    avatar: null,
+    association: 'MEMBER',
+    body: 'Looks good',
+    bodyHtml: '<p>Looks good</p>',
+    createdAt: '2026-03-02T09:00:00Z',
+    editedAt: null,
+    mine: true,
+    can: { update: true, delete: true, minimize: false, react: true },
+    minimized: null,
+    reactions: [],
+    ...extra,
   };
 }
 
 function head(extra: Partial<PullRequestHead> = {}): PullRequestHead {
   return {
-    id: 'PR_7', number: 7, title: 'Add widgets', url: 'https://github.com/acme/widgets/pull/7', state: 'OPEN', isDraft: false, body: '', bodyHtml: '',
-    author: 'dev-one', avatar: null, association: 'OWNER', createdAt: null, editedAt: null, mine: true,
+    id: 'PR_7',
+    number: 7,
+    title: 'Add widgets',
+    url: 'https://github.com/acme/widgets/pull/7',
+    state: 'OPEN',
+    isDraft: false,
+    body: '',
+    bodyHtml: '',
+    author: 'dev-one',
+    avatar: null,
+    association: 'OWNER',
+    createdAt: null,
+    editedAt: null,
+    mine: true,
     can: { update: true, react: true, close: true, reopen: false, updateBranch: true, label: true, assign: true },
-    mergeStateStatus: 'CLEAN', mergeable: 'MERGEABLE', reviewDecision: null, head: 'feature', headOid: HEAD, base: 'main', crossRepository: false,
-    checks: null, comments: 4, commitCount: 2, reactions: [], reviewers: [], assignees: [], labels: [], pendingReviewId: null, ...extra,
+    mergeStateStatus: 'CLEAN',
+    mergeable: 'MERGEABLE',
+    reviewDecision: null,
+    head: 'feature',
+    headOid: HEAD,
+    base: 'main',
+    crossRepository: false,
+    checks: null,
+    comments: 4,
+    commitCount: 2,
+    reactions: [],
+    reviewers: [],
+    assignees: [],
+    labels: [],
+    pendingReviewId: null,
+    ...extra,
   };
 }
 
@@ -270,17 +385,16 @@ describe('an open pull request', () => {
     expect(detailCounts({ changedFiles: 3 }, head(), { ok: true, totalCount: 9, commits: [] }, undefined).commits).toBe(9);
   });
 
-  it('lays the timeline out as GitHub: commits grouped, each review with its threads, unread reviews\' threads last', () => {
+  it("lays the timeline out as GitHub: commits grouped, each review with its threads, unread reviews' threads last", () => {
     const commit = (n: number): TimelineItem => ({ kind: 'commit', oid: String(n).repeat(40), short: String(n).repeat(7), headline: `Step ${n}`, author: 'dev-one', createdAt: null, checks: null, url: '' });
-    const items: TimelineItem[] = [
-      commit(1), commit(2),
-      message({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: '' }),
-      { kind: 'event', type: 'closed', actor: 'dev-one', createdAt: null },
-      message({ kind: 'review', id: 'PRR_2', state: 'APPROVED', body: 'Nice' }),
-    ];
+    const items: TimelineItem[] = [commit(1), commit(2), message({ kind: 'review', id: 'PRR_1', state: 'COMMENTED', body: '' }), { kind: 'event', type: 'closed', actor: 'dev-one', createdAt: null }, message({ kind: 'review', id: 'PRR_2', state: 'APPROVED', body: 'Nice' })];
     const threads = [thread('T1', 'PRR_1'), thread('T2', 'PRR_9')];
     expect(timelineBlocks(items, threads, true).map((b) => b.kind)).toEqual(['commits', 'review-line', 'thread', 'event', 'message']);
-    expect(timelineBlocks(items, threads, false).map((b) => b.key).slice(-1)).toEqual(['t:T2']);
+    expect(
+      timelineBlocks(items, threads, false)
+        .map((b) => b.key)
+        .slice(-1),
+    ).toEqual(['t:T2']);
   });
 
   it('words events and messages as the desktop does', () => {
@@ -312,7 +426,11 @@ describe('an open pull request', () => {
     expect(titleProblem('a\nb')).toMatch(/one line/);
     expect(titleProblem('x'.repeat(257))).toMatch(/256/);
     expect(titleProblem('Fine')).toBeNull();
-    expect(reviewChoices(true).map((c) => [c.key, c.disabled])).toEqual([['COMMENT', false], ['APPROVE', true], ['REQUEST_CHANGES', true]]);
+    expect(reviewChoices(true).map((c) => [c.key, c.disabled])).toEqual([
+      ['COMMENT', false],
+      ['APPROVE', true],
+      ['REQUEST_CHANGES', true],
+    ]);
     expect(reviewProblem('APPROVE', '', false)).toBeNull();
     expect(reviewProblem('COMMENT', ' ', false)).toMatch(/Write/);
     expect(reviewProblem('APPROVE', 'ok', true)).toMatch(/own pull request/);
@@ -333,30 +451,60 @@ describe('an open pull request', () => {
       { oid: 'b', short: 'b', headline: '', body: '', date: '2026-03-02T11:00:00Z', author: '', avatar: null, url: '', checks: null },
       { oid: 'c', short: 'c', headline: '', body: '', date: '2026-03-04T10:00:00Z', author: '', avatar: null, url: '', checks: null },
     ]);
-    expect(days.map((d) => [d.day, d.commits.length])).toEqual([['2 Mar 2026', 2], ['4 Mar 2026', 1]]);
+    expect(days.map((d) => [d.day, d.commits.length])).toEqual([
+      ['2 Mar 2026', 2],
+      ['4 Mar 2026', 1],
+    ]);
   });
 
   it('sorts checks by workflow, with the failed runs to start again and the finished jobs with a log', () => {
-    const check = (extra: Partial<Check>): Check => ({ kind: 'run', id: 1, name: 'test', title: '', group: 'CI', app: '', runId: 5, event: '', status: 'COMPLETED', conclusion: 'FAILURE', bucket: 'fail', startedAt: '2026-03-02T10:00:00Z', completedAt: '2026-03-02T10:01:05Z', url: '', required: false, actions: true, ...extra });
+    const check = (extra: Partial<Check>): Check => ({
+      kind: 'run',
+      id: 1,
+      name: 'test',
+      title: '',
+      group: 'CI',
+      app: '',
+      runId: 5,
+      event: '',
+      status: 'COMPLETED',
+      conclusion: 'FAILURE',
+      bucket: 'fail',
+      startedAt: '2026-03-02T10:00:00Z',
+      completedAt: '2026-03-02T10:01:05Z',
+      url: '',
+      required: false,
+      actions: true,
+      ...extra,
+    });
     const groups = checkGroups([check({}), check({ id: 2, bucket: 'pass' }), check({ kind: 'status', id: null, group: '', runId: null, actions: false, bucket: 'pass' })]);
-    expect(groups.map((g) => [g.name, g.checks.length, g.failedRuns])).toEqual([['CI', 2, [5]], ['Other checks', 1, []]]);
+    expect(groups.map((g) => [g.name, g.checks.length, g.failedRuns])).toEqual([
+      ['CI', 2, [5]],
+      ['Other checks', 1, []],
+    ]);
     expect(checkFinishedJob(check({}))).toBe(true);
     expect(checkFinishedJob(check({ status: 'IN_PROGRESS' }))).toBe(false);
     expect(checkDuration('2026-03-02T10:00:00Z', '2026-03-02T10:01:05Z')).toBe('1m 5s');
     expect(checksSummaryText({ fail: 1, pass: 2, pending: 0, skipped: 3, cancelled: 0 })).toBe('1 failing, 3 skipped, 2 successful');
   });
 
-  it('shows the end of a log with GitHub Actions\' marks read', () => {
+  it("shows the end of a log with GitHub Actions' marks read", () => {
     const shown = logLines('##[group]Run\nok\n##[endgroup]\n##[error]boom', 2);
     expect(shown.cut).toBe(true);
-    expect(shown.lines).toEqual([{ text: 'ok', tone: 'plain' }, { text: 'boom', tone: 'error' }]);
+    expect(shown.lines).toEqual([
+      { text: 'ok', tone: 'plain' },
+      { text: 'boom', tone: 'error' },
+    ]);
     expect(logLines('##[group]Run').lines).toEqual([{ text: '▸ Run', tone: 'group' }]);
   });
 
   it('offers branches for Change base and works out what a sidebar picker saves', () => {
     expect(baseChoices({ ok: true, branches: ['develop', 'feature', 'main', 'release'], defaultBranch: 'release' }, { head: 'feature', base: 'main' })).toEqual(['release', 'develop']);
     const h = head({
-      reviewers: [{ kind: 'user', login: 'dev-two', name: 'dev-two', state: 'APPROVED' }, { kind: 'team', login: 'core', name: 'Core', state: 'REQUESTED' }],
+      reviewers: [
+        { kind: 'user', login: 'dev-two', name: 'dev-two', state: 'APPROVED' },
+        { kind: 'team', login: 'core', name: 'Core', state: 'REQUESTED' },
+      ],
       labels: [{ id: 'L_1', name: 'bug', color: 'd73a4a', description: '' }],
     });
     expect(sideChange('reviewers', h, new Set(['dev-two']))).toBeNull();

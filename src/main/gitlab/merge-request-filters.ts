@@ -88,7 +88,7 @@ export function readFilters(opts: unknown): Filters | { error: string; code: str
 }
 
 /** A value in a query string: percent-encoded, the characters encodeURIComponent leaves (! ' ( ) *) too. */
-export const encode = (value: string): string => encodeURIComponent(value).replace(/[!'()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+export const encode = (value: string): string => encodeURIComponent(value).replace(/[!'()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
 
 type Pair = [string, string];
 
@@ -99,15 +99,18 @@ function userPairs(name: string, value: string, special: string): Pair[] {
 
 type Param = 'author' | 'assignee' | 'reviewer' | 'labels' | 'milestone' | 'draft' | 'target' | 'search';
 const PARAMS: { [K in Param]: (value: NonNullable<Filters[K]>) => Pair[] } = {
-  author: value => [['author_username', value]],
-  assignee: value => userPairs('assignee_username', value, 'assignee_id'),
-  reviewer: value => userPairs('reviewer_username', value, 'reviewer_id'),
-  labels: value => [['labels', value.map(encode).join(',')]],
-  milestone: value => [['milestone', value]],
+  author: (value) => [['author_username', value]],
+  assignee: (value) => userPairs('assignee_username', value, 'assignee_id'),
+  reviewer: (value) => userPairs('reviewer_username', value, 'reviewer_id'),
+  labels: (value) => [['labels', value.map(encode).join(',')]],
+  milestone: (value) => [['milestone', value]],
   // `wip` is the name every GitLab knows; sending `draft` as well is a 400 (they exclude each other).
-  draft: value => [['wip', value]],
-  target: value => [['target_branch', value]],
-  search: value => [['search', value], ['in', 'title,description']],
+  draft: (value) => [['wip', value]],
+  target: (value) => [['target_branch', value]],
+  search: (value) => [
+    ['search', value],
+    ['in', 'title,description'],
+  ],
 };
 
 const isParam = (key: string): key is Param => key in PARAMS;
@@ -120,7 +123,9 @@ function pairsOf<K extends Param>(key: K, filters: Pick<Filters, K>): Pair[] {
 
 /** The pairs of the filters that have one, in the order of PARAMS. */
 function filterPairs(filters: Filters): Pair[] {
-  return Object.keys(PARAMS).filter(isParam).flatMap(key => pairsOf(key, filters));
+  return Object.keys(PARAMS)
+    .filter(isParam)
+    .flatMap((key) => pairsOf(key, filters));
 }
 
 export interface QueryExtra {
@@ -132,10 +137,6 @@ export interface QueryExtra {
 /** The query string (`?scope=all&state=…`) of a list: the filters, the sort, the page. Labels are encoded already. */
 export function queryOf(filters: Filters, extra: QueryExtra): string {
   const [orderBy, sort] = SORTS[filters.sort ?? 'created-desc'];
-  const pairs: Pair[] = [
-    ['scope', 'all'], ['state', extra.state], ['order_by', orderBy], ['sort', sort],
-    ['per_page', String(extra.perPage)], ['page', String(extra.page)], ['with_labels_details', 'true'],
-    ...filterPairs(filters),
-  ];
+  const pairs: Pair[] = [['scope', 'all'], ['state', extra.state], ['order_by', orderBy], ['sort', sort], ['per_page', String(extra.perPage)], ['page', String(extra.page)], ['with_labels_details', 'true'], ...filterPairs(filters)];
   return `?${pairs.map(([key, value]) => [key, key === 'labels' ? value : encode(value)].join('=')).join('&')}`;
 }

@@ -63,7 +63,9 @@ test('a short read is answered while a long one goes on, and what is asked twice
   const reads = reader(t);
   const first = reads.entries(long.row);
   let longDone = false;
-  void first.then(() => { longDone = true; });
+  void first.then(() => {
+    longDone = true;
+  });
   assert.equal(reads.entries(long.row), first);
   const quick = await reads.lastAssistant(short.row);
   assert.deepEqual(quick, { text: 'quick', truncated: false });

@@ -40,7 +40,10 @@ export function alertFromEvent(event: string, args: any[], titleOf: (sessionId: 
   if (typeof sessionId !== 'string' || !sessionId) return null;
   if (event === 'mcp-open-diff') {
     const [, diffId, data] = args;
-    const file = String(data?.oldFilePath || '').split(/[\\/]/).pop() || 'a file';
+    const file =
+      String(data?.oldFilePath || '')
+        .split(/[\\/]/)
+        .pop() || 'a file';
     return { sessionId, diffId, kind: 'attention', title: titleOf(sessionId), body: `Wants to change ${file}` };
   }
   if (event !== 'terminal-notification') return null;

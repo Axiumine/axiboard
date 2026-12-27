@@ -21,22 +21,60 @@ function world({ on = true, sees = 'windows', mayLook = true } = {}) {
   const logged = [];
   const drawn = [];
   const { eyes } = fakeEyes({ sees });
-  const looks = new Looks({ eyes, isOn: () => on, isLocked: () => Promise.resolve(false), isAsking: () => false, isActing: () => false, inFront: () => null, drawings: { show: (drawing) => { drawn.push(drawing); }, clear: () => {}, extentsOf: () => [{ x: 0, y: 0, width: 9, height: 9 }], owns: () => false } });
+  const looks = new Looks({
+    eyes,
+    isOn: () => on,
+    isLocked: () => Promise.resolve(false),
+    isAsking: () => false,
+    isActing: () => false,
+    inFront: () => null,
+    drawings: {
+      show: (drawing) => {
+        drawn.push(drawing);
+      },
+      clear: () => {},
+      extentsOf: () => [{ x: 0, y: 0, width: 9, height: 9 }],
+      owns: () => false,
+    },
+  });
   const allowed = [];
   const lookers = {
     mayLook: () => mayLook,
-    during: (id, todo) => (mayLook
-      ? todo({ id, name: id, allow: (wanted) => { allowed.push(wanted); return Promise.resolve(); }, mayStill: () => true, takeBack: () => {} })
-      : Promise.reject(new Refusal('Not theirs.'))),
+    during: (id, todo) =>
+      mayLook
+        ? todo({
+            id,
+            name: id,
+            allow: (wanted) => {
+              allowed.push(wanted);
+              return Promise.resolve();
+            },
+            mayStill: () => true,
+            takeBack: () => {},
+          })
+        : Promise.reject(new Refusal('Not theirs.')),
   };
   const core = {
     givesImages: true,
     tools: () => [{ name: 'core' }],
     toolsFor: () => Promise.resolve([{ name: 'core' }, { name: 'land' }]),
-    checkCaller: id => (id === 'gone' ? { ok: false, error: 'Not open.' } : { ok: true, callerId: `${id}-now` }),
-    call: (...args) => { calls.push(args); return Promise.resolve({ ok: true, value: 'of the core' }); },
+    checkCaller: (id) => (id === 'gone' ? { ok: false, error: 'Not open.' } : { ok: true, callerId: `${id}-now` }),
+    call: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ ok: true, value: 'of the core' });
+    },
   };
-  const screen = new ScreenTools({ looks, lookers, isOn: () => on, sees: eyes.sees, log: { error: (...args) => { logged.push(args); } } });
+  const screen = new ScreenTools({
+    looks,
+    lookers,
+    isOn: () => on,
+    sees: eyes.sees,
+    log: {
+      error: (...args) => {
+        logged.push(args);
+      },
+    },
+  });
   const control = withScreenTools(core, () => screen);
   return { control, core, calls, logged, drawn, allowed, looks, screen };
 }
@@ -83,7 +121,7 @@ test('what was seen can be drawn on', async () => {
   assert.equal(drawn[0].by, 's1-now');
 });
 
-test('any other tool is the core\'s', async () => {
+test("any other tool is the core's", async () => {
   const { control, calls } = world();
   const context = { signal: new AbortController().signal };
   assert.deepEqual(await control.call('s1', 'core', { a: 1 }, context), { ok: true, value: 'of the core' });
@@ -124,8 +162,11 @@ test('an error that is a bug is logged, with nothing of the screen in it, and th
 });
 
 test('no app outside Axiboard has them, however much the user lets it do', async () => {
-  const external = new ExternalControl({ clients: { get: id => ({ id, name: 'App', level: 'start' }) }, host: { app: {} }, log: { info: () => {}, error: () => {} } });
+  const external = new ExternalControl({ clients: { get: (id) => ({ id, name: 'App', level: 'start' }) }, host: { app: {} }, log: { info: () => {}, error: () => {} } });
   const names = (await external.toolsFor({ callerId: 'c1' })).map(({ name }) => name);
   assert.ok(names.includes('start_session'));
-  assert.deepEqual(NAMES.filter(name => names.includes(name)), []);
+  assert.deepEqual(
+    NAMES.filter((name) => names.includes(name)),
+    [],
+  );
 });

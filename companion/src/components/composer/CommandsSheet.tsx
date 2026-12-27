@@ -11,10 +11,7 @@ import { InstallersPanel } from '@/components/composer/InstallersPanel';
 import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
-import {
-  badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText,
-  type CatalogTab, type CommandBadge, type CommandDoc,
-} from '@axiboard/shared/command-catalog-model';
+import { badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText, type CatalogTab, type CommandBadge, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -33,7 +30,21 @@ import { colors, spacing } from '@/theme';
  * tablet; a pick types into the session). At the top right: the pin, the
  * window (where windows can open) and close.
  */
-export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runtime, state, isTerminal, clis, write, onInsert, onRan, height }: {
+export function CommandsPanel({
+  mode,
+  onClose,
+  onPin,
+  onWindow,
+  sessionId,
+  runtime,
+  state,
+  isTerminal,
+  clis,
+  write,
+  onInsert,
+  onRan,
+  height,
+}: {
   mode: 'sheet' | 'docked' | 'window';
   onClose?: () => void;
   /** The pin: from a sheet it pins the panel in the page, docked it lets it go back to a sheet. */
@@ -65,10 +76,8 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
   const stays = mode !== 'sheet';
 
   const tabs = useMemo(() => tabsFor(catalog), [catalog]);
-  const tab = chosenTab && tabs.some((t) => t.id === chosenTab) ? chosenTab : tabs[0]?.id ?? null;
-  const found = useMemo(() => (catalog
-    ? searchCommands(catalog.entries, query, { tab: query.trim() ? null : tab, tabs: tabs.map((t) => t.id) })
-    : []), [catalog, query, tab, tabs]);
+  const tab = chosenTab && tabs.some((t) => t.id === chosenTab) ? chosenTab : (tabs[0]?.id ?? null);
+  const found = useMemo(() => (catalog ? searchCommands(catalog.entries, query, { tab: query.trim() ? null : tab, tabs: tabs.map((t) => t.id) }) : []), [catalog, query, tab, tabs]);
   // The use of the user's own skills, and the desktop's "Not used" filter of their tab.
   const usage = useSkillUsage(sessionId, catalog?.cli ?? '', !!catalog);
   const [unused, setUnused] = useState(false);
@@ -81,7 +90,10 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
   const target = catalog?.target ?? (isTerminal ? 'terminal' : 'agent');
 
   const insert = (entry: CommandDoc, text: string) => {
-    const go = () => { if (!stays) onClose?.(); onInsert(text); };
+    const go = () => {
+      if (!stays) onClose?.();
+      onInsert(text);
+    };
     if (state === 'attention') {
       Alert.alert('Insert anyway?', stateNotice(entry, state) ?? undefined, [
         { text: 'Cancel', style: 'cancel' },
@@ -111,7 +123,9 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
   };
 
   const copy = (entry: CommandDoc, text: string) => {
-    Clipboard.setStringAsync(text.trimEnd()).then(() => setCopied(entry.id)).catch(() => {});
+    Clipboard.setStringAsync(text.trimEnd())
+      .then(() => setCopied(entry.id))
+      .catch(() => {});
   };
 
   const renderRow = ({ item }: { item: CommandDoc }) => {
@@ -121,67 +135,53 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
     return (
       <View style={[styles.row, open && styles.rowOpen]}>
         <Pressable
-          onPress={() => { setOpenId(open ? null : item.id); setCopied(null); }}
+          onPress={() => {
+            setOpenId(open ? null : item.id);
+            setCopied(null);
+          }}
           style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           accessibilityLabel={`${item.command}${item.inputArgs ? ` ${item.inputArgs}` : ''}. ${item.description}`}
         >
           <View style={styles.rowTop}>
-            <Text style={styles.command} numberOfLines={1}>{item.command}</Text>
-            {item.inputArgs ? <Text style={styles.args} numberOfLines={1}>{item.inputArgs}</Text> : null}
+            <Text style={styles.command} numberOfLines={1}>
+              {item.command}
+            </Text>
+            {item.inputArgs ? (
+              <Text style={styles.args} numberOfLines={1}>
+                {item.inputArgs}
+              </Text>
+            ) : null}
           </View>
           {rowBadges.length ? <Badges badges={rowBadges} /> : null}
-          <Text style={styles.desc} numberOfLines={open ? undefined : 2}>{item.description}</Text>
+          <Text style={styles.desc} numberOfLines={open ? undefined : 2}>
+            {item.description}
+          </Text>
           {usage?.[item.id] ? <Text style={styles.detailDim}>{usageText(usage[item.id].used, now)}</Text> : null}
         </Pressable>
-        {open ? (
-          <Details
-            entry={item}
-            badges={badges.filter((b) => !rowBadges.includes(b))}
-            target={target}
-            state={state}
-            copied={copied === item.id}
-            onInsert={insert}
-            onRun={run}
-            onCopy={copy}
-          />
-        ) : null}
+        {open ? <Details entry={item} badges={badges.filter((b) => !rowBadges.includes(b))} target={target} state={state} copied={copied === item.id} onInsert={insert} onRun={run} onCopy={copy} /> : null}
       </View>
     );
   };
 
-  const empty = isLoading
-    ? <ActivityIndicator color={colors.textDim} style={styles.empty} />
-    : <Text style={[styles.empty, styles.emptyText]}>{error ? `Could not load the commands: ${(error as Error).message}` : catalog ? 'Nothing matches.' : 'No commands for this session.'}</Text>;
+  const empty = isLoading ? <ActivityIndicator color={colors.textDim} style={styles.empty} /> : <Text style={[styles.empty, styles.emptyText]}>{error ? `Could not load the commands: ${(error as Error).message}` : catalog ? 'Nothing matches.' : 'No commands for this session.'}</Text>;
   const docked = mode === 'docked';
   const pinned = mode === 'docked';
 
   return (
     <View style={docked ? [styles.dock, { height }] : styles.fill}>
       <View style={[styles.header, docked && styles.headerDocked]}>
-        <Text style={[styles.title, docked && styles.titleDocked]} accessibilityRole="header" numberOfLines={1}>{catalog ? `${cliLabel(catalog.cli)} commands` : 'Commands'}</Text>
+        <Text style={[styles.title, docked && styles.titleDocked]} accessibilityRole="header" numberOfLines={1}>
+          {catalog ? `${cliLabel(catalog.cli)} commands` : 'Commands'}
+        </Text>
         {installable ? (
-          <Pressable
-            onPress={() => setInstalling(!installing)}
-            hitSlop={6}
-            style={[styles.tool, installing && styles.toolOn]}
-            accessibilityRole="button"
-            accessibilityLabel="Installers"
-            accessibilityState={{ selected: installing }}
-          >
+          <Pressable onPress={() => setInstalling(!installing)} hitSlop={6} style={[styles.tool, installing && styles.toolOn]} accessibilityRole="button" accessibilityLabel="Installers" accessibilityState={{ selected: installing }}>
             <Ionicons name="download-outline" size={19} color={installing ? colors.accent : colors.textDim} />
           </Pressable>
         ) : null}
         {onPin ? (
-          <Pressable
-            onPress={onPin}
-            hitSlop={6}
-            style={[styles.tool, pinned && styles.toolOn]}
-            accessibilityRole="button"
-            accessibilityLabel={pinned ? 'Unpin: open it full height' : 'Pin: keep it open in the page'}
-            accessibilityState={{ selected: pinned }}
-          >
+          <Pressable onPress={onPin} hitSlop={6} style={[styles.tool, pinned && styles.toolOn]} accessibilityRole="button" accessibilityLabel={pinned ? 'Unpin: open it full height' : 'Pin: keep it open in the page'} accessibilityState={{ selected: pinned }}>
             <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={19} color={pinned ? colors.accent : colors.textDim} />
           </Pressable>
         ) : null}
@@ -200,20 +200,46 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
         <InstallersPanel
           sessionId={sessionId}
           cli={shellCli || catalog?.cli || runtime || 'claude'}
-          insert={target === 'agent' ? (prompt) => { if (!stays) onClose?.(); onInsert(prompt); } : null}
-          run={target === 'agent' && canRun({ kind: 'custom' } as CommandDoc, { target, state }).ok ? (prompt) => { if (!stays) onClose?.(); runCommand(write, prompt).catch((err: any) => Alert.alert('Could not run it', err?.message || String(err))); } : null}
+          insert={
+            target === 'agent'
+              ? (prompt) => {
+                  if (!stays) onClose?.();
+                  onInsert(prompt);
+                }
+              : null
+          }
+          run={
+            target === 'agent' && canRun({ kind: 'custom' } as CommandDoc, { target, state }).ok
+              ? (prompt) => {
+                  if (!stays) onClose?.();
+                  runCommand(write, prompt).catch((err: any) => Alert.alert('Could not run it', err?.message || String(err)));
+                }
+              : null
+          }
         />
       ) : (
         <>
           {isTerminal && clis.length > 1 ? (
-            <Chips items={clis.map((c) => ({ id: c, label: cliLabel(c) }))} value={shellCli} onChange={(id) => { setCli(id); setChosenTab(null); setOpenId(null); }} label="CLI" />
+            <Chips
+              items={clis.map((c) => ({ id: c, label: cliLabel(c) }))}
+              value={shellCli}
+              onChange={(id) => {
+                setCli(id);
+                setChosenTab(null);
+                setOpenId(null);
+              }}
+              label="CLI"
+            />
           ) : null}
           <View style={styles.searchRow}>
             <Ionicons name="search" size={16} color={colors.textFaint} />
             <TextInput
               disableFullscreenUI
               value={query}
-              onChangeText={(text) => { setQuery(text); setOpenId(null); }}
+              onChangeText={(text) => {
+                setQuery(text);
+                setOpenId(null);
+              }}
               placeholder="Search commands"
               placeholderTextColor={colors.textFaint}
               autoCapitalize="none"
@@ -224,19 +250,28 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
             />
           </View>
           {!query.trim() && tabs.length > 1 ? (
-            <Chips items={tabs} value={tab} onChange={(id) => { setChosenTab(id as CatalogTab['id']); setOpenId(null); }} label="Kind" />
+            <Chips
+              items={tabs}
+              value={tab}
+              onChange={(id) => {
+                setChosenTab(id as CatalogTab['id']);
+                setOpenId(null);
+              }}
+              label="Kind"
+            />
           ) : null}
-          {counted ? <Chips items={[{ id: 'all', label: 'All' }, { id: 'unused', label: 'Not used' }]} value={unused ? 'unused' : 'all'} onChange={(id) => setUnused(id === 'unused')} label="Use" /> : null}
-          <FlatList
-            data={entries}
-            keyExtractor={(item) => item.id}
-            renderItem={renderRow}
-            ListEmptyComponent={empty}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            initialNumToRender={20}
-            contentContainerStyle={styles.list}
-          />
+          {counted ? (
+            <Chips
+              items={[
+                { id: 'all', label: 'All' },
+                { id: 'unused', label: 'Not used' },
+              ]}
+              value={unused ? 'unused' : 'all'}
+              onChange={(id) => setUnused(id === 'unused')}
+              label="Use"
+            />
+          ) : null}
+          <FlatList data={entries} keyExtractor={(item) => item.id} renderItem={renderRow} ListEmptyComponent={empty} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" initialNumToRender={20} contentContainerStyle={styles.list} />
         </>
       )}
       {catalog && !docked ? (
@@ -261,7 +296,16 @@ export function CommandsSheet({ visible, ...props }: Omit<Parameters<typeof Comm
   );
 }
 
-function Details({ entry, badges, target, state, copied, onInsert, onRun, onCopy }: {
+function Details({
+  entry,
+  badges,
+  target,
+  state,
+  copied,
+  onInsert,
+  onRun,
+  onCopy,
+}: {
   entry: CommandDoc;
   badges: CommandBadge[];
   target: 'agent' | 'terminal';
@@ -284,22 +328,18 @@ function Details({ entry, badges, target, state, copied, onInsert, onRun, onCopy
       {entry.example ? <Field label="Example" values={[entry.example]} /> : null}
       {entry.group ? <Text style={styles.detailDim}>{entry.group}</Text> : null}
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-      {insertion && target === 'agent' && insertion.mode === 'insert' && !runnable.ok && runnable.reason ? (
-        <Text style={styles.detailDim}>{runnable.reason}</Text>
-      ) : null}
+      {insertion && target === 'agent' && insertion.mode === 'insert' && !runnable.ok && runnable.reason ? <Text style={styles.detailDim}>{runnable.reason}</Text> : null}
       <View style={styles.actions}>
-        {insertion ? (
-          <ActionButton
-            primary
-            label={insertion.mode === 'insert' ? 'Insert' : copied ? 'Copied' : 'Copy'}
-            onPress={() => (insertion.mode === 'insert' ? onInsert(entry, insertion.text) : onCopy(entry, insertion.text))}
-          />
-        ) : <Text style={styles.detailDim}>A key to press in the terminal.</Text>}
-        {insertion && target === 'agent' && insertion.mode === 'insert' ? (
-          <ActionButton label="Run" disabled={!runnable.ok} onPress={() => onRun(entry, insertion.text)} />
-        ) : null}
+        {insertion ? <ActionButton primary label={insertion.mode === 'insert' ? 'Insert' : copied ? 'Copied' : 'Copy'} onPress={() => (insertion.mode === 'insert' ? onInsert(entry, insertion.text) : onCopy(entry, insertion.text))} /> : <Text style={styles.detailDim}>A key to press in the terminal.</Text>}
+        {insertion && target === 'agent' && insertion.mode === 'insert' ? <ActionButton label="Run" disabled={!runnable.ok} onPress={() => onRun(entry, insertion.text)} /> : null}
         {entry.docUrl ? (
-          <ActionButton label="Docs" link onPress={() => { Linking.openURL(entry.docUrl as string).catch(() => {}); }} />
+          <ActionButton
+            label="Docs"
+            link
+            onPress={() => {
+              Linking.openURL(entry.docUrl as string).catch(() => {});
+            }}
+          />
         ) : null}
       </View>
     </View>
@@ -311,7 +351,11 @@ function Field({ label, values }: { label: string; values: string[] }) {
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={styles.fieldValues}>
-        {values.map((v) => <Text key={v} style={styles.code} selectable>{v}</Text>)}
+        {values.map((v) => (
+          <Text key={v} style={styles.code} selectable>
+            {v}
+          </Text>
+        ))}
       </View>
     </View>
   );
@@ -321,7 +365,9 @@ function Badges({ badges }: { badges: CommandBadge[] }) {
   return (
     <View style={styles.badges}>
       {badges.map((b, i) => (
-        <Text key={`${b.id}:${i}`} style={[styles.badge, b.id === 'danger' && styles.badgeDanger, b.id === 'newer' && styles.badgeNewer]}>{b.label}</Text>
+        <Text key={`${b.id}:${i}`} style={[styles.badge, b.id === 'danger' && styles.badgeDanger, b.id === 'newer' && styles.badgeNewer]}>
+          {b.label}
+        </Text>
       ))}
     </View>
   );
@@ -333,13 +379,7 @@ function Chips({ items, value, onChange, label }: { items: { id: string; label: 
       {items.map((item) => {
         const on = item.id === value;
         return (
-          <Pressable
-            key={item.id}
-            onPress={() => onChange(item.id)}
-            style={[styles.chip, on && styles.chipOn]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-          >
+          <Pressable key={item.id} onPress={() => onChange(item.id)} style={[styles.chip, on && styles.chipOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
             <Text style={[styles.chipText, on && styles.chipTextOn]}>{item.label}</Text>
           </Pressable>
         );
@@ -350,13 +390,7 @@ function Chips({ items, value, onChange, label }: { items: { id: string; label: 
 
 function ActionButton({ label, onPress, primary, disabled, link }: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean; link?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.button, primary && styles.buttonPrimary, link && styles.buttonLink, disabled && styles.buttonOff, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-    >
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, primary && styles.buttonPrimary, link && styles.buttonLink, disabled && styles.buttonOff, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }}>
       <Text style={[styles.buttonText, link && { color: colors.accent }]}>{label}</Text>
     </Pressable>
   );
@@ -381,8 +415,16 @@ const styles = StyleSheet.create({
   tool: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   toolOn: { backgroundColor: 'rgba(128,136,255,0.16)' },
   searchRow: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm,
-    paddingHorizontal: spacing.md, borderRadius: 10, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
   search: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
   chipsBar: { flexGrow: 0, flexShrink: 0 },

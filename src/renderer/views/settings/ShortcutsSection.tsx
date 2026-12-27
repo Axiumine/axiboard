@@ -19,10 +19,10 @@ export function ShortcutsSection(): React.ReactElement {
   };
   return (
     <>
-      {GROUPS.map(group => (
+      {GROUPS.map((group) => (
         <div key={group} className="settings-section">
           <div className="settings-section-title">{group}</div>
-          {COMMANDS.filter(command => command.group === group).map(command => (
+          {COMMANDS.filter((command) => command.group === group).map((command) => (
             <ShortcutRow key={command.id} command={command} changes={changes} isRecording={recording === command.id} record={record} />
           ))}
         </div>
@@ -35,7 +35,9 @@ export function ShortcutsSection(): React.ReactElement {
             <div className="settings-description">These shortcuts are this computer's. The editor's own keys, Cmd/Ctrl+Arrows between sessions and the keys of a project's Files tab do not change.</div>
           </div>
           <div className="settings-field-control">
-            <button type="button" className="settings-check-updates-btn" disabled={Object.keys(changes).length === 0} onClick={resetAll}>Reset all shortcuts</button>
+            <button type="button" className="settings-check-updates-btn" disabled={Object.keys(changes).length === 0} onClick={resetAll}>
+              Reset all shortcuts
+            </button>
           </div>
         </div>
       </div>

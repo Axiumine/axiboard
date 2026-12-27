@@ -32,12 +32,5 @@ export interface GgSelectionActions {
  */
 export function gitGraphSelectionEntries(selecting: boolean, actions: GgSelectionActions): GgMenuItem[] {
   if (!selecting) return [{ label: 'Enable Selection', icon: FICONS.select(14), onClick: actions.enable }];
-  return [
-    { head: `${actions.count} selected` },
-    { label: 'Select All', onClick: actions.selectAll },
-    { label: 'Deselect All', disabled: !actions.count, onClick: actions.deselectAll },
-    { label: 'Invert Selection', onClick: actions.invert },
-    { sep: true },
-    { label: 'Cancel Selection', onClick: actions.cancel },
-  ];
+  return [{ head: `${actions.count} selected` }, { label: 'Select All', onClick: actions.selectAll }, { label: 'Deselect All', disabled: !actions.count, onClick: actions.deselectAll }, { label: 'Invert Selection', onClick: actions.invert }, { sep: true }, { label: 'Cancel Selection', onClick: actions.cancel }];
 }

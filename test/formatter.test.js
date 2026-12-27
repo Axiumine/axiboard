@@ -23,45 +23,53 @@ async function withFolder(files, fn) {
   }
 }
 
-const formatterIn = dir => createFormatter({ folderOf: f => (f.startsWith(dir) ? { projectId: 'p', folder: dir } : null), log: { warn() {} } });
+const formatterIn = (dir) => createFormatter({ folderOf: (f) => (f.startsWith(dir) ? { projectId: 'p', folder: dir } : null), log: { warn() {} } });
 
-test('the project\'s own Prettier wins, with what it resolves', async () => {
-  await withFolder({
-    'node_modules/prettier/package.json': JSON.stringify({ name: 'prettier', main: 'index.js' }),
-    'node_modules/prettier/index.js': `module.exports = {
+test("the project's own Prettier wins, with what it resolves", async () => {
+  await withFolder(
+    {
+      'node_modules/prettier/package.json': JSON.stringify({ name: 'prettier', main: 'index.js' }),
+      'node_modules/prettier/index.js': `module.exports = {
       getFileInfo: async (file, opts) => ({ ignored: false, inferredParser: 'babel', ignorePath: opts.ignorePath }),
       resolveConfig: async () => ({ semi: false }),
       format: async (text, opts) => 'PROJECT:' + JSON.stringify({ semi: opts.semi, filepath: opts.filepath.endsWith('a.js') }),
     };`,
-    'src/a.js': 'let a = 1',
-  }, async (dir) => {
-    const result = await formatterIn(dir).format({ filePath: path.join(dir, 'src/a.js'), text: 'let a = 1' });
-    assert.deepEqual(result, { formatted: 'PROJECT:{"semi":false,"filepath":true}', by: 'project' });
-  });
+      'src/a.js': 'let a = 1',
+    },
+    async (dir) => {
+      const result = await formatterIn(dir).format({ filePath: path.join(dir, 'src/a.js'), text: 'let a = 1' });
+      assert.deepEqual(result, { formatted: 'PROJECT:{"semi":false,"filepath":true}', by: 'project' });
+    },
+  );
 });
 
-test('without one, the app\'s Prettier formats with the file\'s own indentation', async () => {
+test("without one, the app's Prettier formats with the file's own indentation", async () => {
   await withFolder({ 'a.ts': '' }, async (dir) => {
     const result = await formatterIn(dir).format({
-      filePath: path.join(dir, 'a.ts'), text: 'function f(){return {a:1}}', indentation: { insertSpaces: false, size: 4 },
+      filePath: path.join(dir, 'a.ts'),
+      text: 'function f(){return {a:1}}',
+      indentation: { insertSpaces: false, size: 4 },
     });
     assert.equal(result.by, 'app');
     assert.equal(result.formatted, 'function f() {\n\treturn { a: 1 };\n}\n');
   });
 });
 
-test('the app\'s Prettier reads .prettierrc in YAML, its overrides, and .editorconfig', async () => {
-  await withFolder({
-    '.prettierrc': 'singleQuote: true\noverrides:\n  - files: "*.md"\n    options:\n      proseWrap: always\n      printWidth: 20\n',
-    '.editorconfig': 'root = true\n[*]\nindent_style = space\nindent_size = 4\n',
-    'b.js': '',
-  }, async (dir) => {
-    const f = formatterIn(dir);
-    const js = await f.format({ filePath: path.join(dir, 'b.js'), text: 'if (x) {y("z")}' });
-    assert.equal(js.formatted, "if (x) {\n    y('z');\n}\n");
-    const md = await f.format({ filePath: path.join(dir, 'c.md'), text: 'one two three four five six seven eight\n' });
-    assert.equal(md.formatted, 'one two three four\nfive six seven eight\n');
-  });
+test("the app's Prettier reads .prettierrc in YAML, its overrides, and .editorconfig", async () => {
+  await withFolder(
+    {
+      '.prettierrc': 'singleQuote: true\noverrides:\n  - files: "*.md"\n    options:\n      proseWrap: always\n      printWidth: 20\n',
+      '.editorconfig': 'root = true\n[*]\nindent_style = space\nindent_size = 4\n',
+      'b.js': '',
+    },
+    async (dir) => {
+      const f = formatterIn(dir);
+      const js = await f.format({ filePath: path.join(dir, 'b.js'), text: 'if (x) {y("z")}' });
+      assert.equal(js.formatted, "if (x) {\n    y('z');\n}\n");
+      const md = await f.format({ filePath: path.join(dir, 'c.md'), text: 'one two three four five six seven eight\n' });
+      assert.equal(md.formatted, 'one two three four\nfive six seven eight\n');
+    },
+  );
 });
 
 test('a configuration that is code is not run: the file stays, with a message', async () => {
@@ -96,18 +104,19 @@ test('a selection is formatted on its own (rangeStart, rangeEnd)', async () => {
   });
 });
 
-test('the pieces: parsers by extension, editorconfig sections, package.json\'s prettier key', () => {
+test("the pieces: parsers by extension, editorconfig sections, package.json's prettier key", () => {
   assert.equal(appParserFor('/x/a.tsx').parser, 'typescript');
   assert.equal(appParserFor('/x/a.rs'), null);
-  const files = new Map([
-    ['/w/.editorconfig', 'root = true\n[*.{js,ts}]\nindent_style = tab\ntab_width = 8\nend_of_line = crlf\n[*.md]\nmax_line_length = 72\n'],
-  ]);
-  const readFile = (f) => { if (!files.has(f)) throw new Error('none'); return files.get(f); };
+  const files = new Map([['/w/.editorconfig', 'root = true\n[*.{js,ts}]\nindent_style = tab\ntab_width = 8\nend_of_line = crlf\n[*.md]\nmax_line_length = 72\n']]);
+  const readFile = (f) => {
+    if (!files.has(f)) throw new Error('none');
+    return files.get(f);
+  };
   assert.deepEqual(editorconfigOptions('/w/src/a.js', '/w', { readFile }), { useTabs: true, tabWidth: 8, endOfLine: 'crlf' });
   assert.deepEqual(editorconfigOptions('/w/README.md', '/w', { readFile }), { printWidth: 72 });
-  const pkg = dataConfig('/w/a.js', '/w', { exists: f => f === '/w/package.json', readFile: () => JSON.stringify({ prettier: { semi: false } }) });
+  const pkg = dataConfig('/w/a.js', '/w', { exists: (f) => f === '/w/package.json', readFile: () => JSON.stringify({ prettier: { semi: false } }) });
   assert.deepEqual(pkg.options, { semi: false });
-  const shared = dataConfig('/w/a.js', '/w', { exists: f => f === '/w/package.json', readFile: () => JSON.stringify({ prettier: '@company/prettier-config' }) });
+  const shared = dataConfig('/w/a.js', '/w', { exists: (f) => f === '/w/package.json', readFile: () => JSON.stringify({ prettier: '@company/prettier-config' }) });
   assert.ok(shared.code, 'a shared configuration is a package: code');
   assert.deepEqual(resolveOptions({ options: { semi: true, overrides: [{ files: ['*.test.js'], options: { semi: false } }] }, dir: '/w' }, '/w/a.test.js'), { semi: false });
 });

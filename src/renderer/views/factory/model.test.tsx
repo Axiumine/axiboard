@@ -1,12 +1,53 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { BOARD_COLUMNS, FINAL_STAGES, busyKeys, canFeedback, columnsOf, issueKeyOf, formatAge, formatCost, formatTokens, isLocalReady, jobCostText, localMergeHint, needsYou, queuedNote, prReady, readyGroupLabel, reviewChips, stageLabelOf, stillWaiting, BANNER_LABELS, REPORT_SEEN, REPORT_TITLE, WAITING_TITLE, bannerText, cardChips, cardNotes, clipReason, factoryCardText, issueNumberOf, jobOfPr, markChipTitle, markTitle, openJobOf, prOfJob, rejectedReason, reportGroups, sourceLine, superviseLabel, waitingCount, NO_JOBS } from '../../../../shared/src/factory-board-model';
+import {
+  BOARD_COLUMNS,
+  FINAL_STAGES,
+  busyKeys,
+  canFeedback,
+  columnsOf,
+  issueKeyOf,
+  formatAge,
+  formatCost,
+  formatTokens,
+  isLocalReady,
+  jobCostText,
+  localMergeHint,
+  needsYou,
+  queuedNote,
+  prReady,
+  readyGroupLabel,
+  reviewChips,
+  stageLabelOf,
+  stillWaiting,
+  BANNER_LABELS,
+  REPORT_SEEN,
+  REPORT_TITLE,
+  WAITING_TITLE,
+  bannerText,
+  cardChips,
+  cardNotes,
+  clipReason,
+  factoryCardText,
+  issueNumberOf,
+  jobOfPr,
+  markChipTitle,
+  markTitle,
+  openJobOf,
+  prOfJob,
+  rejectedReason,
+  reportGroups,
+  sourceLine,
+  superviseLabel,
+  waitingCount,
+  NO_JOBS,
+} from '../../../../shared/src/factory-board-model';
 import { NOW, makeItem, makeJob } from './factory.scenarios';
 
 describe('the board columns', () => {
   test('are in the order of the pipeline', () => {
-    expect(BOARD_COLUMNS.map(column => column.key)).toEqual(['queued', 'intake', 'spec', 'build', 'review', 'pr', 'done']);
+    expect(BOARD_COLUMNS.map((column) => column.key)).toEqual(['queued', 'intake', 'spec', 'build', 'review', 'pr', 'done']);
   });
 
   test('columnsOf puts a job in its column, the last updated first, and leaves the inbox out', () => {
@@ -16,20 +57,16 @@ describe('the board columns', () => {
     const waiting = [makeJob({ id: 'd', stage: 'needs-info' }), makeJob({ id: 'e', stage: 'needs-human' })];
     const columns = columnsOf([old, fresh, done, ...waiting]);
     expect(columns).toHaveLength(7);
-    expect(columns.find(column => column.key === 'build')?.jobs.map(job => job.id)).toEqual(['b', 'a']);
-    expect(columns.find(column => column.key === 'done')?.jobs.map(job => job.id)).toEqual(['c']);
-    expect(columns.flatMap(column => column.jobs)).toHaveLength(3);
+    expect(columns.find((column) => column.key === 'build')?.jobs.map((job) => job.id)).toEqual(['b', 'a']);
+    expect(columns.find((column) => column.key === 'done')?.jobs.map((job) => job.id)).toEqual(['c']);
+    expect(columns.flatMap((column) => column.jobs)).toHaveLength(3);
   });
 });
 
 describe('needsYou', () => {
   test('keeps needs-info and needs-human, the oldest first', () => {
-    const jobs = [
-      makeJob({ id: 'new', stage: 'needs-human', updatedAt: '2026-12-18T11:00:00.000Z' }),
-      makeJob({ id: 'build', stage: 'build' }),
-      makeJob({ id: 'old', stage: 'needs-info', updatedAt: '2026-12-18T08:00:00.000Z' }),
-    ];
-    expect(needsYou(jobs).map(job => job.id)).toEqual(['old', 'new']);
+    const jobs = [makeJob({ id: 'new', stage: 'needs-human', updatedAt: '2026-12-18T11:00:00.000Z' }), makeJob({ id: 'build', stage: 'build' }), makeJob({ id: 'old', stage: 'needs-info', updatedAt: '2026-12-18T08:00:00.000Z' })];
+    expect(needsYou(jobs).map((job) => job.id)).toEqual(['old', 'new']);
   });
 });
 
@@ -86,19 +123,19 @@ describe('formatAge', () => {
 describe('reviewChips', () => {
   test('only the routed roles, in the order code, security, ux, ui', () => {
     const job = makeJob({ reviewers: { ui: 'sonnet', code: 'opus', security: 'opus' }, reviews: { code: 'PASS', ui: 'CHANGES' } });
-    expect(reviewChips(job)).toEqual([{ role: 'code', state: 'PASS' }, { role: 'security', state: 'pending' }, { role: 'ui', state: 'CHANGES' }]);
+    expect(reviewChips(job)).toEqual([
+      { role: 'code', state: 'PASS' },
+      { role: 'security', state: 'pending' },
+      { role: 'ui', state: 'CHANGES' },
+    ]);
     expect(reviewChips(makeJob())).toEqual([]);
   });
 });
 
 describe('prReady', () => {
   test('keeps the jobs whose pull request waits, the oldest first', () => {
-    const jobs = [
-      makeJob({ id: 'new', stage: 'pr-ready', updatedAt: '2026-12-18T11:00:00.000Z' }),
-      makeJob({ id: 'merging', stage: 'merging' }),
-      makeJob({ id: 'old', stage: 'pr-ready', updatedAt: '2026-12-18T08:00:00.000Z' }),
-    ];
-    expect(prReady(jobs).map(job => job.id)).toEqual(['old', 'new']);
+    const jobs = [makeJob({ id: 'new', stage: 'pr-ready', updatedAt: '2026-12-18T11:00:00.000Z' }), makeJob({ id: 'merging', stage: 'merging' }), makeJob({ id: 'old', stage: 'pr-ready', updatedAt: '2026-12-18T08:00:00.000Z' })];
+    expect(prReady(jobs).map((job) => job.id)).toEqual(['old', 'new']);
   });
 });
 
@@ -118,9 +155,12 @@ describe('busyKeys', () => {
       makeJob({ id: 'a', stage: 'build', item: makeItem({ key: 'todo:1' }) }),
       makeJob({ id: 'b', stage: 'needs-info', item: makeItem({ key: 'todo:1' }) }),
       makeJob({ id: 'c', stage: 'pr-ready', item: makeItem({ key: 'plan:x' }) }),
-      ...FINAL_STAGES.map(stage => makeJob({ id: stage, stage, item: makeItem({ key: `issue:${stage}` }) })),
+      ...FINAL_STAGES.map((stage) => makeJob({ id: stage, stage, item: makeItem({ key: `issue:${stage}` }) })),
     ];
-    expect([...busyKeys(jobs)]).toEqual([['todo:1', 'build'], ['plan:x', 'pr-ready']]);
+    expect([...busyKeys(jobs)]).toEqual([
+      ['todo:1', 'build'],
+      ['plan:x', 'pr-ready'],
+    ]);
   });
 });
 
@@ -153,7 +193,7 @@ describe('the local merge', () => {
   });
 
   test('the column of ready jobs is Branch ready when all of its jobs wait for a merge by hand, and PR ready otherwise', () => {
-    const label = (jobs: ReturnType<typeof makeJob>[]): string | undefined => columnsOf(jobs).find(column => column.key === 'pr')?.label;
+    const label = (jobs: ReturnType<typeof makeJob>[]): string | undefined => columnsOf(jobs).find((column) => column.key === 'pr')?.label;
     const withPr = makeJob({ id: 'a', stage: 'pr-ready', pr: { number: 1, url: 'https://example.test/pr/1' } });
     expect(label([])).toBe('PR ready');
     expect(label([makeJob({ id: 'b', stage: 'pr-ready' })])).toBe('Branch ready');
@@ -164,7 +204,9 @@ describe('the local merge', () => {
 
 describe('queuedNote', () => {
   const state = (over: { startedToday?: number; running?: number; paused?: boolean; dailyJobs?: number; concurrency?: number }) => ({
-    startedToday: over.startedToday ?? 0, running: over.running ?? 0, paused: over.paused ?? false,
+    startedToday: over.startedToday ?? 0,
+    running: over.running ?? 0,
+    paused: over.paused ?? false,
     settings: { dailyJobs: over.dailyJobs ?? 10, concurrency: over.concurrency ?? 3 },
   });
   const queued = makeJob({ stage: 'queued' });
@@ -190,13 +232,26 @@ describe('a job of the phone, which holds the same facts under other names', () 
     expect(isLocalReady({ stage: 'pr-ready', prNumber: 3 })).toBe(false);
     expect(isLocalReady({ stage: 'pr-ready' })).toBe(true);
     expect(stageLabelOf({ stage: 'pr-ready', prNumber: 3 })).toBe('PR ready');
-    expect(readyGroupLabel([{ stage: 'pr-ready', prNumber: 3 }, { stage: 'pr-ready', pr: {} }])).toBe('Pull requests ready');
-    expect(busyKeys([{ stage: 'build', itemKey: 'todo:1' }, { stage: 'build', item: { key: 'todo:2' } }, { stage: 'merged', itemKey: 'todo:3' }, { stage: 'queued' }])).toEqual(new Map([['todo:1', 'build'], ['todo:2', 'build']]));
+    expect(
+      readyGroupLabel([
+        { stage: 'pr-ready', prNumber: 3 },
+        { stage: 'pr-ready', pr: {} },
+      ]),
+    ).toBe('Pull requests ready');
+    expect(busyKeys([{ stage: 'build', itemKey: 'todo:1' }, { stage: 'build', item: { key: 'todo:2' } }, { stage: 'merged', itemKey: 'todo:3' }, { stage: 'queued' }])).toEqual(
+      new Map([
+        ['todo:1', 'build'],
+        ['todo:2', 'build'],
+      ]),
+    );
     expect(canFeedback({ stage: 'pr-ready', hasWorktree: true })).toBe(true);
     expect(canFeedback({ stage: 'pr-ready', hasWorktree: false })).toBe(false);
     expect(canFeedback({ stage: 'build', hasWorktree: true })).toBe(false);
     expect(reviewChips({ reviews: { code: 'PASS' } })).toEqual([]);
-    expect(reviewChips({ reviewers: { code: 'opus', ui: 'sonnet' }, reviews: { code: 'PASS' } })).toEqual([{ role: 'code', state: 'PASS' }, { role: 'ui', state: 'pending' }]);
+    expect(reviewChips({ reviewers: { code: 'opus', ui: 'sonnet' }, reviews: { code: 'PASS' } })).toEqual([
+      { role: 'code', state: 'PASS' },
+      { role: 'ui', state: 'pending' },
+    ]);
   });
 
   test('the hint for a branch that waits for a merge by hand works without the folder or the base branch', () => {
@@ -264,11 +319,7 @@ describe('the pull request of a job', () => {
   });
 
   test('is matched by its number and its folder or address', () => {
-    const jobs = [
-      makeJob({ id: 'a', pr: { number: 4, url: 'https://x/pull/4' }, folder: '/work/app' }),
-      { id: 'b', stage: 'pr-ready' as const, prNumber: 4, prUrl: 'https://y/pull/4', folder: '/other' },
-      { id: 'c', stage: 'pr-ready' as const, prNumber: 6 },
-    ];
+    const jobs = [makeJob({ id: 'a', pr: { number: 4, url: 'https://x/pull/4' }, folder: '/work/app' }), { id: 'b', stage: 'pr-ready' as const, prNumber: 4, prUrl: 'https://y/pull/4', folder: '/other' }, { id: 'c', stage: 'pr-ready' as const, prNumber: 6 }];
     expect(jobOfPr(jobs, { repoPath: '/work/app', pr: { number: 4 } })?.id).toBe('a');
     expect(jobOfPr(jobs, { repoPath: '/nowhere', pr: { number: 4, url: 'https://y/pull/4' } })?.id).toBe('b');
     expect(jobOfPr(jobs, { repoPath: '/nowhere', pr: { number: 4 } })).toBeUndefined();
@@ -317,23 +368,42 @@ describe('the lines of a card', () => {
 
 describe('the report of what happened while the user was away', () => {
   const report = {
-    since: 's', merged: [{ jobId: 'm', title: 'Merged one' }], prReady: [{ jobId: 'r', title: 'Ready one' }], needsYou: [{ jobId: 'n', title: 'Asks' }, { jobId: 'gone', title: 'Answered' }],
-    stopped: [{ jobId: 's', title: 'Stopped one', why: 'quota' }], decided: [{ jobId: 'd', title: 'Decided one', decision: 'went on' }],
+    since: 's',
+    merged: [{ jobId: 'm', title: 'Merged one' }],
+    prReady: [{ jobId: 'r', title: 'Ready one' }],
+    needsYou: [
+      { jobId: 'n', title: 'Asks' },
+      { jobId: 'gone', title: 'Answered' },
+    ],
+    stopped: [{ jobId: 's', title: 'Stopped one', why: 'quota' }],
+    decided: [{ jobId: 'd', title: 'Decided one', decision: 'went on' }],
   };
 
   test('is in groups, the ready one named by the jobs and the waiting ones only while they wait', () => {
     const jobs = [makeJob({ id: 'r', stage: 'pr-ready', pr: { number: 1, url: 'u' } }), makeJob({ id: 'n', stage: 'needs-info' }), makeJob({ id: 'gone', stage: 'build' })];
-    expect(reportGroups(report, jobs).map(group => [group.label, group.rows.map(row => row.jobId)])).toEqual([
-      ['Merged', ['m']], ['Pull requests ready', ['r']], ['Needs you', ['n']], ['Stopped', ['s']], ['Decided alone', ['d']],
+    expect(reportGroups(report, jobs).map((group) => [group.label, group.rows.map((row) => row.jobId)])).toEqual([
+      ['Merged', ['m']],
+      ['Pull requests ready', ['r']],
+      ['Needs you', ['n']],
+      ['Stopped', ['s']],
+      ['Decided alone', ['d']],
     ]);
     expect(reportGroups(report, jobs)[3]?.rows[0]?.note).toBe('quota');
   });
 
   test('says what went on by itself, and what the last jobs took without a count of its rows', () => {
-    const groups = reportGroups({
-      ...report, recovered: [{ jobId: 'w', title: 'Went on', why: 'Ran the stage again: it timed out' }], measures: { jobs: 4, rounds: 1.5, interventions: 0.25, costUsd: 2 },
-    }, []);
-    expect(groups.slice(-2).map(({ label, uncounted }) => [label, uncounted])).toEqual([['Went on by itself', undefined], ['Last 30 days', true]]);
+    const groups = reportGroups(
+      {
+        ...report,
+        recovered: [{ jobId: 'w', title: 'Went on', why: 'Ran the stage again: it timed out' }],
+        measures: { jobs: 4, rounds: 1.5, interventions: 0.25, costUsd: 2 },
+      },
+      [],
+    );
+    expect(groups.slice(-2).map(({ label, uncounted }) => [label, uncounted])).toEqual([
+      ['Went on by itself', undefined],
+      ['Last 30 days', true],
+    ]);
     expect(groups.at(-2)?.rows[0]?.note).toBe('Ran the stage again: it timed out');
     expect(groups.at(-1)?.rows.map(({ title, note }) => `${title}: ${note ?? ''}`)).toEqual(['Jobs that ended: 4', 'Rounds for each: 1.5', 'Times you stepped in, for each: 0.3', 'Cost of each: $2.00']);
     expect(reportGroups({ ...report, measures: { jobs: 1, rounds: 1, interventions: 0 } }, []).at(-1)?.rows).toHaveLength(3);
@@ -341,7 +411,7 @@ describe('the report of what happened while the user was away', () => {
 
   test('leaves out a group with no row, and calls a ready job with no pull request by its own name', () => {
     const jobs = [makeJob({ id: 'r', stage: 'pr-ready' })];
-    expect(reportGroups({ ...report, merged: [], stopped: [], decided: [], needsYou: [] }, jobs).map(group => group.label)).toEqual(['Ready for you']);
+    expect(reportGroups({ ...report, merged: [], stopped: [], decided: [], needsYou: [] }, jobs).map((group) => group.label)).toEqual(['Ready for you']);
   });
 
   test('has its words and the step down of a project that merges alone', () => {

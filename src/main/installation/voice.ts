@@ -93,10 +93,15 @@ function checkMicrophone(deps: VoiceDeps): InstallationFinding {
   const system = SYSTEMS[computer.platform];
   if (!system) return { state: 'ok', text: 'Linux asks for no permission to use it.' };
   switch (microphoneAccess()) {
-    case 'granted': return { state: 'ok', text: `${system} lets Axiboard use it.` };
-    case 'not-determined': return { state: 'optional', text: `${system} asks you the first time you open it.` };
-    case 'denied': case 'restricted': return { state: isUsed(deps) ? 'fix' : 'optional', text: wordsFor('denied', computer.platform) };
-    default: return { state: 'unknown', text: `${system} does not say whether Axiboard may use it.` };
+    case 'granted':
+      return { state: 'ok', text: `${system} lets Axiboard use it.` };
+    case 'not-determined':
+      return { state: 'optional', text: `${system} asks you the first time you open it.` };
+    case 'denied':
+    case 'restricted':
+      return { state: isUsed(deps) ? 'fix' : 'optional', text: wordsFor('denied', computer.platform) };
+    default:
+      return { state: 'unknown', text: `${system} does not say whether Axiboard may use it.` };
   }
 }
 

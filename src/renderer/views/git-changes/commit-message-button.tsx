@@ -38,16 +38,34 @@ export function gitCommitTypeMessage(context: Pick<CommitInputContext, 'input' |
 
 /** The button: its icon, whether it can be used and why not. */
 export function GitCommitGenerateButton({ icon, on, title, onClick }: { icon: string; on: boolean; title: string; onClick(): void }) {
-  return (
-    <button
-      type="button" className="git-commit-generate-btn" aria-label={GIT_COMMIT_GENERATE_LABEL} disabled={!on} title={title}
-      onClick={onClick} dangerouslySetInnerHTML={{ __html: icon }}
-    />
-  );
+  return <button type="button" className="git-commit-generate-btn" aria-label={GIT_COMMIT_GENERATE_LABEL} disabled={!on} title={title} onClick={onClick} dangerouslySetInnerHTML={{ __html: icon }} />;
 }
 
 /** The root of the last dialog's button: a dialog closes on its own, so the next one takes it away. */
 let lastRoot: Element | null = null;
+
+/** What a click does: the message of what is staged, put in the field; one at a time. */
+function commitMessageWriter(context: CommitInputContext, onNothingStaged: () => void): () => Promise<void> {
+  // Not by disabling the button: a commit started meanwhile would leave it so.
+  let writing = false;
+  return async function write(): Promise<void> {
+    if (writing) return;
+    writing = true;
+    let result: GitCommitMessageAnswer | null | undefined;
+    try {
+      result = await window.api.getProjectGitCommitMessage(context.projectId, context.repoPath);
+    } catch (err) {
+      result = { error: err instanceof Error ? err.message : String(fieldsIn(err).message) };
+    } finally {
+      writing = false;
+    }
+    // Closed, or committing, meanwhile: the message stays as it is.
+    if (context.input.isConnected === false || context.input.disabled) return;
+    if (!result || !result.ok) gitCommitToast((result && result.error) || 'Could not read the staged changes.');
+    else if (result.empty) onNothingStaged();
+    else gitCommitTypeMessage(context, String(result.message));
+  };
+}
 
 /**
  * The button in the dialog's slot of input actions (a React root of its own,
@@ -63,34 +81,33 @@ export function gitCommitGenerateButton(context: CommitInputContext): HTMLButton
   let state = { on: false, title: 'Reading the repository…' };
   const paint = (): void => {
     if (lastRoot !== root) return;
-    mountIsland(root, createPortal(<GitCommitGenerateButton icon={icon} on={state.on} title={state.title} onClick={() => { void write(); }} />, context.slot), { sync: true });
+    mountIsland(
+      root,
+      createPortal(
+        <GitCommitGenerateButton
+          icon={icon}
+          on={state.on}
+          title={state.title}
+          onClick={() => {
+            void write();
+          }}
+        />,
+        context.slot,
+      ),
+      { sync: true },
+    );
   };
-  const enable = (on: boolean, title: string): void => { state = { on, title }; paint(); };
+  const enable = (on: boolean, title: string): void => {
+    state = { on, title };
+    paint();
+  };
+  const write = commitMessageWriter(context, () => enable(false, GIT_COMMIT_NOTHING_STAGED));
   paint();
   void context.ready.then((target) => {
     if (target && target.stagedFiles.length) enable(true, GIT_COMMIT_GENERATE_TITLE);
     else enable(false, target ? GIT_COMMIT_NOTHING_STAGED : 'The repository could not be read');
   });
 
-  // Not by disabling the button: a commit started meanwhile would leave it so.
-  let writing = false;
-  async function write(): Promise<void> {
-    if (writing) return;
-    writing = true;
-    let result: GitCommitMessageAnswer | null | undefined;
-    try {
-      result = await window.api.getProjectGitCommitMessage(context.projectId, context.repoPath);
-    } catch (err) {
-      result = { error: err instanceof Error ? err.message : String(fieldsIn(err).message) };
-    } finally {
-      writing = false;
-    }
-    // Closed, or committing, meanwhile: the message stays as it is.
-    if (context.input.isConnected === false || context.input.disabled) return;
-    if (!result || !result.ok) gitCommitToast((result && result.error) || 'Could not read the staged changes.');
-    else if (result.empty) enable(false, GIT_COMMIT_NOTHING_STAGED);
-    else gitCommitTypeMessage(context, String(result.message));
-  }
   return null;
 }
 

@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard Mobile and Axiboard Remote tick, edit and add to a project's plan and todos by entry, so a change is no longer refused because another session moved its line.
 - Axiboard Mobile and Axiboard Remote say when a repository has no view of GitLab because the computer has no GitLab CLI (`glab`).
+- New project: a creation that fails without saying why now shows “Could not create the project.” in the dialog, instead of closing it as if the project had been made.
+- Node Knowledge › Trace: picking one of the symbols offered for an ambiguous name traces that symbol, not the name typed again.
 
 ### Security
 

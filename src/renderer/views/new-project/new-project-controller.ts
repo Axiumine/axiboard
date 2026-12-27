@@ -397,7 +397,7 @@ export class NewProjectController {
     const result = await requestProject(name, this);
     this.createDisabled = false;
     this.createLabel = 'Create project';
-    if (!result || result.error) {
+    if (!result || 'error' in result) { // a failure may say nothing: main answers an empty or missing message for a throw that had none
       this.showError(result?.error || 'Could not create the project.');
       this.changed();
       return;

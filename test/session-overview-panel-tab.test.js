@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Sessions tab: the panel and the overview share the search and the choices.
-const { read, panelSource, panelText, searchResults, model } = require('../testing/session-overview-panel-rig');
+const { read, panelSource, panelText, searchResults, model } = require('./helpers/session-overview-panel-rig');
 const { withAppContainers } = require('../testing/golden/load-legacy');
 const srcPaths = require('../testing/paths');
 const { legacyScript, rendererScript } = require('../testing/renderer-classic');

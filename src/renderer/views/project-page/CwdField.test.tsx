@@ -59,7 +59,7 @@ describe('CwdField', () => {
 describe('buildCwdField', () => {
   test('returns the .ws-cwd element, drawn, with the change callback wired', () => {
     const onChange = vi.fn();
-    const field = buildCwdField(project, '/demo/alpha', 'Project folder', null, onChange);
+    const field = buildCwdField({ project, current: '/demo/alpha', firstOptionLabel: 'Project folder', extraOptions: null, onChange });
     expect(field.className).toBe('ws-cwd');
     expect(field.querySelector('label')?.textContent).toBe('Sessions start in');
     const select = pickOf(field, 'select', HTMLSelectElement);

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // worktrees.ts: merged, attached and linked worktrees, the settings, copies, and what changed in a worktree.
 const srcPaths = require('../testing/paths');
-const { skip, gitIn, makeRepo, commitIn, setup, byName } = require('../testing/worktrees-rig');
+const { skip, gitIn, makeRepo, commitIn, setup, byName } = require('./helpers/worktrees-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

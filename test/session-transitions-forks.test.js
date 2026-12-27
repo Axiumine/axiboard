@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-transitions.ts: forks started with the id chosen for them, whose key is their real id.
 const srcPaths = require('../testing/paths');
-const { modeRows, snapshotRows, appFork, branchOf, world, waitingFork } = require('../testing/session-transitions-rig');
+const { modeRows, snapshotRows, appFork, branchOf, world, waitingFork } = require('./helpers/session-transitions-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

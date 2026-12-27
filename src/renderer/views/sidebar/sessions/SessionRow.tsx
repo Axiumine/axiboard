@@ -70,86 +70,130 @@ function RenameInput({ sessionId, entry, ui }: { sessionId: string; entry: Renam
   );
 }
 
-export function SessionRow({ row: current, bound, ui, generation }: RowProps): ReactElement {
-  const painter = usePainter();
-  const id = current.sessionId;
-  // A row with a rename open is not drawn again: it shows what it showed when the rename began.
-  const row = ui.frozen.get(id) ?? current;
-  const renaming = ui.renaming.get(id);
-  const frozen = ui.frozen.has(id);
-  const className = row.className + (row.active ? ' active' : '');
-  const ref = useEnforcedClass<HTMLDivElement>(className, frozen, generation);
-  const session = bound;
+function toggleUnread(sessionId: string): void {
+  if (env.responseReadySessions.has(sessionId)) env.clearUnread(sessionId);
+  else env.markUnread(sessionId);
+  env.refreshSidebar();
+}
 
-  const handlers = session ? {
+function fork(session: SidebarSession): void {
+  // Find the project for this session
+  const project = folderOfSession(session.sessionId);
+  if (project) env.forkSession(session, project);
+}
+
+/** A click that the row itself does not get. */
+const own = (act: () => void) => (e: ReactMouseEvent): void => { e.stopPropagation(); act(); };
+
+/** What the row and its buttons do. */
+function rowHandlers(row: SessionRowData, session: SidebarSession, ui: SidebarUi) {
+  return {
     onClick: () => { env.selectSession(session); },
-    onPin: (e: ReactMouseEvent) => { e.stopPropagation(); void toggleSessionStar(session); },
-    onSummary: (e: ReactMouseEvent) => { e.stopPropagation(); ui.beginRename(row, session); },
-    onLeaveOut: (e: ReactMouseEvent) => { e.stopPropagation(); env.leaveOutOfSearch({ sessionId: session.sessionId }); },
-    onStop: (e: ReactMouseEvent) => { e.stopPropagation(); stopOrDismiss(session.sessionId); },
-    onUnread: (e: ReactMouseEvent) => {
-      e.stopPropagation();
-      if (env.responseReadySessions.has(session.sessionId)) env.clearUnread(session.sessionId);
-      else env.markUnread(session.sessionId);
-      env.refreshSidebar();
-    },
-    onFork: (e: ReactMouseEvent) => {
-      e.stopPropagation();
-      // Find the project for this session
-      const project = folderOfSession(session.sessionId);
-      if (project) env.forkSession(session, project);
-    },
+    onPin: own(() => { void toggleSessionStar(session); }),
+    onSummary: own(() => { ui.beginRename(row, session); }),
+    onLeaveOut: own(() => { env.leaveOutOfSearch({ sessionId: session.sessionId }); }),
+    onStop: own(() => { stopOrDismiss(session.sessionId); }),
+    onUnread: own(() => { toggleUnread(session.sessionId); }),
+    onFork: own(() => { fork(session); }),
     onMore: (e: ReactMouseEvent<HTMLButtonElement>) => {
       e.stopPropagation();
       const moreBtn = e.currentTarget;
       const menuItems = sessionMoreMenuItems(session, { anchor: moreBtn, rename: () => ui.beginRename(row, session) });
       env.showContextMenu(menuItems, { anchor: moreBtn });
     },
-    onArchive: (e: ReactMouseEvent) => { e.stopPropagation(); void toggleArchive(session); },
-  } : null;
+    onArchive: own(() => { void toggleArchive(session); }),
+  };
+}
 
+/** A row with no record in sessionMap has no handlers. */
+type RowHandlers = Partial<ReturnType<typeof rowHandlers>>;
+
+interface PartProps {
+  readonly row: SessionRowData;
+  readonly handlers: RowHandlers;
+}
+
+/** The summary (or its rename input), the leave-out button and the pin. */
+function RowHeader({ row, handlers, ui }: Readonly<PartProps & { ui: SidebarUi }>): ReactElement {
+  const painter = usePainter();
+  const id = row.sessionId;
+  const renaming = ui.renaming.get(id);
   const summaryText = ui.overrides.get(id) ?? row.title;
   return (
-    <div className={className} id={row.id} data-session-id={id} ref={ref} onClick={handlers?.onClick}>
+    <div className="session-header">
+      {renaming
+        ? <RenameInput sessionId={id} entry={renaming} ui={ui} />
+        : <div className="session-summary" onDoubleClick={handlers.onSummary}>{summaryText}</div>}
+      {row.leaveOut ? (
+        <button type="button" className="session-exclude-btn" title="Leave out of this search" aria-label="Leave out of this search" onClick={handlers.onLeaveOut}>{htmlNodes(CLOSE_X)}</button>
+      ) : null}
+      <button
+        type="button" className={'session-pin' + (row.starred ? ' pinned' : '')} title={row.pinTitle} aria-label={row.pinTitle}
+        aria-pressed={row.starred ? 'true' : 'false'} style={row.pinColor ? painter.style({ color: row.pinColor }) : undefined} onClick={handlers.onPin}
+      >{htmlNodes(row.starHtml)}</button>
+    </div>
+  );
+}
+
+/** The project, the folder and the memory the session uses. */
+function RowMiddle({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
+  return (
+    <div className={row.middleClass}>
+      {row.owner ? <span className="session-project" title={`Project: ${row.owner.name}`}>{row.owner.name}</span> : null}
+      {row.folder ? <div className="session-folder" title={row.folder.title}>{row.folder.text}</div> : null}
+      <span {...row.ram.props}>{row.ram.text || null}</span>
+    </div>
+  );
+}
+
+/** The session's mark, its time and its chips. */
+function RowMeta({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
+  const id = row.sessionId;
+  return (
+    <div className="session-meta">
+      <span className="session-mark" title={row.markTitle}>
+        <span className="session-mark-icon">{htmlNodes(row.markIconHtml)}</span>
+        <span className={'session-status-dot' + (row.dotRunning ? ' running' : '')} />
+      </span>
+      <span className="session-time" title={row.timeTitle}>{row.timeText}</span><ContextMeter sessionId={id} /><QuietMark sessionId={id} /><PullRequestMark sessionId={id} /><LaterMark sessionId={id} />
+      {row.scheduleChipHtml ? <span className="session-schedule-chip">{htmlNodes(row.scheduleChipHtml)}</span> : null}
+      {row.launchChipHtml ? <span className="session-launch-chip">{htmlNodes(row.launchChipHtml)}</span> : null}
+    </div>
+  );
+}
+
+function RowActions({ row, handlers }: PartProps): ReactElement {
+  return (
+    <div className="session-actions">
+      {row.archiveButton ? (
+        <button type="button" className="session-archive-btn" title={row.archiveTitle} aria-label={row.archiveTitle} onClick={handlers.onArchive}>{htmlNodes(ICONS.archive(16))}</button>
+      ) : null}
+      {row.forkButton ? (
+        <button type="button" className="session-fork-btn" title="Fork session" aria-label="Fork session" onClick={handlers.onFork}>{htmlNodes(FORK)}</button>
+      ) : null}
+      <button type="button" className="session-unread-btn" title={row.unreadTitle} aria-label={row.unreadTitle} onClick={handlers.onUnread}>{htmlNodes(row.unreadIconHtml)}</button>
+      <button type="button" className={'session-stop-btn' + (row.dismissible ? ' session-dismiss-btn' : '')} title={row.stopTitle} aria-label={row.stopTitle} onClick={handlers.onStop}>{htmlNodes(row.dismissible ? DISMISS_X : STOP_SQUARE)}</button>
+      <button type="button" className="session-more-btn" title="More session actions" aria-label="More session actions" aria-haspopup="menu" onClick={handlers.onMore}>{htmlNodes(MORE)}</button>
+    </div>
+  );
+}
+
+export function SessionRow({ row: current, bound, ui, generation }: RowProps): ReactElement {
+  const id = current.sessionId;
+  // A row with a rename open is not drawn again: it shows what it showed when the rename began.
+  const row = ui.frozen.get(id) ?? current;
+  const frozen = ui.frozen.has(id);
+  const className = row.className + (row.active ? ' active' : '');
+  const ref = useEnforcedClass<HTMLDivElement>(className, frozen, generation);
+  const handlers: RowHandlers = bound ? rowHandlers(row, bound, ui) : {};
+  return (
+    <div className={className} id={row.id} data-session-id={id} ref={ref} onClick={handlers.onClick}>
       <div className="session-row">
-        <div className="session-header">
-          {renaming
-            ? <RenameInput sessionId={id} entry={renaming} ui={ui} />
-            : <div className="session-summary" onDoubleClick={handlers?.onSummary}>{summaryText}</div>}
-          {row.leaveOut ? (
-            <button type="button" className="session-exclude-btn" title="Leave out of this search" aria-label="Leave out of this search" onClick={handlers?.onLeaveOut}>{htmlNodes(CLOSE_X)}</button>
-          ) : null}
-          <button
-            type="button" className={'session-pin' + (row.starred ? ' pinned' : '')} title={row.pinTitle} aria-label={row.pinTitle}
-            aria-pressed={row.starred ? 'true' : 'false'} style={row.pinColor ? painter.style({ color: row.pinColor }) : undefined} onClick={handlers?.onPin}
-          >{htmlNodes(row.starHtml)}</button>
-        </div>
-        <div className={row.middleClass}>
-          {row.owner ? <span className="session-project" title={`Project: ${row.owner.name}`}>{row.owner.name}</span> : null}
-          {row.folder ? <div className="session-folder" title={row.folder.title}>{row.folder.text}</div> : null}
-          <span {...row.ram.props}>{row.ram.text || null}</span>
-        </div>
+        <RowHeader row={row} handlers={handlers} ui={ui} />
+        <RowMiddle row={row} />
         <div className="session-footer">
-          <div className="session-meta">
-            <span className="session-mark" title={row.markTitle}>
-              <span className="session-mark-icon">{htmlNodes(row.markIconHtml)}</span>
-              <span className={'session-status-dot' + (row.dotRunning ? ' running' : '')} />
-            </span>
-            <span className="session-time" title={row.timeTitle}>{row.timeText}</span><ContextMeter sessionId={id} /><QuietMark sessionId={id} /><PullRequestMark sessionId={id} /><LaterMark sessionId={id} />
-            {row.scheduleChipHtml ? <span className="session-schedule-chip">{htmlNodes(row.scheduleChipHtml)}</span> : null}
-            {row.launchChipHtml ? <span className="session-launch-chip">{htmlNodes(row.launchChipHtml)}</span> : null}
-          </div>
-          <div className="session-actions">
-            {row.archiveButton ? (
-              <button type="button" className="session-archive-btn" title={row.archiveTitle} aria-label={row.archiveTitle} onClick={handlers?.onArchive}>{htmlNodes(ICONS.archive(16))}</button>
-            ) : null}
-            {row.forkButton ? (
-              <button type="button" className="session-fork-btn" title="Fork session" aria-label="Fork session" onClick={handlers?.onFork}>{htmlNodes(FORK)}</button>
-            ) : null}
-            <button type="button" className="session-unread-btn" title={row.unreadTitle} aria-label={row.unreadTitle} onClick={handlers?.onUnread}>{htmlNodes(row.unreadIconHtml)}</button>
-            <button type="button" className={'session-stop-btn' + (row.dismissible ? ' session-dismiss-btn' : '')} title={row.stopTitle} aria-label={row.stopTitle} onClick={handlers?.onStop}>{htmlNodes(row.dismissible ? DISMISS_X : STOP_SQUARE)}</button>
-            <button type="button" className="session-more-btn" title="More session actions" aria-label="More session actions" aria-haspopup="menu" onClick={handlers?.onMore}>{htmlNodes(MORE)}</button>
-          </div>
+          <RowMeta row={row} />
+          <RowActions row={row} handlers={handlers} />
         </div>
       </div>
     </div>

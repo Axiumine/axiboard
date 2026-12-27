@@ -4,7 +4,9 @@
 // knNamesHtml in project-knowledge-explore.js): get_code_snippet with the symbol's neighbours and
 // the outline of its file.
 import { Fragment, useLayoutEffect } from 'react';
+import type { ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import type { Outline, Snippet } from '../../../../shared/src/knowledge-model';
 import { SvgIcon } from '../worktrees/SvgIcon';
 import { KnIcon } from './components';
 import { KnSymbolRow, knErrorText, useAlive, useRepaint } from './explore-common';
@@ -43,6 +45,52 @@ export function KnNames({ names, kind, onName }: { names: string[]; kind: string
   );
 }
 
+/** Where a symbol is in the folder: its file and its lines. */
+function symbolWhere(folder: string, x: Snippet): string {
+  return x.file ? `${knRelPath(folder, x.file) || x.file}${x.start ? `:${x.start}${x.end && x.end !== x.start ? `-${x.end}` : ''}` : ''}` : '';
+}
+
+interface SymbolDetailProps {
+  project: KnProject;
+  folder: string;
+  symbol: Snippet;
+  outline: Outline | null;
+  close: ReactNode;
+}
+
+/** A symbol that was read: where it is, its neighbours, its source and the outline of its file. */
+function SymbolDetail({ project, folder, symbol: x, outline, close }: Readonly<SymbolDetailProps>) {
+  const open = (qn: string) => knOpenSymbolPanel(project, folder, qn);
+  return (
+    <>
+      <div className="kn-symbol-head">
+        <span className="kn-symbol-title" title={x.qn}>{x.name}</span>
+        {x.label ? <span className="kn-label">{x.label}</span> : null}
+        <span className="kn-spacer" />
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="trace-symbol" title="Who calls it and what it calls" onClick={() => knOpenTrace(project, folder, x.qn, x.name)}><KnIcon name="branch" size={11} /><span>Trace</span></button>
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="open-symbol" onClick={() => { void knOpenInFiles(project, folder, x.file, x.start); }}><SvgIcon html={knFolderSearchIcon(11)} /><span>Open in Files</span></button>
+        {close}
+      </div>
+      <div className="kn-symbol-where mono">{symbolWhere(folder, x)}</div>
+      <div className="kn-symbol-links"><b>{`Called by ${knNumber(x.callers)}`}</b><KnNames names={x.callerNames} kind="in" onName={open} /></div>
+      <div className="kn-symbol-links"><b>{`Calls ${knNumber(x.callees)}`}</b><KnNames names={x.calleeNames} kind="out" onName={open} /></div>
+      <KnSource source={x.source} start={x.sourceMode === 'outline' ? null : x.start} />
+      {outline && outline.items.length
+        ? (
+          <details className="kn-outline">
+            <summary>{`Outline of the file · ${knNumber(outline.total)}`}</summary>
+            {outline.items.map((item, i) => (
+              <button type="button" className={`kn-outline-row${item.qn === x.qn ? ' current' : ''}`} data-kn-outline={i} key={i} onClick={() => open(item.qn)}>
+                <span className="kn-label">{item.label || ''}</span><span>{item.name}</span><span className="kn-result-where">{item.start || ''}</span>
+              </button>
+            ))}
+          </details>
+        )
+        : null}
+    </>
+  );
+}
+
 /** The panel's content: loading, a failure, a choice between symbols, or the symbol. */
 export function KnSymbolPanel({ project, folder, d }: { project: KnProject; folder: string; d: SearchView }) {
   const sym = d.symbol;
@@ -74,35 +122,5 @@ export function KnSymbolPanel({ project, folder, d }: { project: KnProject; fold
   if (!sym.data) {
     return <><div className="kn-symbol-head">{close}</div><div className="kn-loading">{`Reading ${KnowledgeModel.shortName(sym.qn)}…`}</div></>;
   }
-  const x = sym.data;
-  const where = x.file ? `${knRelPath(folder, x.file) || x.file}${x.start ? `:${x.start}${x.end && x.end !== x.start ? `-${x.end}` : ''}` : ''}` : '';
-  const outline = sym.outline;
-  return (
-    <>
-      <div className="kn-symbol-head">
-        <span className="kn-symbol-title" title={x.qn}>{x.name}</span>
-        {x.label ? <span className="kn-label">{x.label}</span> : null}
-        <span className="kn-spacer" />
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="trace-symbol" title="Who calls it and what it calls" onClick={() => knOpenTrace(project, folder, x.qn, x.name)}><KnIcon name="branch" size={11} /><span>Trace</span></button>
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="open-symbol" onClick={() => { void knOpenInFiles(project, folder, x.file, x.start); }}><SvgIcon html={knFolderSearchIcon(11)} /><span>Open in Files</span></button>
-        {close}
-      </div>
-      <div className="kn-symbol-where mono">{where}</div>
-      <div className="kn-symbol-links"><b>{`Called by ${knNumber(x.callers)}`}</b><KnNames names={x.callerNames} kind="in" onName={open} /></div>
-      <div className="kn-symbol-links"><b>{`Calls ${knNumber(x.callees)}`}</b><KnNames names={x.calleeNames} kind="out" onName={open} /></div>
-      <KnSource source={x.source} start={x.sourceMode === 'outline' ? null : x.start} />
-      {outline && outline.items.length
-        ? (
-          <details className="kn-outline">
-            <summary>{`Outline of the file · ${knNumber(outline.total)}`}</summary>
-            {outline.items.map((item, i) => (
-              <button type="button" className={`kn-outline-row${item.qn === x.qn ? ' current' : ''}`} data-kn-outline={i} key={i} onClick={() => open(item.qn)}>
-                <span className="kn-label">{item.label || ''}</span><span>{item.name}</span><span className="kn-result-where">{item.start || ''}</span>
-              </button>
-            ))}
-          </details>
-        )
-        : null}
-    </>
-  );
+  return <SymbolDetail project={project} folder={folder} symbol={sym.data} outline={sym.outline} close={close} />;
 }

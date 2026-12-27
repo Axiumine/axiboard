@@ -112,6 +112,47 @@ function TailTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellPro
   );
 }
 
+/** The buttons at the right of the title: the note, the tasks, the schedules, a new session and the menu. */
+function HeaderActions({ project, running }: Readonly<Pick<ProjectHeaderProps, 'project' | 'running'>>): ReactElement {
+  return (
+    <div className="ws-actions">
+      <button type="button" className="ws-btn" id="ws-note" title="The project's notes (note.md), in a panel over the app" onClick={() => call.openProjectNote(project)}>
+        <Icon svg={PICONS.note(12)} />
+        <span>Note</span>
+        <span className="ws-note-dot" role="img" aria-label="The note has text" hidden={!project.hasNote}></span>
+      </button>
+      <button
+        type="button"
+        className="ws-btn project-task-btn"
+        id="ws-tasks"
+        data-project-id={project.id}
+        data-project-path={project.root}
+        data-project-paths={call.taskPseudoProject(project).projectPaths.join('\n')}
+        onClick={(e) => call.showTaskPopover(call.taskPseudoProject(project), e.currentTarget)}
+      >
+        <Icon svg={PICONS.play(12)} />
+        <span>Tasks</span>
+        <span className="project-task-count ws-badge" style={running ? undefined : { display: 'none' }}>{running || ''}</span>
+      </button>
+      {htmlElements(call.scheduleButtonHtml(project, 'ws-schedules'), { onClick: (e: MouseEvent<HTMLElement>) => call.showProjectScheduleMenu(project, e.currentTarget) })}
+      <button type="button" className="ws-btn ws-btn--primary" id="ws-new" onClick={(e) => call.showNewSessionMenu(project, null, e.currentTarget)}>
+        <Icon svg={PICONS.plus(12)} />
+        <span>New session</span>
+        <Icon svg={PICONS.chevronDown(11)} />
+      </button>
+      <button
+        type="button"
+        className="ws-btn ws-btn--icon"
+        id="ws-more"
+        title="More"
+        onClick={(e) => call.showContextMenu(call.projectMenuItems(project, { fromPage: true }), { anchor: e.currentTarget })}
+      >
+        <Icon svg={PICONS.dots(14)} />
+      </button>
+    </div>
+  );
+}
+
 export function ProjectHeader({ project, tabName, tabSession, showSessionTab, running, state, tabsScroll, draw = 0 }: ProjectHeaderProps): ReactElement {
   /** A tab button and the one that opens it in a window. */
   const tab = (name: string, className: string, title: string | undefined, children: ReactNode): ReactElement => (
@@ -130,41 +171,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
             {htmlElements(call.projectStatusChip(project))}
             <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
             <span className="ws-flex"></span>
-            <div className="ws-actions">
-              <button type="button" className="ws-btn" id="ws-note" title="The project's notes (note.md), in a panel over the app" onClick={() => call.openProjectNote(project)}>
-                <Icon svg={PICONS.note(12)} />
-                <span>Note</span>
-                <span className="ws-note-dot" role="img" aria-label="The note has text" hidden={!project.hasNote}></span>
-              </button>
-              <button
-                type="button"
-                className="ws-btn project-task-btn"
-                id="ws-tasks"
-                data-project-id={project.id}
-                data-project-path={project.root}
-                data-project-paths={call.taskPseudoProject(project).projectPaths.join('\n')}
-                onClick={(e) => call.showTaskPopover(call.taskPseudoProject(project), e.currentTarget)}
-              >
-                <Icon svg={PICONS.play(12)} />
-                <span>Tasks</span>
-                <span className="project-task-count ws-badge" style={running ? undefined : { display: 'none' }}>{running || ''}</span>
-              </button>
-              {htmlElements(call.scheduleButtonHtml(project, 'ws-schedules'), { onClick: (e: MouseEvent<HTMLElement>) => call.showProjectScheduleMenu(project, e.currentTarget) })}
-              <button type="button" className="ws-btn ws-btn--primary" id="ws-new" onClick={(e) => call.showNewSessionMenu(project, null, e.currentTarget)}>
-                <Icon svg={PICONS.plus(12)} />
-                <span>New session</span>
-                <Icon svg={PICONS.chevronDown(11)} />
-              </button>
-              <button
-                type="button"
-                className="ws-btn ws-btn--icon"
-                id="ws-more"
-                title="More"
-                onClick={(e) => call.showContextMenu(call.projectMenuItems(project, { fromPage: true }), { anchor: e.currentTarget })}
-              >
-                <Icon svg={PICONS.dots(14)} />
-              </button>
-            </div>
+            <HeaderActions project={project} running={running} />
           </div>
           <div className="ws-chips">
             <button type="button" className="ws-chip ws-chip--add" id="ws-add-folder" onClick={() => call.attachFolderAsk(project)}>

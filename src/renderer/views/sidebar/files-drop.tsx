@@ -10,7 +10,8 @@
 // The zone (#sidebar-drop-overlay, the last child of #sidebar) is React; the
 // sidebar's drag events are heard on #sidebar itself, wherever it is, and the
 // ones that end a drag on both windows (useGlobalEvent).
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { mountIsland } from '../../app/mount';
 import { projectWindow } from '../../app/shell/window-mode';
@@ -37,12 +38,12 @@ interface ZoneState {
 
 const isFileDrag = (e: DragEvent) => Array.from(e.dataTransfer?.types || []).includes('Files');
 
-export function SidebarFileDrop({ sidebar }: { sidebar: HTMLElement }) {
-  const [state, setState] = useState<ZoneState>({ hidden: true, over: null, box: null });
-  const depth = useRef(0);
-  const shown = useRef(false);
+const canDrop = (sidebar: HTMLElement) => !sidebar.classList.contains('collapsed');
 
-  const canDrop = () => !sidebar.classList.contains('collapsed');
+/** The drop zone's state outside React: how deep the drag is in the sidebar, and what shows. */
+function dropZone(sidebar: HTMLElement, setState: Dispatch<SetStateAction<ZoneState>>) {
+  let depth = 0;
+  let shown = false;
   const targetAt = (e: DragEvent): DropTarget => {
     const rect = sidebar.getBoundingClientRect();
     return e.clientY < rect.top + rect.height / 2 ? 'here' : 'window';
@@ -50,86 +51,112 @@ export function SidebarFileDrop({ sidebar }: { sidebar: HTMLElement }) {
   const show = (target: DropTarget) => {
     // Fixed over the sidebar's box, so the sidebar's own layout is untouched.
     const rect = sidebar.getBoundingClientRect();
-    shown.current = true;
+    shown = true;
     flushSync(() => setState({ hidden: false, over: target, box: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } }));
   };
   const hide = () => {
-    depth.current = 0;
-    shown.current = false;
+    depth = 0;
+    shown = false;
     flushSync(() => setState((now) => ({ ...now, hidden: true, over: null })));
   };
+  const enter = () => { depth++; };
+  const leave = () => {
+    depth = Math.max(0, depth - 1);
+    if (!depth) hide();
+  };
+  const hideIfShown = () => { if (shown) hide(); };
+  return { targetAt, show, hide, enter, leave, hideIfShown };
+}
 
-  useLayoutEffect(() => {
-    const enter = (e: DragEvent) => {
-      if (!isFileDrag(e) || !canDrop()) return;
-      e.preventDefault();
-      depth.current++;
-      show(targetAt(e));
-    };
-    const over = (e: DragEvent) => {
-      if (!isFileDrag(e) || !canDrop()) return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-      show(targetAt(e));
-    };
-    const leave = (e: DragEvent) => {
-      if (!isFileDrag(e)) return;
-      depth.current = Math.max(0, depth.current - 1);
-      if (!depth.current) hide();
-    };
-    const drop = (e: DragEvent) => {
-      if (!isFileDrag(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const target = targetAt(e);
-      hide();
-      if (!canDrop()) return;
-      const paths = Array.from(e.dataTransfer?.files || []).map((file) => {
-        try { return window.api.getPathForFile(file); } catch { return ''; }
-      }).filter(Boolean);
-      void openDroppedFiles(paths, target);
-    };
-    sidebar.addEventListener('dragenter', enter);
-    sidebar.addEventListener('dragover', over);
-    sidebar.addEventListener('dragleave', leave);
-    sidebar.addEventListener('drop', drop);
-    return () => {
-      sidebar.removeEventListener('dragenter', enter);
-      sidebar.removeEventListener('dragover', over);
-      sidebar.removeEventListener('dragleave', leave);
-      sidebar.removeEventListener('drop', drop);
-    };
-    // The sidebar element is the same for the page's life.
-  }, [sidebar]);
+type DropZone = ReturnType<typeof dropZone>;
+
+/** The paths of the files dropped; a file with none is left out. */
+function droppedPaths(e: DragEvent): string[] {
+  return Array.from(e.dataTransfer?.files || []).map((file) => {
+    try { return window.api.getPathForFile(file); } catch { return ''; }
+  }).filter(Boolean);
+}
+
+/** The sidebar's own drag events; returns the removal. */
+function listenForFileDrags(sidebar: HTMLElement, zone: DropZone): () => void {
+  const enter = (e: DragEvent) => {
+    if (!isFileDrag(e) || !canDrop(sidebar)) return;
+    e.preventDefault();
+    zone.enter();
+    zone.show(zone.targetAt(e));
+  };
+  const over = (e: DragEvent) => {
+    if (!isFileDrag(e) || !canDrop(sidebar)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    zone.show(zone.targetAt(e));
+  };
+  const leave = (e: DragEvent) => {
+    if (!isFileDrag(e)) return;
+    zone.leave();
+  };
+  const drop = (e: DragEvent) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const target = zone.targetAt(e);
+    zone.hide();
+    if (!canDrop(sidebar)) return;
+    void openDroppedFiles(droppedPaths(e), target);
+  };
+  sidebar.addEventListener('dragenter', enter);
+  sidebar.addEventListener('dragover', over);
+  sidebar.addEventListener('dragleave', leave);
+  sidebar.addEventListener('drop', drop);
+  return () => {
+    sidebar.removeEventListener('dragenter', enter);
+    sidebar.removeEventListener('dragover', over);
+    sidebar.removeEventListener('dragleave', leave);
+    sidebar.removeEventListener('drop', drop);
+  };
+}
+
+/** One half of the zone, with the blank text of index.html's markup. */
+function DropHalf({ half, over }: Readonly<{ half: (typeof HALVES)[number]; over: DropTarget | null }>) {
+  return (
+    <div className={over === half.drop ? 'sidebar-drop-half is-over' : 'sidebar-drop-half'} data-drop={half.drop}>
+      {'\n        '}
+      {svgElements(half.icon)}
+      {'\n        '}
+      <span className="sidebar-drop-title">{half.title}</span>
+      {'\n        '}
+      <span className="sidebar-drop-hint">{half.hint}</span>
+      {'\n      '}
+    </div>
+  );
+}
+
+export function SidebarFileDrop({ sidebar }: { sidebar: HTMLElement }) {
+  const [state, setState] = useState<ZoneState>({ hidden: true, over: null, box: null });
+  // The sidebar element is the same for the page's life.
+  const [zone] = useState(() => dropZone(sidebar, setState));
+
+  useLayoutEffect(() => listenForFileDrags(sidebar, zone), [sidebar, zone]);
 
   // A drag that ends elsewhere, or is cancelled, takes the drop zone with it.
-  useGlobalEvent('window', 'dragend', hide);
-  useGlobalEvent('window', 'blur', () => { if (shown.current) hide(); });
-  useGlobalEvent('document', 'drop', () => { if (shown.current) hide(); });
+  useGlobalEvent('window', 'dragend', zone.hide);
+  useGlobalEvent('window', 'blur', zone.hideIfShown);
+  useGlobalEvent('document', 'drop', zone.hideIfShown);
 
   const style = state.box
     ? { left: `${state.box.left}px`, top: `${state.box.top}px`, width: `${state.box.width}px`, height: `${state.box.height}px` }
     : undefined;
   // The same nodes index.html's markup had, the blank text between them included (a page's
   // textContent reads them): the zone ends #sidebar, before the line break that closes it.
-  const half = (h: (typeof HALVES)[number]) => (
-    <div className={state.over === h.drop ? 'sidebar-drop-half is-over' : 'sidebar-drop-half'} data-drop={h.drop}>
-      {'\n        '}
-      {svgElements(h.icon)}
-      {'\n        '}
-      <span className="sidebar-drop-title">{h.title}</span>
-      {'\n        '}
-      <span className="sidebar-drop-hint">{h.hint}</span>
-      {'\n      '}
-    </div>
-  );
   return createPortal(
     <>
       <div id="sidebar-drop-overlay" hidden={state.hidden} style={style}>
-        {'\n      '}
-        {half(HALVES[0])}
-        {'\n      '}
-        {half(HALVES[1])}
+        {HALVES.map((half) => (
+          <Fragment key={half.drop}>
+            {'\n      '}
+            <DropHalf half={half} over={state.over} />
+          </Fragment>
+        ))}
         {'\n    '}
       </div>
       {'\n  '}

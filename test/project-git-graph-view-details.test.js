@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph tab: the files of a commit, the watcher, Code Review and the inline Commit Details.
 const srcPaths = require('../testing/paths');
-const { dropGitGraphModules, fakeElement, fakeScrollBody, inlineDetailsState } = require('../testing/git-graph/view-rig');
+const { dropGitGraphModules, fakeElement, fakeScrollBody, inlineDetailsState } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realBody, realDocument } = require('../testing/git-graph/dom');
 const { test } = require('node:test');

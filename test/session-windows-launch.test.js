@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-windows.ts: the size a session window opens at, its launches, and a page that is gone or does not load.
 const srcPaths = require('../testing/paths');
-const { setup } = require('../testing/session-windows-rig');
+const { setup } = require('./helpers/session-windows-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');

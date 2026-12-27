@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How main.js stops the server of the tools on a quit, and what it connects it with.
 const srcPaths = require('../testing/paths');
-const { LIMIT, test, main, cut, PORT, soon, createStore, loadApp } = require('../testing/session-control-main-app');
+const { LIMIT, test, main, cut, PORT, soon, createStore, loadApp } = require('./helpers/session-control-main-app');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { createMcpHttpServer } = require(srcPaths.file('session-control-mcp'));
@@ -138,8 +138,9 @@ test('a quit that the user cancels leaves the server as it was', async (t) => {
 
 test('only one place starts the server, and the events are connected while main.js loads', () => {
   const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map(name => srcPaths.read(`src/main/app/${name}.ts`));
-  assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('\nconst sessionTools = new (')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made outside a function');
-  const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(') + wiring + server;
+  assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('const sessionTools = new SessionControlWiring(')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made once');
+  assert.ok(srcPaths.code('main.ts').includes('\nconst tools = bootSessionTools('), 'made while main.ts loads');
+  const tools = cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {') + wiring + server;
   assert.doesNotMatch(tools, /remoteLocalMethods|webContents/, 'nothing for a phone; the window has the changes of sessions and what open_in_axiboard shows');
 });
 

@@ -4,7 +4,7 @@
 const srcPaths = require('../testing/paths');
 const {
   test, NOT_OPEN, TOOLS_OFF, request, toolCall, cancelOf, toolResult, until, connect, rawMessage, post, assertRefused, FOLDER, startApp, captureServers,
-} = require('../testing/session-control-mcp-rig');
+} = require('./helpers/session-control-mcp-rig');
 const assert = require('node:assert/strict');
 const { setTimeout: delay } = require('node:timers/promises');
 const { inspect } = require('node:util');

@@ -152,17 +152,17 @@ describe('opening a match', () => {
   test('with no row, or a row the view did not draw, nothing is picked in a list; the editor is asked for the match', async () => {
     const selectRange = vi.fn();
     h.editors.set('p1', { root: ROOT, rel: 'src/a.ts', panel: { selectRange } });
-    await search.openSearchMatch(project, ROOT, file, match);
+    await search.openSearchMatch(project, ROOT, { file, match });
     expect(h.opened).toEqual([[project, 'src/a.ts', { root: ROOT }]]);
     expect(selectRange).toHaveBeenCalledWith(3, 4, 2);
     const stray = document.createElement('div');
-    await search.openSearchMatch(project, ROOT, file, match, stray);
+    await search.openSearchMatch(project, ROOT, { file, match }, stray);
     expect(stray.classList.contains('selected')).toBe(true);
     const list = document.createElement('div');
     list.className = 'ws-search-results';
     const row = document.createElement('div');
     list.appendChild(row);
-    await search.openSearchMatch(project, ROOT, file, match, row);
+    await search.openSearchMatch(project, ROOT, { file, match }, row);
     expect(row.classList.contains('selected')).toBe(true);
   });
 
@@ -173,20 +173,20 @@ describe('opening a match', () => {
     search.paintSearchResults(project, ROOT, container);
     const list = pick(container, '.ws-search-results');
     const drawn = pick(list, '[data-key^="m:"]');
-    await search.openSearchMatch(project, ROOT, file, match, drawn);
+    await search.openSearchMatch(project, ROOT, { file, match }, drawn);
     expect(pick(list, '[data-key^="m:"]').classList.contains('selected')).toBe(true);
     const keyless = document.createElement('div');
     list.appendChild(keyless);
-    await search.openSearchMatch(project, ROOT, file, match, keyless);
+    await search.openSearchMatch(project, ROOT, { file, match }, keyless);
     expect(list.querySelector('.selected')).toBeNull();
   });
 
   test('an editor on another file, or none, is left alone', async () => {
     const selectRange = vi.fn();
     h.editors.set('p1', { root: ROOT, rel: 'src/other.ts', panel: { selectRange } });
-    await search.openSearchMatch(project, ROOT, file, match);
+    await search.openSearchMatch(project, ROOT, { file, match });
     h.editors.set('p1', { root: ROOT, rel: 'src/a.ts' });
-    await search.openSearchMatch(project, ROOT, file, match);
+    await search.openSearchMatch(project, ROOT, { file, match });
     expect(selectRange).not.toHaveBeenCalled();
   });
 });

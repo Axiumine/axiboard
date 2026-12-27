@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Codex harness: the arguments of a launch, the options, forks and the MCP servers of a session.
 const srcPaths = require('../testing/paths');
-const { ID } = require('../testing/harness-codex-rig');
+const { ID } = require('./helpers/harness-codex-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

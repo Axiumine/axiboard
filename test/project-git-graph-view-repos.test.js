@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph tab: the History of several repositories.
 const srcPaths = require('../testing/paths');
-const { fakeElement, GG_API, GG_WEB, GG_DOCS, ggNoRefs, ggCommit, ggMulti, ggFill, flush } = require('../testing/git-graph/view-rig');
+const { fakeElement, GG_API, GG_WEB, GG_DOCS, ggNoRefs, ggCommit, ggMulti, ggFill, flush } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realBody } = require('../testing/git-graph/dom');
 const { test } = require('node:test');

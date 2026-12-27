@@ -76,14 +76,6 @@ function targetOf(win: Window, target: GlobalTarget): EventTarget {
   return (win.document as Document | undefined) ?? document;
 }
 
-function addHere(here: Window, target: GlobalTarget, type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) {
-  targetOf(here, target).addEventListener(type, listener, options);
-}
-
-function removeHere(here: Window, target: GlobalTarget, type: string, listener: EventListener, capture: boolean) {
-  targetOf(here, target).removeEventListener(type, listener, { capture });
-}
-
 /**
  * `listener` on this window's (or document's) `type`, and on the sidebar
  * window's while it is detached; returns the unsubscribe. With `once`, once in
@@ -107,14 +99,14 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
     other = now;
     if (other) targetOf(other, target).addEventListener(type, handler, opts);
   };
-  addHere(here, target, type, handler, opts);
+  targetOf(here, target).addEventListener(type, handler, opts);
   const unwatch = bridge ? bridge.subscribe(follow) : noop;
   follow();
   function stop() {
     if (stopped) return;
     stopped = true;
     unwatch();
-    removeHere(here, target, type, handler, capture);
+    targetOf(here, target).removeEventListener(type, handler, { capture });
     if (other) { try { targetOf(other, target).removeEventListener(type, handler, { capture }); } catch { /* gone */ } }
     other = null;
   }
@@ -127,6 +119,6 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
  */
 export function listenOnThisWindow(target: GlobalTarget, type: string, listener: AnyEventListener, options: AddEventListenerOptions = {}): () => void {
   const handler = listener as EventListener;
-  addHere(window, target, type, handler, options);
-  return () => removeHere(window, target, type, handler, !!options.capture);
+  targetOf(window, target).addEventListener(type, handler, options);
+  return () => targetOf(window, target).removeEventListener(type, handler, { capture: !!options.capture });
 }

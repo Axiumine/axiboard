@@ -8,7 +8,7 @@
 // (renderToStaticMarkup) and the live editor.
 import { elementOf } from '../../ui/event-target';
 import { reasonOf } from '../../../common/unknown-values';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type RefObject } from 'react';
 import { escapeHtml } from './commits-checks-helpers';
 import { safeHtml } from './pr-markdown';
 
@@ -56,40 +56,29 @@ type Mode = 'write' | 'preview';
 const NOTHING = '<p class="pr-muted">Nothing to preview.</p>';
 const RENDERING = '<p class="pr-muted"><span class="git-loading-dot"></span>Rendering…</p>';
 
-/**
- * One editor: Write and Preview tabs, the text, an error line and its buttons.
- * Starts on Write. The text lives in the component and, when `drafts` is given,
- * in the drafts too; a button spins and every control is off while its action
- * runs; an error stays shown until the text changes or an action starts.
- */
-export function PrEditor({
-  editorKey, text = '', drafts, placeholder = 'Leave a comment', buttons = [], cancel = false, hint = '',
-  preview, onAction, onCancel, onTextChange, focus = false,
-}: PrEditorProps): ReactElement {
-  const [mode, setMode] = useState<Mode>('write');
-  // The text box is uncontrolled: its text is what the box holds (its markup keeps the text it started with, as the legacy box did).
-  const [initial] = useState(() => drafts?.get(editorKey) ?? text);
-  const [previewHtml, setPreviewHtml] = useState('');
-  const [error, setError] = useState('');
-  const [busyAct, setBusyAct] = useState<string | null>(null);
-  // A button that ran an action keeps its label as data-label (the legacy editor left it there once the action was over).
-  const [ran, setRan] = useState<ReadonlySet<string>>(() => new Set());
-  const [focusTick, setFocusTick] = useState(0);
+/** Whether the editor is still on the page: an answer that comes later is dropped. */
+function useMounted(): RefObject<boolean> {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  return mounted;
+}
+
+type EditorFocus = { inputRef: RefObject<HTMLTextAreaElement | null>; requestFocus: () => void };
+
+/** The text box and its focus: at the end of the text once painted (`focus`), and again when asked. */
+function useEditorFocus(focus: boolean): EditorFocus {
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const modeRef = useRef<Mode>('write');
-  const busyRef = useRef(false);
-  const mountedRef = useRef(true);
-  const write = mode === 'write';
-  const busy = busyAct !== null;
+  const [focusTick, setFocusTick] = useState(0);
 
   useEffect(() => {
-    mountedRef.current = true;
     const input = inputRef.current;
     if (focus && input) {
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
     }
-    return () => { mountedRef.current = false; };
     // Once, when painted: the legacy editor is wired once per paint.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,6 +88,17 @@ export function PrEditor({
   }, [focusTick]);
 
   const requestFocus = useCallback(() => setFocusTick(n => n + 1), []);
+  return { inputRef, requestFocus };
+}
+
+/** What the tabs and the buttons of an editor work on. */
+type EditorParts = EditorFocus & { initial: string; mounted: RefObject<boolean> };
+
+/** Write or Preview, and GitHub's rendering of the text for the second. */
+function usePreview(preview: PrEditorProps['preview'], { inputRef, initial, mounted, requestFocus }: EditorParts): { mode: Mode; previewHtml: string; showMode: (next: Mode) => Promise<void> } {
+  const [mode, setMode] = useState<Mode>('write');
+  const [previewHtml, setPreviewHtml] = useState('');
+  const modeRef = useRef<Mode>('write');
 
   const showMode = async (next: Mode): Promise<void> => {
     modeRef.current = next;
@@ -109,11 +109,32 @@ export function PrEditor({
     setPreviewHtml(RENDERING);
     // As the legacy editor: a preview that rejects leaves "Rendering…", and the rejection goes on.
     const result: PrEditorPreviewResult = preview ? await preview(current) : { error: 'No preview here.' };
-    if (!mountedRef.current || modeRef.current === 'write') return;
+    if (!mounted.current || modeRef.current === 'write') return;
     setPreviewHtml(result?.ok
       ? (safeHtml(result.html, current) || NOTHING)
       : `<p class="pr-editor-error-inline">${escapeHtml(result?.error || 'The preview could not be made.')}</p>`);
   };
+  return { mode, previewHtml, showMode };
+}
+
+type EditorRun = {
+  error: string;
+  setError: (text: string) => void;
+  busyAct: string | null;
+  busyRef: RefObject<boolean>;
+  ran: ReadonlySet<string>;
+  run: (act: string) => Promise<void>;
+};
+
+type EditorHandlers = { onAction: PrEditorProps['onAction']; onCancel: PrEditorProps['onCancel'] };
+
+/** Runs a button: one at a time, its error shown until the text changes or an action starts. */
+function useEditorRun({ onAction, onCancel }: EditorHandlers, { inputRef, initial, mounted, requestFocus }: EditorParts): EditorRun {
+  const [error, setError] = useState('');
+  const [busyAct, setBusyAct] = useState<string | null>(null);
+  // A button that ran an action keeps its label as data-label (the legacy editor left it there once the action was over).
+  const [ran, setRan] = useState<ReadonlySet<string>>(() => new Set());
+  const busyRef = useRef(false);
 
   const run = async (act: string): Promise<void> => {
     if (busyRef.current) return;
@@ -132,42 +153,87 @@ export function PrEditor({
       failed = true;
       setError(reasonOf(err));
     } finally {
-      if (mountedRef.current) { busyRef.current = false; setBusyAct(null); }
+      if (mounted.current) { busyRef.current = false; setBusyAct(null); }
     }
-    if (failed && mountedRef.current) requestFocus();
+    if (failed && mounted.current) requestFocus();
   };
+  return { error, setError, busyAct, busyRef, ran, run };
+}
 
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      const primary = [...buttons].reverse().find(b => b.primary);
-      if (primary && !busyRef.current) void run(primary.act);
-    } else if (e.key === 'Escape' && cancel) {
-      e.preventDefault();
-      e.stopPropagation();
-      onCancel?.();
-    }
-  };
-
-  // Links inside GitHub's text open in the browser, never in the app's window.
-  const onPreviewClick = (e: MouseEvent<HTMLDivElement>): void => {
-    const link = elementOf(e.target)?.closest<HTMLAnchorElement>('a[href]');
-    if (!link || !e.currentTarget.contains(link)) return;
+/** Cmd/Ctrl+Enter runs the last primary button, Escape cancels. */
+function editorKeyDown(e: KeyboardEvent<HTMLTextAreaElement>, buttons: EditorButton[], { busyRef, run }: EditorRun, cancel: { on: boolean; act: (() => void) | undefined }): void {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
     e.preventDefault();
-    const href = link.href || link.getAttribute('href') || '';
-    if (/^https?:\/\//i.test(href)) void window.api?.openExternal?.(href);
-  };
+    const primary = [...buttons].reverse().find(b => b.primary);
+    if (primary && !busyRef.current) void run(primary.act);
+  } else if (e.key === 'Escape' && cancel.on) {
+    e.preventDefault();
+    e.stopPropagation();
+    cancel.act?.();
+  }
+}
 
+/** Links inside GitHub's text open in the browser, never in the app's window. */
+function openPreviewLink(e: MouseEvent<HTMLDivElement>): void {
+  const link = elementOf(e.target)?.closest<HTMLAnchorElement>('a[href]');
+  if (!link || !e.currentTarget.contains(link)) return;
+  e.preventDefault();
+  const href = link.href || link.getAttribute('href') || '';
+  if (/^https?:\/\//i.test(href)) void window.api?.openExternal?.(href);
+}
+
+function EditorTabs({ write, busy, onShow }: Readonly<{ write: boolean; busy: boolean; onShow: (mode: Mode) => Promise<void> }>): ReactElement {
+  return (
+    <div className="pr-editor-tabs" role="tablist">
+      <button type="button" className={`pr-editor-tab${write ? ' on' : ''}`} data-mode="write" role="tab" aria-selected={write} disabled={busy} onClick={() => { void onShow('write'); }}>Write</button>
+      <button type="button" className={`pr-editor-tab${write ? '' : ' on'}`} data-mode="preview" role="tab" aria-selected={!write} disabled={busy} onClick={() => { void onShow('preview'); }}>Preview</button>
+    </div>
+  );
+}
+
+type EditorActionsProps = Readonly<{ hint: string; cancel: boolean; buttons: EditorButton[]; state: EditorRun }>;
+
+/** The hint, Cancel and the editor's buttons, the one running with a spinner. */
+function EditorActions({ hint, cancel, buttons, state }: EditorActionsProps): ReactElement {
+  const { busyAct, ran, run } = state;
+  const busy = busyAct !== null;
   const label = (act: string, text_: string): ReactElement | string => (busyAct === act
     ? <><span className="gg-dialog-spinner" aria-hidden="true" />{text_}</>
     : text_);
+  return (
+    <div className="pr-editor-actions">
+      <span className="pr-editor-hint">{hint || 'Markdown is supported. ⌘↵ to send.'}</span>
+      {cancel ? <button type="button" className="ws-ghost ws-ghost--sm" data-editor-act="cancel" disabled={busy} onClick={() => { void run('cancel'); }}>Cancel</button> : null}
+      {buttons.map(b => (
+        <button key={b.act} type="button" className={`ws-btn ws-btn--sm${b.primary ? ' ws-btn--primary' : ''}${b.danger ? ' pr-editor-danger' : ''}`} data-editor-act={b.act} data-primary={b.primary ? '1' : undefined} data-label={ran.has(b.act) ? b.label : undefined} disabled={busy} onClick={() => { void run(b.act); }}>{label(b.act, b.label)}</button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * One editor: Write and Preview tabs, the text, an error line and its buttons.
+ * Starts on Write. The text lives in the component and, when `drafts` is given,
+ * in the drafts too; a button spins and every control is off while its action
+ * runs; an error stays shown until the text changes or an action starts.
+ */
+export function PrEditor({
+  editorKey, text = '', drafts, placeholder = 'Leave a comment', buttons = [], cancel = false, hint = '',
+  preview, onAction, onCancel, onTextChange, focus = false,
+}: PrEditorProps): ReactElement {
+  // The text box is uncontrolled: its text is what the box holds (its markup keeps the text it started with, as the legacy box did).
+  const [initial] = useState(() => drafts?.get(editorKey) ?? text);
+  const mounted = useMounted();
+  const { inputRef, requestFocus } = useEditorFocus(focus);
+  const parts: EditorParts = { inputRef, requestFocus, initial, mounted };
+  const { mode, previewHtml, showMode } = usePreview(preview, parts);
+  const state = useEditorRun({ onAction, onCancel }, parts);
+  const write = mode === 'write';
+  const busy = state.busyAct !== null;
 
   return (
     <div className={`pr-editor${busy ? ' is-busy' : ''}`} data-editor={editorKey}>
-      <div className="pr-editor-tabs" role="tablist">
-        <button type="button" className={`pr-editor-tab${write ? ' on' : ''}`} data-mode="write" role="tab" aria-selected={write} disabled={busy} onClick={() => { void showMode('write'); }}>Write</button>
-        <button type="button" className={`pr-editor-tab${write ? '' : ' on'}`} data-mode="preview" role="tab" aria-selected={!write} disabled={busy} onClick={() => { void showMode('preview'); }}>Preview</button>
-      </div>
+      <EditorTabs write={write} busy={busy} onShow={showMode} />
       <textarea
         ref={inputRef}
         className="pr-editor-input"
@@ -180,20 +246,14 @@ export function PrEditor({
         onChange={(e) => {
           const next = e.target.value;
           drafts?.set(editorKey, next);
-          setError('');
+          state.setError('');
           onTextChange?.(next);
         }}
-        onKeyDown={onKeyDown}
+        onKeyDown={(e) => editorKeyDown(e, buttons, state, { on: cancel, act: onCancel })}
       />
-      <div className="pr-editor-preview pr-md" hidden={write} onClick={onPreviewClick} dangerouslySetInnerHTML={{ __html: previewHtml }} />
-      <div className="pr-editor-error" role="alert" hidden={!error}>{error}</div>
-      <div className="pr-editor-actions">
-        <span className="pr-editor-hint">{hint || 'Markdown is supported. ⌘↵ to send.'}</span>
-        {cancel ? <button type="button" className="ws-ghost ws-ghost--sm" data-editor-act="cancel" disabled={busy} onClick={() => { void run('cancel'); }}>Cancel</button> : null}
-        {buttons.map(b => (
-          <button key={b.act} type="button" className={`ws-btn ws-btn--sm${b.primary ? ' ws-btn--primary' : ''}${b.danger ? ' pr-editor-danger' : ''}`} data-editor-act={b.act} data-primary={b.primary ? '1' : undefined} data-label={ran.has(b.act) ? b.label : undefined} disabled={busy} onClick={() => { void run(b.act); }}>{label(b.act, b.label)}</button>
-        ))}
-      </div>
+      <div className="pr-editor-preview pr-md" hidden={write} onClick={openPreviewLink} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+      <div className="pr-editor-error" role="alert" hidden={!state.error}>{state.error}</div>
+      <EditorActions hint={hint} cancel={cancel} buttons={buttons} state={state} />
     </div>
   );
 }

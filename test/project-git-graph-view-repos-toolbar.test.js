@@ -4,7 +4,7 @@
 const srcPaths = require('../testing/paths');
 const {
   dropGitGraphModules, fakeElement, GG_API, GG_WEB, GG_DOCS, ggNoRefs, ggCommit, ggMulti, ggFill, flush, bodyWithMenu, anchorStub,
-} = require('../testing/git-graph/view-rig');
+} = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realBody } = require('../testing/git-graph/dom');
 const { test } = require('node:test');

@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { Harness } from '../../../../shared/src/remote/dto-files';
 import { useDraw, useDrawField, useDrawRef, useDrawState } from './draw';
 import { flushSync } from 'react-dom';
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { mountIsland } from '../../app/mount';
@@ -37,17 +37,11 @@ function cliOptions(track: ShellTrack, harnesses: Array<{ id: string; label: str
 
 const rowClass = (track: ShellTrack): string => 'ws-item ws-trow' + (track.status === 'done' ? ' done' : '');
 
-/** What a track row holds. */
-export function TrackSettingsRowParts({ project, track }: { project: ShellProject; track: ShellTrack }): ReactElement {
-  const painter = usePainter();
-  const colors = call.trackColors(project, track);
-  const nameInput = useRef<HTMLInputElement | null>(null);
-  const anchor = useRef<HTMLSpanElement | null>(null);
+/** The CLI the row's select shows, and the harnesses it offers: asked once per row and draw. */
+function useCliChoice(track: ShellTrack, anchor: RefObject<HTMLSpanElement | null>) {
   const [harnesses, setHarnesses] = useDrawState<Array<{ id: string; label: string }>>(() => [{ id: 'claude', label: 'Claude' }]);
   const [cli, setCli] = useDrawState(track.cli || '');
   const asked = useDrawRef(false);
-  const [nameAtDraw] = useDrawState(track.name);
-  useDrawField(nameInput, 'value', nameAtDraw);
   const draw = useDraw();
   useLayoutEffect(() => {
     // Once per row and draw, even where React runs an effect twice (StrictMode in development).
@@ -61,6 +55,18 @@ export function TrackSettingsRowParts({ project, track }: { project: ShellProjec
       });
     }).catch(() => { /* the CLI list is a hint */ });
   }, [draw]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { harnesses, cli, setCli };
+}
+
+/** What a track row holds. */
+export function TrackSettingsRowParts({ project, track }: { project: ShellProject; track: ShellTrack }): ReactElement {
+  const painter = usePainter();
+  const colors = call.trackColors(project, track);
+  const nameInput = useRef<HTMLInputElement | null>(null);
+  const anchor = useRef<HTMLSpanElement | null>(null);
+  const [nameAtDraw] = useDrawState(track.name);
+  useDrawField(nameInput, 'value', nameAtDraw);
+  const { harnesses, cli, setCli } = useCliChoice(track, anchor);
   const inherited = project.defaultCwd || project.root;
   return (
     <>

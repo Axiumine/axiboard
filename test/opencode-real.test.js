@@ -34,7 +34,7 @@
 const srcPaths = require('../testing/paths');
 const {
   skip, skipTui, sleep, until, startFakeModel, isolate, fakeGraphServer, listedIn, appSide, startTui, endTui, serviceOf, startService, recordsIn, assertPtyWorks, callsOf,
-} = require('../testing/opencode-real-rig');
+} = require('./helpers/opencode-real-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');

@@ -6,7 +6,7 @@ const http = require('node:http');
 const { setTimeout: delay } = require('node:timers/promises');
 const {
   LIMIT, opened, test, within, request, toolCall, toolResult, fakeControl, fakeTokens, serve, connect, rawRequest, rawMessage, exchange, post, PING, PONG, assertRefused, chunked, CHUNKED, captureServers,
-} = require('../testing/session-control-mcp-rig');
+} = require('./helpers/session-control-mcp-rig');
 
 const MAX_BODY = 1_048_576;
 

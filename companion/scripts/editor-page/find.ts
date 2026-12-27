@@ -140,7 +140,7 @@ export function replaceOne(view: EditorView, replace: string): FindSummary {
   const idx = activeIndex(view.state, found.matches);
   if (idx < 0) return findNext(view, 1);
   const match = found.matches[idx];
-  const insert = TextSearch.documentReplacement(found.regex, found.options, view.state.doc.toString(), match, replace);
+  const insert = TextSearch.documentReplacement(found.regex, found.options, { text: view.state.doc.toString(), match }, replace);
   view.dispatch({ changes: { from: match.from, to: match.to, insert }, userEvent: 'input.replace' });
   const after = view.state.field(findState)!.matches;
   const next = after.findIndex((m) => m.from >= match.from + insert.length);
@@ -154,7 +154,7 @@ export function replaceAll(view: EditorView, replace: string): FindSummary {
   if (view.state.readOnly) return { ...findSummary(view.state), error: 'read-only' };
   if (!found || !found.matches.length) return { ...findSummary(view.state), replaced: 0 };
   const text = view.state.doc.toString();
-  const changes = found.matches.map((m) => ({ from: m.from, to: m.to, insert: TextSearch.documentReplacement(found.regex, found.options, text, m, replace) }));
+  const changes = found.matches.map((m) => ({ from: m.from, to: m.to, insert: TextSearch.documentReplacement(found.regex, found.options, { text, match: m }, replace) }));
   view.dispatch({ changes, userEvent: 'input.replace.all' });
   return { ...findSummary(view.state), replaced: changes.length };
 }

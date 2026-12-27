@@ -4,7 +4,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { getEventListeners } = require('node:events');
-const { createApp, soon, NOT_OPEN, NOT_IN_SQUAD, NOT_YOURS, createSquad } = require('../testing/session-control-app');
+const { createApp, soon, NOT_OPEN, NOT_IN_SQUAD, NOT_YOURS, createSquad } = require('./helpers/session-control-app');
 
 async function settled(promise) {
   const pending = Symbol('pending');

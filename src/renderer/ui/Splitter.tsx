@@ -12,14 +12,25 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 
+/** Where a drag started: the panel's size then, and the pointer's x. */
+export interface DragStart {
+  size: number;
+  x: number;
+}
+
+export interface DragLimits {
+  min: number;
+  edge?: 'start' | 'end';
+}
+
 /**
  * The size while dragging. edge 'end': the panel is after the handle (the
  * file panel on the right) and grows as the pointer goes left; 'start': it is
  * before it and grows as the pointer goes right.
  */
-export function dragSize(startSize: number, startX: number, clientX: number, min: number, edge: 'start' | 'end' = 'end'): number {
-  const delta = edge === 'end' ? startX - clientX : clientX - startX;
-  return Math.max(min, startSize + delta);
+export function dragSize(start: DragStart, clientX: number, { min, edge = 'end' }: DragLimits): number {
+  const delta = edge === 'end' ? start.x - clientX : clientX - start.x;
+  return Math.max(min, start.size + delta);
 }
 
 export interface SplitterProps {
@@ -34,7 +45,7 @@ export interface SplitterProps {
 
 export function Splitter({ className, min, edge = 'end', startSize, onResize, onResizeEnd }: SplitterProps): ReactElement {
   const [dragging, setDragging] = useState(false);
-  const drag = useRef<{ startX: number; startSize: number; size: number } | null>(null);
+  const drag = useRef<{ start: DragStart; size: number } | null>(null);
   const latest = useRef({ min, edge, onResize, onResizeEnd });
   latest.current = { min, edge, onResize, onResizeEnd };
   const handle = useRef<HTMLDivElement | null>(null);
@@ -45,7 +56,7 @@ export function Splitter({ className, min, edge = 'end', startSize, onResize, on
     const onMove = (e: MouseEvent) => {
       const d = drag.current;
       if (!d) return;
-      d.size = dragSize(d.startSize, d.startX, e.clientX, latest.current.min, latest.current.edge);
+      d.size = dragSize(d.start, e.clientX, latest.current);
       latest.current.onResize(d.size);
     };
     const onUp = () => {
@@ -64,7 +75,7 @@ export function Splitter({ className, min, edge = 'end', startSize, onResize, on
   const onMouseDown = (e: ReactMouseEvent) => {
     e.preventDefault();
     const size = startSize();
-    drag.current = { startX: e.clientX, startSize: size, size };
+    drag.current = { start: { size, x: e.clientX }, size };
     const doc = handle.current?.ownerDocument || document;
     doc.body.style.cursor = 'col-resize';
     doc.body.style.userSelect = 'none';

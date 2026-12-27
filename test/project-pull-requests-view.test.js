@@ -8,7 +8,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { loadContext, plain, HEAD, pr, REPO, FILES } = require('../testing/project-pull-requests-view-rig');
+const { loadContext, plain, HEAD, pr, REPO, FILES } = require('./helpers/project-pull-requests-view-rig');
 
 // --- The list and its filter ---
 

@@ -5,7 +5,7 @@
 // to its port and its tokens; then, under Electron because db.js needs it, the
 // core over the real database and modules, with every tool used over HTTP.
 const srcPaths = require('../testing/paths');
-const { opened, test, within, PORT, soon, createStore, loadApp } = require('../testing/session-control-main-app');
+const { opened, test, within, PORT, soon, createStore, loadApp } = require('./helpers/session-control-main-app');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const net = require('node:net');

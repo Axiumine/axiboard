@@ -64,13 +64,13 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
   if (file === 'todos') {
     const todo = active(data.todos).find(one => one.id === id);
     if (!todo) throw new Gone('This todo is no longer there.');
-    own.showStartItemMenu(project, 'todos', todo.text, own.todoPrompt(data, todo), anchor);
+    own.showStartItemMenu(project, { kind: 'todos', itemText: todo.text, prompt: own.todoPrompt(data, todo) }, anchor);
     return;
   }
   for (const phase of active(data.plan?.phases)) {
     const item = phase.items.find(one => one.id === id);
-    if (item) own.showStartItemMenu(project, 'plan', item.text, itemPrompt(data, phase, item), anchor);
-    else if (phase.id === id) own.showStartItemMenu(project, 'plan', phase.title, own.phasePrompt(data, phase), anchor);
+    if (item) own.showStartItemMenu(project, { kind: 'plan', itemText: item.text, prompt: itemPrompt(data, phase, item) }, anchor);
+    else if (phase.id === id) own.showStartItemMenu(project, { kind: 'plan', itemText: phase.title, prompt: own.phasePrompt(data, phase) }, anchor);
     else continue;
     return;
   }

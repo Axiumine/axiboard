@@ -87,7 +87,7 @@ export interface DetachFolderDialogProps {
   title: string;
   isWorktree: boolean;
   path: string;
-  branch?: string | null;
+  branch: string | null | undefined;
 }
 
 function DetachFolderDialog(props: DetachFolderDialogProps & { onFinish: (value: { removeWorktree: boolean } | null) => void }): ReactElement {

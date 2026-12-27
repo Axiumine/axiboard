@@ -309,11 +309,11 @@ describe('something to start', () => {
     page.phasePrompt.mockReturnValue('do the phase');
     page.todoPrompt.mockReturnValue('do the todo');
     await press({ op: 'start-plan-item', file: 'plan', id: 'i1' });
-    expect(page.showStartItemMenu).toHaveBeenLastCalledWith(PROJECT, 'plan', 'Write the form', expect.stringContaining('Write the form'), button());
+    expect(page.showStartItemMenu).toHaveBeenLastCalledWith(PROJECT, { kind: 'plan', itemText: 'Write the form', prompt: expect.stringContaining('Write the form') as unknown }, button());
     await press({ op: 'start-plan-item', file: 'plan', id: 'f2' });
-    expect(page.showStartItemMenu).toHaveBeenLastCalledWith(PROJECT, 'plan', 'Search', 'do the phase', button());
+    expect(page.showStartItemMenu).toHaveBeenLastCalledWith(PROJECT, { kind: 'plan', itemText: 'Search', prompt: 'do the phase' }, button());
     await press({ op: 'start-plan-item', file: 'todos', id: 't1' });
-    expect(page.showStartItemMenu).toHaveBeenLastCalledWith(PROJECT, 'todos', 'Call the bank', 'do the todo', button());
+    expect(page.showStartItemMenu).toHaveBeenLastCalledWith(PROJECT, { kind: 'todos', itemText: 'Call the bank', prompt: 'do the todo' }, button());
     expect(await press({ op: 'start-plan-item', file: 'plan', id: 'gone' })).toBe(false);
     expect(await press({ op: 'start-plan-item', file: 'todos', id: 'gone' })).toBe(false);
     page.loadProjectPlan.mockResolvedValue({ data: null, error: 'The plan is locked' });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // db.ts: an older or foreign database is brought up to date without losing rows.
 const srcPaths = require('../testing/paths');
-const { runInElectronNode, loadDbModule, inspectDb, PROJECT_TABLES } = require('../testing/db-schema-reconcile-rig');
+const { runInElectronNode, loadDbModule, inspectDb, PROJECT_TABLES } = require('./helpers/db-schema-reconcile-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

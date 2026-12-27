@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // opencode-sessions.ts: a session's state with its subagents, stop, and the wakes of a squad.
 const srcPaths = require('../testing/paths');
-const { fakeService, FOLDER, modelInfo, sessionInfo, fakeOpencode, fakeTimers } = require('../testing/opencode-sessions-rig');
+const { fakeService, FOLDER, modelInfo, sessionInfo, fakeOpencode, fakeTimers } = require('./helpers/opencode-sessions-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

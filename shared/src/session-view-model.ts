@@ -10,98 +10,10 @@
 // passed in as `ctx`.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { NEXT_STEPS, nextStepOf, type SessionPullRequest } from './session-next-step';
+import { NEXT_STEPS, nextStepOf } from './session-next-step';
+import type { StatusFilter, PinFilter, Period, Cli, SortBy, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices } from './session-view-types';
 
-type StatusFilter = 'all' | 'running' | 'attention' | 'stopped';
-type PinFilter = 'all' | 'pinned' | 'unpinned';
-type Period = 'any' | 'today' | 'yesterday' | '3d' | '7d' | '30d';
-type Cli = 'claude' | 'codex' | 'opencode' | 'terminal';
-type SortBy = 'activity' | 'priority' | 'created' | 'name' | 'status' | 'place';
-type SortDir = 'desc' | 'asc';
-type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher' | 'next';
-type LiveStateKey = 'attention' | 'working' | 'ready' | 'idle' | 'stopped';
-type Place = { kind: 'folder'; path: string } | { kind: 'project'; id: string };
-
-type SessionFilters = {
-  status: StatusFilter;
-  pinned: PinFilter;
-  /** The CLIs to show; empty for all. */
-  clis: Cli[];
-  period: Period;
-  place: Place | null;
-};
-
-type SessionView = {
-  includeClosed: boolean;
-  showArchived: boolean;
-  filters: SessionFilters;
-  sort: { by: SortBy; dir: SortDir };
-  group: { by: GroupBy };
-};
-
-/** What the model reads of a session. */
-type ViewSession = {
-  sessionId: string;
-  starred?: number | boolean;
-  archived?: number | boolean;
-  name?: string | null;
-  aiTitle?: string | null;
-  summary?: string | null;
-  created?: string | null;
-  modified?: string | null;
-  runtime?: string | null;
-  type?: string;
-};
-
-type StatusContext = { isRunning(id: string): boolean; needsInput(id: string): boolean };
-
-type FilterContext<S> = StatusContext & {
-  /** The time of the session's last event, in ms. */
-  timeOf(session: S): number;
-  now: number;
-  folderOf(session: S): { key: string; label: string };
-  projectOf(session: S): { id: string; name: string } | null;
-};
-
-type CardContext<S> = FilterContext<S> & { isBusy(id: string): boolean; isResponseReady(id: string): boolean; inProject?: boolean };
-
-type GroupContext<S> = {
-  folderOf(session: S): { key: string; label: string };
-  projectOf(session: S): { id: string; name: string } | null;
-  launchGroupOf(session: S): { key: string; label: string; last?: boolean };
-  /** For "Next step"; left out where they are not known. */
-  pullRequestsOf?(id: string): readonly SessionPullRequest[];
-  now: number;
-};
-
-type ListContext<S> = CardContext<S> & GroupContext<S> & {
-  /** Whether the session has a live terminal (running or just exited). */
-  isOpen(id: string): boolean;
-  /** The search's results; null or left out without a search. */
-  searchIds?: Set<string> | null;
-};
-
-type SessionCard<S> = {
-  id: string;
-  session: S;
-  state: LiveStateKey;
-  sortTime: number;
-  pinned: boolean;
-  running: boolean;
-  placeLabel: string;
-};
-
-type SessionGroup<C> = {
-  key: string;
-  label: string;
-  kind: 'folder' | 'project' | 'other' | 'none';
-  path?: string;
-  projectId?: string;
-  last?: boolean;
-  cards: C[];
-};
-
-type Choices<V> = [V, string][];
+export type { StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices } from './session-view-types';
 
 const STATUS_FILTERS: Choices<StatusFilter> = [
   ['all', 'All statuses'],
@@ -508,12 +420,6 @@ function buildSessionGroups<S extends ViewSession>(
     running: cards.filter(card => card.running).length,
   };
 }
-
-export type {
-  StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place,
-  SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext,
-  SessionCard, SessionGroup, Choices,
-};
 
 export {
   STATUS_FILTERS,

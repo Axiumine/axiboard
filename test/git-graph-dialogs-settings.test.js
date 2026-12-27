@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph dialogs: issue links, pull request config, trust, and escaping of hostile names.
 const srcPaths = require('../testing/paths');
-const { setup, flushAsync, openDialogNode, GG_XSS_PAYLOAD } = require('../testing/git-graph-dialogs-rig');
+const { setup, flushAsync, openDialogNode, GG_XSS_PAYLOAD } = require('./helpers/git-graph-dialogs-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

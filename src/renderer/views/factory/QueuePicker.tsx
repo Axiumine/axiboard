@@ -89,8 +89,8 @@ interface SourceListsProps {
   radio: boolean;
   /** The keys picked, in the order they are built. */
   keys: readonly string[];
-  /** The keys that have a job not over yet. */
-  busy: ReadonlySet<string>;
+  /** The keys that have a job not over yet, with its stage. */
+  busy: ReturnType<typeof busyKeys>;
   onPick: (key: string) => void;
   onTrust: (login: string) => void;
   onOrder: (order: readonly string[]) => void;

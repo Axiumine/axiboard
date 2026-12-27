@@ -3,11 +3,11 @@
 // What the message viewer shows for a transcript's entries (jsonl-viewer.js):
 // the entries merged, their tool calls matched with their results, and each
 // entry turned into a plain description (EntryView) that Transcript.tsx renders.
-// No DOM here, but escapeHtml: the strings of `summary` and `html` are markup.
+// No DOM here: the strings of `summary` and `html` are markup (tool calls: tool-views.ts).
 import type { JsonlEntry, LocalCommand } from '../../../common/ipc/p3-answers';
 import { isObject } from '../../../common/unknown-values';
-import { escapeHtml } from '../../ui/utils';
 import { formatDuration, renderJsonlText } from './text';
+import { makeCollapsible, makeInlineContent, renderLocalCommand, renderToolUse, textOf, written } from './tool-views';
 
 export type { JsonlEntry, LocalCommand };
 
@@ -76,167 +76,6 @@ export type EntryView =
 
 /** tool_use_id -> the result's content; a result is taken out of it when its call claims it. */
 export type ToolResultMap = Map<string, unknown>;
-
-// ---- Small helpers ----
-
-function stringify(bodyContent: unknown): string {
-  if (typeof bodyContent === 'string') return bodyContent;
-  try { return JSON.stringify(bodyContent, null, 2) ?? ''; } catch { return String(bodyContent); }
-}
-
-function makeInlineContent(className: string, bodyContent: unknown): ContentView {
-  return { kind: 'inline', className, body: stringify(bodyContent) };
-}
-
-function makeCollapsible(className: string, header: string, bodyContent: unknown, expanded: boolean): CollapsibleView {
-  return { kind: 'collapsible', className, header, body: stringify(bodyContent), expanded };
-}
-
-const code = (text: string): string => '<code>' + escapeHtml(text) + '</code>';
-
-function toolBlock(color: string, label: string, summary: string | null, content: ContentView[] | null): ToolBlockView {
-  return { color, label, summary: summary || null, content };
-}
-
-export function shortPath(p: string | undefined): string {
-  return (p || '').split('/').slice(-3).join('/');
-}
-
-type Input = Record<string, unknown>;
-/** Any value as a text, as a template writes it. */
-const written = (value: unknown): string => String(value);
-/** A field of a call's input as it is written: '' when there is none. */
-const str = (value: unknown): string => (value ? written(value) : '');
-/** A field that is taken apart as a text: anything else throws, and the input is shown as JSON. */
-const textOf = (value: unknown): string => {
-  if (typeof value !== 'string') throw new TypeError('Not a text');
-  return value;
-};
-/** `a + b` as the log has them: two numbers add up; anything else (a model may write "10") goes one after the other. */
-const sum = (a: unknown, b: unknown): string => (typeof a === 'number' && typeof b === 'number' ? String(a + b) : String(a) + String(b));
-
-// ---- Tool calls ----
-
-const toolRenderers: Record<string, (input: Input) => ToolBlockView> = {
-  Read(input) {
-    const path = textOf(input.file_path || '');
-    let range = '';
-    if (input.offset || input.limit) {
-      const start = input.offset || 0;
-      range = input.limit ? `:${written(start)}-${sum(start, input.limit)}` : `:${written(start)}`;
-    }
-    return toolBlock('#8888a0', 'Read', code(shortPath(path) + range), null);
-  },
-
-  Edit(input) {
-    const path = textOf(input.file_path || '');
-    let content: ContentView[] | null = null;
-    if (input.old_string != null && input.new_string != null) {
-      const lines: DiffLine[] = [];
-      for (const line of textOf(input.old_string).split('\n')) lines.push({ sign: '-', text: line });
-      for (const line of textOf(input.new_string).split('\n')) lines.push({ sign: '+', text: line });
-      content = [{ kind: 'diff', lines }];
-    }
-    return toolBlock('#e0a040', 'Edit', code(shortPath(path)), content);
-  },
-
-  Write(input) {
-    const path = textOf(input.file_path || '');
-    const lines = textOf(input.content || '').split('\n').length;
-    const detail = code(shortPath(path)) + ' <span class="jsonl-tool-detail">' + lines + ' lines</span>';
-    let content: ContentView[] | null = null;
-    if (input.content) content = [makeCollapsible('jsonl-tool-result', 'Content', input.content, true)];
-    return toolBlock('#60c060', 'Write', detail, content);
-  },
-
-  Bash(input) {
-    const cmd = str(input.command);
-    return toolBlock('#80c0e0', 'Bash', null, [{ kind: 'cmd', text: cmd }]);
-  },
-
-  Grep(input) {
-    const pattern = str(input.pattern);
-    const path = input.path;
-    const sp = path ? shortPath(textOf(path)) : '';
-    return toolBlock('#c090e0', 'Grep', code(pattern + (sp ? ' in ' + sp : '')), null);
-  },
-
-  Glob(input) {
-    return toolBlock('#c090e0', 'Glob', code(str(input.pattern)), null);
-  },
-
-  Agent(input) {
-    const desc = str(input.description);
-    const type = str(input.subagent_type);
-    const summary = (type ? '<span class="jsonl-tool-detail">' + escapeHtml(type) + '</span> ' : '')
-      + escapeHtml(desc);
-    return toolBlock('#f0a050', 'Agent', summary, null);
-  },
-};
-
-const ACTION_LABELS: Record<string, string> = {
-  type: 'Type',
-  screenshot: 'Screenshot',
-  click: 'Click',
-  scroll: 'Scroll',
-  hover: 'Hover',
-  drag: 'Drag',
-  key: 'Key',
-  wait: 'Wait',
-  javascript_exec: 'JS Exec',
-  navigate: 'Navigate',
-};
-
-/** MCP / computer-use tools with an action field. */
-function renderMcpAction(name: string, input: Input): ToolBlockView {
-  const action = str(input.action);
-  // Short display name: strip mcp__ prefix, take last segment
-  const shortName = String(name.replace(/^mcp__/, '').split('__').pop());
-  const label = ACTION_LABELS[action] || action;
-  let summary = '<span class="jsonl-tool-detail">' + escapeHtml(shortName) + '</span>';
-  let content: ContentView[] | null = null;
-  const text = str(input.text);
-  const url = str(input.url);
-
-  if (action === 'type' && text) {
-    summary += ' ' + code(text.length > 80 ? text.slice(0, 80) + '...' : text);
-  } else if (action === 'click' && (input.x != null || input.selector)) {
-    const target = str(input.selector) || `(${String(input.x)}, ${String(input.y)})`;
-    summary += ' ' + code(target);
-  } else if (action === 'key' && input.key) {
-    summary += ' ' + code(str(input.key));
-  } else if (action === 'navigate' && url) {
-    summary += ' ' + code(url.length > 80 ? url.slice(0, 80) + '...' : url);
-  } else if (action === 'scroll') {
-    const dir = str(input.direction) || (Number(input.deltaY) > 0 ? 'down' : 'up');
-    summary += ' <span class="jsonl-tool-detail">' + escapeHtml(dir) + '</span>';
-  } else if (action === 'javascript_exec' && text) {
-    content = [{ kind: 'cmd', text }];
-  }
-
-  return toolBlock('#c090e0', label, summary, content);
-}
-
-export function renderToolUse(block: JsonlBlock): ToolBlockView {
-  const name = block.name || 'unknown';
-  const input = block.input || {};
-  const renderer = Object.hasOwn(toolRenderers, name) ? toolRenderers[name] : undefined;
-  if (renderer) {
-    try { return renderer(input); } catch { /* the default below */ }
-  }
-  if (input.action) {
-    try { return renderMcpAction(name, input); } catch { /* the default below */ }
-  }
-  // Default: collapsible JSON
-  return toolBlock('#8888a0', name, '', [makeCollapsible('jsonl-tool-result', 'Input', input, true)]);
-}
-
-/** A local command (! prefix) as a tool block. */
-export function renderLocalCommand({ cmd, output }: LocalCommand): ToolBlockView {
-  const content: ContentView[] = [{ kind: 'cmd', text: cmd }];
-  if (output) content.push({ kind: 'cmd', text: output });
-  return toolBlock('#80c0e0', 'Bash', '<span class="jsonl-tool-detail">local</span>', content);
-}
 
 // ---- Local commands ----
 
@@ -391,6 +230,91 @@ function toolResultParts(resultData: unknown): ContentView[] {
   return parts;
 }
 
+/** A system line: how long a turn took, or a command of the CLI's; null for the others. */
+function systemView(entry: JsonlEntry, timeStr: string): EntryView | null {
+  if (entry.subtype === 'turn_duration') return { kind: 'meta', meta: { kind: 'duration', ms: Number(entry.durationMs), time: timeStr } };
+  if (entry.subtype === 'local_command') {
+    const content = textOf(entry.content || '');
+    const cmdMatch = content.match(/<command-name>(.*?)<\/command-name>/);
+    const cmd = cmdMatch ? cmdMatch[1] : content || 'unknown';
+    return { kind: 'meta', meta: { kind: 'command', cmd, time: timeStr } };
+  }
+  return null;
+}
+
+/** A progress line: only a command's output is shown, the noisy types are not. */
+function progressView(entry: JsonlEntry): EntryView | null {
+  const data = entry.data;
+  if (!isObject(data) || data.type !== 'bash_progress') return null;
+  const elapsed = data.elapsedTimeSeconds ? ` (${written(data.elapsedTimeSeconds)}s, ${written(data.totalLines || 0)} lines)` : '';
+  const output = data.fullOutput || data.output;
+  return { kind: 'meta', meta: { kind: 'bash', elapsed, output: output ? written(output) : null } };
+}
+
+type Message = { role: 'user' | 'assistant'; blocks: unknown[] };
+
+const speaks = (entry: JsonlEntry, role: 'user' | 'assistant'): boolean => entry.type === role || (entry.type === 'message' && entry.role === role);
+
+/** Who wrote a message and its blocks; null for an entry that is not one, or has no content. */
+function messageIn(entry: JsonlEntry): Message | null {
+  const role = speaks(entry, 'user') ? 'user' : 'assistant';
+  if (role === 'assistant' && !speaks(entry, 'assistant')) return null;
+  const content: unknown = entry.message?.content || entry.content;
+  if (!content) return null;
+  if (typeof content === 'string') return { role, blocks: [{ type: 'text', text: content }] };
+  return Array.isArray(content) ? { role, blocks: content } : null;
+}
+
+/** A text block, its `text` trimmed. */
+function textItem(block: JsonlBlock, text: string): ItemView {
+  // Render merged local command as a tool block
+  if (block._localCmd) return { kind: 'tool', block: renderLocalCommand(block._localCmd) };
+  // Render [Image: source: /path] as an inline image if the entire block is just that
+  const imgMatch = text.match(/^\[Image:\s*source:\s*([^\]]+)]$/);
+  if (imgMatch) return { kind: 'image', src: 'file://' + imgMatch[1].trim() };
+  return { kind: 'text', html: renderJsonlText(text) };
+}
+
+/** A tool call, its matched result in its content area. */
+function toolItem(block: JsonlBlock, toolResultMap?: ToolResultMap | null, wanted?: string): ItemView {
+  const tool = renderToolUse(block);
+  if (block.id && toolResultMap && toolResultMap.has(block.id)) {
+    const resultData = toolResultMap.get(block.id);
+    toolResultMap.delete(block.id); // mark as claimed
+    tool.content = [...(tool.content || []), ...toolResultParts(resultData)];
+  }
+  return { kind: 'tool', block: wanted && block.id === wanted ? { ...tool, isFound: true } : tool };
+}
+
+/** A result on its own; null when a call above has claimed it. */
+function resultItem(block: JsonlBlock, toolResultMap?: ToolResultMap | null): ItemView | null {
+  if (block.tool_use_id && toolResultMap && !toolResultMap.has(block.tool_use_id)) return null;
+  const resultContent = block.content || block.output || '';
+  return makeCollapsible('jsonl-tool-result', 'Tool Result', resultContent, false);
+}
+
+/** What one block of a message shows, or null when it shows nothing. */
+function itemOf(block: JsonlBlock, toolResultMap?: ToolResultMap | null, wanted?: string): ItemView | null {
+  if (block.type === 'thinking' && block.thinking) return makeCollapsible('jsonl-thinking', 'Thinking', block.thinking, false);
+  if (block.type === 'text' && block.text && block.text.trim()) return textItem(block, block.text.trim());
+  if (block.type === 'tool_use') return toolItem(block, toolResultMap, wanted);
+  return block.type === 'tool_result' ? resultItem(block, toolResultMap) : null;
+}
+
+/** A user's or an assistant's message. */
+function messageView(entry: JsonlEntry, toolResultMap?: ToolResultMap | null, wanted?: string): EntryView | null {
+  const message = messageIn(entry);
+  if (!message) return null;
+  // Detect local command execution across multiple text blocks and merge
+  const blocks = mergeLocalCommandBlocks(message.blocks as JsonlBlock[]);
+  // User messages that are purely tool results get assistant styling
+  const isToolResultOnly = message.role === 'user' && blocks.every(b => b.type === 'tool_result');
+  const visual = isToolResultOnly ? 'assistant' : message.role;
+  const items = blocks.map(block => itemOf(block, toolResultMap, wanted)).filter((item): item is ItemView => item !== null);
+  if (!items.length) return null; // no visible content
+  return { kind: 'message', visual, items };
+}
+
 // ---- Entries ----
 
 /** What one entry shows, or null when it shows nothing. Takes the results its calls claim out of `toolResultMap`. */
@@ -401,94 +325,10 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
   const ts = entry.timestamp;
   const timeStr = ts ? new Date(ts).toLocaleTimeString() : '';
 
-  // --- custom-title ---
   if (entry.type === 'custom-title') return { kind: 'meta', meta: { kind: 'title', title: entry.customTitle || '' } };
-
-  // --- system entries ---
-  if (entry.type === 'system') {
-    if (entry.subtype === 'turn_duration') return { kind: 'meta', meta: { kind: 'duration', ms: Number(entry.durationMs), time: timeStr } };
-    if (entry.subtype === 'local_command') {
-      const content = textOf(entry.content || '');
-      const cmdMatch = content.match(/<command-name>(.*?)<\/command-name>/);
-      const cmd = cmdMatch ? cmdMatch[1] : content || 'unknown';
-      return { kind: 'meta', meta: { kind: 'command', cmd, time: timeStr } };
-    }
-    return null;
-  }
-
-  // --- progress entries ---
-  if (entry.type === 'progress') {
-    const data = entry.data;
-    if (!isObject(data)) return null;
-    if (data.type === 'bash_progress') {
-      const elapsed = data.elapsedTimeSeconds ? ` (${written(data.elapsedTimeSeconds)}s, ${written(data.totalLines || 0)} lines)` : '';
-      const output = data.fullOutput || data.output;
-      return { kind: 'meta', meta: { kind: 'bash', elapsed, output: output ? written(output) : null } };
-    }
-    // Skip noisy progress types
-    return null;
-  }
-
-  // --- user / assistant messages ---
-  let role: 'user' | 'assistant';
-  let contentBlocks: unknown;
-  if (entry.type === 'user' || (entry.type === 'message' && entry.role === 'user')) {
-    role = 'user';
-    contentBlocks = entry.message?.content || entry.content;
-  } else if (entry.type === 'assistant' || (entry.type === 'message' && entry.role === 'assistant')) {
-    role = 'assistant';
-    contentBlocks = entry.message?.content || entry.content;
-  } else {
-    return null;
-  }
-
-  if (!contentBlocks) return null;
-  if (typeof contentBlocks === 'string') contentBlocks = [{ type: 'text', text: contentBlocks }];
-  if (!Array.isArray(contentBlocks)) return null;
-
-  // Detect local command execution across multiple text blocks and merge
-  const blocks = mergeLocalCommandBlocks(contentBlocks as JsonlBlock[]);
-
-  // User messages that are purely tool results get assistant styling
-  const isToolResultOnly = role === 'user' && blocks.every(b => b.type === 'tool_result');
-  const visual = isToolResultOnly ? 'assistant' : role;
-
-  const items: ItemView[] = [];
-  for (const block of blocks) {
-    if (block.type === 'thinking' && block.thinking) {
-      items.push(makeCollapsible('jsonl-thinking', 'Thinking', block.thinking, false));
-    } else if (block.type === 'text' && block.text && block.text.trim()) {
-      // Render merged local command as a tool block
-      if (block._localCmd) {
-        items.push({ kind: 'tool', block: renderLocalCommand(block._localCmd) });
-        continue;
-      }
-      // Render [Image: source: /path] as an inline image if the entire block is just that
-      const imgMatch = block.text.trim().match(/^\[Image:\s*source:\s*([^\]]+)]$/);
-      if (imgMatch) {
-        items.push({ kind: 'image', src: 'file://' + imgMatch[1].trim() });
-        continue;
-      }
-      items.push({ kind: 'text', html: renderJsonlText(block.text.trim()) });
-    } else if (block.type === 'tool_use') {
-      const tool = renderToolUse(block);
-      // Attach matched tool result into the tool block's content area
-      if (block.id && toolResultMap && toolResultMap.has(block.id)) {
-        const resultData = toolResultMap.get(block.id);
-        toolResultMap.delete(block.id); // mark as claimed
-        tool.content = [...(tool.content || []), ...toolResultParts(resultData)];
-      }
-      items.push({ kind: 'tool', block: wanted && block.id === wanted ? { ...tool, isFound: true } : tool });
-    } else if (block.type === 'tool_result') {
-      // Skip if already claimed by a tool_use above
-      if (block.tool_use_id && toolResultMap && !toolResultMap.has(block.tool_use_id)) continue;
-      const resultContent = block.content || block.output || '';
-      items.push(makeCollapsible('jsonl-tool-result', 'Tool Result', resultContent, false));
-    }
-  }
-
-  if (!items.length) return null; // no visible content
-  return { kind: 'message', visual, items };
+  if (entry.type === 'system') return systemView(entry, timeStr);
+  if (entry.type === 'progress') return progressView(entry);
+  return messageView(entry, toolResultMap, wanted);
 }
 
 /** Everything the viewer shows for `rawEntries`, in order; the call with the id `wanted`, if there is one, is marked. */
@@ -517,3 +357,4 @@ export function describeEntries(rawEntries: JsonlEntry[], wanted?: string): Entr
 }
 
 export { formatDuration, renderJsonlText };
+export { renderLocalCommand, renderToolUse, shortPath } from './tool-views';

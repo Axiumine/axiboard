@@ -42,72 +42,90 @@ function scrollBodyTo(body: HTMLElement, range: Range): void {
   body.scrollBy({ top: rect.top - bounds.top - bounds.height / 2, behavior: 'instant' });
 }
 
+/** What the engine holds: where it searches, and the matches. */
+interface Finding {
+  body: HTMLElement;
+  of: SearchOf | undefined;
+  page: Window & typeof globalThis;
+  reveal: (range: Range) => void;
+  matches: Range[];
+  active: number;
+}
+
+const statusOf = (f: Finding): FindStatus => ({ total: f.matches.length, active: f.active, limited: f.matches.length >= TextSearchLib.MATCH_LIMIT });
+
+function clear(f: Finding): void {
+  f.page.CSS.highlights.delete('message-find');
+  f.page.CSS.highlights.delete('message-find-active');
+  f.matches = []; f.active = -1;
+}
+
+function goTo(f: Finding, index: number): void {
+  if (!f.matches.length) return;
+  f.active = (index + f.matches.length) % f.matches.length;
+  const range = present(f.matches[f.active], 'match');
+  // A result may span inline Markdown elements inside a collapsed section.
+  for (let el = range.startContainer.parentElement; el && el !== f.body; el = el.parentElement) {
+    if (el.classList.contains('jsonl-tool-body') && el.style.display === 'none') {
+      el.style.display = '';
+      el.previousElementSibling?.classList.add('expanded');
+    }
+  }
+  f.page.CSS.highlights.set('message-find-active', new f.page.Highlight(range));
+  f.reveal(range);
+}
+
+/** The text of an entry, and where each of its text nodes starts in it. */
+function textOfEntry(entry: Element): { nodes: { node: Text; start: number }[]; text: string } {
+  const nodes: { node: Text; start: number }[] = [];
+  let text = '';
+  const walker = document.createTreeWalker(entry, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let node: Node | null; (node = walker.nextNode());) {
+    if (!isText(node) || node.parentElement?.closest('script, style, button')) continue;
+    nodes.push({ node, start: text.length });
+    text += node.nodeValue;
+  }
+  return { nodes, text };
+}
+
+function search(f: Finding, query: Parameters<FindEngine['search']>[0]): ReturnType<FindEngine['search']> {
+  clear(f);
+  if (!query) return NO_MATCHES;
+  let pattern: RegExp;
+  try { pattern = TextSearchLib.documentRegExp(query); } catch { return NO_MATCHES; }
+  for (const entry of f.of ? f.of.entries() : f.body.children) {
+    const { nodes, text } = textOfEntry(entry);
+    for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - f.matches.length))) {
+      f.matches.push(range);
+    }
+    if (f.matches.length >= TextSearchLib.MATCH_LIMIT) break;
+  }
+  const highlight = new f.page.Highlight();
+  for (const range of f.matches) highlight.add(range);
+  f.page.CSS.highlights.set('message-find', highlight);
+  if (f.matches.length) goTo(f, 0);
+  return statusOf(f);
+}
+
+/** The text selected in the viewer, to search for; none when it is of several lines. */
+function selectedIn(body: HTMLElement): string {
+  const selection = window.getSelection();
+  const text = selection?.rangeCount && body.contains(selection.anchorNode) && body.contains(selection.focusNode)
+    ? selection.toString() : '';
+  return text.includes('\n') ? '' : text;
+}
+
 /** The matches in the viewer's messages, each entry searched on its own so a match cannot cross messages. */
 function createMessageFindEngine(body: HTMLElement, of?: SearchOf): FindEngine {
-  const page = window;
-  let matches: Range[] = [];
-  let active = -1;
   const reveal = of?.reveal ?? ((range: Range) => { scrollBodyTo(body, range); });
-
-  const status = (): FindStatus => ({ total: matches.length, active, limited: matches.length >= TextSearchLib.MATCH_LIMIT });
-
-  function clear(): void {
-    page.CSS.highlights.delete('message-find');
-    page.CSS.highlights.delete('message-find-active');
-    matches = []; active = -1;
-  }
-
-  function goTo(index: number): void {
-    if (!matches.length) return;
-    active = (index + matches.length) % matches.length;
-    const range = present(matches[active], 'match');
-    // A result may span inline Markdown elements inside a collapsed section.
-    for (let el = range.startContainer.parentElement; el && el !== body; el = el.parentElement) {
-      if (el.classList.contains('jsonl-tool-body') && el.style.display === 'none') {
-        el.style.display = '';
-        el.previousElementSibling?.classList.add('expanded');
-      }
-    }
-    page.CSS.highlights.set('message-find-active', new page.Highlight(range));
-    reveal(range);
-  }
-
+  const f: Finding = { body, of, page: window, reveal, matches: [], active: -1 };
   return {
-    search(query) {
-      clear();
-      if (!query) return NO_MATCHES;
-      let pattern: RegExp;
-      try { pattern = TextSearchLib.documentRegExp(query); } catch { return NO_MATCHES; }
-      for (const entry of of ? of.entries() : body.children) {
-        const nodes: { node: Text; start: number }[] = [];
-        let text = '';
-        const walker = document.createTreeWalker(entry, 4 /* NodeFilter.SHOW_TEXT */);
-        for (let node: Node | null; (node = walker.nextNode());) {
-          if (!isText(node) || node.parentElement?.closest('script, style, button')) continue;
-          nodes.push({ node, start: text.length });
-          text += node.nodeValue;
-        }
-        for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - matches.length))) {
-          matches.push(range);
-        }
-        if (matches.length >= TextSearchLib.MATCH_LIMIT) break;
-      }
-      const highlight = new page.Highlight();
-      for (const range of matches) highlight.add(range);
-      page.CSS.highlights.set('message-find', highlight);
-      if (matches.length) goTo(0);
-      return status();
-    },
+    search: (query) => search(f, query),
     step(direction) {
-      goTo(active + direction);
-      return status();
+      goTo(f, f.active + direction);
+      return statusOf(f);
     },
-    seed() {
-      const selection = window.getSelection();
-      const text = selection?.rangeCount && body.contains(selection.anchorNode) && body.contains(selection.focusNode)
-        ? selection.toString() : '';
-      return text.includes('\n') ? '' : text;
-    },
+    seed: () => selectedIn(body),
     restoreFocus() {
       body.tabIndex = -1;
       body.focus({ preventScroll: true });

@@ -77,7 +77,11 @@ interface LogWithParents {
 }
 
 /** The fields of a commit's record: git writes every one the format names. */
-type LogFields = [string, string, string, string, string, string, string, string, string, string];
+function logFields(record: string) {
+  const [hash = '', shortHash = '', parentField, authorName = '', authorEmail = '', authorDate = '',
+    committerName = '', committerEmail = '', commitDate = '', subject] = record.split(GG_FIELD_SEP);
+  return { hash, shortHash, parentField, authorName, authorEmail, authorDate, committerName, committerEmail, commitDate, subject };
+}
 
 function parseLogWithParents(output: unknown): LogWithParents[] {
   const given: unknown = output || '';
@@ -86,8 +90,8 @@ function parseLogWithParents(output: unknown): LogWithParents[] {
     .map(trimNewlines)
     .filter(Boolean)
     .map((record) => {
-      const [hash, shortHash, parentField, authorName, authorEmail, authorDate,
-        committerName, committerEmail, commitDate, subject] = record.split(GG_FIELD_SEP) as LogFields;
+      const { hash, shortHash, parentField, authorName, authorEmail, authorDate,
+        committerName, committerEmail, commitDate, subject } = logFields(record);
       return {
         hash, shortHash,
         parents: parentField ? parentField.split(' ').filter(Boolean) : [],
@@ -141,6 +145,11 @@ interface Refs { heads: RefHead[]; remotes: RefRemote[]; tags: RefTag[] }
 /** HEAD's mark, the ref's name, what it points at, what an annotated tag points at, its type and its upstream. */
 type RefFields = [string, string, string, string, string, string];
 
+function refFields(line: string): RefFields {
+  const [head = '', refname = '', objectName = '', peeled = '', type = '', upstream = ''] = line.split(GG_FIELD_SEP);
+  return [head, refname, objectName, peeled, type, upstream];
+}
+
 function headOf([headMarker, refname, objectName, , , upstream]: RefFields): RefHead {
   return {
     name: refname.slice('refs/heads/'.length),
@@ -178,7 +187,7 @@ export async function forEachRef(dir: string): Promise<Refs> {
   const output = await runOr(['--no-optional-locks', 'for-each-ref', '--no-color', `--format=${FOR_EACH_REF_FORMAT}`,
     'refs/heads', 'refs/remotes', 'refs/tags'], dir, '');
   const refs: Refs = { heads: [], remotes: [], tags: [] };
-  for (const line of output.split('\n')) if (line) addRef(refs, line.split(GG_FIELD_SEP) as RefFields);
+  for (const line of output.split('\n')) if (line) addRef(refs, refFields(line));
   return refs;
 }
 
@@ -196,7 +205,7 @@ interface StashEntry { hash: string; index: number | null; branch: string | null
 export async function stashList(dir: string): Promise<(StashEntry & { baseCommitHash: string | null })[]> {
   const output = await runOr(['--no-optional-locks', 'stash', 'list', '--no-color', `--format=${STASH_FORMAT}`], dir, '');
   const entries = output.split('\n').filter(Boolean).map((line): StashEntry => {
-    const [hash, gd, message, date] = line.split(GG_FIELD_SEP) as [string, string, string, string];
+    const [hash = '', gd, message, date = ''] = line.split(GG_FIELD_SEP);
     const indexMatch = /stash@\{(\d+)}/.exec(gd || '');
     const branchMatch = STASH_MESSAGE_BRANCH_RE.exec(message || '');
     return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch?.[1] ?? null, message: message || '', date };

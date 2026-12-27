@@ -32,7 +32,7 @@ export interface ActionResult { error?: string; [key: string]: unknown }
 export interface WorktreeProjects {
   realOrResolved(p: string): string;
   isInside(child: string, parent: string): boolean;
-  copyEnvFiles(source: string, target: string, names: string[]): { copied: string[]; skipped: string[] };
+  copyEnvFiles(source: string, target: string, names: string[]): { copied: string[]; skipped: unknown[] };
   registerWorktreeFolder(projectId: string, spec: { path: string; sourcePath: string; branch?: string }): Promise<ActionResult>;
   detachFolder(projectId: string, folderPath: string): Promise<ActionResult>;
   moveFolderPath(projectId: string, fromPath: string, toPath: string): Promise<unknown>;

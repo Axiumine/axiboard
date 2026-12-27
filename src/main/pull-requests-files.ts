@@ -11,15 +11,20 @@ const FILE_STATUS: Record<string, string> = { added: 'added', removed: 'deleted'
 
 interface Entry { filename: string; previous_filename?: unknown; status?: unknown; additions?: number; deletions?: number; patch?: unknown }
 
+/** What a line holds, before it is known to be a file's. */
+type Line = (Omit<Entry, 'filename'> & { filename?: unknown }) | null;
+
+const isEntry = (entry: Line): entry is Entry => typeof entry?.filename === 'string';
+
 /** The file of one line, or null when the line is not one. */
 function entryOf(line: string): Entry | null {
-  let entry: (Omit<Entry, 'filename'> & { filename?: unknown }) | null;
+  let entry: Line;
   try {
-    entry = JSON.parse(line) as typeof entry;
+    entry = JSON.parse(line) as Line;
   } catch {
     return null;
   }
-  return entry && typeof entry.filename === 'string' ? entry as Entry : null;
+  return isEntry(entry) ? entry : null;
 }
 
 /** The patch of a file, unless the patches so far (`read`) take too much together. */

@@ -16,16 +16,16 @@ export const git: GitApi = gitModule;
 
 export const SETTINGS_PREFIX = 'worktrees:';
 
-interface Given {
-  db: WorktreeDb;
-  log: WorktreeLog;
-  projects: WorktreeProjects;
-  commandEnv: () => NodeJS.ProcessEnv;
-  codexHome: () => string;
+class Given {
+  declare db: WorktreeDb;
+  declare log: WorktreeLog;
+  declare projects: WorktreeProjects;
+  declare commandEnv: () => NodeJS.ProcessEnv;
+  declare codexHome: () => string;
 }
 
 /** Filled by init(): read at the time of use. */
-export const given = {} as Given;
+export const given = new Given();
 
 export function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);

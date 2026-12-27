@@ -150,15 +150,16 @@ export function sessionWith(ctx: ToolsContext, id: string): ToolsSession | null 
 
 /** Who calls, from the sessions that are open. */
 export function callerFor(ctx: Omit<ToolsContext, 'caller'>): ToolsContext {
-  const made = ctx as ToolsContext;
-  made.caller = createOpencodeCaller({
-    parentOf: (id: string) => made.harness().parentSessionId(id),
-    folderOf: (id: string) => sessionWith(made, id)?.opencode?.folders ?? [],
-    liveSession(key: string) {
-      const session = sessionWith(made, key);
-      return session ? { callerId: currentId(session, key), projectPath: session.projectPath } : null;
-    },
-    enabledFor: (folder: string) => !!made.settingsFor(folder).agentSessions,
+  const made: ToolsContext = Object.assign(ctx, {
+    caller: createOpencodeCaller({
+      parentOf: (id: string) => made.harness().parentSessionId(id),
+      folderOf: (id: string) => sessionWith(made, id)?.opencode?.folders ?? [],
+      liveSession(key: string) {
+        const session = sessionWith(made, key);
+        return session ? { callerId: currentId(session, key), projectPath: session.projectPath } : null;
+      },
+      enabledFor: (folder: string) => !!made.settingsFor(folder).agentSessions,
+    }),
   });
   return made;
 }

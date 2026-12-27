@@ -3,7 +3,7 @@
 // Every language server as a project's Settings tab shows it (project-servers.ts).
 
 import { SERVERS } from './servers';
-import type { ServerCommand, ServerDef } from './servers';
+import type { ServerDef } from './servers';
 import type { FoundEntry } from './detect';
 import { savedFor, type LspConfig } from './project-servers-choices';
 
@@ -30,7 +30,7 @@ export interface ServerSummary {
 async function summarize(server: ServerDef, current: LspConfig, locate: Locate | null): Promise<ServerSummary> {
   const located = locate ? await locate(server).catch(() => null) : null;
   // Every server has a command to try.
-  const [preferred] = server.commands as [ServerCommand, ...ServerCommand[]];
+  const [preferred] = server.commands;
   return {
     id: server.id,
     label: server.label,

@@ -7,9 +7,6 @@ import { runOr, trimNewlines } from './git-common';
 import { parseShortStat } from './git-parse';
 import type { ShortStat } from './git-parse';
 
-/** The fields of a record of `git log`, which writes every one its format names. */
-type Fields = [string, string, string, string, string];
-
 /**
  * { hash, time (ms), subject } of the commit checked out in dir, or null.
  * @public Reached by name through the module that re-exports it: knip does not follow it.
@@ -18,7 +15,7 @@ export async function lastCommit(dir: string): Promise<{ hash: string; time: num
   try {
     const out = await run(['log', '-1', '--format=%H%x00%ct%x00%s'], dir);
     if (!out) return null;
-    const [hash, seconds, subject] = out.split('\0') as [string, string, string];
+    const [hash = '', seconds, subject] = out.split('\0');
     return { hash, time: Number(seconds) * 1000, subject: subject || '' };
   } catch {
     return null;
@@ -34,7 +31,7 @@ function logCommit(chunk: string): LogCommit {
   const newline = chunk.indexOf('\n');
   const head = newline === -1 ? chunk : chunk.slice(0, newline);
   const rest = newline === -1 ? '' : chunk.slice(newline + 1);
-  const [hash, shortHash, author, seconds, subject] = head.split('\0') as Fields;
+  const [hash = '', shortHash = '', author = '', seconds, subject] = head.split('\0');
   const files = Number(/^ (\d+) files? changed/m.exec(rest)?.[1] || 0);
   return { hash, shortHash, author, time: Number(seconds) * 1000, subject: subject || '', files, ...parseShortStat(rest) };
 }
@@ -101,7 +98,7 @@ export function parseCommits(output: unknown): Commit[] {
     .map(trimNewlines)
     .filter(Boolean)
     .map((record) => {
-      const [hash, shortHash, author, date, subject] = record.split('\0') as Fields;
+      const [hash = '', shortHash = '', author = '', date = '', subject = ''] = record.split('\0');
       return { hash, shortHash, author, date, subject };
     });
 }

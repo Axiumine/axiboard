@@ -19,7 +19,7 @@ import { isList } from '../common/unknown-values';
 const COUNT_TIMEOUT_MS = 15_000;
 
 /** What ignorePaths answers instead of writing: the folders to ask about, and the same in words. */
-interface FolderRefusal { ok: false; code: 'FOLDER'; error: string; folders: IgnoredFolder[] }
+type FolderRefusal = { ok: false; code: 'FOLDER'; error: string; folders: IgnoredFolder[] };
 
 /** A picked path: as the caller sent it (a row of one folder ends in a slash), and relative to `top`. */
 interface Row { sent: string; relative: string }

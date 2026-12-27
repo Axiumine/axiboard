@@ -53,14 +53,14 @@ function noteError(job: Job, state: string, answer: JobAnswer): void {
 
 function noteAnswer(folderPath: string, job: Job, answer: JobAnswer | null | undefined, tally: Tally): void {
   const state = answer?.state || answer?.status;
-  if (typeof state !== 'string' || !JOB_STATES.has(state)) {
+  if (!answer || typeof state !== 'string' || !JOB_STATES.has(state)) {
     noteLost(job, state, tally);
     return;
   }
   tally.unknown = 0;
   if (state === job.state) return;
   job.state = state;
-  noteError(job, state, answer as JobAnswer);
+  noteError(job, state, answer);
   announceJob(folderPath);
 }
 

@@ -169,8 +169,8 @@ function registerExplorer(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     return result;
   }));
   ipcMain.handle('get-file-timeline', explorerAction((projectPath: unknown, relativePath: unknown) => get().fileTimeline.getFileTimeline(projectPath, relativePath)));
-  ipcMain.handle('get-file-timeline-diff', explorerAction((...[projectPath, relativePath, hash, repoPath, oldPath]: [projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown]) =>
-    get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath } as TimelineNames)));
+  ipcMain.handle('get-file-timeline-diff', explorerAction((...[projectPath, relativePath, hash, repoPath, oldPath]: [projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: string | undefined, oldPath: string | undefined]) =>
+    get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })));
   ipcMain.handle('get-file-at-commit', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown) => get().fileTimeline.getFileAtCommit(projectPath, relativePath, hash, repoPath)));
 }
 

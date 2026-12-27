@@ -255,8 +255,7 @@ function call<T>(wire: Connection, method: string, params: object): Promise<T> {
       else wire.input.write(text + '\n');
     } catch (err) {
       take(wire, id);
-      const failure = err as Error;
-      reject(failure);
+      throw err; // rejects the promise with it
     }
   });
 }

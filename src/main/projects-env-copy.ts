@@ -53,15 +53,16 @@ function copyEnvFile(source: string, target: string, name: string): boolean {
  * does not actually have is ignored, so the renderer can never name a path of
  * its own, and an existing destination is never overwritten.
  */
-export function copyEnvFiles(source: string, target: string, names: unknown): { copied: string[]; skipped: string[] } {
-  const wanted = (isList(names) ? names : []) as string[];
+export function copyEnvFiles(source: string, target: string, names: unknown): { copied: string[]; skipped: unknown[] } {
+  const wanted = isList(names) ? names : [];
   const copied: string[] = [];
-  const skipped: string[] = [];
+  const skipped: unknown[] = [];
   if (!wanted.length) return { copied, skipped };
   const available = new Set<string>(listEnvFiles(source));
+  const isAvailable = (name: unknown): name is string => typeof name === 'string' && available.has(name);
   for (const name of wanted) {
-    const done = available.has(name) && copyEnvFile(source, target, name);
-    (done ? copied : skipped).push(name);
+    if (isAvailable(name) && copyEnvFile(source, target, name)) copied.push(name);
+    else skipped.push(name);
   }
   return { copied, skipped };
 }

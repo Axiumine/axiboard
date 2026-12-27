@@ -4,7 +4,7 @@
 // before CBM reads them.
 
 import fs from 'node:fs';
-import { fieldsIn, isObject, isWhole } from '../common/unknown-values';
+import { fieldsIn, isList, isObject, isWhole } from '../common/unknown-values';
 import { deps } from './knowledge-state';
 import { changed, requireFolder } from './knowledge-folders';
 import { knownName } from './knowledge-names';
@@ -18,7 +18,7 @@ const TRACE_PATH_MAX = 256;
 function cleanTrace(item: TraceInput): TraceItem | null {
   if (!isObject(item)) return null;
   const count = isWhole(item.count) && item.count > 0 ? item.count : 1;
-  if (Array.isArray(item.path)) {
+  if (isList(item.path)) {
     const hops = item.path.filter((s): s is string => typeof s === 'string' && !!s.trim()).map(s => s.trim().slice(0, 500));
     if (hops.length < 2) return null;
     return { path: hops.slice(0, TRACE_PATH_MAX), count };

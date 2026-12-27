@@ -42,17 +42,26 @@ function useBranchOffers(form: NewPrFields, read: (query: string | null) => Prom
     const mine = ++request.current;
     void read(query).then((answer) => {
       if (mine !== request.current || !alive.current) return;
-      if (!answer.ok) { setError(answer.error || 'The branches could not be read.'); return; }
+      if (!answer.ok) {
+        setError(answer.error || 'The branches could not be read.');
+        return;
+      }
       setError(null);
-      setNames(before => [...new Set([...(answer.branches || []), ...before])]);
+      setNames((before) => [...new Set([...(answer.branches || []), ...before])]);
       if (first && answer.defaultBranch && !form.base) onDefault(answer.defaultBranch);
     });
   };
 
   useEffect(() => {
     alive.current = true;
-    if (!started.current) { started.current = true; fetchBranches(null, true); }
-    return () => { alive.current = false; clearTimeout(timer.current); };
+    if (!started.current) {
+      started.current = true;
+      fetchBranches(null, true);
+    }
+    return () => {
+      alive.current = false;
+      clearTimeout(timer.current);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ask = (value: string): void => {
@@ -64,29 +73,68 @@ function useBranchOffers(form: NewPrFields, read: (query: string | null) => Prom
 
 type BodyProps = Readonly<{ repo: string; form: NewPrFields; read: (query: string | null) => Promise<BranchesResult> }>;
 
+/** The list the two branch fields offer, and why it could not be read. */
+function BranchOffers({ names, error }: Readonly<{ names: string[]; error: string | null }>): ReactElement {
+  return (
+    <>
+      <datalist id={BRANCH_LIST}>
+        {names.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      {error ? <div className="gg-field-hint is-error">{error}</div> : null}
+    </>
+  );
+}
+
 /** The two branches (compare and base), with the repository's branches offered in both. */
 function BranchFields({ form, read }: Omit<BodyProps, 'repo'>): ReactElement {
   const [base, setBase] = useState('');
-  const { names, error, ask } = useBranchOffers(form, read, (name) => { form.base = name; setBase(name); });
+  const { names, error, ask } = useBranchOffers(form, read, (name) => {
+    form.base = name;
+    setBase(name);
+  });
   return (
     <>
       <div className="gg-field">
-        <label className="gg-field-label" htmlFor="pr-new-head">Branch to merge (compare)</label>
+        <label className="gg-field-label" htmlFor="pr-new-head">
+          Branch to merge (compare)
+        </label>
         <input
-          id="pr-new-head" className="gg-field-input" type="text" list={BRANCH_LIST} placeholder="feature-branch" autoComplete="off" spellCheck={false}
-          onInput={(e) => { form.head = e.currentTarget.value.trim(); ask(form.head); }}
+          id="pr-new-head"
+          className="gg-field-input"
+          type="text"
+          list={BRANCH_LIST}
+          placeholder="feature-branch"
+          autoComplete="off"
+          spellCheck={false}
+          onInput={(e) => {
+            form.head = e.currentTarget.value.trim();
+            ask(form.head);
+          }}
         />
       </div>
       <div className="gg-field">
-        <label className="gg-field-label" htmlFor="pr-new-base">Merge into (base)</label>
+        <label className="gg-field-label" htmlFor="pr-new-base">
+          Merge into (base)
+        </label>
         <input
-          id="pr-new-base" className="gg-field-input" type="text" list={BRANCH_LIST} placeholder="main" autoComplete="off" spellCheck={false}
+          id="pr-new-base"
+          className="gg-field-input"
+          type="text"
+          list={BRANCH_LIST}
+          placeholder="main"
+          autoComplete="off"
+          spellCheck={false}
           value={base}
-          onChange={(e) => { form.base = e.currentTarget.value.trim(); setBase(e.currentTarget.value); ask(form.base); }}
+          onChange={(e) => {
+            form.base = e.currentTarget.value.trim();
+            setBase(e.currentTarget.value);
+            ask(form.base);
+          }}
         />
       </div>
-      <datalist id={BRANCH_LIST}>{names.map(name => <option key={name} value={name} />)}</datalist>
-      {error ? <div className="gg-field-hint is-error">{error}</div> : null}
+      <BranchOffers names={names} error={error} />
     </>
   );
 }
@@ -98,15 +146,41 @@ function NewPrBody({ repo, form, read }: BodyProps): ReactElement {
       <div className="pr-dialog-branches mono">{repo}</div>
       <BranchFields form={form} read={read} />
       <div className="gg-field">
-        <label className="gg-field-label" htmlFor="pr-new-title">Title</label>
-        <input id="pr-new-title" className="gg-field-input" type="text" autoComplete="off" onInput={(e) => { form.title = e.currentTarget.value; }} />
+        <label className="gg-field-label" htmlFor="pr-new-title">
+          Title
+        </label>
+        <input
+          id="pr-new-title"
+          className="gg-field-input"
+          type="text"
+          autoComplete="off"
+          onInput={(e) => {
+            form.title = e.currentTarget.value;
+          }}
+        />
       </div>
       <div className="gg-field">
-        <label className="gg-field-label" htmlFor="pr-new-body">Description</label>
-        <textarea id="pr-new-body" className="gg-field-input pr-review-text" rows={6} placeholder="Markdown is supported" onChange={(e) => { form.body = e.target.value; }}></textarea>
+        <label className="gg-field-label" htmlFor="pr-new-body">
+          Description
+        </label>
+        <textarea
+          id="pr-new-body"
+          className="gg-field-input pr-review-text"
+          rows={6}
+          placeholder="Markdown is supported"
+          onChange={(e) => {
+            form.body = e.target.value;
+          }}
+        ></textarea>
       </div>
       <label className="gg-checkbox">
-        <input id="pr-new-draft" type="checkbox" onChange={(e) => { form.draft = e.currentTarget.checked; }} />
+        <input
+          id="pr-new-draft"
+          type="checkbox"
+          onChange={(e) => {
+            form.draft = e.currentTarget.checked;
+          }}
+        />
         <span>Create as a draft</span>
       </label>
     </>
@@ -119,13 +193,16 @@ function NewPrBody({ repo, form, read }: BodyProps): ReactElement {
  */
 export function openNewPullRequest({ repo, api, onCreated, onClosed }: Readonly<{ repo: string; api: NewPrApi; onCreated: (answer: NonNullable<NewPrAnswer>) => void; onClosed: () => void }>): void {
   const form: NewPrFields = { base: '', head: '', title: '', body: '', draft: false };
-  openPrOverlay(close => (
+  openPrOverlay((close) => (
     <FormDialog
       title="New pull request"
       className="pr-dialog"
       primaryLabel="Create pull request"
       focusSelector="#pr-new-head"
-      onCancel={() => { close(); onClosed(); }}
+      onCancel={() => {
+        close();
+        onClosed();
+      }}
       onSubmit={async () => {
         if (!form.head) throw new Error('Name the branch to merge.');
         if (!form.base) throw new Error('Name the branch to merge into.');
@@ -138,7 +215,7 @@ export function openNewPullRequest({ repo, api, onCreated, onClosed }: Readonly<
         onCreated(answer);
       }}
     >
-      <NewPrBody repo={repo} form={form} read={query => api.branches(query)} />
+      <NewPrBody repo={repo} form={form} read={(query) => api.branches(query)} />
     </FormDialog>
   ));
 }

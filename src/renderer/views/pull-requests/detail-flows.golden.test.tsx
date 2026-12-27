@@ -25,7 +25,7 @@ import { installGitGraphDialogsIn } from '../git-graph/dialogs/legacy-page';
 import { createRequire } from 'node:module';
 import { first } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
-import { NOW, LIST_PR, REPO_INFO, message, CONVERSATION, COMMITS, CHECKS, THREAD_CONVERSATION } from './detail-flows.scenarios';
+import { NOW, message, CONVERSATION, COMMITS, THREAD_CONVERSATION, answers, clone, shot, type Results, type View } from './detail-flows.scenarios';
 
 const require = createRequire(import.meta.url);
 const { LEXICAL }: { LEXICAL: string[] } = require('../../../../testing/golden/render-react.js');
@@ -40,53 +40,23 @@ const PROJECT = { id: 'p1', name: 'demo-shop', root: REPO, folders: [{ path: REP
 // The legacy capture's scripts, without the Pull Requests ones (now the islands') nor git-repo-tabs.js (repo-tabs.ts, installed below).
 const SCRIPTS = ['session-config.js', 'utils.js', 'purify.min.js'];
 
-type Results = Record<string, unknown>;
-
-/** Every answer is a fresh copy: the view changes what it is given (a reaction toggled in place). */
-const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
-
-/** The window.api answers; `override` replaces some. A merge takes the pull request off the open list. */
-function answers(override: Results = {}): Results {
-  let items: unknown[] = [LIST_PR];
-  return {
-    getPullRequests: () => Promise.resolve({ ok: true, repo: REPO_INFO, items, totalCount: items.length, remote: 'origin', remotes: [{ name: 'origin', slug: 'acme/widgets' }] }),
-    getPullRequestConversation: () => Promise.resolve(clone(CONVERSATION)),
-    getPullRequestCommits: () => Promise.resolve(clone(COMMITS)),
-    getPullRequestChecks: () => Promise.resolve(clone(CHECKS)),
-    getPullRequestViewed: () => Promise.resolve({ ok: true, viewed: {} }),
-    renderPullRequestMarkdown: (_p: string, _r: string, opts: { text?: string }) => Promise.resolve({ ok: true, html: `<p>Rendered: <strong>${String(opts.text)}</strong></p>` }),
-    editPullRequest: (_p: string, _r: string, opts: { kind?: string }) => Promise.resolve({ ok: true, message: `Done: ${opts.kind}.` }),
-    runPullRequestAction: (_p: string, _r: string, opts: { action?: string }) => {
-      if (opts.action === 'merge') items = [];
-      return Promise.resolve({ ok: true, message: `Done: ${opts.action}.` });
-    },
-    ...override,
-  };
-}
-
-
-interface View {
-  fake: { take(): { method: string; args: unknown[] }[]; setResult(method: string, result: unknown): void };
-  errors?: Error[];
-  html(selector?: string): string;
-  click(selector: string): Promise<unknown>;
-  input(selector: string, value: string): Promise<unknown>;
-  change(selector: string, value?: string): Promise<unknown>;
-  keydown(selector: string, key: string, init?: Record<string, unknown>): Promise<unknown>;
-  tick(ms: number): Promise<void>;
-  run(fn: (win: Record<string, unknown> & { document: Document }) => unknown): Promise<unknown>;
-  unmount(): Promise<void>;
-}
-
 async function openView(results: Results, localStorage: Record<string, string> = {}): Promise<View> {
   const env = await golden.loadLegacy({
-    page: 'index', scripts: SCRIPTS, results, localStorage, time: NOW,
+    page: 'index',
+    scripts: SCRIPTS,
+    results,
+    localStorage,
+    time: NOW,
     globals: {
       selectedProject: () => PROJECT,
       projectTab: () => 'git',
       projectGitView: () => 'pulls',
       // projects-view.js's, the one repo-tabs.ts labels a repository with.
-      pathBasename: (p: string) => String(p || '').split(/[\\/]/).filter(Boolean).pop() || '',
+      pathBasename: (p: string) =>
+        String(p || '')
+          .split(/[\\/]/)
+          .filter(Boolean)
+          .pop() || '',
       showContextMenu: () => undefined,
     },
     beforeScripts: (e: { window: object; dom: { getInternalVMContext(): vm.Context } }) => {
@@ -111,24 +81,6 @@ async function openView(results: Results, localStorage: Record<string, string> =
     unchecked<{ renderProjectPullRequestsTab(p: unknown, b: Element): void }>(win).renderProjectPullRequestsTab(PROJECT, body);
   });
   return unchecked<View>(view);
-}
-
-function maybe(view: View, selector: string): string | null {
-  try { return view.html(selector); } catch { return null; }
-}
-
-/** The detail and what surrounds it: the row, the notice, the dialog on top, the api calls since the last shot. */
-function shot(view: View, step: string) {
-  return {
-    step,
-    html: maybe(view, '.pr-detail'),
-    rowHtml: maybe(view, '.pr-row'),
-    noticeHtml: maybe(view, '#pr-notice'),
-    dialogHtml: maybe(view, '.gg-dialog-overlay'),
-    // The list itself, when no row is left in it (a merged pull request leaves the open list).
-    listHtml: maybe(view, '.pr-row') ? null : maybe(view, '#pr-list'),
-    calls: view.fake.take(),
-  };
 }
 
 type Snap = (label: string, opts?: { callsOnly?: boolean }) => void;
@@ -157,17 +109,22 @@ const OPEN = '.pr-row';
 const TAB = (key: string) => `.pr-tab[data-tab="${key}"]`;
 const COMPOSER = '.pr-editor[data-editor="composer:7"]';
 const BOX = `${COMPOSER} textarea`;
-const focus = (view: View, selector: string, on = true) => view.run((win) => {
-  const el = first(win.document, selector);
-  if (on) el.focus(); else el.blur();
-});
+const focus = (view: View, selector: string, on = true) =>
+  view.run((win) => {
+    const el = first(win.document, selector);
+    if (on) el.focus();
+    else el.blur();
+  });
 
 /**
  * A click as a person makes it: the button takes the focus first (the mouse does that in the app).
  * A field that is still focused while its action runs (it is disabled meanwhile) stays focused in jsdom,
  * which a browser does not, so a click without this would hold the repaint back for the wrong reason.
  */
-const press = async (view: View, selector: string) => { await focus(view, selector); await view.click(selector); };
+const press = async (view: View, selector: string) => {
+  await focus(view, selector);
+  await view.click(selector);
+};
 
 scenario('tabs', {}, async (view, snap) => {
   await view.click(OPEN);
@@ -196,7 +153,10 @@ scenario('comment', {}, async (view, snap) => {
   snap('opened');
   await view.input(BOX, 'Thanks <all> & more');
   snap('typed');
-  for (const [mode, label] of [['preview', 'preview'], ['write', 'back to write']] as const) {
+  for (const [mode, label] of [
+    ['preview', 'preview'],
+    ['write', 'back to write'],
+  ] as const) {
     await view.click(`${COMPOSER} [data-mode="${mode}"]`);
     snap(label);
   }
@@ -226,25 +186,33 @@ scenario('comment-keyboard', {}, async (view, snap) => {
   snap('cmd+enter (calls only)', { callsOnly: true });
 });
 
-scenario('comment-error', {
-  override: { editPullRequest: () => Promise.resolve({ ok: false, error: 'GitHub said <no>.' }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.input(BOX, 'Will fail');
-  await press(view, `${COMPOSER} [data-editor-act="comment"]`);
-  snap('post refused');
-  await view.input(BOX, 'Will fail again');
-  snap('typing clears the error');
-});
+scenario(
+  'comment-error',
+  {
+    override: { editPullRequest: () => Promise.resolve({ ok: false, error: 'GitHub said <no>.' }) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.input(BOX, 'Will fail');
+    await press(view, `${COMPOSER} [data-editor-act="comment"]`);
+    snap('post refused');
+    await view.input(BOX, 'Will fail again');
+    snap('typing clears the error');
+  },
+);
 
-scenario('preview-error', {
-  override: { renderPullRequestMarkdown: () => Promise.resolve({ ok: false, error: 'No preview <today>.' }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.input(BOX, 'Some text');
-  await view.click(`${COMPOSER} [data-mode="preview"]`);
-  snap('preview failed');
-});
+scenario(
+  'preview-error',
+  {
+    override: { renderPullRequestMarkdown: () => Promise.resolve({ ok: false, error: 'No preview <today>.' }) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.input(BOX, 'Some text');
+    await view.click(`${COMPOSER} [data-mode="preview"]`);
+    snap('preview failed');
+  },
+);
 
 scenario('review-approve', {}, async (view, snap) => {
   await view.click(OPEN);
@@ -268,32 +236,44 @@ scenario('review-cancel', {}, async (view, snap) => {
   snap('cancelled');
 });
 
-scenario('review-error', {
-  override: { editPullRequest: () => Promise.resolve({ ok: false, error: 'Review refused <x>.' }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.click('[data-act="review"]');
-  await press(view, '.gg-dialog-primary');
-  snap('comment review refused');
-});
+scenario(
+  'review-error',
+  {
+    override: { editPullRequest: () => Promise.resolve({ ok: false, error: 'Review refused <x>.' }) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.click('[data-act="review"]');
+    await press(view, '.gg-dialog-primary');
+    snap('comment review refused');
+  },
+);
 
-scenario('review-own', {
-  override: { getPullRequestConversation: () => Promise.resolve({ ...clone(CONVERSATION), pr: { ...CONVERSATION.pr, mine: true } }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.click('[data-act="review"]');
-  snap('review dialog on one\'s own pull request');
-});
+scenario(
+  'review-own',
+  {
+    override: { getPullRequestConversation: () => Promise.resolve({ ...clone(CONVERSATION), pr: { ...CONVERSATION.pr, mine: true } }) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.click('[data-act="review"]');
+    snap("review dialog on one's own pull request");
+  },
+);
 
-scenario('review-before-conversation', {
-  override: { getPullRequestConversation: () => new Promise(() => undefined) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  snap('conversation still loading');
-  await view.click('[data-act="review"]');
-  await press(view, '.gg-dialog-primary');
-  snap('review before the conversation is read');
-});
+scenario(
+  'review-before-conversation',
+  {
+    override: { getPullRequestConversation: () => new Promise(() => undefined) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    snap('conversation still loading');
+    await view.click('[data-act="review"]');
+    await press(view, '.gg-dialog-primary');
+    snap('review before the conversation is read');
+  },
+);
 
 scenario('merge-confirm', {}, async (view, snap) => {
   await view.click(OPEN);
@@ -317,16 +297,20 @@ scenario('merge-cancel', {}, async (view, snap) => {
   snap('after');
 });
 
-scenario('merge-error', {
-  override: { runPullRequestAction: () => Promise.resolve({ ok: false, error: 'Merge blocked <by rules>.' }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.click('[data-act="merge"]');
-  await press(view, '.gg-dialog-primary');
-  snap('merge refused');
-  await view.click('.gg-dialog-cancel');
-  snap('cancelled after the refusal (list read again)');
-});
+scenario(
+  'merge-error',
+  {
+    override: { runPullRequestAction: () => Promise.resolve({ ok: false, error: 'Merge blocked <by rules>.' }) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.click('[data-act="merge"]');
+    await press(view, '.gg-dialog-primary');
+    snap('merge refused');
+    await view.click('.gg-dialog-cancel');
+    snap('cancelled after the refusal (list read again)');
+  },
+);
 
 scenario('close-with-comment', {}, async (view, snap) => {
   await view.click(OPEN);
@@ -342,9 +326,13 @@ scenario('refresh', {}, async (view, snap) => {
   await view.click(OPEN);
   await view.click(TAB('commits'));
   snap('commits shown');
-  view.fake.setResult('getPullRequestCommits', () => Promise.resolve({
-    ...COMMITS, totalCount: 3, commits: [{ ...COMMITS.commits[0], oid: '3'.repeat(40), short: '3333333', headline: 'A newer commit' }, ...COMMITS.commits],
-  }));
+  view.fake.setResult('getPullRequestCommits', () =>
+    Promise.resolve({
+      ...COMMITS,
+      totalCount: 3,
+      commits: [{ ...COMMITS.commits[0], oid: '3'.repeat(40), short: '3333333', headline: 'A newer commit' }, ...COMMITS.commits],
+    }),
+  );
   await view.click('#pr-refresh');
   snap('refresh clicked');
   await view.tick(300);
@@ -385,41 +373,53 @@ scenario('typing-holds-repaint', {}, async (view, snap) => {
   snap('refreshed again, nothing has the focus: the new comment shows and the draft is put back');
 });
 
-scenario('error-conversation', {
-  override: { getPullRequestConversation: () => Promise.resolve({ ok: false, error: 'Could not <read> it.' }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  snap('conversation failed');
-  await view.click(TAB('commits'));
-  snap('commits (the conversation also failed)');
-  view.fake.setResult('getPullRequestConversation', () => Promise.resolve(clone(CONVERSATION)));
-  await view.click(TAB('conversation'));
-  await view.click('[data-act="tab-retry"]');
-  snap('retried');
-});
-
-scenario('error-throws', {
-  override: { getPullRequestCommits: () => Promise.reject(new Error('socket hang up')), getPullRequestChecks: () => Promise.resolve(undefined) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.click(TAB('commits'));
-  snap('commits: the call threw');
-  await view.click(TAB('checks'));
-  snap('checks: no answer');
-});
-
-scenario('empty-tabs', {
-  override: {
-    getPullRequestCommits: () => Promise.resolve({ ok: true, commits: [], totalCount: 0 }),
-    getPullRequestChecks: () => Promise.resolve({ ok: true, checks: [], summary: {} }),
+scenario(
+  'error-conversation',
+  {
+    override: { getPullRequestConversation: () => Promise.resolve({ ok: false, error: 'Could not <read> it.' }) },
   },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.click(TAB('commits'));
-  snap('no commits');
-  await view.click(TAB('checks'));
-  snap('no checks');
-});
+  async (view, snap) => {
+    await view.click(OPEN);
+    snap('conversation failed');
+    await view.click(TAB('commits'));
+    snap('commits (the conversation also failed)');
+    view.fake.setResult('getPullRequestConversation', () => Promise.resolve(clone(CONVERSATION)));
+    await view.click(TAB('conversation'));
+    await view.click('[data-act="tab-retry"]');
+    snap('retried');
+  },
+);
+
+scenario(
+  'error-throws',
+  {
+    override: { getPullRequestCommits: () => Promise.reject(new Error('socket hang up')), getPullRequestChecks: () => Promise.resolve(undefined) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.click(TAB('commits'));
+    snap('commits: the call threw');
+    await view.click(TAB('checks'));
+    snap('checks: no answer');
+  },
+);
+
+scenario(
+  'empty-tabs',
+  {
+    override: {
+      getPullRequestCommits: () => Promise.resolve({ ok: true, commits: [], totalCount: 0 }),
+      getPullRequestChecks: () => Promise.resolve({ ok: true, checks: [], summary: {} }),
+    },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.click(TAB('commits'));
+    snap('no commits');
+    await view.click(TAB('checks'));
+    snap('no checks');
+  },
+);
 
 scenario('commit-open', {}, async (view, snap) => {
   const row = `.pr-commit[data-commit="${'1'.repeat(40)}"] .pr-commit-row`;
@@ -456,10 +456,14 @@ scenario('reaction', {}, async (view, snap) => {
   snap('after');
 });
 
-scenario('reaction-refused', {
-  override: { editPullRequest: () => Promise.resolve({ ok: false, error: 'Reaction refused.' }) },
-}, async (view, snap) => {
-  await view.click(OPEN);
-  await view.click('.pr-reaction[data-react="THUMBS_UP"]');
-  snap('reaction taken back after a refusal');
-});
+scenario(
+  'reaction-refused',
+  {
+    override: { editPullRequest: () => Promise.resolve({ ok: false, error: 'Reaction refused.' }) },
+  },
+  async (view, snap) => {
+    await view.click(OPEN);
+    await view.click('.pr-reaction[data-react="THUMBS_UP"]');
+    snap('reaction taken back after a refusal');
+  },
+);

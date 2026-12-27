@@ -6299,35 +6299,8 @@
     }
   },
   "src/renderer/views/pull-requests/commits-checks.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/function-return-type": {
-      "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 16
     }
   },
   "src/renderer/views/pull-requests/conversation.golden.test.tsx": {
@@ -6346,7 +6319,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
+      "count": 4
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -6355,7 +6328,7 @@
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 9
+      "count": 6
     }
   },
   "src/renderer/views/pull-requests/detail-dialogs.test.tsx": {
@@ -6376,9 +6349,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-return": {
       "count": 1
     }
   },
@@ -6428,9 +6398,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
     "@typescript-eslint/require-await": {
       "count": 6
     }
@@ -6443,14 +6410,6 @@
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
-      "count": 1
-    }
-  },
-  "src/renderer/views/pull-requests/list.golden.test.tsx": {
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
       "count": 1
     }
   },

@@ -4,9 +4,7 @@
 // and offers to compact the database when enough of it is empty.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  OLD_DATA_AGES, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, oldPartText,
-} from '../../../../shared/src/maintenance-text';
+import { OLD_DATA_AGES, OLD_DATA_PARTS, OLD_DATA_WARNING, USUAL_AGE, compactedText, deletedText, oldPartText } from '../../../../shared/src/maintenance-text';
 import type { OldData, OldDataDeleted, OldDataPart } from '../../../../shared/src/maintenance-types';
 import { OLD_PARTS, dayMonthsAgo, newestDay } from '../../../../shared/src/old-data';
 import { showHistoryDialog } from '../activity/HistoryDialog';
@@ -15,7 +13,11 @@ import { deleteOldData, readProjectData } from './api';
 
 const OWN_DAY = 'day';
 
-interface Counted { day: string; old: OldData | null; error: string | null }
+interface Counted {
+  day: string;
+  old: OldData | null;
+  error: string | null;
+}
 
 /** What there is from before a day; null while it is counted. */
 function useOldData(projectId: string, day: string): Counted | null {
@@ -25,7 +27,9 @@ function useOldData(projectId: string, day: string): Counted | null {
     void readProjectData(projectId, day).then((answer) => {
       if (isWanted) setCounted('error' in answer ? { day, old: null, error: answer.error } : { day, old: answer.old, error: null });
     });
-    return () => { isWanted = false; };
+    return () => {
+      isWanted = false;
+    };
   }, [projectId, day]);
   return counted?.day === day ? counted : null;
 }
@@ -35,12 +39,33 @@ function AgeChoice({ now, age, day, onAge, onDay }: Readonly<{ now: Date; age: s
     <fieldset className="ac-history-period">
       <legend>Older than</legend>
       <div className="ac-old-age">
-        <select className="ws-input" aria-label="Older than" value={age} onChange={(event) => { onAge(event.currentTarget.value); }}>
-          {OLD_DATA_AGES.map(({ months, label }) => <option key={months} value={String(months)}>{label}</option>)}
+        <select
+          className="ws-input"
+          aria-label="Older than"
+          value={age}
+          onChange={(event) => {
+            onAge(event.currentTarget.value);
+          }}
+        >
+          {OLD_DATA_AGES.map(({ months, label }) => (
+            <option key={months} value={String(months)}>
+              {label}
+            </option>
+          ))}
           <option value={OWN_DAY}>A day…</option>
         </select>
         <span>before</span>
-        <input type="date" className="ws-input" aria-label="Before" value={day} max={newestDay(now)} disabled={age !== OWN_DAY} onChange={(event) => { onDay(event.currentTarget.value); }} />
+        <input
+          type="date"
+          className="ws-input"
+          aria-label="Before"
+          value={day}
+          max={newestDay(now)}
+          disabled={age !== OWN_DAY}
+          onChange={(event) => {
+            onDay(event.currentTarget.value);
+          }}
+        />
       </div>
     </fieldset>
   );
@@ -54,8 +79,20 @@ function PartChoice({ old, ticked, onToggle }: Readonly<{ old: OldData | null; t
         const count = old && oldPartText(part, old);
         return (
           <label key={part} className={`ac-history-section${count === '' ? ' is-off' : ''}`}>
-            <input type="checkbox" checked={ticked.has(part) && count !== ''} disabled={count === ''} onChange={() => { onToggle(part); }} />
-            <span><b>{label}: {count === null ? 'counting…' : count || 'nothing that old'}</b><span>{hint}</span></span>
+            <input
+              type="checkbox"
+              checked={ticked.has(part) && count !== ''}
+              disabled={count === ''}
+              onChange={() => {
+                onToggle(part);
+              }}
+            />
+            <span>
+              <b>
+                {label}: {count === null ? 'counting…' : count || 'nothing that old'}
+              </b>
+              <span>{hint}</span>
+            </span>
           </label>
         );
       })}
@@ -75,11 +112,26 @@ function Done({ answer, onClose }: Readonly<{ answer: OldDataDeleted; onClose: (
   };
   return (
     <>
-      <p className="ac-history-saved" role="status">{deletedText(answer.deleted)} {said}</p>
+      <p className="ac-history-saved" role="status">
+        {deletedText(answer.deleted)} {said}
+      </p>
       <div className="new-session-actions">
         <span className="ws-flex"></span>
-        <button type="button" className="new-session-cancel-btn" onClick={onClose}>Close</button>
-        {answer.canCompact && compacting !== 'done' ? <button type="button" className="new-session-start-btn" disabled={compacting === 'now'} onClick={() => { void compact(); }}>{compacting === 'now' ? 'Compacting…' : 'Compact the database'}</button> : null}
+        <button type="button" className="new-session-cancel-btn" onClick={onClose}>
+          Close
+        </button>
+        {answer.canCompact && compacting !== 'done' ? (
+          <button
+            type="button"
+            className="new-session-start-btn"
+            disabled={compacting === 'now'}
+            onClick={() => {
+              void compact();
+            }}
+          >
+            {compacting === 'now' ? 'Compacting…' : 'Compact the database'}
+          </button>
+        ) : null}
       </div>
     </>
   );
@@ -95,9 +147,11 @@ function useDeletion(projectId: string) {
   const day = age === OWN_DAY ? ownDay : dayMonthsAgo(Number(age), now);
   const counted = useOldData(projectId, day);
   const old = counted?.old ?? null;
-  const parts = OLD_PARTS.filter(part => old !== null && ticked.has(part) && oldPartText(part, old) !== '');
+  const parts = OLD_PARTS.filter((part) => old !== null && ticked.has(part) && oldPartText(part, old) !== '');
   const isReady = !step.busy && parts.length > 0;
-  const toggle = (part: OldDataPart): void => { setTicked(before => new Set(before.has(part) ? [...before].filter(one => one !== part) : [...before, part])); };
+  const toggle = (part: OldDataPart): void => {
+    setTicked((before) => new Set(before.has(part) ? [...before].filter((one) => one !== part) : [...before, part]));
+  };
   const run = async (): Promise<void> => {
     if (!isReady) return;
     setStep({ busy: true, error: null, answer: null });
@@ -114,20 +168,34 @@ function OldDataDialog({ projectId, onClose }: Readonly<{ projectId: string; onC
     onClose();
     showHistoryDialog(projectId);
   };
+  const submit = (): void => {
+    void run();
+  };
   return (
-    <DialogFrame title="Delete old data" onClose={onClose} onSubmit={() => { void run(); }}>
-      {answer ? <Done answer={answer} onClose={onClose} /> : (
+    <DialogFrame title="Delete old data" onClose={onClose} onSubmit={submit}>
+      {answer ? (
+        <Done answer={answer} onClose={onClose} />
+      ) : (
         <>
           <fieldset className="ac-history" disabled={busy}>
             <AgeChoice now={now} age={age} day={day} onAge={setAge} onDay={setOwnDay} />
             <PartChoice old={old} ticked={ticked} onToggle={toggle} />
           </fieldset>
-          <div className="ac-note">{OLD_DATA_WARNING} <button type="button" className="ac-link" onClick={downloadFirst}>Download the history first…</button></div>
+          <div className="ac-note">
+            {OLD_DATA_WARNING}{' '}
+            <button type="button" className="ac-link" onClick={downloadFirst}>
+              Download the history first…
+            </button>
+          </div>
           <ErrorLine error={error} />
           <div className="new-session-actions">
             <span className="ws-flex"></span>
-            <button type="button" className="new-session-cancel-btn" onClick={onClose}>Cancel</button>
-            <button type="button" className="new-session-start-btn ac-old-delete" disabled={!isReady} onClick={() => { void run(); }}>{busy ? 'Deleting…' : 'Delete'}</button>
+            <button type="button" className="new-session-cancel-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="button" className="new-session-start-btn ac-old-delete" disabled={!isReady} onClick={submit}>
+              {busy ? 'Deleting…' : 'Delete'}
+            </button>
           </div>
         </>
       )}
@@ -137,5 +205,5 @@ function OldDataDialog({ projectId, onClose }: Readonly<{ projectId: string; onC
 
 /** Opens the dialog over the page. */
 export function showOldDataDialog(projectId: string): void {
-  openDialog(close => <OldDataDialog projectId={projectId} onClose={close} />);
+  openDialog((close) => <OldDataDialog projectId={projectId} onClose={close} />);
 }

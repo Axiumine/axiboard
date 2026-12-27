@@ -75,7 +75,8 @@ export function partData(data: unknown): unknown {
 }
 
 export function partsOf(data: MessageData | null | undefined): Array<Part | null | undefined> {
-  const content = data?.content; return isList(content) ? content.filter((part): part is Part | null | undefined => part === undefined || typeof part === 'object') : [];
+  const content = data?.content;
+  return isList(content) ? content.filter((part): part is Part | null | undefined => part === undefined || typeof part === 'object') : [];
 }
 
 function resultText(content: unknown): string {

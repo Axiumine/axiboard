@@ -69,7 +69,7 @@ const GLOBALS = {
 // inside its one function, so it sets the same globals and no more. A part imports only types and other parts.
 /** @type {Record<string, string[]>} */
 const PARTS = {
-  'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare'],
+  'knowledge-model': ['knowledge-symbols', 'knowledge-choices', 'knowledge-trace', 'knowledge-compare', 'knowledge-text'],
   'actions-model': ['text-of', 'actions-tables', 'actions-logs', 'actions-dispatch', 'actions-graph', 'actions-pages'],
   'app-theme-data': ['app-theme-data-builtin', 'app-theme-data-community', 'app-theme-data-community-more', 'app-theme-licenses'],
   'app-themes': ['app-themes-color', 'app-themes-base', 'app-themes-palettes'],

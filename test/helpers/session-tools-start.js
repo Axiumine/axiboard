@@ -231,7 +231,9 @@ function createStart({ assert, fs, os, path, vm, inspect, root, home, P, load, d
       // A start of the app has its own mcp-bridge state; the bridge is the world's.
       initIdeBridge: (setup) => {
         bridge.resetForTests();
-        return bridge.initIdeBridge({ ...setup, dataDir: at('ide bridge'), spawnBridge: world.spawnIdeBridge, basePort: () => 0 });
+        // The IDE servers of each world start at ports of their own, below the ones the system gives to whoever asks for
+        // any one: a port a session let go is then not handed to another world, where the tests would find it open.
+        return bridge.initIdeBridge({ ...setup, dataDir: at('ide bridge'), spawnBridge: world.spawnIdeBridge, basePort: () => 1_024 + (process.pid % 1_400) * 20 });
       },
       knowledge: {
         sessionLaunch(...args) {

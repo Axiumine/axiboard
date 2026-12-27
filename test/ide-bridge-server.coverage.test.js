@@ -18,6 +18,7 @@ const ws = WebSocket;
 const exportServerClass = (value) => Object.defineProperty(ws, 'WebSocketServer', { value });
 const EventEmitter = require('node:events');
 const { waitUntil } = require('../testing/wait-until');
+const { lowPort } = require('./helpers/low-port');
 
 const { createIdeBridge } = require(srcPaths.file('ide-bridge-server'));
 const { createIdeBridgeClient } = require(srcPaths.file('ide-bridge-client'));
@@ -157,10 +158,7 @@ test('a saved server whose port is taken is dropped, with its lock file, and the
   blockers.add(blocker);
   await new Promise((resolve) => blocker.listen(0, '127.0.0.1', resolve));
   const taken = blocker.address().port;
-  const free = net.createServer();
-  await new Promise((resolve) => free.listen(0, '127.0.0.1', resolve));
-  const spare = free.address().port;
-  await new Promise((resolve) => free.close(resolve));
+  const spare = await lowPort();
   fs.writeFileSync(
     bridgeFiles(where.dataDir).state,
     JSON.stringify([
@@ -409,4 +407,27 @@ test('a control socket that cannot be made for another reason than being taken i
   } finally {
     fs.chmodSync(where.dataDir, 0o700);
   }
+});
+
+test('a free port that is refused once is asked for again, and the session gets its server', async () => {
+  const where = place();
+  await startBridge(where);
+  const app = await rawApp(where);
+  const real = ws.WebSocketServer;
+  let made = 0;
+  exportServerClass(function refusedOnce(options) {
+    made += 1;
+    if (made > 1) return new real(options);
+    const refused = Object.assign(new EventEmitter(), { close() {} });
+    setImmediate(() => refused.emit('error', Object.assign(new Error('address already in use'), { code: 'EADDRINUSE' })));
+    return refused;
+  });
+  try {
+    app.send({ t: 'open', rid: 1, key: 'k', folders: [], basePort: 0 });
+    await app.until(() => app.messages.some((m) => m.t === 'opened' || m.t === 'failed'));
+  } finally {
+    exportServerClass(real);
+  }
+  assert.equal(app.messages.find((m) => m.t === 'opened').rid, 1);
+  assert.equal(made, 2);
 });

@@ -225,15 +225,18 @@ export function readBody(req: http.IncomingMessage, res: http.ServerResponse): P
   });
 }
 
-/** Listen on a port, or on a free one when that is in use or not allowed; resolves the port in use. */
-export async function listen(server: http.Server, port: number, signal: AbortSignal): Promise<number> {
+/**
+ * Listen on a port, or on a free one when that is in use or not allowed; resolves the port in use. A free port can be
+ * refused too, when the system hands one out to two that ask at once: it is asked `again` times more.
+ */
+export async function listen(server: http.Server, port: number, signal: AbortSignal, again = 2): Promise<number> {
   signal.throwIfAborted();
   server.listen(port, HOST);
   try {
     await once(server, 'listening', { signal });
   } catch (err) {
-    if (port === 0 || !PORT_NOT_AVAILABLE.has(codeOf(err))) throw err;
-    return listen(server, 0, signal);
+    if (!PORT_NOT_AVAILABLE.has(codeOf(err)) || (port === 0 && again === 0)) throw err;
+    return listen(server, 0, signal, port === 0 ? again - 1 : again);
   }
   signal.throwIfAborted(); // stopped in the meantime
   return listeningPort(server);

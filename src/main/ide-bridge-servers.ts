@@ -93,7 +93,8 @@ function candidatePorts(servers: ServerList, basePort: unknown): number[] {
   if (typeof basePort === 'number' && Number.isInteger(basePort) && basePort >= 1024 && basePort <= 65535) {
     for (let port = basePort; port < Math.min(65536, basePort + PORT_SPAN); port++) if (!used.has(port)) ports.push(port);
   }
-  ports.push(0);
+  // Any free port can still be refused, when the system hands one out to two that ask at once: it is asked again.
+  ports.push(0, 0, 0);
   return ports;
 }
 

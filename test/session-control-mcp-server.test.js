@@ -144,7 +144,7 @@ function failToListen(t, ...codes) {
 }
 
 test('so is a port that is not allowed, and any other error rejects', async (t) => {
-  const ports = failToListen(t, 'EACCES', null, 'EADDRNOTAVAIL', 'EADDRINUSE', 'EMFILE', 'EADDRINUSE', null);
+  const ports = failToListen(t, 'EACCES', null, 'EADDRNOTAVAIL', 'EADDRINUSE', 'EMFILE', 'EADDRINUSE', 'EADDRINUSE', 'EADDRINUSE', null, 'EADDRINUSE', null);
   const log = createLog();
   const server = newServer({ log });
   const port = await server.start(81);
@@ -156,10 +156,14 @@ test('so is a port that is not allowed, and any other error rejects', async (t) 
   assert.deepEqual([ports.splice(0), server.url()], [[82], '']);
   await assert.rejects(server.start(83), { code: 'EMFILE' }, 'the free port fails too');
   assert.deepEqual([ports.splice(0), server.url()], [[83, 0], '']);
-  await assert.rejects(server.start(0), { code: 'EADDRINUSE' }, 'there is nothing else to try');
-  assert.deepEqual([ports.splice(0), server.url()], [[0], '']);
+  await assert.rejects(server.start(0), { code: 'EADDRINUSE' }, 'a free port refused three times is given up');
+  assert.deepEqual([ports.splice(0), server.url()], [[0, 0, 0], '']);
   await server.stop();
   assert.equal((await post(await server.start(0), request(1, 'ping'))).status, 200, 'it can start after a failure');
+  assert.deepEqual(ports.splice(0), [0]);
+  await server.stop();
+  assert.equal((await post(await server.start(0), request(1, 'ping'))).status, 200, 'a free port refused once is asked for again');
+  assert.deepEqual(ports.splice(0), [0, 0]);
   assert.deepEqual(log.entries, [], 'who starts it gets the error');
 });
 

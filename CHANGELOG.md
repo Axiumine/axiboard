@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A session no longer starts without Axiboard's tools, or without the IDE link, when the system refuses a free port once: it is asked for again.
 - A Claude Code session started by another session or by a schedule no longer hangs on the trust question for an attached folder that got its own git repository after it was attached: the trust of the project's attached folders is recorded again before it starts.
 - A Claude Code session that is stopped at a question before it starts shows as waiting and notifies you, instead of staying “starting”.
 - Node Knowledge: the download of codebase-memory-mcp works on Linux systems with a glibc older than 2.43 (it takes the statically linked build), and where new folders can be written by their group (umask 002). Its installer also adds its folder to your `PATH`, as CBM's own installer does.

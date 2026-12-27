@@ -6,7 +6,7 @@
 // visibility, and what a paired phone is looking at or marked read.
 //
 // Was legacy app.js lines 313-561 without setSubagentActivity (R22a; that one
-// is activity.ts). No functions of its own: everything runs in startIpc().
+// is activity.ts). startIpc() subscribes them all.
 //
 // The state (activeSessionId, openSessions, ...) is state.ts's; the other
 // modules' functions are imported (R23c). rekeyProjectSessionState,
@@ -108,178 +108,161 @@ function followLiveFigures(): void {
   }).catch(() => {});
 }
 
-/** What app.js ran at load in lines 313-561: subscribe to every session event of main. */
-export function startIpc(): void {
-  // --- IPC listeners from main process ---
+type OpenEntry = NonNullable<ReturnType<typeof openSessions.get>>;
 
-  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId, data));
+/**
+ * The session `oldId` is `newId` from now on (its CLI told the real id, or forked it): its terminal and everything
+ * kept under the old id move to the new one.
+ */
+function rekeyOpenSession(oldId: string, newId: string, entry: OpenEntry): void {
+  entry.session.sessionId = newId;
+  if (app.activeSessionId === oldId) setActiveSession(newId);
+  rekeySessionActivity(oldId, newId);
+  rekeyTerminalHistory(oldId, newId);
+  moveTerminalOutput(oldId, newId);
+  rekeyChatDraft(oldId, newId);
+  projectHelpers().rekeyProjectSessionState(oldId, newId);
 
-  window.api.onSessionDetected((tempId, realId) => {
-    rekeyLiveFigures(tempId, realId);
-    const entry = openSessions.get(tempId);
-    if (!entry) return;
+  // Re-key in openSessions
+  openSessions.delete(oldId);
+  openSessions.set(newId, entry);
 
-    entry.session.sessionId = realId;
-    if (app.activeSessionId === tempId) setActiveSession(realId);
-    rekeySessionActivity(tempId, realId);
-    rekeyTerminalHistory(tempId, realId);
-    moveTerminalOutput(tempId, realId);
-    rekeyChatDraft(tempId, realId);
-    projectHelpers().rekeyProjectSessionState(tempId, realId);
+  // Re-key file panel state for the new session ID
+  rekeyFilePanelState(oldId, newId);
 
-    // Re-key in openSessions
-    openSessions.delete(tempId);
-    openSessions.set(realId, entry);
+  // Re-key the pending entry so the sidebar row survives until the DB has real
+  // data. Without this the old id keeps being re-injected by loadProjects and
+  // the session appears twice.
+  const pendingEntry = pendingSessions.get(oldId) as PendingEntry | undefined;
+  pendingSessions.delete(oldId);
+  if (pendingEntry) {
+    pendingEntry.sessionId = newId;
+    pendingSessions.set(newId, pendingEntry);
+  }
+  sessionMap().delete(oldId);
+  sessionMap().set(newId, entry.session);
 
-    // Re-key file panel state for the new session ID
-    rekeyFilePanelState(tempId, realId);
+  el('terminalHeaderId').textContent = newId;
+}
 
-    // Re-key the pending entry so the sidebar row survives until the DB has real
-    // data. Without this the temp id keeps being re-injected by loadProjects and
-    // the session appears twice.
-    const pendingEntry = pendingSessions.get(tempId) as PendingEntry | undefined;
-    pendingSessions.delete(tempId);
-    if (pendingEntry) {
-      pendingEntry.sessionId = realId;
-      pendingSessions.set(realId, pendingEntry);
-    }
-    sessionMap().delete(tempId);
-    sessionMap().set(realId, entry.session);
+/** Selects the session's row in the sidebar; the row, or null when there is none. */
+function selectRow(sessionId: string): Element | null {
+  const item = queryInPage(`[data-session-id="${sessionId}"]`);
+  if (item) {
+    queryAllInPage('.session-item.active').forEach(node => node.classList.remove('active'));
+    item.classList.add('active');
+  }
+  return item;
+}
 
-    el('terminalHeaderId').textContent = realId;
+function onSessionDetected(tempId: string, realId: string): void {
+  rekeyLiveFigures(tempId, realId);
+  const entry = openSessions.get(tempId);
+  if (!entry) return;
+  rekeyOpenSession(tempId, realId, entry);
 
-    // Refresh sidebar to show the new session, then select it
-    loadProjects().then(() => {
-      const item = queryInPage(`[data-session-id="${realId}"]`);
-      if (item) {
-        queryAllInPage('.session-item.active').forEach(node => node.classList.remove('active'));
-        item.classList.add('active');
-      }
-    });
-    void pollActiveSessions();
+  // Refresh sidebar to show the new session, then select it
+  loadProjects().then(() => { selectRow(realId); });
+  void pollActiveSessions();
+}
+
+function onSessionForked(oldId: string, newId: string): void {
+  rekeyLiveFigures(oldId, newId);
+  const entry = openSessions.get(oldId);
+  if (!entry) return;
+  rekeyOpenSession(oldId, newId, entry);
+
+  loadProjects().then(() => {
+    const summary = selectRow(newId)?.querySelector('.session-summary');
+    if (summary) el('terminalHeaderName').textContent = summary.textContent;
   });
+  void pollActiveSessions();
+}
 
-  window.api.onSessionForked((oldId, newId) => {
-    rekeyLiveFigures(oldId, newId);
-    const entry = openSessions.get(oldId);
-    if (!entry) return;
+/** How many sessions the grid shows, in its header. */
+function showGridCount(): void {
+  el('gridViewerCount').textContent = gridCards().size + ' session' + (gridCards().size !== 1 ? 's' : '');
+}
 
-    entry.session.sessionId = newId;
-    if (app.activeSessionId === oldId) setActiveSession(newId);
-    rekeySessionActivity(oldId, newId);
-    rekeyTerminalHistory(oldId, newId);
-    moveTerminalOutput(oldId, newId);
-    rekeyChatDraft(oldId, newId);
-    projectHelpers().rekeyProjectSessionState(oldId, newId);
+/**
+ * A Claude session that died stays mounted behind an exit banner so the user
+ * can read the error it printed (claude / devbox / shell stderr) — without
+ * this, a fast-failing pre-launch command tears the terminal down before the
+ * error is readable. Cleanup is deferred to openSession, which destroys the
+ * closed entry when the user re-clicks the session. The sidebar row stays
+ * put too, so there's somewhere to relaunch from.
+ */
+function keepDeadSession(sessionId: string, entry: OpenEntry | undefined, exitCode: number | null, signal: string | null | undefined): void {
+  if (entry) {
+    try {
+      const reason = signal ? `signal ${signal}` : `code ${exitCode}`;
+      entry.terminal.write(`\r\n\x1b[33m── session exited (${reason}) ──\x1b[0m\r\n`);
+    } catch {}
+  }
+  // A pending session that died never wrote a .jsonl, so loadProjects keeps
+  // re-injecting it. Mark it dead so it stops sorting as a running session.
+  const pending = pendingSessions.get(sessionId) as PendingEntry | undefined;
+  if (pending) pending.exited = true;
+  if (app.gridViewActive) showGridCount();
+  void pollActiveSessions();
+}
 
-    openSessions.delete(oldId);
-    openSessions.set(newId, entry);
+/** The terminal of an ended session goes, and the main area leaves it. */
+function leaveEndedSession(sessionId: string): void {
+  // Run cleanup even if the pane was already detached from the renderer.
+  closeForGood(sessionId);
+  if (app.gridViewActive) {
+    showGridCount();
+  } else if (app.activeSessionId === sessionId) {
+    setActiveSession(null);
+    el('terminalHeader').style.display = 'none';
+    el('placeholder').style.display = '';
+  }
+}
 
-    // Re-key file panel state for the new session ID
-    rekeyFilePanelState(oldId, newId);
-
-    // Re-key pending session to newId so sidebar item persists until DB has real data
-    const pendingEntry = pendingSessions.get(oldId) as PendingEntry | undefined;
-    pendingSessions.delete(oldId);
-    if (pendingEntry) {
-      pendingEntry.sessionId = newId;
-      pendingSessions.set(newId, pendingEntry);
+/** The row of a session with nothing to reopen goes from the sidebar. */
+function dropSessionRow(sessionId: string, isTerminal: boolean): void {
+  pendingSessions.delete(sessionId);
+  for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
+    for (const proj of projList) {
+      proj.sessions = proj.sessions.filter(s => s.sessionId !== sessionId);
     }
-    sessionMap().delete(oldId);
-    sessionMap().set(newId, entry.session);
+  }
+  projectHelpers().removeSessionFromTrees(sessionId);
+  sessionMap().delete(sessionId);
+  refreshSidebar();
+  // The pending marker can outlive the .jsonl by a beat (reconciliation only
+  // runs in loadProjects), so re-sync: a session that did write real data
+  // gets its row back from the DB rather than vanishing until the next watch.
+  if (!isTerminal) void loadProjects();
+}
 
-    el('terminalHeaderId').textContent = newId;
+function onProcessExited(sessionId: string, exitCode: number | null, signal: string | null | undefined, userStopped: boolean): void {
+  const entry = openSessions.get(sessionId);
+  const session = sessionMap().get(sessionId);
+  if (entry) entry.closed = true;
+  if (endedToBeResumed(sessionId)) return;
 
-    loadProjects().then(() => {
-      const item = queryInPage(`[data-session-id="${newId}"]`);
-      if (item) {
-        queryAllInPage('.session-item.active').forEach(node => node.classList.remove('active'));
-        item.classList.add('active');
-        const summary = item.querySelector('.session-summary');
-        if (summary) el('terminalHeaderName').textContent = summary.textContent;
-      }
-    });
-    void pollActiveSessions();
-  });
+  const intentional = wasIntentionalExit({ exitCode, signal, userStopped });
+  if (session?.type !== 'terminal' && !intentional) {
+    keepDeadSession(sessionId, entry, exitCode, signal);
+    return;
+  }
 
-  window.api.onProcessExited((sessionId, exitCode, signal, userStopped) => {
-    const entry = openSessions.get(sessionId);
-    const session = sessionMap().get(sessionId);
-    if (entry) entry.closed = true;
-    if (endedToBeResumed(sessionId)) return;
+  // Everything else — a raw shell that exited and harness sessions the user
+  // ended themselves — goes away, including its retained terminal history.
+  leaveEndedSession(sessionId);
 
-    const intentional = wasIntentionalExit({ exitCode, signal, userStopped });
+  // Drop the sidebar row for sessions with nothing to reopen: plain terminals,
+  // and Claude sessions still pending (no .jsonl was ever written). A session
+  // that produced real data keeps its row and reloads from the DB.
+  if (session?.type === 'terminal' || pendingSessions.has(sessionId)) dropSessionRow(sessionId, session?.type === 'terminal');
 
-    // A Claude session that died stays mounted behind an exit banner so the user
-    // can read the error it printed (claude / devbox / shell stderr) — without
-    // this, a fast-failing pre-launch command tears the terminal down before the
-    // error is readable. Cleanup is deferred to openSession, which destroys the
-    // closed entry when the user re-clicks the session. The sidebar row stays
-    // put too, so there's somewhere to relaunch from.
-    if (session?.type !== 'terminal' && !intentional) {
-      if (entry) {
-        try {
-          const reason = signal ? `signal ${signal}` : `code ${exitCode}`;
-          entry.terminal.write(`\r\n\x1b[33m── session exited (${reason}) ──\x1b[0m\r\n`);
-        } catch {}
-      }
-      // A pending session that died never wrote a .jsonl, so loadProjects keeps
-      // re-injecting it. Mark it dead so it stops sorting as a running session.
-      const pending = pendingSessions.get(sessionId) as PendingEntry | undefined;
-      if (pending) pending.exited = true;
-      if (app.gridViewActive) {
-        el('gridViewerCount').textContent = gridCards().size + ' session' + (gridCards().size !== 1 ? 's' : '');
-      }
-      void pollActiveSessions();
-      return;
-    }
+  void pollActiveSessions();
+}
 
-    // Everything else — a raw shell that exited and harness sessions the user
-    // ended themselves — goes away, including its retained terminal history.
-    // Run cleanup even if the pane was already detached from the renderer.
-    closeForGood(sessionId);
-    if (app.gridViewActive) {
-      el('gridViewerCount').textContent = gridCards().size + ' session' + (gridCards().size !== 1 ? 's' : '');
-    } else if (app.activeSessionId === sessionId) {
-      setActiveSession(null);
-      el('terminalHeader').style.display = 'none';
-      el('placeholder').style.display = '';
-    }
-
-    // Drop the sidebar row for sessions with nothing to reopen: plain terminals,
-    // and Claude sessions still pending (no .jsonl was ever written). A session
-    // that produced real data keeps its row and reloads from the DB.
-    if (session?.type === 'terminal' || pendingSessions.has(sessionId)) {
-      pendingSessions.delete(sessionId);
-      for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-        for (const proj of projList) {
-          proj.sessions = proj.sessions.filter(s => s.sessionId !== sessionId);
-        }
-      }
-      projectHelpers().removeSessionFromTrees(sessionId);
-      sessionMap().delete(sessionId);
-      refreshSidebar();
-      // The pending marker can outlive the .jsonl by a beat (reconciliation only
-      // runs in loadProjects), so re-sync: a session that did write real data
-      // gets its row back from the DB rather than vanishing until the next watch.
-      if (session?.type !== 'terminal') void loadProjects();
-    }
-
-    void pollActiveSessions();
-  });
-
-  // --- Terminal notifications (iTerm2 OSC 9 — "needs attention") ---
-  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId, message, kind));
-
-  // --- CLI busy state (OSC 0 title spinner and OSC 9;4 progress detection) ---
-  window.api.onCliBusyState((sessionId, busy) => {
-    setActivity(sessionId, busy);
-  });
-
-  window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId, running));
-  followLiveFigures();
-
-  // --- Seen elsewhere: a hidden window, a paired phone (session-notices.js) ---
+/** Seen elsewhere: a hidden window, a paired phone (session-notices.js). */
+function followSeenElsewhere(): void {
   window.api.onWindowVisibility((visible) => {
     app.windowOnScreen = visible;
     // Back on screen with a session open: it is seen, as if just opened.
@@ -297,4 +280,26 @@ export function startIpc(): void {
     if (read) clearUnread(sessionId);
     else markUnread(sessionId);
   });
+}
+
+/** What app.js ran at load in lines 313-561: subscribe to every session event of main. */
+export function startIpc(): void {
+  // --- IPC listeners from main process ---
+
+  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId, data));
+  window.api.onSessionDetected(onSessionDetected);
+  window.api.onSessionForked(onSessionForked);
+  window.api.onProcessExited(onProcessExited);
+
+  // --- Terminal notifications (iTerm2 OSC 9 — "needs attention") ---
+  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId, message, kind));
+
+  // --- CLI busy state (OSC 0 title spinner and OSC 9;4 progress detection) ---
+  window.api.onCliBusyState((sessionId, busy) => {
+    setActivity(sessionId, busy);
+  });
+
+  window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId, running));
+  followLiveFigures();
+  followSeenElsewhere();
 }

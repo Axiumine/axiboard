@@ -38,76 +38,86 @@ export function normalizeDepth(value: unknown, fallback: number = DEFAULT_DEPTH)
   return Math.min(MAX_DEPTH, Math.max(0, Math.floor(value)));
 }
 
-export function createNavHistory<E extends NavEntry = NavEntry>({ depth = DEFAULT_DEPTH }: { depth?: unknown } = {}): NavHistory<E> {
-  let limit = normalizeDepth(depth);
-  let entries: E[] = [];
-  let going = false;
+/** What a history keeps: how many screens it goes back, its entries (newest last), and whether it is going back now. */
+interface Screens<E> {
+  limit: number;
+  entries: E[];
+  going: boolean;
+}
 
-  function trim(): void {
-    if (entries.length > limit + 1) entries = entries.slice(entries.length - (limit + 1));
+function trim(screens: Screens<unknown>): void {
+  if (screens.entries.length > screens.limit + 1) screens.entries = screens.entries.slice(screens.entries.length - (screens.limit + 1));
+}
+
+const canGoBack = (screens: Screens<unknown>): boolean => screens.limit > 0 && screens.entries.length > 1;
+
+/**
+ * The screen now on show. The same screen as the last one only refreshes
+ * it. Nothing is recorded while `back` brings a screen back, or when the
+ * history is off. Returns true when the entry was added.
+ */
+function recordScreen<E extends NavEntry>(screens: Screens<E>, entry: E | null | undefined): boolean {
+  if (!entry || typeof entry.key !== 'string' || screens.limit === 0 || screens.going) return false;
+  const { entries } = screens;
+  const top = entries[entries.length - 1];
+  if (top && top.key === entry.key) {
+    entries[entries.length - 1] = entry;
+    return false;
   }
+  entries.push(entry);
+  trim(screens);
+  return true;
+}
 
-  const history: NavHistory<E> = {
-    get depth() { return limit; },
-    get size() { return entries.length; },
-    get going() { return going; },
+/**
+ * One screen back. `restore(entry)` brings the screen back and answers
+ * whether it could (a project or session that is gone cannot). A screen
+ * that cannot come back is skipped for the one before it. Resolves with
+ * the entry on show, or null when there is nowhere to go.
+ */
+async function backOneScreen<E>(screens: Screens<E>, restore: (entry: E) => unknown): Promise<E | null> {
+  if (screens.going || !canGoBack(screens)) return null;
+  screens.going = true;
+  try {
+    while (screens.entries.length > 1) {
+      screens.entries.pop();
+      const target = screens.entries[screens.entries.length - 1];
+      let done = false;
+      try { done = (await restore(target)) !== false; } catch { done = false; }
+      if (done) return target;
+    }
+    return null;
+  } finally {
+    screens.going = false;
+  }
+}
+
+export function createNavHistory<E extends NavEntry = NavEntry>({ depth = DEFAULT_DEPTH }: { depth?: unknown } = {}): NavHistory<E> {
+  const screens: Screens<E> = { limit: normalizeDepth(depth), entries: [], going: false };
+
+  return {
+    get depth() { return screens.limit; },
+    get size() { return screens.entries.length; },
+    get going() { return screens.going; },
 
     setDepth(value) {
-      limit = normalizeDepth(value, limit);
-      if (limit === 0) entries = [];
-      else trim();
+      screens.limit = normalizeDepth(value, screens.limit);
+      if (screens.limit === 0) screens.entries = [];
+      else trim(screens);
     },
 
-    /**
-     * The screen now on show. The same screen as the last one only refreshes
-     * it. Nothing is recorded while `back` brings a screen back, or when the
-     * history is off. Returns true when the entry was added.
-     */
-    record(entry) {
-      if (!entry || typeof entry.key !== 'string' || limit === 0 || going) return false;
-      const top = entries[entries.length - 1];
-      if (top && top.key === entry.key) {
-        entries[entries.length - 1] = entry;
-        return false;
-      }
-      entries.push(entry);
-      trim();
-      return true;
-    },
+    record: (entry) => recordScreen(screens, entry),
 
     /** After a screen was brought back: what is really on show now takes the place of its entry. */
     settle(entry) {
-      if (!entry || typeof entry.key !== 'string' || limit === 0 || !entries.length) return;
-      entries[entries.length - 1] = entry;
+      if (!entry || typeof entry.key !== 'string' || screens.limit === 0 || !screens.entries.length) return;
+      screens.entries[screens.entries.length - 1] = entry;
     },
 
-    canBack() { return limit > 0 && entries.length > 1; },
+    canBack: () => canGoBack(screens),
+    back: (restore) => backOneScreen(screens, restore),
 
-    /**
-     * One screen back. `restore(entry)` brings the screen back and answers
-     * whether it could (a project or session that is gone cannot). A screen
-     * that cannot come back is skipped for the one before it. Resolves with
-     * the entry on show, or null when there is nowhere to go.
-     */
-    async back(restore) {
-      if (going || !history.canBack()) return null;
-      going = true;
-      try {
-        while (entries.length > 1) {
-          entries.pop();
-          const target = entries[entries.length - 1];
-          let done = false;
-          try { done = (await restore(target)) !== false; } catch { done = false; }
-          if (done) return target;
-        }
-        return null;
-      } finally {
-        going = false;
-      }
-    },
-
-    clear() { entries = []; },
-    snapshot() { return entries.slice(); },
+    clear() { screens.entries = []; },
+    snapshot() { return screens.entries.slice(); },
   };
-  return history;
 }

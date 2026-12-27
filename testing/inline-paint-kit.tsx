@@ -26,8 +26,13 @@ import { createSessionLaunches } from '../src/renderer/views/projects/session-la
 import type { PProject } from '../src/renderer/views/projects/types';
 import { createProjectsUi } from '../src/renderer/views/projects/ui-state';
 import { gitRepoColors, gitRepoSelectionOf, gitRepoTabLabel } from '../src/renderer/views/worktrees/repo-tabs';
-import { must, byName } from './must';
-import { unchecked } from './stand-in';
+import { must, byName, instance } from './must';
+import { partly, unchecked } from './stand-in';
+import type { SessionRowData } from '../src/renderer/views/sidebar/sessions/model';
+import { KnowledgeTrace } from '../src/renderer/views/knowledge/trace';
+import type { TraceView } from '../src/renderer/views/knowledge/explore-state';
+import { knState, knViewData } from '../src/renderer/views/knowledge/state';
+import type { KnProject } from '../src/renderer/views/knowledge/state';
 
 const require = createRequire(import.meta.url);
 const golden = require('./golden/index.js') as {
@@ -55,20 +60,26 @@ const roots = new Map<HTMLElement, Root[]>();
 let rawColors = false;
 
 /** `run` inside an asynchronous act: React's updates and effects are done when it resolves. */
-const acted = (run: () => void): Promise<void> => act(() => {
-  run();
-  return Promise.resolve();
-});
+const acted = (run: () => void): Promise<void> =>
+  act(() => {
+    run();
+    return Promise.resolve();
+  });
 
 /** Renders `element` into `container` inside act. */
 export async function render(container: HTMLElement, element: React.ReactElement): Promise<void> {
   const root = createRoot(container);
   roots.set(container, [...(roots.get(container) ?? []), root]);
-  await acted(() => { root.render(rawColors ? <RawColors>{element}</RawColors> : element); });
+  await acted(() => {
+    root.render(rawColors ? <RawColors>{element}</RawColors> : element);
+  });
 }
 
 async function dispose(container: HTMLElement): Promise<void> {
-  for (const root of roots.get(container) ?? []) await acted(() => { root.unmount(); });
+  for (const root of roots.get(container) ?? [])
+    await acted(() => {
+      root.unmount();
+    });
   roots.delete(container);
   container.remove();
 }
@@ -76,7 +87,9 @@ async function dispose(container: HTMLElement): Promise<void> {
 /** Lets React updates and MutationObserver callbacks run. */
 async function flush(): Promise<void> {
   await acted(() => {});
-  await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
   await acted(() => {});
 }
 
@@ -84,7 +97,10 @@ async function mountScenario(scenario: Scenario): Promise<HTMLElement> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   await scenario.mount(container);
-  if (scenario.after) await acted(() => { must(scenario.after)(container); });
+  if (scenario.after)
+    await acted(() => {
+      must(scenario.after)(container);
+    });
   await flush();
   return container;
 }
@@ -93,21 +109,27 @@ const CARRIES_A_COLOUR = /color|background|fill=|stroke=|--repo-color|--kn-risk|
 
 async function runScenario(name: string, scenario: Scenario): Promise<void> {
   const win = installThemeRuntime();
-  await acted(() => { must(win.AppTheme).apply(null); });
+  await acted(() => {
+    must(win.AppTheme).apply(null);
+  });
   const out: Record<string, string[]> = {};
-  const colors = (container: HTMLElement): string[] => inlineColors(container).filter(line => !scenario.only || line.startsWith(scenario.only));
+  const colors = (container: HTMLElement): string[] => inlineColors(container).filter((line) => !scenario.only || line.startsWith(scenario.only));
 
   // A theme change repaints what is on the page.
   const container = await mountScenario(scenario);
   for (const id of THEMES) {
-    await acted(() => { must(win.AppTheme).apply(id || null); });
+    await acted(() => {
+      must(win.AppTheme).apply(id || null);
+    });
     await flush();
     out[id || 'default'] = colors(container);
   }
 
   // A view first drawn under a theme.
   for (const id of THEMES) {
-    await acted(() => { must(win.AppTheme).apply(id || null); });
+    await acted(() => {
+      must(win.AppTheme).apply(id || null);
+    });
     await flush();
     const fresh = await mountScenario(scenario);
     expect(colors(fresh), `${name}: a fresh mount under ${id || 'default'}`).toEqual(out[id || 'default']);
@@ -115,12 +137,14 @@ async function runScenario(name: string, scenario: Scenario): Promise<void> {
   }
 
   await dispose(container);
-  await acted(() => { must(win.AppTheme).apply(null); });
+  await acted(() => {
+    must(win.AppTheme).apply(null);
+  });
 
   // Each scenario really gives coloured INLINE elements, and a theme changes them.
   expect(must(out.default).length, `${name}: no INLINE element`).toBeGreaterThan(0);
   // (Some INLINE elements carry no colour of their own, such as a launch chip's .pane-tag; they are in the golden as they are.)
-  expect(must(out.default).filter(line => CARRIES_A_COLOUR.test(line)).length, `${name}: no INLINE element with a colour`).toBeGreaterThan(0);
+  expect(must(out.default).filter((line) => CARRIES_A_COLOUR.test(line)).length, `${name}: no INLINE element with a colour`).toBeGreaterThan(0);
   expect(THEMES).toContain('light-modern');
   expect(out['light-modern'], `${name}: a light theme paints nothing different from default`).not.toEqual(out.default);
 
@@ -146,7 +170,7 @@ function projectsKit() {
   const launches = createSessionLaunches(env);
   const hover = createHoverPreview(env);
   const helpers = createProjectHelpers(env, launches, hover);
-  const project = (id: string): PProject => must(unchecked<{ projects: PProject[] }>(world.cachedProjectTreeAll).projects.find(p => p.id === id));
+  const project = (id: string): PProject => must(unchecked<{ projects: PProject[] }>(world.cachedProjectTreeAll).projects.find((p) => p.id === id));
   return { world, helpers, views: sessionRowViewsOf(helpers), project };
 }
 
@@ -172,10 +196,21 @@ function setUpPage(): void {
   const { world, helpers } = kit;
   // What the project page and the git tabs read from the page by name.
   Object.assign(g, {
-    sessionState: helpers.sessionState, sessionEventTime: world.sessionEventTime, archivedSessionsOf: helpers.archivedSessionsOf,
-    stateDot: helpers.stateDot, groupState: helpers.groupState, trackColors: helpers.trackColors, visibleSessionCount: 4,
-    projectsUi: world.projectsUi, sessionMap: world.sessionMap, activePtyIds: world.activePtyIds, activeSessionId: null,
-    gitRepoColors, gitRepoSelectionOf, gitRepoTabLabel, pathBasename: (p: string) => p.split('/').filter(Boolean).pop() ?? p,
+    sessionState: helpers.sessionState,
+    sessionEventTime: world.sessionEventTime,
+    archivedSessionsOf: helpers.archivedSessionsOf,
+    stateDot: helpers.stateDot,
+    groupState: helpers.groupState,
+    trackColors: helpers.trackColors,
+    visibleSessionCount: 4,
+    projectsUi: world.projectsUi,
+    sessionMap: world.sessionMap,
+    activePtyIds: world.activePtyIds,
+    activeSessionId: null,
+    gitRepoColors,
+    gitRepoSelectionOf,
+    gitRepoTabLabel,
+    pathBasename: (p: string) => p.split('/').filter(Boolean).pop() ?? p,
   });
   setSessionRowViews(kit.views);
   Reflect.set(window, 'api', { platform: 'darwin', getHarnesses: () => new Promise(() => {}), getWorktreeChanges: () => Promise.resolve({}) });
@@ -183,8 +218,7 @@ function setUpPage(): void {
 
 function tearDownPage(): void {
   vi.useRealTimers();
-  for (const name of ['ICONS', 'escapeAttr', 'escapeHtml', 'sessionState', 'sessionEventTime', 'archivedSessionsOf', 'stateDot', 'groupState', 'trackColors',
-    'visibleSessionCount', 'projectsUi', 'sessionMap', 'activePtyIds', 'activeSessionId', 'gitRepoColors', 'gitRepoSelectionOf', 'gitRepoTabLabel', 'pathBasename']) {
+  for (const name of ['ICONS', 'escapeAttr', 'escapeHtml', 'sessionState', 'sessionEventTime', 'archivedSessionsOf', 'stateDot', 'groupState', 'trackColors', 'visibleSessionCount', 'projectsUi', 'sessionMap', 'activePtyIds', 'activeSessionId', 'gitRepoColors', 'gitRepoSelectionOf', 'gitRepoTabLabel', 'pathBasename']) {
     Reflect.deleteProperty(g, name);
   }
 }
@@ -198,17 +232,80 @@ export function paintPass(): void {
     test(`paintElement over ${name} drawn in the app's colours gives what it draws itself, under every theme`, { timeout: TIMEOUT }, async () => {
       const win = installThemeRuntime();
       const want = JSON.parse(fs.readFileSync(path.join(GOLDENS, `inline-paint-${name}.json`), 'utf8')) as Record<string, string[]>;
-      const colors = (container: HTMLElement): string[] => inlineColors(container).filter(line => !s.only || line.startsWith(s.only));
+      const colors = (container: HTMLElement): string[] => inlineColors(container).filter((line) => !s.only || line.startsWith(s.only));
       for (const id of THEMES) {
-        await acted(() => { must(win.AppTheme).apply(id || null); });
+        await acted(() => {
+          must(win.AppTheme).apply(id || null);
+        });
         rawColors = true;
         let container: HTMLElement;
-        try { container = await mountScenario(s); } finally { rawColors = false; }
-        act(() => { must(win.AppTheme).paint(container); });
+        try {
+          container = await mountScenario(s);
+        } finally {
+          rawColors = false;
+        }
+        act(() => {
+          must(win.AppTheme).paint(container);
+        });
         expect(colors(container), `${name} under ${id || 'default'}`).toEqual(want[id || 'default']);
         await dispose(container);
       }
-      await acted(() => { must(win.AppTheme).apply(null); });
+      await acted(() => {
+        must(win.AppTheme).apply(null);
+      });
     });
   }
+}
+
+// ---- what two of the scenarios are made of ----
+
+/** A row of the Sessions tab, starred when it has a tint. */
+export function sessionRowData(id: string, tint: number | null): SessionRowData {
+  const starred = tint !== null;
+  return {
+    kind: 'session',
+    id: `si-${id}`,
+    sessionId: id,
+    session: partly<SessionRowData['session']>({}),
+    className: 'session-item',
+    active: false,
+    folderLabel: '',
+    title: `Session ${id}`,
+    starred,
+    pinTitle: starred ? 'Unpin session' : 'Pin session',
+    pinColor: starred ? starTintColor(tint, id) : '',
+    starHtml: starIconSvg(starred),
+    markTitle: 'Claude session',
+    markIconHtml: '',
+    dotRunning: false,
+    leaveOut: false,
+    timeTitle: id,
+    timeText: '5m ago',
+    scheduleChipHtml: null,
+    launchChipHtml: null,
+    archiveButton: true,
+    archiveTitle: 'Archive',
+    forkButton: false,
+    unreadTitle: 'Mark as unread',
+    unreadIconHtml: '',
+    dismissible: false,
+    stopTitle: 'Stop session',
+    middleClass: 'session-middle session-middle--bare',
+    owner: null,
+    folder: null,
+    ram: { props: {}, text: '' },
+  };
+}
+
+const knProject = (id: string): KnProject => ({ id, root: '/work/demo', folders: [{ path: '/work/demo', mode: 'in-place' }] });
+const KN_FOLDER = '/work/demo';
+
+/** Draws the Node Knowledge trace with `data` into `container`, for the project `id`. */
+export async function renderTrace(container: HTMLElement, id: string, data: Partial<TraceView>): Promise<void> {
+  const project = knProject(id);
+  const state = knState(project);
+  state.view = 'trace';
+  Object.assign(knViewData<TraceView>(state, 'trace', KN_FOLDER), { init: true, name: 'charge', mode: 'calls', direction: 'both', depth: 3, tests: false, show: 'graph', tree: null, list: null, loading: false, error: null, ambiguity: null, selected: null }, data);
+  const hostRef = { current: instance(container, HTMLDivElement) };
+  await render(container, <KnowledgeTrace project={project} folder={KN_FOLDER} body={document.body} state={state} hostRef={hostRef} redraw={() => {}} redrawTab={() => {}} />);
 }

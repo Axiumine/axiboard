@@ -339,49 +339,21 @@ jobs:
       - name: Registry signatures and provenance of the installed packages
         run: npm audit signatures
 
-  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds). The incremental file is kept in
-  # the Actions cache, but a tag reads only its own and main's: a release from a tag runs cold, about two hours for the
-  # 16,000 mutants of v1.10.0 (the first one was stopped at 120 minutes, at 97%).
+  # Mutation testing of the renderer (stryker.config.mjs: its scope, its thresholds; .github/actions/mutation). The
+  # incremental file is kept in the Actions cache, but a tag reads only its own and main's: a release from a tag runs
+  # cold, unless Integration suite ran mutation testing on main and the cache is still there.
   mutation:
     name: mutation
     needs: check
-    # Our private runners: about two hours of CPU on a cold run.
+    # Our private runners: hours of CPU on a cold run.
     runs-on: [self-hosted, Linux, X64]
-    # A limit for a hung run only: on a 10-core runner the whole run, with no earlier results to reuse, takes over 4 hours.
+    # A cold run must end in this time on a 10-core runner: docs/quality-gates.md says how long it takes.
     timeout-minutes: 720
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          check-latest: true
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
-      - name: The results of the last run
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: reports/stryker-incremental.json
-          key: stryker-${{ github.sha }}
-          restore-keys: stryker-
-      - name: Mutation testing
-        run: npm run test:mutation
-      - name: Keep the results for the next run
-        if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: reports/stryker-incremental.json
-          key: stryker-${{ github.sha }}
-      - name: Keep the report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mutation-report
-          path: reports/mutation/mutation.html
-          if-no-files-found: ignore
-          retention-days: 30
+      - uses: ./.github/actions/mutation
 
   desktop:
     name: ${{ matrix.name }}

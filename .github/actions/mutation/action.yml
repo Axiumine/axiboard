@@ -1,0 +1,47 @@
+name: Mutation testing
+description: Stryker on the renderer (stryker.config.mjs), with the results of the last run kept in the Actions cache (docs/quality-gates.md).
+inputs:
+  nice:
+    description: The nice level Stryker runs at.
+    default: '0'
+  args:
+    description: Options for Stryker, over those of stryker.config.mjs.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        check-latest: true
+        cache: npm
+        cache-dependency-path: package-lock.json
+    - shell: bash
+      run: npm ci
+    - name: The results of the last run
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: reports/stryker-incremental.json
+        key: stryker-${{ github.sha }}
+        restore-keys: stryker-
+    - name: Mutation testing
+      shell: bash
+      env:
+        NICE: ${{ inputs.nice }}
+        ARGS: ${{ inputs.args }}
+      # ARGS is split on purpose: each option is a word of its own.
+      run: nice -n "$NICE" npm run test:mutation -- $ARGS
+    - name: Keep the results for the next run
+      if: always()
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: reports/stryker-incremental.json
+        key: stryker-${{ github.sha }}
+    - name: Keep the report
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: mutation-report
+        path: reports/mutation/mutation.html
+        if-no-files-found: ignore
+        retention-days: 30

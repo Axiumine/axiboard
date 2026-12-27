@@ -142,8 +142,11 @@ const DIFF = ['-c', 'core.quotepath=false', '--no-optional-locks', 'diff', '--no
 
 const KINDS: Partial<Record<string, string>> = { A: 'added', D: 'deleted', R: 'renamed', C: 'renamed', U: 'conflicted' };
 
-/** A field of git's NUL-separated output: none past the end of a row cut short. */
-const field = (fields: Partial<Record<number, string>>, i: number): string => fields[i] as string;
+/** A field of git's NUL-separated output: empty past the end of a row cut short. */
+function field(fields: Partial<Record<number, string>>, i: number): string {
+  const { [i]: value = '' } = fields;
+  return value;
+}
 
 const fieldsOfOutput = (raw: string): string[] => raw.split('\0').filter(Boolean);
 

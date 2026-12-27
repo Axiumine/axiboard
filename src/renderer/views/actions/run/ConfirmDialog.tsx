@@ -25,6 +25,34 @@ export interface DialogHandle { submit(): void }
 /** A key that an input method owns: composing, or keyCode 229, which is the signal of a keydown whose isComposing is not set. */
 const imeOwnsKey = (e: KeyboardEvent): boolean => e.isComposing || (e as { keyCode?: number }).keyCode === 229;
 
+interface Keys {
+  readonly dialogRef: React.RefObject<HTMLDivElement | null>;
+  readonly busyRef: React.RefObject<boolean>;
+  readonly latest: React.RefObject<DialogProps>;
+  readonly submit: () => Promise<void>;
+  readonly focusSelector: string;
+}
+
+/** Escape cancels and Enter submits, in both windows; the dialog takes the focus. */
+function useDialogKeys({ dialogRef, busyRef, latest, submit, focusSelector }: Keys): void {
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (busyRef.current) return;
+      if (e.key === 'Escape') { e.stopPropagation(); latest.current.onCancel(); return; }
+      if (e.key === 'Enter') {
+        if (imeOwnsKey(e)) return;
+        if (elementOf(e.target)?.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
+        e.preventDefault();
+        void submit();
+      }
+    };
+    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
+    const toFocus = dialogRef.current?.querySelector<HTMLElement & { select?: () => void }>(focusSelector);
+    if (toFocus) { toFocus.focus(); toFocus.select?.(); }
+    return stopKeys;
+  }, [focusSelector, submit, dialogRef, busyRef, latest]);
+}
+
 export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(function ConfirmDialog(props, ref) {
   const { title, children, primaryLabel, cancelLabel = 'Cancel', danger = false, focusSelector = '.gg-dialog-cancel', onCancel } = props;
   const dialogRef = React.useRef<HTMLDivElement>(null);
@@ -53,22 +81,7 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
   }, []);
   React.useImperativeHandle(ref, () => ({ submit: () => { void submit(); } }), [submit]);
 
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (busyRef.current) return;
-      if (e.key === 'Escape') { e.stopPropagation(); latest.current.onCancel(); return; }
-      if (e.key === 'Enter') {
-        if (imeOwnsKey(e)) return;
-        if (elementOf(e.target)?.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
-        e.preventDefault();
-        void submit();
-      }
-    };
-    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
-    const toFocus = dialogRef.current?.querySelector<HTMLElement & { select?: () => void }>(focusSelector);
-    if (toFocus) { toFocus.focus(); toFocus.select?.(); }
-    return stopKeys;
-  }, [focusSelector, submit]);
+  useDialogKeys({ dialogRef, busyRef, latest, submit, focusSelector });
 
   return (
     <OverlayPortal kind="dialog">

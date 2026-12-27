@@ -250,6 +250,27 @@ function metaText(file: FileEntry, helpers: FilesListHelpers): string {
   return file.modified ? helpers.formatDate(new Date(file.modified)) : '';
 }
 
+/** A row's text: its name, after its project's when it says one, its path and its meta line. */
+function RowText({ file, meta }: Readonly<{ file: FileEntry; meta: string }>): ReactElement {
+  return (
+    <div className="session-info">
+      <div className="session-summary">
+        {file.projectName
+          ? (
+            <>
+              <span className="files-row-project" title={file.projectName}>{file.projectName}</span>
+              <span className="files-row-project-separator"> · </span>
+              {file.filename}
+            </>
+          )
+          : file.filename}
+      </div>
+      <div className="session-id" title={file.filePath}>{file.displayPath || ''}</div>
+      <div className="session-meta">{meta}</div>
+    </div>
+  );
+}
+
 /** A row of the tab, as the agent files' rows have always looked. */
 function Row({ row, groupKey, index, selected, active, helpers, actions }: RowProps): ReactElement {
   const { file, kind } = row;
@@ -274,21 +295,7 @@ function Row({ row, groupKey, index, selected, active, helpers, actions }: RowPr
     >
       <div className="session-row">
         <FileIcon file={file} agent={agent} helpers={helpers} />
-        <div className="session-info">
-          <div className="session-summary">
-            {file.projectName
-              ? (
-                <>
-                  <span className="files-row-project" title={file.projectName}>{file.projectName}</span>
-                  <span className="files-row-project-separator"> · </span>
-                  {file.filename}
-                </>
-              )
-              : file.filename}
-          </div>
-          <div className="session-id" title={file.filePath}>{file.displayPath || ''}</div>
-          <div className="session-meta">{meta}</div>
-        </div>
+        <RowText file={file} meta={meta} />
         <div className="session-actions">
           <RowButton
             className={`files-pin-btn${pinned ? ' on' : ''}`}

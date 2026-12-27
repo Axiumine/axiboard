@@ -44,6 +44,39 @@ function ItemView({ item, ctx }: { item: ItemData; ctx: TreeContext }): ReactEle
   return <SlugGroup group={item} ctx={ctx} />;
 }
 
+/** A slug group's name, count and time; a click opens or folds the group. */
+function SlugHeader({ group, ui }: Readonly<{ group: SlugGroupData; ui: SidebarUi }>): ReactElement {
+  return (
+    <div
+      className="slug-group-header"
+      onClick={(e) => {
+        if (inside(e, ['.slug-group-archive-btn'])) return;
+        // The group's class as it is now decides, as classList.toggle did.
+        const groupEl = present(e.currentTarget.parentElement, 'group of the header');
+        ui.setCollapsed(group.id, !groupEl.classList.contains('collapsed'), true);
+        env.saveExpandedSlugs();
+      }}
+    >
+      <div className="slug-group-row">
+        <span className="slug-group-expand"><span className="arrow">▶</span></span>
+        <div className="slug-group-info">
+          <div className="slug-group-name">{group.name}</div>
+          <div className="slug-group-meta">
+            <span className={'slug-group-dot' + (group.hasRunning ? ' running' : '')} />
+            <span className="slug-group-count">{group.countText}</span>
+            {' ' + group.timeText}
+            {group.folder ? <span className="slug-group-folder" title={group.folder}>{group.folder}</span> : null}
+          </div>
+        </div>
+        <button
+          className="slug-group-archive-btn" title="Archive all sessions in group"
+          onClick={(e) => { e.stopPropagation(); void archiveGroupSessions(group.ordered.map(row => row.sessionId)); }}
+        >{htmlNodes(ICONS.archive(14))}</button>
+      </div>
+    </div>
+  );
+}
+
 function SlugGroup({ group, ctx }: { group: SlugGroupData; ctx: TreeContext }): ReactElement {
   const { ui } = ctx;
   const collapsed = ui.isCollapsed(group.id);
@@ -52,33 +85,7 @@ function SlugGroup({ group, ctx }: { group: SlugGroupData; ctx: TreeContext }): 
   const rows = (list: SlugGroupData['all']): ReactNode => list.map(row => <SessionRow key={row.id} row={row} bound={ctx.bound.get(row.sessionId)} ui={ui} generation={ctx.generation} />);
   return (
     <div className={className} id={group.id} ref={ref}>
-      <div
-        className="slug-group-header"
-        onClick={(e) => {
-          if (inside(e, ['.slug-group-archive-btn'])) return;
-          // The group's class as it is now decides, as classList.toggle did.
-          const groupEl = present(e.currentTarget.parentElement, 'group of the header');
-          ui.setCollapsed(group.id, !groupEl.classList.contains('collapsed'), true);
-          env.saveExpandedSlugs();
-        }}
-      >
-        <div className="slug-group-row">
-          <span className="slug-group-expand"><span className="arrow">▶</span></span>
-          <div className="slug-group-info">
-            <div className="slug-group-name">{group.name}</div>
-            <div className="slug-group-meta">
-              <span className={'slug-group-dot' + (group.hasRunning ? ' running' : '')} />
-              <span className="slug-group-count">{group.countText}</span>
-              {' ' + group.timeText}
-              {group.folder ? <span className="slug-group-folder" title={group.folder}>{group.folder}</span> : null}
-            </div>
-          </div>
-          <button
-            className="slug-group-archive-btn" title="Archive all sessions in group"
-            onClick={(e) => { e.stopPropagation(); void archiveGroupSessions(group.ordered.map(row => row.sessionId)); }}
-          >{htmlNodes(ICONS.archive(14))}</button>
-        </div>
-      </div>
+      <SlugHeader group={group} ui={ui} />
       <div className="slug-group-sessions">
         {group.hasPromoted ? (
           <>

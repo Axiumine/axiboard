@@ -58,9 +58,9 @@ function MergeView(props: MergeViewProps) {
     if (layout === 'split') {
       view = editor.createMergeViewer(el, original, modified, filename);
     } else {
-      const options: NonNullable<Parameters<typeof editor.createUnifiedMergeViewer>[4]> = defined({ readOnly, mergeControls, collapse });
+      const options: NonNullable<Parameters<typeof editor.createUnifiedMergeViewer>[3]> = defined({ filename, readOnly, mergeControls, collapse });
       if (initial.current.onDocChange) options.onDocChange = (update: ViewUpdate) => onDocChange.current?.(update);
-      view = editor.createUnifiedMergeViewer(el, original, modified, filename, options);
+      view = editor.createUnifiedMergeViewer(el, original, modified, options);
     }
     made.current = view;
     if (onReady) onReady(view);

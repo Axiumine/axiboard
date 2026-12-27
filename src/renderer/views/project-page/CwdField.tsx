@@ -49,9 +49,9 @@ export function CwdField({ className = '', ...props }: CwdFieldProps & { classNa
 }
 
 /** The field as an element of its own (legacy buildCwdField): the `.ws-cwd` div is the root's container. */
-export function buildCwdField(project: ShellProject, current: string | null | undefined, firstOptionLabel: string, extraOptions: CwdOption[] | null | undefined, onChange: (cwd: string | null) => void): HTMLElement {
+export function buildCwdField(props: CwdFieldProps): HTMLElement {
   const field = document.createElement('div');
   field.className = 'ws-cwd';
-  mountIsland(field, <CwdFieldParts project={project} current={current} firstOptionLabel={firstOptionLabel} extraOptions={extraOptions} onChange={onChange} />, { sync: true });
+  mountIsland(field, <CwdFieldParts {...props} />, { sync: true });
   return field;
 }

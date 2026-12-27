@@ -42,7 +42,7 @@ export interface ServerDef {
   id: string;
   label: string;
   languages: ServerLanguage[];
-  commands: ServerCommand[];
+  commands: [ServerCommand, ...ServerCommand[]];
   roots: string[];
   install: string;
   runsProjectCode: boolean;

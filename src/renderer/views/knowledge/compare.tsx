@@ -4,7 +4,7 @@
 // project-knowledge-analysis.js): compare_graphs between two folders of the project, such as a
 // worktree and its main checkout.
 import { memo } from 'react';
-import type { ReactNode, SubmitEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Comparison } from '../../../../shared/src/knowledge-model';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -47,6 +47,44 @@ export function KnCompareList({ title, items, kind }: CompareListProps) {
   );
 }
 
+/** What stands under the form: an error, the wait, or the symbols and calls one folder has and the other lacks. */
+function CompareResult({ d }: Readonly<{ d: CompareView }>) {
+  const r = d.result;
+  if (d.error) return <div className="kn-notice-error">{knErrorText(d.error)}</div>;
+  if (d.loading) return <div className="kn-loading">Comparing…</div>;
+  if (!r) return <div className="kn-empty">Pick the two folders, then Compare.</div>;
+  return (
+    <>
+      <div className="kn-results-meta">{`${pathBasename(d.base)}: ${knNumber(r.base.nodes)} nodes · ${pathBasename(d.target)}: ${knNumber(r.target.nodes)} nodes`}{r.partial ? <> · <span className="kn-error-text">partial: codebase-memory-mcp cut its lists short, so some symbols both have may show up as added and removed</span></> : null}</div>
+      <div className="kn-impact-grid">
+        <KnCompareList title={`Only in ${pathBasename(d.target)}`} items={r.addedNodes} kind="nodes" />
+        <KnCompareList title={`Only in ${pathBasename(d.base)}`} items={r.removedNodes} kind="nodes" />
+        <KnCompareList title="Calls added" items={r.addedEdges} kind="edges" />
+        <KnCompareList title="Calls removed" items={r.removedEdges} kind="edges" />
+      </div>
+    </>
+  );
+}
+
+/** The two folders the form holds, into the data. */
+function readCompareForm(d: CompareView, hostRef: KnowledgeViewProps['hostRef']): void {
+  d.base = hostRef.current?.querySelector<HTMLSelectElement>('[data-kn-field="base"]')?.value ?? d.base;
+  d.target = hostRef.current?.querySelector<HTMLSelectElement>('[data-kn-field="target"]')?.value ?? d.target;
+}
+
+/** Ask for the comparison of the two folders picked, and draw the page as it goes. */
+async function runCompare(projectId: string, d: CompareView, hostRef: KnowledgeViewProps['hostRef'], full: () => void): Promise<void> {
+  readCompareForm(d, hostRef);
+  if (d.base === d.target) return;
+  d.loading = true;
+  d.error = null;
+  full();
+  const res = await knCall('knowledgeCompare', projectId, d.base, d.target, { limit: 1000 });
+  d.loading = false;
+  if (res?.error) d.error = res.error; else d.result = KnowledgeModel.compareModel(res);
+  if (viewConnected(hostRef)) full();
+}
+
 const ComparePageView = memo(function ComparePageView({ project, state: s, hostRef, full }: KnowledgeViewProps & { full: (sync?: boolean) => void }) {
   const d = knCompareState(s);
   const indexed = (s.status?.folders || []).filter(f => f.indexed);
@@ -56,46 +94,19 @@ const ComparePageView = memo(function ComparePageView({ project, state: s, hostR
   if (!indexed.some(f => f.path === d.base)) d.base = (indexed[0] as { path: string }).path;
   if (!indexed.some(f => f.path === d.target) || d.target === d.base) d.target = ((indexed.find(f => f.path !== d.base) || indexed[1]) as { path: string }).path;
   const options = (sel: string | null) => indexed.map(f => <KnOpt key={f.path} value={f.path} label={pathBasename(f.path)} selected={f.path === sel} />);
-  const r = d.result;
-  let content: ReactNode;
-  if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
-  else if (d.loading) content = <div className="kn-loading">Comparing…</div>;
-  else if (!r) content = <div className="kn-empty">Pick the two folders, then Compare.</div>;
-  else {
-    content = (
-      <>
-        <div className="kn-results-meta">{`${pathBasename(d.base)}: ${knNumber(r.base.nodes)} nodes · ${pathBasename(d.target)}: ${knNumber(r.target.nodes)} nodes`}{r.partial ? <> · <span className="kn-error-text">partial: codebase-memory-mcp cut its lists short, so some symbols both have may show up as added and removed</span></> : null}</div>
-        <div className="kn-impact-grid">
-          <KnCompareList title={`Only in ${pathBasename(d.target)}`} items={r.addedNodes} kind="nodes" />
-          <KnCompareList title={`Only in ${pathBasename(d.base)}`} items={r.removedNodes} kind="nodes" />
-          <KnCompareList title="Calls added" items={r.addedEdges} kind="edges" />
-          <KnCompareList title="Calls removed" items={r.removedEdges} kind="edges" />
-        </div>
-      </>
-    );
-  }
-  const onSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    d.base = hostRef.current?.querySelector<HTMLSelectElement>('[data-kn-field="base"]')?.value ?? d.base;
-    d.target = hostRef.current?.querySelector<HTMLSelectElement>('[data-kn-field="target"]')?.value ?? d.target;
-    if (d.base === d.target) return;
-    d.loading = true;
-    d.error = null;
-    full();
-    const res = await knCall('knowledgeCompare', project.id, d.base, d.target, { limit: 1000 });
-    d.loading = false;
-    if (res?.error) d.error = res.error; else d.result = KnowledgeModel.compareModel(res);
-    if (viewConnected(hostRef)) full();
+    void runCompare(project.id, d, hostRef, full);
   };
   return (
     <div className="kn-page">
-      <form className="kn-search-bar" data-kn-form="" onSubmit={(e) => { void onSubmit(e); }}>
+      <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
         <select className="ws-select" data-kn-field="base" aria-label="From">{options(d.base)}</select>
         <span className="kn-arrow">→</span>
         <select className="ws-select" data-kn-field="target" aria-label="To">{options(d.target)}</select>
         <button type="submit" className="ws-btn ws-btn--primary">Compare</button>
       </form>
-      {content}
+      <CompareResult d={d} />
     </div>
   );
 });

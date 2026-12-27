@@ -120,7 +120,7 @@ test('a piece with no body, no upload or an offset that is not one is no piece',
   const dir = project(t);
   const uploadsDir = project(t);
   const trash = async () => {};
-  const upload = (piece) => files.uploadProjectFileChunk(dir, '', 'a.bin', piece, { uploadsDir, trash });
+  const upload = (piece) => files.uploadProjectFileChunk({ projectPath: dir, folderRelative: '', name: 'a.bin' }, piece, { uploadsDir, trash });
   assert.deepEqual(await upload(null), { ok: false, error: 'Invalid upload' });
   for (const offset of [-1, 1.5, undefined]) {
     assert.deepEqual(await upload({ upload: 'ffffffffffffffff01', offset }), { ok: false, error: 'Invalid upload' });

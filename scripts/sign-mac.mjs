@@ -77,10 +77,11 @@ const signBundle = (options) => {
  * What electron-builder would sign with, but for two: it knows only the app and "everything in it". Electron's helpers get
  * the entitlements of the app, since a helper is what asks the system for the microphone; the program that sees the screen
  * gets none, and the hardened runtime in any build.
- * @param {import('@electron/osx-sign').SignOptions} options
+ * @param {import('@electron/osx-sign').SignOptions} wanted
  * @returns {import('@electron/osx-sign').SignOptions}
  */
-function eachAsItIs({ optionsForFile, ...options }) {
+function eachAsItIs(wanted) {
+  const { optionsForFile, ...options } = wanted;
   if (!optionsForFile) return options;
   const name = basename(options.app, '.app');
   const helpers = `${options.app}/Contents/Frameworks/${name} Helper`;

@@ -159,6 +159,40 @@ type CodeEditorView = EditorView & { _wrapCompartment?: Compartment };
 /** Where an editor goes. */
 type EditorParent = Element | DocumentFragment;
 
+/** What a read-only editor has in place of what edits. */
+function readOnlyExtensions(): Extension[] {
+  return [
+    EditorView.editable.of(false),
+    EditorState.readOnly.of(true),
+    focusableText,
+    // Moving acts on every cursor, as in an editable editor.
+    keymap.of([...foldKeymap, ...standardKeymap]),
+  ];
+}
+
+/** What edits: undo, indentation and brackets on typing, suggestions, the commands on lines and case. */
+function editableExtensions(language: string, onChange: ChangeHandler | null): Extension[] {
+  return [
+    history(),
+    indentOnInput(),
+    closeBrackets(),
+    dropCursor(),
+    autocompletion({ activateOnTyping: language !== 'Markdown', maxRenderedOptions: 80, override: [mergedCompletions] }),
+    wordCompletions,
+    keymap.of([
+      ...closeBracketsKeymap,
+      { key: 'Tab', run: acceptCompletion },
+      indentWithTab,
+      ...defaultKeymap,
+      ...historyKeymap,
+      ...foldKeymap,
+    ]),
+    textCommandsKeymap,
+    formatKeymap,
+    docChangeListener(onChange),
+  ];
+}
+
 /**
  * Everything an editor has. `filename` picks the language (`language`
  * 'markdown' forces Markdown, as the Plans and Notes editors do); `doc` is
@@ -215,35 +249,7 @@ function editorExtensions({
     themeExtensions(),
     wrapCompartment.of(wrap ? EditorView.lineWrapping : []),
   ] as Extension[];
-  if (readOnly) {
-    extensions.push(
-      EditorView.editable.of(false),
-      EditorState.readOnly.of(true),
-      focusableText,
-      // Moving acts on every cursor, as in an editable editor.
-      keymap.of([...foldKeymap, ...standardKeymap]),
-    );
-  } else {
-    extensions.push(
-      history(),
-      indentOnInput(),
-      closeBrackets(),
-      dropCursor(),
-      autocompletion({ activateOnTyping: name !== 'Markdown', maxRenderedOptions: 80, override: [mergedCompletions] }),
-      wordCompletions,
-      keymap.of([
-        ...closeBracketsKeymap,
-        { key: 'Tab', run: acceptCompletion },
-        indentWithTab,
-        ...defaultKeymap,
-        ...historyKeymap,
-        ...foldKeymap,
-      ]),
-      textCommandsKeymap,
-      formatKeymap,
-      docChangeListener(onChange),
-    );
-  }
+  extensions.push(...(readOnly ? readOnlyExtensions() : editableExtensions(name, onChange)));
   return { extensions, wrapCompartment };
 }
 
@@ -335,15 +341,25 @@ function createMergeViewer(parent: EditorParent, originalContent: string, modifi
   return createCodeEditor(parent, { doc: modifiedContent, filename, merge: { original: originalContent, layout: 'split' } });
 }
 
+/** What createUnifiedMergeViewer is given besides the two texts. */
+interface UnifiedMergeOptions {
+  /** Picks the language; a panel without a file has none to give. */
+  filename: string | undefined;
+  readOnly?: boolean;
+  mergeControls?: boolean;
+  onDocChange?: ChangeHandler | null;
+  collapse?: boolean;
+}
+
 /**
  * The changes from `originalContent` to `modifiedContent` in one column. With
  * `readOnly` false the text can be edited; `mergeControls` (on by default when
  * editable) puts accept and reject buttons on each change, and `onDocChange`
  * hears every edit. `collapse` false shows the unchanged lines too.
  */
-function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, filename?: string, {
-  readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true,
-}: { readOnly?: boolean; mergeControls?: boolean; onDocChange?: ChangeHandler | null; collapse?: boolean } = {}): CodeEditorView {
+function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, {
+  filename, readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true,
+}: UnifiedMergeOptions): CodeEditorView {
   return createCodeEditor(parent, {
     doc: modifiedContent,
     filename,

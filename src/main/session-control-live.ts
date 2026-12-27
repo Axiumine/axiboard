@@ -1,102 +1,70 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How Axiboard's tools (session-control.js) follow live sessions: the id a
-// session has now, its state, and the calls that wait for it.
+// session has now, its state, and the calls that wait for it (session-control-wait.ts).
 //
 // Everything here is kept in memory only. After a restart the database and the
 // live sessions have the current ids, and a session herdr-core kept running
 // counts as having worked.
-//
-// An OpenCode session's terminal can miss a subagent's work or question, and
-// its agent runs in OpenCode's service: a wait for "idle" also asks the service
-// (agentState, design 5c) before it calls such a session done.
+
+import { waitForDone } from './session-control-wait';
+import type { FollowedSession, LiveSessionState, LiveSessionsOptions, Look, SessionStateName, WaitOptions } from './session-control-live-types';
+
+export type { FollowedSession, LiveSessionState, SessionStateName };
 
 const ID_CHANGES = new Set(['session-detected', 'session-forked']);
 const WORK = new Set(['cli-busy-state', 'cli-subagent-state']);
 const FOLLOWED = new Set([...ID_CHANGES, ...WORK, 'terminal-notification', 'process-exited']);
 const isId = (value: unknown): value is string => typeof value === 'string' && value !== '';
-// How soon the service is asked again when it said that a session works, or did not answer.
-const AGENT_RECHECK_MS = 2000;
 
-/** The session-states.js entry of a live session. */
-export interface LiveSessionState {
-  busy?: boolean;
-  subagents?: boolean;
-  starting?: boolean;
-  attention?: boolean;
-  /** A question of Axiboard's waits for the user: OpenCode's service only sees a tool at work. */
-  confirming?: boolean;
-  exited?: boolean;
-}
-
-/** What OpenCode's service says a session does. */
-export type AgentAnswer = string | null | undefined;
-
-export type SessionStateName = 'starting' | 'working' | 'waiting' | 'idle' | 'exited' | 'closed';
-
-export interface Look {
-  state: SessionStateName;
-  hasWorked: boolean;
-}
-
-type Timer = ReturnType<typeof setTimeout>;
-
-/** A session followed while a call runs: its id is always the current one. */
-export interface FollowedSession {
-  id: string;
-  release: () => void;
-}
-
-interface WaitOptions {
-  until?: string;
-  seconds: number;
-  signal?: AbortSignal;
-}
-
-export interface WaitResult {
-  done: { sessionId: string; state: SessionStateName }[];
-  pending: string[];
-  timedOut: boolean;
-}
-
-export interface LiveSessionsOptions {
-  liveState: (id: string) => LiveSessionState | null | undefined;
-  agentState?: (id: string) => Promise<AgentAnswer> | null | undefined;
-  setTimer?: (callback: () => void, ms: number) => Timer;
-  clearTimer?: (timer: Timer | undefined) => void;
-}
-
-/** Is a session, as `look` sees it, what a wait is for? A question asked before any work is not. */
-function isDone({ state, hasWorked }: Look, until: string | undefined): boolean {
-  if (state === 'exited' || state === 'closed') return true;
-  return until === 'idle' && hasWorked && (state === 'idle' || state === 'waiting');
-}
-
-/** Does a wait for this ask the service about a session in this state? */
-const asksService = (until: string | undefined, state: SessionStateName): boolean => until === 'idle' && (state === 'idle' || state === 'waiting');
-
-/**
- * The service's answer applied to what the terminal says, for a wait: the
- * session as done, or null while it is not. Null from the service (no service
- * at all) leaves the terminal to say it; an error is never idle.
- */
-function withAgent<T extends { state: SessionStateName }>(answer: AgentAnswer, seen: T): T | null {
-  if (answer === null || answer === 'idle') return seen;
-  if (answer === 'waiting') return { ...seen, state: 'waiting' };
-  return null;
-}
-
-/**
- * `liveState(id)` is the session-states.js entry of a live session's current id, or null.
- * `agentState(id)` is what OpenCode's service says a session does: a promise of 'working',
- * 'waiting', 'idle', 'unknown' or null, or null at once for a session it does not cover.
- */
-export function createLiveSessions({ liveState, agentState = () => null, setTimer = setTimeout, clearTimer = clearTimeout }: LiveSessionsOptions) {
-  const newIds = new Map<string, string>(); // old id → the id its session has now, however many changes ago
-  const followed = new Set<FollowedSession>(); // what `follow` returned and is not released yet
+/** What has been seen of each session: whether it runs, and whether it has worked. */
+function createWorkLog(liveState: LiveSessionsOptions['liveState']) {
   const started = new Set<string>(); // sessions this run started that have not ended
   const worked = new Set<string>(); // sessions seen at work that have not ended
-  const rechecks = new Set<(changedId?: string | null) => void>(); // one function for each wait in progress, given the session an event is about
+
+  function isRunning(id: string): boolean {
+    const session = liveState(id);
+    return !!session && !session.exited;
+  }
+
+  /**
+   * A session's state, and whether it has worked since it opened. Only one this
+   * run started, or that still waits for its real id, can be yet to work: for
+   * any other (one herdr-core kept, say) its first work may be long past, and
+   * waiting for it would never end.
+   */
+  function look(id: string): Look {
+    const session = liveState(id);
+    if (!session) return { state: 'closed', hasWorked: true };
+    if (session.exited) return { state: 'exited', hasWorked: true };
+    const working = session.busy || session.subagents;
+    if (working) worked.add(id);
+    const hasWorked = worked.has(id) || !(started.has(id) || session.starting);
+    if (session.attention) return { state: 'waiting', hasWorked };
+    if (working) return { state: 'working', hasWorked };
+    return { state: hasWorked ? 'idle' : 'starting', hasWorked };
+  }
+
+  return {
+    isRunning,
+    look,
+    stateOf: (id: string): SessionStateName => look(id).state,
+    started: (id: string): void => { if (isRunning(id)) started.add(id); },
+    worked: (id: string): void => { worked.add(id); },
+    /** What ended is forgotten: reopened, it is not one we started. */
+    ended: (id: string): void => {
+      started.delete(id);
+      worked.delete(id);
+    },
+    /** What is kept by session id: a session that changes id keeps it. */
+    known: [started, worked],
+  };
+}
+
+/** The id each session has now, and the sessions the calls follow. */
+function createSessionIds(liveState: LiveSessionsOptions['liveState'], known: Set<string>[]) {
+  const newIds = new Map<string, string>(); // old id → the id its session has now, however many changes ago
+  const followed = new Set<FollowedSession>(); // what `follow` returned and is not released yet
 
   /**
    * The id a session has now, given any id it had. An id that is live is never
@@ -126,140 +94,29 @@ export function createLiveSessions({ liveState, agentState = () => null, setTime
     newIds.set(from, to);
     newIds.delete(to);
     for (const session of followed) if (session.id === from) session.id = to;
-    for (const known of [started, worked]) if (known.delete(from)) known.add(to);
+    for (const ids of known) if (ids.delete(from)) ids.add(to);
   }
 
-  function isRunning(id: string): boolean {
-    const session = liveState(id);
-    return !!session && !session.exited;
-  }
+  return { currentId, follow, changeId };
+}
+
+/**
+ * `liveState(id)` is the session-states.js entry of a live session's current id, or null.
+ * `agentState(id)` is what OpenCode's service says a session does: a promise of 'working',
+ * 'waiting', 'idle', 'unknown' or null, or null at once for a session it does not cover.
+ */
+export function createLiveSessions({ liveState, agentState = () => null, setTimer = setTimeout, clearTimer = clearTimeout }: LiveSessionsOptions) {
+  const rechecks = new Set<(changedId?: string | null) => void>(); // one function for each wait in progress, given the session an event is about
+  const work = createWorkLog(liveState);
+  const { currentId, follow, changeId } = createSessionIds(liveState, work.known);
+  const sources = { liveState, agentState, setTimer, clearTimer };
+  const waitFor = (ids: string[], options: WaitOptions) => waitForDone(sources, { follow, look: work.look, rechecks }, ids, options);
 
   /** Remember that this run started a session; returns its current id. It may have ended already. */
   function noteStarted(launchedId: string): string {
     const id = currentId(launchedId);
-    if (isRunning(id)) started.add(id);
+    work.started(id);
     return id;
-  }
-
-  /**
-   * A session's state, and whether it has worked since it opened. Only one this
-   * run started, or that still waits for its real id, can be yet to work: for
-   * any other (one herdr-core kept, say) its first work may be long past, and
-   * waiting for it would never end.
-   */
-  function look(id: string): Look {
-    const session = liveState(id);
-    if (!session) return { state: 'closed', hasWorked: true };
-    if (session.exited) return { state: 'exited', hasWorked: true };
-    const working = session.busy || session.subagents;
-    if (working) worked.add(id);
-    const hasWorked = worked.has(id) || !(started.has(id) || session.starting);
-    if (session.attention) return { state: 'waiting', hasWorked };
-    if (working) return { state: 'working', hasWorked };
-    return { state: hasWorked ? 'idle' : 'starting', hasWorked };
-  }
-
-  function stateOf(id: string): SessionStateName {
-    return look(id).state;
-  }
-
-  /**
-   * Wait until at least one of these sessions is done, or the time is up:
-   * { done: [{ sessionId, state }], pending: [id], timedOut }, with current ids
-   * and each session once. Resolves null when `signal` is aborted.
-   */
-  function waitFor(ids: string[], { until, seconds, signal }: WaitOptions): Promise<WaitResult | null> {
-    const targets = ids.map(id => follow(id));
-    const answers = new Map<string, { answer?: AgentAnswer }>(); // current id → { answer } from the service since its last event; no answer while asked
-    const later = new Set<Timer>(); // the timers that ask again
-    let isOver = false;
-    let recheck = () => {};
-
-    /** Ask the service about a session the terminal calls done. False when it does not cover it. */
-    function ask(sessionId: string): boolean {
-      const asking = agentState(sessionId);
-      if (!asking) return false;
-      const entry: { answer?: AgentAnswer } = {};
-      answers.set(sessionId, entry);
-      Promise.resolve(asking).catch(() => 'unknown').then((answer) => {
-        if (isOver || answers.get(sessionId) !== entry) return;
-        entry.answer = answer ?? null;
-        if (!withAgent(entry.answer, { state: 'idle' as SessionStateName })) {
-          const timer = setTimer(() => {
-            later.delete(timer);
-            if (answers.get(sessionId) === entry) answers.delete(sessionId);
-            recheck();
-          }, AGENT_RECHECK_MS);
-          later.add(timer);
-        }
-        recheck();
-      });
-      return true;
-    }
-
-    /**
-     * A session the terminal calls done, as the service sees it: done, or null.
-     * At the end of the time no answer is waited for: one the service covers
-     * and has not confirmed is pending.
-     */
-    function confirmed<T extends Look & { sessionId: string }>(session: T, isFinal: boolean): T | null {
-      if (!asksService(until, session.state) || liveState(session.sessionId)?.confirming) return session;
-      const known = answers.get(session.sessionId);
-      if (known) return 'answer' in known ? withAgent(known.answer, session) : null;
-      if (!isFinal) return ask(session.sessionId) ? null : session;
-      const asking = agentState(session.sessionId);
-      if (asking) Promise.resolve(asking).catch(() => {}); // too late to wait for
-      return asking ? null : session;
-    }
-
-    function check(isFinal = false): WaitResult {
-      const currentIds = [...new Set(targets.map(target => target.id))];
-      const sessions = currentIds.map(sessionId => ({ sessionId, ...look(sessionId) }));
-      const done = sessions.filter(session => isDone(session, until))
-        .map(session => confirmed(session, isFinal)).filter((session): session is NonNullable<typeof session> => Boolean(session));
-      const isDoneId = new Set(done.map(session => session.sessionId));
-      return {
-        done: done.map(({ sessionId, state }) => ({ sessionId, state })),
-        pending: sessions.filter(session => !isDoneId.has(session.sessionId)).map(session => session.sessionId),
-        timedOut: done.length === 0,
-      };
-    }
-
-    return new Promise<WaitResult | null>((resolve, reject) => {
-      let timer: Timer | undefined = undefined;
-      const end = <T>(settle: (value: T) => void, value: T): void => {
-        isOver = true;
-        clearTimer(timer);
-        for (const asking of later) clearTimer(asking);
-        signal?.removeEventListener('abort', onAbort);
-        rechecks.delete(afterEvent);
-        for (const target of targets) target.release();
-        settle(value);
-      };
-      // An error ends this wait only: it must not reach the event or the timer.
-      const endIf = (isOverNow: (result: WaitResult) => boolean, isFinal?: boolean): void => {
-        if (isOver) return;
-        try {
-          const result = check(isFinal);
-          if (isOverNow(result)) end(resolve, result);
-        } catch (err) {
-          end(reject, err);
-        }
-      };
-      recheck = () => endIf(result => result.done.length > 0);
-      // What the service said before a session's new event is not what it does now.
-      const afterEvent = (changedId?: string | null): void => {
-        if (changedId) answers.delete(changedId);
-        recheck();
-      };
-      const onAbort = () => end(resolve, null);
-
-      if (signal?.aborted) { onAbort(); return; }
-      signal?.addEventListener('abort', onAbort);
-      rechecks.add(afterEvent);
-      timer = setTimer(() => endIf(() => true, true), seconds * 1000);
-      recheck();
-    });
   }
 
   /** Every event of the app (broadcast.js) comes through here; most are not about this. */
@@ -271,16 +128,12 @@ export function createLiveSessions({ liveState, agentState = () => null, setTime
       changeId(id, value);
     } else {
       current = currentId(id);
-      if (WORK.has(channel) && value) worked.add(current);
-      // Sent under two ids for one session, and the old one may be another's by
-      // now. What ended is forgotten: reopened, it is not one we started.
-      if (channel === 'process-exited' && !isRunning(current)) {
-        started.delete(current);
-        worked.delete(current);
-      }
+      if (WORK.has(channel) && value) work.worked(current);
+      // Sent under two ids for one session, and the old one may be another's by now.
+      if (channel === 'process-exited' && !work.isRunning(current)) work.ended(current);
     }
     for (const recheck of [...rechecks]) recheck(current);
   }
 
-  return { currentId, follow, isRunning, noteStarted, stateOf, waitFor, onEvent };
+  return { currentId, follow, isRunning: work.isRunning, noteStarted, stateOf: work.stateOf, waitFor, onEvent };
 }

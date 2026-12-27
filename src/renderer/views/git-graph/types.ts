@@ -261,6 +261,13 @@ export type GgHeadView = Partial<Pick<GgState, 'headBranchName' | 'headHash' | '
 /** The tab body the view paints into (the Git workspace's body). */
 export type GgBody = HTMLElement;
 
+/** What the tab's functions act on: the project, its tab's state and the body it is painted into. */
+export interface GgCtx {
+  project: GgProject;
+  state: GgState;
+  body: GgBody;
+}
+
 export interface GgStash {
   hash: string;
   baseCommitHash?: string;
@@ -442,4 +449,26 @@ export interface GgApiResult {
   repositories?: GgRepo[];
   projectFolder?: GgProjectFolder | null;
   [key: string]: unknown;
+}
+
+/** Either place the data of a repository lives: the state itself, or its slice. */
+export type GgView = GgState | GgSlice;
+
+/** What gitGraphSaveUiPrefs remembers of a project's tab. */
+export interface GgUiPrefs {
+  selectedRepo?: string | null;
+  selectedRepos?: unknown;
+  columns?: Record<string, boolean>;
+  columnWidths?: Record<string, number>;
+  branchSelection?: string | string[];
+  tagSelection?: string | string[];
+  refSort?: string;
+  showRemoteBranches?: boolean;
+  order?: string;
+  findOpen?: boolean;
+}
+
+export interface GgPillOptions {
+  combineLocalAndRemote?: boolean;
+  headBranchName?: string | null;
 }

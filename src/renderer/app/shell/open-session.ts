@@ -73,18 +73,9 @@ function injectPending(session: AppSession & { projectPath: string }, folder: st
   projectHelpers().injectPendingIntoTree(session);
 }
 
-async function launchNewSessionNow(
-  project: LaunchProject,
-  sessionOptions?: Rec | null,
-  { focus = true, onFailed }: LaunchNewSessionOptions = {},
-): Promise<string | undefined> {
-  // A temporary id. Claude is told to use it (--session-id); codex cannot be,
-  // so main watches for its transcript and sends session-detected with the real
-  // one, which re-keys everything below.
-  const sessionId = crypto.randomUUID();
-  const projectPath = project.projectPath;
-  const runtime = sessionOptions?.runtime || 'claude';
-  const session: AppSession & { projectPath: string } = {
+/** The row of a session about to start, until its transcript gives it its own. */
+function newSessionRow(sessionId: string, projectPath: string, runtime: AppSession['runtime']): AppSession & { projectPath: string } {
+  return {
     sessionId,
     summary: 'New session',
     firstPrompt: '',
@@ -97,10 +88,10 @@ async function launchNewSessionNow(
     modified: new Date().toISOString(),
     created: new Date().toISOString(),
   };
+}
 
-  // Launched from a project (or one of its tracks): main files the session
-  // there when it spawns, and the Projects tab shows it right away.
-  const options = launchOptionsOf(project, sessionOptions);
+/** Where the new row is filed: the project and track it was launched from, and the scheduled task that started it. */
+function fileSessionRow(session: AppSession, project: LaunchProject, options: ReturnType<typeof launchOptionsOf>): void {
   if (project.projectId) {
     session.projectId = project.projectId;
     session.trackId = project.trackId || null;
@@ -111,6 +102,24 @@ async function launchNewSessionNow(
     session.scheduleId = options.scheduleId;
     session.scheduledAt = new Date().toISOString();
   }
+}
+
+async function launchNewSessionNow(
+  project: LaunchProject,
+  sessionOptions?: Rec | null,
+  { focus = true, onFailed }: LaunchNewSessionOptions = {},
+): Promise<string | undefined> {
+  // A temporary id. Claude is told to use it (--session-id); codex cannot be,
+  // so main watches for its transcript and sends session-detected with the real
+  // one, which re-keys everything below.
+  const sessionId = crypto.randomUUID();
+  const projectPath = project.projectPath;
+  const session = newSessionRow(sessionId, projectPath, sessionOptions?.runtime || 'claude');
+
+  // Launched from a project (or one of its tracks): main files the session
+  // there when it spawns, and the Projects tab shows it right away.
+  const options = launchOptionsOf(project, sessionOptions);
+  fileSessionRow(session, project, options);
   rememberLaunchSpec(sessionId, project, options);
 
   // Track as pending (no .jsonl yet), with its launch: a start that fails is made again as this one.

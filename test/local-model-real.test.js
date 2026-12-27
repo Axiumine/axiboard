@@ -19,7 +19,7 @@ const { whyRefused } = require(srcPaths.file('src/common/shortcuts/app-commands'
 const { LocalModel } = require(srcPaths.file('src/main/local-model/service'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
 const { meaningOf } = require(srcPaths.file('src/main/voice/meaning'));
-const { messageIn } = require(srcPaths.file('src/main/voice/message-words'));
+const { messageToSession } = require(srcPaths.file('src/main/voice/message-words'));
 const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 const { plain } = require(srcPaths.file('src/main/voice/words'));
 
@@ -134,7 +134,7 @@ function setUp(t) {
     const began = Date.now();
     const audience = { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {}, look: () => {} };
     // As the app does (immediate.ts): what is told to a session by its name goes to no model.
-    const told = await messageIn(said, app.finder);
+    const told = await messageToSession(said, app.finder);
     if (told && told.is !== 'message') return { calls: [], done: [], asked: [], ms: 0, way: 'message', outcome: 'the user is asked which session it is for, or what to say' };
     await (told ? thinking.send(told.message, { text: said, by: 'hand' }, audience) : thinking.ask({ text: said, by: 'hand' }, audience));
     const ms = Date.now() - began;

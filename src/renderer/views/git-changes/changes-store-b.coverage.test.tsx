@@ -76,7 +76,7 @@ test('staging files holds the list busy meanwhile, asks main, and reads the repo
   const { store, state, body } = setup();
   const { calls } = api();
   const repo = repoOf([change('a.ts')]);
-  const done = gitStageFiles(store, repo, [change('a.ts'), change('a.ts')], true);
+  const done = gitStageFiles(store, repo, [change('a.ts'), change('a.ts')], { stage: true });
   expect(state.busy).toBe(true);
   expect(body.classList.contains('is-busy')).toBe(true);
   await done;
@@ -89,36 +89,36 @@ test('staging files holds the list busy meanwhile, asks main, and reads the repo
 test('unstaging a renamed file names its old path too', async () => {
   const { store } = setup();
   const { calls } = api();
-  await gitStageFiles(store, repoOf([]), [change('new.ts', { oldPath: 'old.ts' }), change('b.ts', { oldPath: 'b0.ts' })], false);
+  await gitStageFiles(store, repoOf([]), [change('new.ts', { oldPath: 'old.ts' }), change('b.ts', { oldPath: 'b0.ts' })], { stage: false });
   expect(calls[0]?.[3]).toEqual(['new.ts', 'old.ts', 'b.ts', 'b0.ts']);
-  await gitStageFiles(store, repoOf([]), [change('new.ts', { oldPath: 'old.ts' })], true);
+  await gitStageFiles(store, repoOf([]), [change('new.ts', { oldPath: 'old.ts' })], { stage: true });
   expect(calls.find(call => call[0] === 'stage' && call[4] === true)?.[3]).toEqual(['new.ts']);
 });
 
 test('staging nothing, or while another action runs, does nothing', async () => {
   const { store, state } = setup();
   const { calls } = api();
-  await gitStageFiles(store, repoOf([]), [], true);
+  await gitStageFiles(store, repoOf([]), [], { stage: true });
   state.busy = true;
-  await gitStageFiles(store, repoOf([]), [change('a.ts')], true);
+  await gitStageFiles(store, repoOf([]), [change('a.ts')], { stage: true });
   expect(calls).toEqual([]);
 });
 
 test('a refusal is told, unless it is a stale partial stage, which is noted over the diff', async () => {
   const { store, state } = setup();
   api({ stage: { ok: false, error: 'locked' } });
-  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], true);
+  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], { stage: true });
   expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('locked');
   api({ stage: { ok: false } });
-  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], true);
+  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], { stage: true });
   expect(alerts.alertOnTarget).toHaveBeenLastCalledWith('Git could not do this.');
   alerts.alertOnTarget.mockClear();
   api({ stage: { ok: false, code: 'STALE', error: 'The file changed' } });
-  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], true);
+  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], { stage: true });
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
   expect(store.staleNote).toBe('The file changed');
   api({ stage: { ok: false, code: 'STALE' } });
-  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], true);
+  await gitStageFiles(store, repoOf([change('a.ts')]), [change('a.ts')], { stage: true });
   expect(store.staleNote).toBe('');
   expect(state.busy).toBe(false);
 });
@@ -126,7 +126,7 @@ test('a refusal is told, unless it is a stale partial stage, which is noted over
 test('a call that throws is told as a refusal', async () => {
   const { store } = setup();
   api({ stage: new Error('no main') });
-  await gitStageFiles(store, repoOf([]), [change('a.ts')], true);
+  await gitStageFiles(store, repoOf([]), [change('a.ts')], { stage: true });
   expect(alerts.alertOnTarget).toHaveBeenCalledWith('no main');
 });
 
@@ -134,9 +134,9 @@ test('the file that was selected is remembered by its place in the list the stag
   const { store, state } = setup();
   api();
   const repo = repoOf([change('a.ts'), change('b.ts'), change('c.ts', { indexStatus: 'M', worktreeStatus: ' ' })]);
-  await gitStageFiles(store, repo, [change('b.ts')], true, { side: 'unstaged', change: change('b.ts') });
+  await gitStageFiles(store, repo, [change('b.ts')], { stage: true, item: { side: 'unstaged', change: change('b.ts') } });
   expect(state.selectionHint.get('/r')).toEqual({ side: 'unstaged', path: 'b.ts', index: 1 });
-  await gitStageFiles(store, repo, [change('zzz.ts')], true, { side: 'unstaged', change: change('zzz.ts') });
+  await gitStageFiles(store, repo, [change('zzz.ts')], { stage: true, item: { side: 'unstaged', change: change('zzz.ts') } });
   expect(state.selectionHint.get('/r')).toEqual({ side: 'unstaged', path: 'zzz.ts', index: 0 });
 });
 
@@ -147,7 +147,7 @@ test('staging lines asks main for the chosen lines of the diff that was read, an
   const { calls } = api();
   const repo = repoOf([change('a.ts')]);
   state.picked.set('/r\0unstaged\0a.ts', { diffId: 'd', lines: new Set([1]) });
-  await gitStageLines(store, repo, item('unstaged'), { diffId: 'd9' }, [3, 4]);
+  await gitStageLines(store, repo, item('unstaged'), { cached: { diffId: 'd9' }, lines: [3, 4] });
   expect(calls[0]).toEqual(['lines', store.project.id, '/r', 'a.ts', 'unstaged', 'd9', [3, 4]]);
   expect(state.picked.size).toBe(0);
   expect(state.busy).toBe(false);
@@ -157,13 +157,13 @@ test('staging no lines, or while busy, does nothing; a refusal keeps what was pi
   const { store, state } = setup();
   const { calls } = api({ lines: { ok: false, error: 'stale' } });
   const repo = repoOf([change('a.ts')]);
-  await gitStageLines(store, repo, item('unstaged'), {}, []);
+  await gitStageLines(store, repo, item('unstaged'), { cached: {}, lines: [] });
   state.busy = true;
-  await gitStageLines(store, repo, item('unstaged'), {}, [1]);
+  await gitStageLines(store, repo, item('unstaged'), { cached: {}, lines: [1] });
   expect(calls).toEqual([]);
   state.busy = false;
   state.picked.set('/r\0staged\0a.ts', { diffId: 'd', lines: new Set([1]) });
-  await gitStageLines(store, repo, item('staged'), {}, [1]);
+  await gitStageLines(store, repo, item('staged'), { cached: {}, lines: [1] });
   expect(state.picked.size).toBe(1);
   expect(alerts.alertOnTarget).toHaveBeenCalledWith('stale');
 });
@@ -171,7 +171,7 @@ test('staging no lines, or while busy, does nothing; a refusal keeps what was pi
 test('lines that throw are told as a refusal', async () => {
   const { store } = setup();
   api({ lines: new Error('lines failed') });
-  await gitStageLines(store, repoOf([]), item('unstaged'), {}, [1]);
+  await gitStageLines(store, repoOf([]), item('unstaged'), { cached: {}, lines: [1] });
   expect(alerts.alertOnTarget).toHaveBeenCalledWith('lines failed');
 });
 
@@ -258,7 +258,7 @@ test('the menu of a changed file offers stage, discard and ignore, in that order
   const { store } = setup();
   api({}, {});
   const repo = repoOf([change('a.ts', { status: 'untracked', indexStatus: '?', worktreeStatus: '?' })]);
-  const items = rowMenuItems(store, repo, 'unstaged', { path: 'a.ts', dir: false }, icons);
+  const items = rowMenuItems(store, repo, { side: 'unstaged', target: { path: 'a.ts', dir: false } }, icons);
   expect(label(items)).toEqual(['Stage Changes', 'Discard Changes…', '---', 'Add to .gitignore']);
   expect(items[0]).toMatchObject({ icon: '+' });
   expect(items[1]).toMatchObject({ icon: 'x', danger: true });
@@ -268,7 +268,7 @@ test('the menu of a staged file unstages it, and a tracked one can be ignored by
   const { store } = setup();
   api();
   const repo = repoOf([change('a.ts', { indexStatus: 'M', worktreeStatus: ' ' })]);
-  const items = rowMenuItems(store, repo, 'staged', { path: 'a.ts', dir: false }, icons);
+  const items = rowMenuItems(store, repo, { side: 'staged', target: { path: 'a.ts', dir: false } }, icons);
   expect(label(items)).toEqual(['Unstage Changes', '---', 'Add to .gitignore and Remove from Git…']);
   expect(items[0]).toMatchObject({ icon: '-' });
   expect(items[2]).toMatchObject({ danger: true });
@@ -278,16 +278,16 @@ test('the menu of a conflicted file marks it resolved and offers nothing to igno
   const { store } = setup();
   api();
   const repo = repoOf([change('a.ts', { status: 'conflicted', indexStatus: 'U', worktreeStatus: 'U' })]);
-  expect(label(rowMenuItems(store, repo, 'merge', { path: 'a.ts', dir: false }, icons))).toEqual(['Stage (Mark as Resolved)']);
+  expect(label(rowMenuItems(store, repo, { side: 'merge', target: { path: 'a.ts', dir: false } }, icons))).toEqual(['Stage (Mark as Resolved)']);
 });
 
 test('the menu offers only what the API can do, and nothing for a row with no change', () => {
   const { store } = setup();
   Object.assign(window, { api: {} });
   const repo = repoOf([change('a.ts')]);
-  expect(rowMenuItems(store, repo, 'unstaged', { path: 'a.ts', dir: false }, icons)).toEqual([]);
+  expect(rowMenuItems(store, repo, { side: 'unstaged', target: { path: 'a.ts', dir: false } }, icons)).toEqual([]);
   api({}, { ignoreProjectGitPaths: undefined });
-  expect(rowMenuItems(store, repo, 'staged', { path: 'a.ts', dir: false }, icons)).toEqual([]);
+  expect(rowMenuItems(store, repo, { side: 'staged', target: { path: 'a.ts', dir: false } }, icons)).toEqual([]);
 });
 
 test('the entries of the menu do what they say', async () => {
@@ -295,7 +295,7 @@ test('the entries of the menu do what they say', async () => {
   const { calls } = api();
   const repo = repoOf([change('dir/new.ts', { status: 'untracked', indexStatus: '?', worktreeStatus: '?' }), change('dir/old.ts')]);
   const target = { path: 'dir', dir: true };
-  const items = rowMenuItems(store, repo, 'unstaged', target, icons);
+  const items = rowMenuItems(store, repo, { side: 'unstaged', target }, icons);
   const [stage, discard, , ignore, untrack] = [0, 1, 2, 3, 4].map(index => items.at(index));
   stage?.onClick?.();
   await tick();
@@ -324,7 +324,7 @@ test('a side the lists do not know has no file to stage, and no place to land th
   const { store, state } = setup();
   api();
   const repo = repoOf([change('a.ts')]);
-  expect(rowMenuItems(store, repo, unchecked<never>('nowhere'), { path: 'a.ts', dir: false }, icons).map(entry => entry.label)).not.toContain('Stage Changes');
-  await gitStageFiles(store, repo, [change('a.ts')], true, { side: unchecked<never>('nowhere'), change: change('a.ts') });
+  expect(rowMenuItems(store, repo, { side: unchecked<never>('nowhere'), target: { path: 'a.ts', dir: false } }, icons).map(entry => entry.label)).not.toContain('Stage Changes');
+  await gitStageFiles(store, repo, [change('a.ts')], { stage: true, item: { side: unchecked<never>('nowhere'), change: change('a.ts') } });
   expect(state.selectionHint.get('/r')).toEqual({ side: 'nowhere', path: 'a.ts', index: 0 });
 });

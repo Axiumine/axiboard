@@ -59,7 +59,7 @@ function pairPhone(/** @type {{ auth: ReturnType<typeof createRemoteAuth>, port:
         if (!pending) throw new TypeError('the server answered before the hello');
         /** @type {Parameters<Protocol['phoneAnswer']>[0]} */
         const challenge = JSON.parse(data.toString());
-        const answer = protocol.phoneAnswer(challenge, pending, device, auth.identity().publicKey, code);
+        const answer = protocol.phoneAnswer(challenge, pending, { device, desktopPublicKey: auth.identity().publicKey, pairingCode: code });
         Object.assign(phone, { channel: answer.channel });
         ws.send(JSON.stringify(answer.message));
         return;

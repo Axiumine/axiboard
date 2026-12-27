@@ -11,7 +11,7 @@
 // stays in the control; the form writes a value into one only for "Use folder
 // default" and for a codex effort its model does not support.
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEvent, ReactElement } from 'react';
+import type { MouseEvent, ReactElement, RefObject } from 'react';
 import { mountIsland } from '../../app/mount';
 import { claudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
@@ -50,14 +50,32 @@ export interface SessionConfigFormProps {
   host?: Element;
 }
 
-export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps): ReactElement {
-  useSyncExternalStore(model.subscribe, model.getVersion);
-  const accounts = useValue(claudeAccounts);
-  const [revealed, setRevealed] = useState(false);
+type Selects = RefObject<Map<string, HTMLSelectElement>>;
+type EffortRow = Readonly<{ select: HTMLSelectElement; before: EffortLimit | undefined }>;
+
+/** The effort levels a model takes; null when the catalog does not say, and every level stays. */
+const effortsOf = (info: CodexModelInfo | undefined) => (info?.efforts?.length ? new Set<string>(info.efforts) : null);
+
+/** An effort row against the levels of the chosen model; a level it lacks goes back to Default. */
+function limitEffort(model: FormModel, field: Field, { select, before }: EffortRow, info: CodexModelInfo | undefined): EffortLimit {
+  const supported = effortsOf(info);
+  const limit: EffortLimit = { supported, note: before?.note ?? '', noteHidden: true };
+  const current = model.values[field.key];
+  if (!supported || !current || supported.has(String(current))) return limit;
+  const label = select.selectedOptions[0]?.textContent || String(current);
+  model.saved[field.key] = '';
+  model.values[field.key] = '';
+  select.value = '';
+  model.changed();
+  limit.note = `${info?.slug} does not support ${label}, so this is back to Default`;
+  limit.noteHidden = false;
+  return limit;
+}
+
+/** The model's catalog and what it does to the effort rows, and the model's suggestions. */
+function useCodexEfforts(model: FormModel, host: Element | undefined, selects: Selects) {
   const [catalogOptions, setCatalogOptions] = useState<CodexModelInfo[]>([]);
   const [limits, setLimits] = useState<Record<string, EffortLimit>>({});
-  const controls = useRef(new Map<string, Control>());
-  const selects = useRef(new Map<string, HTMLSelectElement>());
   const alive = useRef(false);
   const requested = useRef(false);
   const catalog = useRef<Map<unknown, CodexModelInfo> | null>(null);
@@ -66,7 +84,6 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
 
   const catalogField = model.fields.find(f => f.catalog === 'codex');
   const effortFields = model.fields.filter(f => f.modelField);
-  const listId = (field: Field): string => `session-config-${uid}-${field.key}`;
 
   // Codex's reasoning efforts depend on the model, and a scheduled run starts
   // with nobody watching. So levels the chosen model does not support are
@@ -78,20 +95,8 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
     for (const field of effortFields) {
       const select = selects.current.get(field.key);
       if (!select) continue;
-      const before = next[field.key];
       const info = byModel.get(model.values[present(field.modelField, 'modelField')]);
-      const supported = info?.efforts?.length ? new Set(info.efforts) : null;
-      const limit: EffortLimit = { supported, note: before?.note ?? '', noteHidden: true };
-      next[field.key] = limit;
-      const current = model.values[field.key];
-      if (!supported || !current || supported.has(String(current))) continue;
-      const label = select.selectedOptions[0]?.textContent || String(current);
-      model.saved[field.key] = '';
-      model.values[field.key] = '';
-      select.value = '';
-      model.changed();
-      limit.note = `${info?.slug} does not support ${label}, so this is back to Default`;
-      limit.noteHidden = false;
+      next[field.key] = limitEffort(model, field, { select, before: next[field.key] }, info);
     }
     limitsRef.current = next;
     setLimits(next);
@@ -114,22 +119,26 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
     }).catch(() => {});
   }, []);
 
-  const permissionButtons = (field: Field): ReactElement[] => {
-    const skip = !!model.values.dangerouslySkipPermissions;
-    const buttons = (field.choices || []).map(c => (
-      <button key={String(c.value)} type="button" className={`permission-option${!skip && model.values[field.key] === c.value ? ' selected' : ''}`} data-permission={c.value ?? ''}>
-        <span className="perm-name">{c.label}</span>
-        <span className="perm-desc">{c.desc}</span>
-      </button>
-    ));
-    buttons.push(
-      <button key="dangerous-skip" type="button" className={`permission-option dangerous${skip ? ' selected' : ''}`} data-permission="dangerous-skip">
-        <span className="perm-name">Dangerous Skip</span>
-        <span className="perm-desc">Skip all permission prompts</span>
-      </button>,
-    );
-    return buttons;
-  };
+  return { catalog, catalogField, effortFields, catalogOptions, limits, restrict };
+}
+
+type Efforts = ReturnType<typeof useCodexEfforts>;
+
+/** What a row is drawn from: the form, its accounts, the catalog and the row's handlers. */
+interface Rows {
+  model: FormModel;
+  uid: number;
+  accounts: ReadonlyArray<{ id: string; label: string }>;
+  efforts: Efforts;
+  setControl: (field: Field) => (el: Control | null) => void;
+  onInput: (field: Field) => (e: { currentTarget: Control }) => void;
+  onRowClick: (field: Field) => (e: MouseEvent<HTMLElement>) => void;
+}
+
+/** The controls of the rows, and what typing in them and clicking their rows does. */
+function useControls(model: FormModel, efforts: Efforts, selects: Selects) {
+  const controls = useRef(new Map<string, Control>());
+  const { catalog, catalogField, effortFields, restrict } = efforts;
 
   const setControl = (field: Field) => (el: Control | null): void => {
     if (el) controls.current.set(field.key, el); else controls.current.delete(field.key);
@@ -143,18 +152,22 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
     if (catalog.current && (field === catalogField || effortFields.includes(field))) restrict(catalog.current);
   };
 
+  /** "Use folder default": the row's value is the folder's again. */
+  const forget = (field: Field): void => {
+    model.forget(field);
+    // The permission grid is drawn from the values; every other row has its control.
+    if (field.type !== 'permission') {
+      const input = present(controls.current.get(field.key), field.key);
+      if (field.type === 'boolean' && isInput(input)) input.checked = !!model.values[field.key];
+      else input.value = text(model.values[field.key]);
+    }
+    model.changed();
+  };
+
   const onRowClick = (field: Field) => (e: MouseEvent<HTMLElement>): void => {
     const target = present(elementOf(e.target), 'clicked element');
-    if (target.closest('.session-config-reset')) {
-      model.forget(field);
-      // The permission grid is drawn from the values; every other row has its control.
-      if (field.type !== 'permission') {
-        const input = present(controls.current.get(field.key), field.key);
-        if (field.type === 'boolean' && isInput(input)) input.checked = !!model.values[field.key];
-        else input.value = text(model.values[field.key]);
-      }
-      model.changed();
-    } else {
+    if (target.closest('.session-config-reset')) forget(field);
+    else {
       const button = target.closest<HTMLElement>('[data-permission]');
       if (button) model.pickPermission(present(button.dataset.permission, 'data-permission'));
     }
@@ -162,76 +175,116 @@ export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps):
     if (catalog.current && field === catalogField) restrict(catalog.current);
   };
 
-  const control = (field: Field): ReactElement => {
-    const value = model.initial[field.key];
-    if (field.type === 'permission') return <div className="permission-grid">{permissionButtons(field)}</div>;
-    if (field.type === 'boolean') {
-      return (
-        <label className="settings-toggle">
-          <input type="checkbox" data-config-input="" ref={setControl(field)} defaultChecked={!!value} aria-label={text(field.label)} onInput={onInput(field)} />
-          <span className="settings-toggle-slider"></span>
-        </label>
-      );
-    }
-    if (field.accounts) {
-      return (
-        <select className="settings-select" data-config-input="" ref={setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={onInput(field)}>
-          <option value="">Automatic</option>
-          {accounts.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}
-          {value && !accounts.some(account => account.id === value) ? <option value={text(value)}>{text(value)}</option> : null}
-        </select>
-      );
-    }
-    if (field.type === 'select') {
-      const limit = limits[field.key];
-      return (
-        <select className="settings-select" data-config-input="" ref={setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={onInput(field)}>
-          {(field.choices || []).map(c => (
-            <option key={String(c.value)} value={text(c.value)} disabled={!!limit?.supported && text(c.value) !== '' && !limit.supported.has(text(c.value))}>{c.label}</option>
-          ))}
-        </select>
-      );
-    }
-    if (field.type === 'textarea') {
-      return <textarea className="settings-input" rows={3} data-config-input="" ref={setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={onInput(field)} />;
-    }
-    // Suggestions offer known names without limiting the field to them.
-    const suggest = field.suggestions || field.catalog;
-    return (
-      <>
-        <input type="text" className="settings-input" data-config-input="" ref={setControl(field)} aria-label={text(field.label)} placeholder={field.placeholder || ''} defaultValue={text(value)} list={suggest ? listId(field) : undefined} onInput={onInput(field)} />
-        {suggest ? (
-          <datalist id={listId(field)}>
-            {field.catalog
-              ? null
-              : present(field.suggestions, 'suggestions').map(name => <option key={name} value={name}></option>)}
-            {field.catalog ? catalogOptions.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>) : null}
-          </datalist>
-        ) : null}
-      </>
-    );
-  };
+  return { setControl, onInput, onRowClick };
+}
 
-  const row = (field: Field): ReactElement => {
-    const limit = limits[field.key];
+function permissionButtons(model: FormModel, field: Field): ReactElement[] {
+  const skip = !!model.values.dangerouslySkipPermissions;
+  const buttons = (field.choices || []).map(c => (
+    <button key={String(c.value)} type="button" className={`permission-option${!skip && model.values[field.key] === c.value ? ' selected' : ''}`} data-permission={c.value ?? ''}>
+      <span className="perm-name">{c.label}</span>
+      <span className="perm-desc">{c.desc}</span>
+    </button>
+  ));
+  buttons.push(
+    <button key="dangerous-skip" type="button" className={`permission-option dangerous${skip ? ' selected' : ''}`} data-permission="dangerous-skip">
+      <span className="perm-name">Dangerous Skip</span>
+      <span className="perm-desc">Skip all permission prompts</span>
+    </button>,
+  );
+  return buttons;
+}
+
+function accountsControl(rows: Rows, field: Field): ReactElement {
+  const value = rows.model.initial[field.key];
+  return (
+    <select className="settings-select" data-config-input="" ref={rows.setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={rows.onInput(field)}>
+      <option value="">Automatic</option>
+      {rows.accounts.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}
+      {value && !rows.accounts.some(account => account.id === value) ? <option value={text(value)}>{text(value)}</option> : null}
+    </select>
+  );
+}
+
+function selectControl(rows: Rows, field: Field): ReactElement {
+  const limit = rows.efforts.limits[field.key];
+  return (
+    <select className="settings-select" data-config-input="" ref={rows.setControl(field)} defaultValue={text(rows.model.initial[field.key])} aria-label={text(field.label)} onInput={rows.onInput(field)}>
+      {(field.choices || []).map(c => (
+        <option key={String(c.value)} value={text(c.value)} disabled={!!limit?.supported && text(c.value) !== '' && !limit.supported.has(text(c.value))}>{c.label}</option>
+      ))}
+    </select>
+  );
+}
+
+/** A text field; suggestions offer known names without limiting the field to them. */
+function textControl(rows: Rows, field: Field): ReactElement {
+  const listId = `session-config-${rows.uid}-${field.key}`;
+  const suggest = field.suggestions || field.catalog;
+  return (
+    <>
+      <input type="text" className="settings-input" data-config-input="" ref={rows.setControl(field)} aria-label={text(field.label)} placeholder={field.placeholder || ''} defaultValue={text(rows.model.initial[field.key])} list={suggest ? listId : undefined} onInput={rows.onInput(field)} />
+      {suggest ? (
+        <datalist id={listId}>
+          {field.catalog
+            ? null
+            : present(field.suggestions, 'suggestions').map(name => <option key={name} value={name}></option>)}
+          {field.catalog ? rows.efforts.catalogOptions.map(m => <option key={m.slug} value={m.slug}>{m.label}</option>) : null}
+        </datalist>
+      ) : null}
+    </>
+  );
+}
+
+function control(rows: Rows, field: Field): ReactElement {
+  const value = rows.model.initial[field.key];
+  if (field.type === 'permission') return <div className="permission-grid">{permissionButtons(rows.model, field)}</div>;
+  if (field.type === 'boolean') {
     return (
-      <div key={field.key} className={`settings-field${field.wide || field.type === 'permission' ? ' settings-field-wide' : ''}`} data-config-field={field.key} onClick={onRowClick(field)}>
-        <div className="settings-field-info">
-          <span className="settings-label">{text(field.label)}</span>
-          {field.description ? <div className="settings-description">{field.description}</div> : null}
-          {model.inherit ? (
-            <div className="session-config-inheritance">
-              {model.isCustom(field)
-                ? <button type="button" className="session-config-reset">Use folder default</button>
-                : <span>Folder default</span>}
-            </div>
-          ) : null}
-          {field.modelField ? <div className="session-config-note" hidden={limit ? limit.noteHidden : true}>{limit?.note}</div> : null}
-        </div>
-        <div className="settings-field-control">{control(field)}</div>
-      </div>
+      <label className="settings-toggle">
+        <input type="checkbox" data-config-input="" ref={rows.setControl(field)} defaultChecked={!!value} aria-label={text(field.label)} onInput={rows.onInput(field)} />
+        <span className="settings-toggle-slider"></span>
+      </label>
     );
-  };
+  }
+  if (field.accounts) return accountsControl(rows, field);
+  if (field.type === 'select') return selectControl(rows, field);
+  if (field.type === 'textarea') {
+    return <textarea className="settings-input" rows={3} data-config-input="" ref={rows.setControl(field)} defaultValue={text(value)} aria-label={text(field.label)} onInput={rows.onInput(field)} />;
+  }
+  return textControl(rows, field);
+}
+
+function fieldRow(rows: Rows, field: Field): ReactElement {
+  const { model } = rows;
+  const limit = rows.efforts.limits[field.key];
+  return (
+    <div key={field.key} className={`settings-field${field.wide || field.type === 'permission' ? ' settings-field-wide' : ''}`} data-config-field={field.key} onClick={rows.onRowClick(field)}>
+      <div className="settings-field-info">
+        <span className="settings-label">{text(field.label)}</span>
+        {field.description ? <div className="settings-description">{field.description}</div> : null}
+        {model.inherit ? (
+          <div className="session-config-inheritance">
+            {model.isCustom(field)
+              ? <button type="button" className="session-config-reset">Use folder default</button>
+              : <span>Folder default</span>}
+          </div>
+        ) : null}
+        {field.modelField ? <div className="session-config-note" hidden={limit ? limit.noteHidden : true}>{limit?.note}</div> : null}
+      </div>
+      <div className="settings-field-control">{control(rows, field)}</div>
+    </div>
+  );
+}
+
+export function SessionConfigForm({ model, uid, host }: SessionConfigFormProps): ReactElement {
+  useSyncExternalStore(model.subscribe, model.getVersion);
+  const accounts = useValue(claudeAccounts);
+  const [revealed, setRevealed] = useState(false);
+  const selects = useRef(new Map<string, HTMLSelectElement>());
+  const efforts = useCodexEfforts(model, host, selects);
+  const rows: Rows = { model, uid, accounts, efforts, ...useControls(model, efforts, selects) };
+  const row = (field: Field): ReactElement => fieldRow(rows, field);
 
   return (
     <>

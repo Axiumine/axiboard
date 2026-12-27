@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Remote methods that need to know which phone is calling, or are not IPC handlers, and what is
+// let go of when a phone's connection closes. main.ts's parts that are made after these are read
+// when a phone asks. Moved from main.ts unchanged.
+
+import { present } from '../../common/unknown-values';
+import { register as registerAttachments } from '../ipc/attachments';
+import { resolvePendingDiff, listPendingDiffs } from '../mcp-bridge';
+import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
+import { deviceDownloadsGone } from '../remote-downloads';
+import { createFolder, listFoldersForPhone } from '../remote-files';
+import { createRemoteTasks } from '../remote-tasks';
+import type { ClientHandle } from '../remote-server';
+import type { createPhoneFileAccess } from './phone-files';
+import type { NoticesModule, MainSession } from '../main-types';
+
+type PhoneAccess = ReturnType<typeof createPhoneFileAccess>;
+type Piece = Parameters<PhoneAccess['phoneFiles']['upload']>[3];
+
+export interface PhoneMethodsDeps {
+  ipcMain: Parameters<typeof registerAttachments>[0];
+  attachmentsDir: string;
+  files: PhoneAccess;
+  taskManager: Parameters<typeof createRemoteTasks>[0]['taskManager'];
+  activeSessions: Map<string, MainSession>;
+  terminals: ReturnType<typeof import('./terminal-io').createRemoteTerminals<MainSession>>;
+  terminalFanout: ReturnType<typeof import('../terminal-fanout').createTerminalFanout>;
+  sessionNotices: ReturnType<NoticesModule['createSessionNotices']>;
+  sessionAlerts: { opened: (sessionId: string) => unknown; snapshot: () => unknown };
+  launcher: () => { runSchedule: (scheduleId: string) => unknown };
+  projects: {
+    changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
+    addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
+  };
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file') => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  describeOpenedFilesState: () => unknown;
+  notificationMethods: object;
+  dictations: () => { clientClosed: (client: ClientHandle) => unknown };
+}
+
+// The terminal a phone watches, and the size its screen gives it.
+function terminalMethods({ activeSessions, terminals, terminalFanout }: PhoneMethodsDeps) {
+  const { liveSession, resizeForRemote, releaseRemoteFit } = terminals;
+  return {
+    'attach-terminal': (client: ClientHandle, sessionId: string, sinceSeq?: number | null) => {
+      const session = liveSession(sessionId);
+      if (!session) throw new Error('This session is not running');
+      return terminalFanout.attach(session, sessionId, client, sinceSeq ?? null);
+    },
+    'detach-terminal': (client: ClientHandle, sessionId: string) => {
+      const session = activeSessions.get(sessionId);
+      if (session) {
+        terminalFanout.detach(session, client);
+        releaseRemoteFit(session, client);
+      }
+      return true;
+    },
+    // The desktop reflows too while a phone has the PTY at its size.
+    'fit-terminal': (client: ClientHandle, sessionId: string, cols: number, rows: number) => {
+      const session = liveSession(sessionId);
+      if (!session) throw new Error('This session is not running');
+      session.remoteFit = client;
+      resizeForRemote(session, cols, rows);
+      return { cols, rows };
+    },
+    'unfit-terminal': (client: ClientHandle, sessionId: string) => {
+      const session = activeSessions.get(sessionId);
+      const size = session ? releaseRemoteFit(session, client) : null;
+      return size || (session?.pty ? { cols: session.pty.cols, rows: session.pty.rows } : null);
+    },
+  };
+}
+
+// Unread and needs-you marks, what needs the user, and the answers to a diff.
+function sessionMethods({ sessionNotices, sessionAlerts, launcher }: PhoneMethodsDeps) {
+  return {
+    'get-session-notices': () => sessionNotices.snapshot(),
+    'mark-read': (_client: ClientHandle, sessionId: string) => {
+      sessionAlerts.opened(sessionId);
+      return sessionNotices.setRead(sessionId, true);
+    },
+    'mark-unread': (_client: ClientHandle, sessionId: string) => sessionNotices.setRead(sessionId, false),
+    'set-viewing': (client: ClientHandle, sessionId: string | null | undefined) => {
+      if (sessionId) sessionAlerts.opened(sessionId);
+      return sessionNotices.setViewing(client, sessionId || null);
+    },
+    'get-session-alerts': () => sessionAlerts.snapshot(),
+    'list-pending-diffs': () => listPendingDiffs(),
+    'run-schedule': (_client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId),
+    'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
+    'mcp-diff-accept-edited': (_client: ClientHandle, sessionId: string, diffId: string, content: string) => ({ ok: resolvePendingDiff(sessionId, diffId, 'accept-edited', content) }),
+  };
+}
+
+// The sidebar's Files tab, the folders, and the memories.
+function listedFileMethods({ files, getHandler, describeOpenedFilesState }: PhoneMethodsDeps) {
+  const { listedFiles, phoneMemories } = files;
+  return {
+    'list-folders': (_client: ClientHandle, dir: string | null | undefined, hidden: unknown) => listFoldersForPhone(dir || undefined, { hidden: !!hidden }),
+    'create-folder': (_client: ClientHandle, dir: unknown, name: unknown) => createFolder(dir, name),
+    'get-memories': () => phoneMemories(),
+    // A phone pins only a file the lists already hold; unpinning is always allowed.
+    'set-file-pinned': (_client: ClientHandle, filePath: string, pinned: boolean) =>
+      listedFiles.change(pinned ? filePath : null, () => present(getHandler('set-file-pinned'), 'handler of set-file-pinned').fn(null, filePath, pinned)),
+    // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
+    'get-opened-files': () => describeOpenedFilesState(),
+    'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => present(getHandler('remove-opened-file'), 'handler of remove-opened-file').fn(null, filePath)),
+    'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
+    'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
+  };
+}
+
+// A project's files and folders, one entry at a time.
+function projectEntryMethods({ files }: PhoneMethodsDeps) {
+  const { phoneFiles } = files;
+  return {
+    'list-project-directory': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.list(projectPath, relativePath),
+    'manage-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [relativePath: string, action: string, newName?: string]) => phoneFiles.manage(projectPath, ...rest),
+    'trash-project-entries': (_client: ClientHandle, projectPath: string, relativePaths: string[]) => phoneFiles.trashMany(projectPath, relativePaths),
+    'upload-project-file-chunk': (_client: ClientHandle, projectPath: string, ...rest: [folderRelative: string, name: string, piece: Piece]) => phoneFiles.upload(projectPath, ...rest),
+    'create-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [folderRelative: string, name: string, kind: string]) => phoneFiles.create(projectPath, ...rest),
+    'duplicate-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.duplicate(projectPath, relativePath),
+    'paste-project-entry': (_client: ClientHandle, ...args: [sourcePath: string, sourceRelative: string, targetPath: string, targetRelative: string, mode: string]) => phoneFiles.paste(...args),
+    'get-file-timeline': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.timeline(projectPath, relativePath),
+    'get-file-timeline-diff': (_client: ClientHandle, ...args: [projectPath: string, relativePath: string, hash: string | null | undefined, repoPath?: string, oldPath?: string]) => phoneFiles.timelineDiff(...args),
+    'search-project-files': (client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.search>[1]) => phoneFiles.search(root, options, client),
+    'replace-in-project-files': (_client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.replace>[1]) => phoneFiles.replace(root, options),
+  };
+}
+
+export function createPhoneMethods(deps: PhoneMethodsDeps) {
+  const { ipcMain, attachmentsDir, files, taskManager, projects, sessionNotices, terminalFanout, activeSessions, terminals } = deps;
+  const phoneTasks = createRemoteTasks({ roots: files.phoneRoots, taskManager });
+  const phoneAttachments = registerAttachments(ipcMain, attachmentsDir);
+
+  // A phone's change to a line of the plan, only if the line still holds the
+  // text the phone saw there (remote-plan.ts), checked and made in one go on
+  // the plan in the database (projects.ts changePlanLine).
+  const remotePlanEdit = (channel: string) => (_client: ClientHandle, projectId: string, ...rest: [kind: string, line: number, value: unknown, expected: unknown]) => {
+    const [kind, line, value, expected] = rest;
+    return projects.changePlanLine(projectId, { kind, lineNo: line, expected }, channel === 'set-plan-item' ? { done: !!value } : { text: value });
+  };
+
+  const localMethods = {
+    ...terminalMethods(deps),
+    ...sessionMethods(deps),
+    ...listedFileMethods(deps),
+    ...projectEntryMethods(deps),
+    // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
+    // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
+    ...files.phonePlanFiles,
+    'add-project-file-bytes': (_client: ClientHandle, projectId: string, name: string, base64: string) => projects.addProjectFileBytes(projectId, name, Buffer.from(base64, 'base64')),
+    'save-session-attachment': (_client: ClientHandle, sessionId: string, name: string, base64: string) => phoneAttachments.save(sessionId, name, Buffer.from(base64, 'base64')),
+    ...phoneTasks.methods, ...deps.notificationMethods,
+    'set-plan-item': remotePlanEdit('set-plan-item'), 'edit-plan-item': remotePlanEdit('edit-plan-item'),
+  };
+
+  const onClientClosed = (client: ClientHandle) => {
+    sessionNotices.clientClosed(client);
+    terminalFanout.detachClient(client);
+    closeDeviceDashboards(client);
+    deviceDownloadsGone(client);
+    deps.dictations().clientClosed(client);
+    for (const session of new Set(activeSessions.values())) terminals.releaseRemoteFit(session, client);
+  };
+
+  return { localMethods, onClientClosed };
+}

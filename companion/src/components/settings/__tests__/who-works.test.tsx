@@ -75,7 +75,12 @@ async function show() {
   const input = (label: string) => renderer.container.queryAll((n) => n.props.accessibilityLabel === label && typeof n.props.onEndEditing === 'function')[0]!.props as any;
   return {
     texts: () => textsOf(renderer),
-    pick: async (label: string) => { expect(await pressText(renderer, label)).toBe(true); await settle(); },
+    pick: async (label: string) => {
+      // The computer's lists are asked for after the tab is drawn: a slow machine draws them after more than one wait.
+      for (let waits = 0; waits < 100 && !textsOf(renderer).includes(label); waits += 1) await settle();
+      expect(await pressText(renderer, label)).toBe(true);
+      await settle();
+    },
     text: (label: string): unknown => input(label).value,
     type: async (label: string, text: string) => {
       await act(async () => { input(label).onFocus(); });

@@ -51,7 +51,7 @@ export function gitGraphEnsureWatcherBound(): void {
       // So too with the Uncommitted Changes open: staging there moves the
       // index, and the panel stays where it is while the rows are read again.
       const keepScroll = !!(info && info.workingTree) || gitGraphIsUncommittedOpen(state);
-      if (gitGraphIsMulti(state)) void gitGraphReloadSlice(project, state, body, folderPath, { keepScroll });
+      if (gitGraphIsMulti(state)) void gitGraphReloadSlice({ project, state, body }, folderPath, { keepScroll });
       else void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll });
     });
   }

@@ -160,6 +160,15 @@ describe('what a row shows', () => {
     expect(terminal.querySelector('.pane-row-fork')).toBeNull();
   });
 
+  test('with the counter turned off, a sidebar row has no message count and a track card keeps it', () => {
+    const s = setup({ hideSidebarMessageCount: true });
+    const counted = session({ messageCount: 7 });
+    const drawer = render(<s.views.SessionRow project={project()} session={counted} />).container;
+    expect(drawer.textContent).not.toContain('msgs');
+    const card = render(<s.views.SessionRow project={project()} session={counted} className="pane-session tcard-session" />).container;
+    expect(card.textContent).toContain('7 msgs');
+  });
+
   test('an archived session offers Unarchive, a starred one Unstar in its colour, a session with memory has-ram', () => {
     const s = setup();
     s.env.paintSessionMemory.mockImplementation((el: HTMLElement) => { el.parentElement?.classList.add('has-ram'); el.textContent = '120 MB'; });

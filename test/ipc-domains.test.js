@@ -4,9 +4,11 @@
 // (main.js, app/*, ipc/<domain>.ts): the same channels, each with the same kind
 // (handle or on), before and after main.js's registrations moved into
 // src/main/ipc/<domain>.ts (WP-24). The list is kept as a golden
-// (fixtures/main-ipc-channels.json). And each ipc/<domain>.ts module gets from
-// main.js exactly the names its Deps interface lists, so no handler reads a
-// name main.js forgot to hand over.
+// (fixtures/main-ipc-channels.json). And each ipc/<domain>.ts module main.ts
+// registers gets from it exactly the names its Deps interface lists, so no
+// handler reads a name main.ts forgot to hand over; a part of the app (app/*)
+// that registers one hands it a typed object, which the type check holds to the
+// same list.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -63,6 +65,12 @@ function literalKeys(text) {
   return keys.sort();
 }
 
+/** Whether a part of the app registers `ipc/<stem>.ts`: it imports its register(). */
+function registeredByPart(stem) {
+  return sources(path.join(MAIN, 'app')).some(file => fs.readFileSync(file, 'utf8').split('\n')
+    .some(line => line.startsWith('import { register as ') && line.endsWith(` from '../ipc/${stem}';`)));
+}
+
 /** The text between the bracket at `open` and its match. */
 function balanced(text, open) {
   let depth = 0;
@@ -108,7 +116,10 @@ test("each ipc/<domain>.ts gets from main.js exactly the names its Deps list", (
     const source = fs.readFileSync(path.join(dir, name), 'utf8');
     const call = `require('./ipc/${stem}').register(`;
     const at = main.indexOf(call);
-    assert.ok(at >= 0, `${stem}: main.js registers it`);
+    if (at < 0) {
+      assert.ok(registeredByPart(stem), `${stem}: main.ts or a part of the app registers it`);
+      continue;
+    }
     const args = balanced(main, at + call.length - 1);
     const getter = args.lastIndexOf('() => ({');
     assert.ok(getter >= 0, `${stem}: main.js hands its state through a getter`);
@@ -131,18 +142,21 @@ test("each core ipc/<domain>.ts gets from main.js exactly the names its Deps lis
     const source = fs.readFileSync(path.join(dir, `${stem}.ts`), 'utf8');
     const call = `require('./ipc/${stem}').register(`;
     const at = main.indexOf(call);
-    assert.ok(at >= 0, `${stem}: main.js registers it`);
+    if (at < 0) {
+      assert.ok(registeredByPart(stem), `${stem}: main.ts or a part of the app registers it`);
+      continue;
+    }
     const args = balanced(main, at + call.length - 1);
     assert.ok(args.startsWith('ipcMain, {'), `${stem}: main.js hands it ipcMain and an object`);
     const object = balanced(args, args.indexOf('{'));
-    const getters = [...object.matchAll(/\bget ([A-Za-z_$][\w$]*)\(\) \{ return ([A-Za-z_$][\w$]*); }/g)];
+    const getters = [...object.matchAll(/\bget ([A-Za-z_$][\w$]*)\(\) \{ return (?:state\.)?([A-Za-z_$][\w$]*); }/g)];
     for (const [, key, value] of getters) assert.equal(value, key, `${stem}: get ${key}() returns ${key}`);
-    for (const [, key, target] of object.matchAll(/\bset ([A-Za-z_$][\w$]*)\(value\) \{ ([A-Za-z_$][\w$]*) = value; }/g)) {
+    for (const [, key, target] of object.matchAll(/\bset ([A-Za-z_$][\w$]*)\(value\) \{ (?:state\.)?([A-Za-z_$][\w$]*) = value; }/g)) {
       assert.equal(target, key, `${stem}: set ${key}() sets ${key}`);
       assert.ok(getters.some(([, name]) => name === key), `${stem}: ${key} has a getter too`);
     }
-    const members = object.replace(/\bget [A-Za-z_$][\w$]*\(\) \{ return [A-Za-z_$][\w$]*; },?/g, '')
-      .replace(/\bset [A-Za-z_$][\w$]*\(value\) \{ [A-Za-z_$][\w$]* = value; },?/g, '').trim();
+    const members = object.replace(/\bget [A-Za-z_$][\w$]*\(\) \{ return (?:state\.)?[A-Za-z_$][\w$]*; },?/g, '')
+      .replace(/\bset [A-Za-z_$][\w$]*\(value\) \{ (?:state\.)?[A-Za-z_$][\w$]* = value; },?/g, '').trim();
     assert.equal(members, '', `${stem}: only getters and setters`);
     const depsName = (source.match(/ctx: (\w+Deps)\): void/) || [])[1];
     assert.ok(depsName, `${stem}: register(ipcMain, ctx: …Deps)`);

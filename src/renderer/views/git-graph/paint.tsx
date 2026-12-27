@@ -12,8 +12,8 @@
 // through their own handlers; after a draw the paint does only what is not a
 // listener (gitGraphPaint).
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
-import type { GgProject, GgSlice, GgState } from './types';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import type { GgCtx, GgProject, GgRepo, GgSlice, GgState } from './types';
 import {
   gitGraphAdoptPrimary, gitGraphApi, gitGraphCopySettings, gitGraphForgetRepository, gitGraphIsMulti, gitGraphRepoName, gitGraphSaveUiPrefs,
   gitGraphSelection, gitGraphShownRepos,
@@ -36,6 +36,10 @@ import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import { dropKeptFileView } from './file-viewers';
 import type { RepoTabRepo } from '../worktrees/repo-tabs';
 import { present } from '../../../common/present';
+import { gitGraphInlineScrolls, gitGraphResetInlineScrolls, gitGraphRestoreInlineScrolls } from './inline-scrolls';
+import type { GgInlineScrolls } from './inline-scrolls';
+
+export { gitGraphDetailsKey, gitGraphInlineScrolls, gitGraphRestoreInlineScrolls } from './inline-scrolls';
 
 type GgBody = HTMLElement;
 
@@ -98,7 +102,7 @@ export function GitGraphLoading() {
  * measured once the rows are on screen), --gg-details-max three quarters of
  * the table's height. Scrolling near its end loads more commits.
  */
-export function GitGraphTableWrap({ project, state, multi }: { project: GgProject; state: GgState; multi: boolean; repoWidth?: number | null }) {
+export function GitGraphTableWrap({ project, state, multi }: { project: GgProject; state: GgState; multi: boolean }) {
   const ctx = useGgDraw();
   const draw = ctx ? ctx.draw : 0;
   useGitGraphTopic(state, 'checks');
@@ -175,9 +179,7 @@ interface GgPaintOptions {
 }
 
 export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, opts: GgPaintOptions = {}): void {
-  const prevWrap = opts.preserveScroll ? body.querySelector<HTMLElement>('.gg-table-wrap') : null;
-  const prevScrollTop = prevWrap ? prevWrap.scrollTop : null;
-  const prevInner = opts.preserveScroll ? gitGraphInlineScrolls(body, state) : null;
+  const scrolls = gitGraphScrollsBefore(body, state, !!opts.preserveScroll);
   // What a draw of the tab starts again: the Find marks, a drag's widths.
   gitGraphClearFindMarks(state);
   gitGraphDraggedColumns(state)?.clear();
@@ -189,27 +191,50 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
     draw(<GitGraphNoFolders state={state} />);
     return;
   }
+  const { repo, multi } = gitGraphPickRepo(state, repos);
+  const tabs = <><GitGraphHistoryTabs project={project} state={state} /><GitGraphUnread state={state} /></>;
+  const instead = gitGraphInsteadOfHistory(state, repo, multi);
+  if (instead) {
+    draw(<GitGraphTabShell>{tabs}{instead}</GitGraphTabShell>);
+    return;
+  }
+
+  gitGraphDropGoneUncommitted(state);
+  const maximized = !!state.uncommittedMaximized;
+  draw(gitGraphHistoryShell(ctx, tabs, { multi, maximized }));
+  gitGraphAfterDraw(ctx, scrolls, maximized);
+}
+
+/** Where the table and the inline panel were scrolled before a draw that keeps them there. */
+interface GgScrolls {
+  top: number | null;
+  inner: GgInlineScrolls | null;
+}
+
+function gitGraphScrollsBefore(body: GgBody, state: GgState, preserve: boolean): GgScrolls {
+  if (!preserve) return { top: null, inner: null };
+  const wrap = body.querySelector<HTMLElement>('.gg-table-wrap');
+  return { top: wrap ? wrap.scrollTop : null, inner: gitGraphInlineScrolls(body, state) };
+}
+
+/** The repository the tab is painted for (it becomes the selected one), and whether several are shown. */
+function gitGraphPickRepo(state: GgState, repos: GgRepo[]): { repo: GgRepo; multi: boolean } {
   const shown = gitGraphShownRepos(state);
   const multi = shown.length > 1;
-  const repo = (multi ? shown.find(r => r.path === state.selectedRepo) : null) || repos.find(r => r.path === state.selectedRepo) || repos[0];
+  const repo = present((multi ? shown.find(r => r.path === state.selectedRepo) : null) || repos.find(r => r.path === state.selectedRepo) || repos[0], 'repository shown');
   state.selectedRepo = repo.path;
-  const tabs = <><GitGraphHistoryTabs project={project} state={state} /><GitGraphUnread state={state} /></>;
+  return { repo, multi };
+}
 
-  if (!multi && repo.git === false) {
-    draw(<GitGraphTabShell>{tabs}<GitGraphNotRepo path={repo.path} /></GitGraphTabShell>);
-    return;
-  }
+/** What stands in the History's place under the tabs, or null when there is a History to draw. */
+function gitGraphInsteadOfHistory(state: GgState, repo: GgRepo, multi: boolean): ReactElement | null {
+  if (!multi && repo.git === false) return <GitGraphNotRepo path={repo.path} />;
+  if (state.error) return <GitGraphErrorState multi={multi} error={state.error} />;
+  if (state.loading && !state.rows.length) return <GitGraphLoading />;
+  return null;
+}
 
-  if (state.error) {
-    draw(<GitGraphTabShell>{tabs}<GitGraphErrorState multi={multi} error={state.error} /></GitGraphTabShell>);
-    return;
-  }
-
-  if (state.loading && !state.rows.length) {
-    draw(<GitGraphTabShell>{tabs}<GitGraphLoading /></GitGraphTabShell>);
-    return;
-  }
-
+function gitGraphDropGoneUncommitted(state: GgState): void {
   // Committed, stashed or discarded to the last file: the Uncommitted Changes
   // row is gone from the loaded rows, and its panel with it.
   if (gitGraphIsUncommittedOpen(state) && !state.loading && state.rows.length) {
@@ -219,8 +244,10 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
   // The Uncommitted Changes expanded over the History take the table's place;
   // the bars above stay (the branch, its Pull, Fetch).
   if (state.uncommittedMaximized && !gitGraphIsUncommittedOpen(state)) state.uncommittedMaximized = false;
-  const maximized = !!state.uncommittedMaximized;
-  draw(
+}
+
+function gitGraphHistoryShell({ project, state }: GgCtx, tabs: ReactNode, { multi, maximized }: { multi: boolean; maximized: boolean }): ReactElement {
+  return (
     <GitGraphTabShell className={`gg-tab-shell gg-ref-align-${state.referenceLabelAlignment || 'normal'}`}>
       {/* The bar of a running action (Fetch…) comes first. */}
       <GitGraphProgressBar state={state} />
@@ -232,12 +259,17 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
         ? <div className="gg-details gg-details-maximized" id="gg-details-maximized"><GgDetailsBody state={state} /></div>
         : <GitGraphTableWrap project={project} state={state} multi={multi} />}
       <GitGraphPanelHosts />
-    </GitGraphTabShell>,
+    </GitGraphTabShell>
   );
+}
 
-  // What follows the draw (the listeners are the components' own): the
-  // Branches dropdown open again, Find's focus, the graph measured over the
-  // rows and the avatars asked for.
+/**
+ * What follows the draw (the listeners are the components' own): the
+ * Branches dropdown open again, Find's focus, the graph measured over the
+ * rows and the avatars asked for.
+ */
+function gitGraphAfterDraw(ctx: GgCtx, scrolls: GgScrolls, maximized: boolean): void {
+  const { project, state, body } = ctx;
   gitGraphControlBarDrawn(project, state, body);
   gitGraphFindDrawn(state, body);
   gitGraphRowsDrawn(project, state, body);
@@ -245,72 +277,29 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
   // here. The table keeps its element: a fresh load starts at the top, as a
   // new table did.
   const newWrap = body.querySelector<HTMLElement>('.gg-table-wrap');
-  if (newWrap) newWrap.scrollTop = prevScrollTop != null ? prevScrollTop : 0;
-  gitGraphResetInlineScrolls(body, state, prevInner);
-  gitGraphRestoreInlineScrolls(body, state, prevInner);
-  if (state.detailsData && state.detailsLocation === 'docked' && !maximized) {
-    gitGraphRenderDetailsPanel(project, state, body);
-  } else {
-    // The docked host keeps its element across draws: without a record docked in it, it is empty, as drawn.
-    const dock = body.querySelector<HTMLElement>('#gg-details-docked');
-    if (maximized && dock) gitGraphHostStyle(dock, { display: 'none' });
-    gitGraphUndraw(dock);
-    // Inline mode's details were drawn with the rows (GitGraphRows,
-    // GgInlineDetails): their viewer goes back in its place.
-    const inline = state.detailsData ? body.querySelector<HTMLElement>('#gg-details-inline') : null;
-    if (inline) { gitGraphDetailsDrawn(project, state, body, inline); gitGraphMaybeAutoCenterDetails(state, inline); }
-  }
+  if (newWrap) newWrap.scrollTop = scrolls.top ?? 0;
+  gitGraphResetInlineScrolls(body, state, scrolls.inner);
+  gitGraphRestoreInlineScrolls(body, state, scrolls.inner);
+  gitGraphPlaceDetails(ctx, maximized);
   // A viewer kept for a panel that is no longer drawn is let go.
   dropKeptFileView(state);
   if (state.settingsOpen) pageDeps.gitGraphRenderSettingsDrawer(project, state, body);
 }
 
-// The inline panel is at most three quarters of the table's height, and its text
-// and its files scroll inside it (git-graph.css). Painting the table again
-// (a folder folded, Tree/List) keeps them where they were, for the same record.
-export const GG_INLINE_SCROLLERS = ['.gg-details-text', '.gg-file-tree', '.gg-file-flat-list'];
-
-export function gitGraphDetailsKey(state: GgState): string | null {
-  const data = state.detailsData;
-  return data ? `${data.mode}:${data.hash || ''}:${data.fromHash || ''}:${data.toHash || ''}` : null;
-}
-
-/** The inline panel's scroll positions, with the record they belong to. */
-export interface GgInlineScrolls {
-  key: string | null;
-  scrolls: Record<string, number>;
-}
-
-export function gitGraphInlineScrolls(body: GgBody, state: GgState): GgInlineScrolls | null {
-  const panel = body.querySelector<HTMLElement>('#gg-details-inline');
-  if (!panel || typeof panel.querySelector !== 'function') return null;
-  const scrolls: Record<string, number> = {};
-  for (const selector of GG_INLINE_SCROLLERS) {
-    const el = panel.querySelector<HTMLElement>(selector);
-    if (el && el.scrollTop) scrolls[selector] = el.scrollTop;
+/** The open record where it goes: docked beside the table, or back into the inline panel drawn with the rows. */
+function gitGraphPlaceDetails({ project, state, body }: GgCtx, maximized: boolean): void {
+  if (state.detailsData && state.detailsLocation === 'docked' && !maximized) {
+    gitGraphRenderDetailsPanel(project, state, body);
+    return;
   }
-  return { key: gitGraphDetailsKey(state), scrolls };
-}
-
-/** The inline panel keeps its elements across draws: what the draw does not restore starts at the top, as on a new panel. */
-function gitGraphResetInlineScrolls(body: GgBody, state: GgState, saved: GgInlineScrolls | null): void {
-  const panel = body.querySelector<HTMLElement>('#gg-details-inline');
-  if (!panel) return;
-  const restored = saved && saved.key === gitGraphDetailsKey(state) ? saved.scrolls : {};
-  for (const selector of GG_INLINE_SCROLLERS) {
-    const el = panel.querySelector<HTMLElement>(selector);
-    if (el && el.scrollTop && !(selector in restored)) el.scrollTop = 0;
-  }
-}
-
-export function gitGraphRestoreInlineScrolls(body: GgBody, state: GgState, saved: GgInlineScrolls | null): void {
-  if (!saved || saved.key !== gitGraphDetailsKey(state)) return;
-  const panel = body.querySelector<HTMLElement>('#gg-details-inline');
-  if (!panel || typeof panel.querySelector !== 'function') return;
-  for (const [selector, top] of Object.entries(saved.scrolls)) {
-    const el = panel.querySelector<HTMLElement>(selector);
-    if (el) el.scrollTop = top;
-  }
+  // The docked host keeps its element across draws: without a record docked in it, it is empty, as drawn.
+  const dock = body.querySelector<HTMLElement>('#gg-details-docked');
+  if (maximized && dock) gitGraphHostStyle(dock, { display: 'none' });
+  gitGraphUndraw(dock);
+  // Inline mode's details were drawn with the rows (GitGraphRows,
+  // GgInlineDetails): their viewer goes back in its place.
+  const inline = state.detailsData ? body.querySelector<HTMLElement>('#gg-details-inline') : null;
+  if (inline) { gitGraphDetailsDrawn(project, state, body, inline); gitGraphMaybeAutoCenterDetails(state, inline); }
 }
 
 /**
@@ -457,7 +446,7 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
           <div key={slice.path} className="gg-slice-error">
             <span className="gg-slice-error-text"><strong>{name}</strong>{` could not be read: ${slice.error}`}</span>
             <button type="button" className="ws-btn gg-slice-retry" data-path={slice.path}
-              onClick={ctx ? () => gitGraphReloadSlice(ctx.project, ctx.state, ctx.body, slice.path, {}) : undefined}>Retry</button>
+              onClick={ctx ? () => gitGraphReloadSlice(ctx, slice.path, {}) : undefined}>Retry</button>
           </div>
         );
       })}

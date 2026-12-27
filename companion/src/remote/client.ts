@@ -175,7 +175,7 @@ function connectTarget(link: DesktopLink, target: Target, options: ConnectOption
     ws.onmessage = ({ data }) => {
       try {
         if (typeof data === 'string') {
-          const answer = protocol.phoneAnswer(JSON.parse(data), state!, device, link.desktopKey, pairingCode ?? null);
+          const answer = protocol.phoneAnswer(JSON.parse(data), state!, { device, desktopPublicKey: link.desktopKey, pairingCode: pairingCode ?? null });
           channel = answer.channel;
           ws.send(JSON.stringify(answer.message));
           return;

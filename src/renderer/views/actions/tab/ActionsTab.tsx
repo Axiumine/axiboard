@@ -16,13 +16,17 @@ import { pageDeps } from '../page-deps';
 import { ACT_ICONS, PICONS } from './icons';
 import { WorkspaceRepoTabs } from '../../git-workspace/WorkspaceRepoTabs';
 import { useGlobalEvent } from '../../sidebar/owner-document';
-import { ACT_SIDE_SHOWN, ActionsTabController, MANAGE_NAV, actWorkflow, actRunsKey, actRepoData } from './controller';
+import { ActionsTabController, MANAGE_NAV, actWorkflow, actRunsKey, actRepoData } from './controller';
 import type { PageHooks } from './controller';
 import { actOpenFilterMenu, actRunMenu, actWorkflowMenu, actDispatchDialog, actEditNow, actOpenWeb, actOpenGitHubPage } from './dialogs';
-import type { DispatchForm, Entry, Page, Project, RepoData, Repository, Run, RunsAnswer, Workflow, WorkflowFile } from './types';
+import type { DispatchForm, Entry, Notice, Page, Project, RepoData, Repository, Run, RunsAnswer, Workflow, WorkflowFile } from './types';
 import { present } from '../../../../common/present';
 import { elementOf } from '../../../ui/event-target';
-import { findRun, kept } from '../kept';
+import { findRun } from '../kept';
+import { StateIcon } from './state-icon';
+import { RunSidebar, Sidebar } from './sidebar';
+
+export { StateIcon, Sidebar };
 
 const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${word}s`}`;
 
@@ -31,13 +35,6 @@ function relative(iso: string | null | undefined, now: Date): string {
 }
 
 // --- Pieces ---
-
-/** A state's icon, coloured by its bucket, with its words for a screen reader. */
-export function StateIcon({ state, size = 14 }: { state: AM.RunStateInfo | null; size?: number }): React.ReactElement {
-  const s = state || { bucket: 'queued' as const, label: '', a11y: '' };
-  const icon = ACT_ICONS[s.bucket];
-  return <span className={`act-state act-state--${s.bucket}`} title={s.label} role="img" aria-label={s.a11y || s.label}>{icon(size)}</span>;
-}
 
 export function Loading({ text }: { text: string }): React.ReactElement {
   return <div className="git-loading act-loading"><span className="git-loading-dot"></span>{text}</div>;
@@ -62,83 +59,6 @@ export function ErrorBlock({ entry, what = 'GitHub Actions', onRetry }: { entry:
       <div>{text || ''}</div>
       <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={onRetry}>Try again</button>
     </div>
-  );
-}
-
-function NavItem({ attrs, label, on, extra, icon }: { attrs: Record<string, string>; label: React.ReactNode; on: boolean; extra?: React.ReactNode; icon?: React.ReactNode }): React.ReactElement {
-  return (
-    <button type="button" className={`act-nav-item${on ? ' is-on' : ''}`} {...attrs} aria-current={on ? 'page' : undefined}>
-      {icon}<span className="act-nav-label">{label}</span>{extra}
-    </button>
-  );
-}
-
-// --- The sidebar ---
-
-export function Sidebar({ data }: { data: RepoData }): React.ReactElement {
-  const page = data.page;
-  const list = data.workflows.data?.workflows || [];
-  const shown = data.sideAll ? list : list.slice(0, ACT_SIDE_SHOWN);
-  const external = ACT_ICONS.globe(11);
-  const ext = (icon: React.ReactNode): React.ReactNode => <span className="act-nav-ext">{icon}</span>;
-  return (
-    <>
-      <div className="act-side-section">
-        <NavItem attrs={{ 'data-act': 'nav-all' }} label="All workflows" on={page.kind === 'runs' && !page.workflowId} icon={ACT_ICONS.workflow(13)} />
-      </div>
-      <div className="act-side-section">
-        <div className="act-side-head">Workflows</div>
-        {shown.length ? shown.map((w) => {
-          const off = AM.workflowStateText(w.state);
-          return (
-            <NavItem key={w.id} attrs={{ 'data-act': 'nav-workflow', 'data-id': String(w.id), title: w.dynamic ? `${w.name} (run by GitHub)` : w.path }} label={w.name}
-              on={page.kind === 'runs' && String(page.workflowId) === String(w.id)}
-              extra={off ? <span className="act-nav-tag">{off.startsWith('Disabled') ? 'Disabled' : off}</span> : ''} />
-          );
-        }) : (data.workflows.loading ? <div className="act-side-note">Reading…</div> : <div className="act-side-note">No workflows</div>)}
-        {list.length > shown.length ? <button type="button" className="act-nav-more" data-act="nav-more">Show more workflows…</button> : null}
-      </div>
-      <div className="act-side-section">
-        <div className="act-side-head">Management</div>
-        <NavItem attrs={{ 'data-act': 'nav-pending', title: 'Jobs waiting to start, and why' }} label="Pending jobs" on={page.kind === 'pending'} icon={ACT_ICONS.waiting(13)} />
-        <NavItem attrs={{ 'data-act': 'nav-caches' }} label="Caches" on={page.kind === 'caches'} icon={ACT_ICONS.database(13)} />
-        <NavItem attrs={{ 'data-act': 'nav-deployments' }} label="Deployments" on={page.kind === 'deployments'} icon={ACT_ICONS.rocket(13)} />
-        <NavItem attrs={{ 'data-act': 'nav-runners' }} label="Runners" on={page.kind === 'runners'} icon={ACT_ICONS.server(13)} />
-        <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'attestations', title: 'Opens GitHub\'s page in the app' }} label="Attestations" on={false} extra={ext(external)} icon={ACT_ICONS.shield(13)} />
-        <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'usageMetrics', title: 'Opens GitHub\'s page in the app' }} label="Usage metrics" on={false} extra={ext(external)} icon={ACT_ICONS.chart(13)} />
-        <NavItem attrs={{ 'data-act': 'nav-github', 'data-page': 'performanceMetrics', title: 'Opens GitHub\'s page in the app' }} label="Performance metrics" on={false} extra={ext(external)} icon={ACT_ICONS.gauge(13)} />
-        {data.workflows.data?.lockfile ? <NavItem attrs={{ 'data-act': 'nav-lockfile', title: 'Opens .github/workflows/actions.lock' }} label="Lockfile" on={false} extra={ext(ACT_ICONS.file(11))} icon={ACT_ICONS.lock(13)} /> : null}
-      </div>
-    </>
-  );
-}
-
-/** The sidebar of a run's pages: back, Summary, the jobs, Run details. */
-function RunSidebar({ data, page }: { data: RepoData; page: Extract<Page, { kind: 'run' | 'job' }> }): React.ReactElement {
-  const key = `run:${page.runId}@${page.attempt || ''}` as const;
-  const entry = kept(data.extra, key);
-  const run = entry?.data?.run;
-  const jobs = entry?.data?.jobs || [];
-  const tab = page.kind === 'run' ? (page.tab || 'summary') : null;
-  return (
-    <>
-      <div className="act-side-section">
-        <button type="button" className="act-back" data-act="back">{PICONS.back(12)}<span>{run ? run.workflow : 'Back'}</span></button>
-        <NavItem attrs={{ 'data-act': 'run-tab', 'data-tab': 'summary' }} label="Summary" on={tab === 'summary'} icon={ACT_ICONS.workflow(13)} />
-      </div>
-      <div className="act-side-section">
-        <div className="act-side-head">Jobs</div>
-        {jobs.length ? jobs.map(job => (
-          <NavItem key={job.id} attrs={{ 'data-act': 'open-job', 'data-id': String(job.id), title: job.name }} label={job.name}
-            on={page.kind === 'job' && String(page.jobId) === String(job.id)} icon={<StateIcon state={AM.runState(job.status, job.conclusion)} size={13} />} />
-        )) : <div className="act-side-note">{entry?.loading ? 'Reading…' : 'No jobs'}</div>}
-      </div>
-      <div className="act-side-section">
-        <div className="act-side-head">Run details</div>
-        <NavItem attrs={{ 'data-act': 'run-tab', 'data-tab': 'usage' }} label="Usage" on={tab === 'usage'} icon={ACT_ICONS.timer(13)} />
-        <NavItem attrs={{ 'data-act': 'run-tab', 'data-tab': 'workflow' }} label="Workflow file" on={tab === 'workflow'} icon={ACT_ICONS.file(13)} />
-      </div>
-    </>
   );
 }
 
@@ -405,6 +325,16 @@ function TabContent({ controller, renderPage }: { controller: ActionsTabControll
   return <Shell controller={controller} repo={repo} picker={picker} renderPage={renderPage} />;
 }
 
+function NoticeLine({ notice, onDismiss }: Readonly<{ notice: Notice; onDismiss: () => void }>): React.ReactElement {
+  return (
+    <div className={`wt-notice wt-notice--${notice.kind}`} role="status">
+      {notice.kind === 'busy' ? <span className="git-loading-dot"></span> : null}
+      <span className="wt-notice-text">{notice.text}</span>
+      {notice.kind === 'busy' ? null : <button type="button" className="wt-notice-close" title="Dismiss" aria-label="Dismiss" onClick={onDismiss}>{PICONS.x(10)}</button>}
+    </div>
+  );
+}
+
 function Shell({ controller, repo, picker, renderPage }: { controller: ActionsTabController; repo: Repository; picker: React.ReactNode; renderPage?: ActionsTabProps['renderPage'] }): React.ReactElement {
   const state = controller.state;
   const data = controller.repoData(repo.path);
@@ -444,13 +374,7 @@ function Shell({ controller, repo, picker, renderPage }: { controller: ActionsTa
           <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="act-refresh" title="Refresh" onClick={() => controller.refresh({ notice: true })}>{PICONS.refresh(13)}</button>
         </div>
       </div>
-      <div id="act-notice">{notice ? (
-        <div className={`wt-notice wt-notice--${notice.kind}`} role="status">
-          {notice.kind === 'busy' ? <span className="git-loading-dot"></span> : null}
-          <span className="wt-notice-text">{notice.text}</span>
-          {notice.kind === 'busy' ? null : <button type="button" className="wt-notice-close" title="Dismiss" aria-label="Dismiss" onClick={() => controller.setNotice(null)}>{PICONS.x(10)}</button>}
-        </div>
-      ) : null}</div>
+      <div id="act-notice">{notice ? <NoticeLine notice={notice} onDismiss={() => controller.setNotice(null)} /> : null}</div>
       <div className={`act-layout${controller.sideDom ? ' is-side-open' : ''}`} id="act-layout">
         <nav className="act-side" id="act-side" aria-label="Actions" onClick={onClick}>
           {page.kind === 'run' || page.kind === 'job' ? <RunSidebar data={data} page={page} /> : <Sidebar data={data} />}
@@ -465,6 +389,11 @@ function actRepoDataLike(remote: string, old: RepoData): RepoData {
   const fresh = actRepoData(remote);
   fresh.remotes = old.remotes;
   return fresh;
+}
+
+function enableWorkflow(controller: ActionsTabController, repoPath: string, data: RepoData): void {
+  const workflowId = data.page.kind === 'runs' ? data.page.workflowId : null;
+  void actEditNow(controller, { kind: 'enable', workflowId: Number(workflowId) }, () => controller.workflowChanged(repoPath, workflowId));
 }
 
 /** actOnClick: the clicks of the sidebar and the page area, by their data-act. */
@@ -504,11 +433,7 @@ export function handleClick(controller: ActionsTabController, e: React.MouseEven
     case 'filter-menu': void actOpenFilterMenu(controller, target, String(target.dataset.key)); return;
     case 'dispatch': actDispatchDialog(controller, actWorkflow(data, data.page.kind === 'runs' ? data.page.workflowId : null)); return;
     case 'workflow-menu': actWorkflowMenu(controller, target, actWorkflow(data, data.page.kind === 'runs' ? data.page.workflowId : null)); return;
-    case 'enable': {
-      const workflowId = data.page.kind === 'runs' ? data.page.workflowId : null;
-      void actEditNow(controller, { kind: 'enable', workflowId: Number(workflowId) }, () => controller.workflowChanged(repo.path, workflowId));
-      return;
-    }
+    case 'enable': enableWorkflow(controller, repo.path, data); return;
     case 'view-workflow-file': {
       const workflow = actWorkflow(data, data.page.kind === 'runs' ? data.page.workflowId : null);
       if (workflow && !workflow.dynamic) controller.go({ kind: 'file', path: workflow.path, ref: data.repo?.defaultBranch || 'HEAD' });

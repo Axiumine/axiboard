@@ -61,6 +61,106 @@ export function parsePromptMarks(data: unknown): string[] {
   return marks;
 }
 
+/** How one terminal is tracked, fixed when it is made. */
+interface Tracking {
+  shellName: string | null;
+  canPollProcess: boolean;
+  minBusyMs: number;
+  markGraceMs: number;
+  baselineQuietMs: number;
+  startedAt: number;
+}
+
+interface Tracker extends Tracking {
+  // 'unknown' until we learn whether this shell sends marks; then 'marks',
+  // 'poll', or 'off' when there is no usable source at all.
+  mode: ActivityMode;
+  baseline: string | null;
+  baselineLearned: boolean;
+  lastDataAt: number;
+  working: boolean; // what the source says right now
+  workingSince: number;
+  reported: boolean; // what the caller has been told
+}
+
+function trackingOf(opts: TerminalActivityOptions): Tracking {
+  return {
+    shellName: opts.shellName || null,
+    canPollProcess: opts.canPollProcess !== false,
+    minBusyMs: opts.minBusyMs ?? DEFAULTS.minBusyMs,
+    markGraceMs: opts.markGraceMs ?? DEFAULTS.markGraceMs,
+    baselineQuietMs: opts.baselineQuietMs ?? DEFAULTS.baselineQuietMs,
+    startedAt: opts.startedAt ?? Date.now(),
+  };
+}
+
+function setWorking(t: Tracker, next: boolean, now: number): void {
+  if (next === t.working) return;
+  t.working = next;
+  if (next) t.workingSince = now;
+}
+
+/** No marks in the grace window: the foreground process name is the source, when it can be read. */
+function fallBack(t: Tracker): void {
+  // The shell's own basename stands in until the PTY goes quiet long enough to learn the real one.
+  t.mode = t.canPollProcess ? 'poll' : 'off';
+  if (!t.baseline && t.shellName) t.baseline = t.shellName;
+}
+
+/** What the caller has to be told now, or null when nothing changed for it. */
+function transition(t: Tracker, now: number): boolean | null {
+  if (t.working && !t.reported && now - t.workingSince >= t.minBusyMs) {
+    t.reported = true;
+    return true;
+  }
+  if (!t.working && t.reported) {
+    t.reported = false;
+    return false;
+  }
+  return null;
+}
+
+function settle(t: Tracker, now: number): boolean | null {
+  if (t.mode === 'unknown') {
+    if (now - t.startedAt < t.markGraceMs) return null;
+    fallBack(t);
+  }
+  if (t.mode === 'off') return null;
+  return transition(t, now);
+}
+
+/** Feed a chunk of PTY output. */
+function feedData(t: Tracker, data: unknown, now: number): boolean | null {
+  t.lastDataAt = now;
+  const marks = parsePromptMarks(data);
+  if (marks.length) {
+    if (t.mode !== 'marks') {
+      // The shell speaks for itself from here on; anything the poll had
+      // concluded is discarded.
+      t.mode = 'marks';
+      t.working = false;
+    }
+    for (const mark of marks) setWorking(t, mark === 'C', now);
+  }
+  return settle(t, now);
+}
+
+/** Feed one reading of the PTY's foreground process name. */
+function feedProcess(t: Tracker, name: string | null | undefined, now: number): boolean | null {
+  if (t.mode === 'marks' || t.mode === 'off') return null;
+  if (!name) return settle(t, now);
+  if (!t.baselineLearned) {
+    // Wait for quiet: during rc-file execution the name is whatever the rc
+    // file is running. Learned rather than taken from the shell path
+    // because /bin/sh reports "bash" and a wrapper reports its target.
+    if (now - t.lastDataAt < t.baselineQuietMs) return settle(t, now);
+    t.baseline = name;
+    t.baselineLearned = true;
+  }
+  setWorking(t, name !== t.baseline, now);
+  return settle(t, now);
+}
+
 /**
  * Track one terminal.
  *
@@ -76,102 +176,32 @@ export function parsePromptMarks(data: unknown): string[] {
  *   which leaves marks as the only source.
  */
 export function createTerminalActivity(opts: TerminalActivityOptions = {}): TerminalActivity {
-  const shellName = opts.shellName || null;
-  const canPollProcess = opts.canPollProcess !== false;
-  const minBusyMs = opts.minBusyMs ?? DEFAULTS.minBusyMs;
-  const markGraceMs = opts.markGraceMs ?? DEFAULTS.markGraceMs;
-  const baselineQuietMs = opts.baselineQuietMs ?? DEFAULTS.baselineQuietMs;
-  const startedAt = opts.startedAt ?? Date.now();
-
-  // 'unknown' until we learn whether this shell sends marks; then 'marks',
-  // 'poll', or 'off' when there is no usable source at all.
-  let mode: ActivityMode = 'unknown';
-  let baseline: string | null = null;
-  let baselineLearned = false;
-  let lastDataAt = startedAt;
-  let working = false;      // what the source says right now
-  let workingSince = 0;
-  let reported = false;     // what the caller has been told
-
-  function setWorking(next: boolean, now: number): void {
-    if (next === working) return;
-    working = next;
-    if (next) workingSince = now;
-  }
-
-  function settle(now: number): boolean | null {
-    if (mode === 'unknown') {
-      if (now - startedAt < markGraceMs) return null;
-      // No marks in the grace window. Fall back to the foreground process
-      // name, with the shell's own basename standing in until the PTY goes
-      // quiet long enough to learn the real one.
-      mode = canPollProcess ? 'poll' : 'off';
-      if (!baseline && shellName) baseline = shellName;
-    }
-    if (mode === 'off') return null;
-    if (working && !reported && now - workingSince >= minBusyMs) {
-      reported = true;
-      return true;
-    }
-    if (!working && reported) {
-      reported = false;
-      return false;
-    }
-    return null;
-  }
+  const tracking = trackingOf(opts);
+  const t: Tracker = {
+    ...tracking, mode: 'unknown', baseline: null, baselineLearned: false, lastDataAt: tracking.startedAt,
+    working: false, workingSince: 0, reported: false,
+  };
 
   return {
-    /** Feed a chunk of PTY output. */
-    feedData(data: unknown, now: number = Date.now()): boolean | null {
-      lastDataAt = now;
-      const marks = parsePromptMarks(data);
-      if (marks.length) {
-        if (mode !== 'marks') {
-          // The shell speaks for itself from here on; anything the poll had
-          // concluded is discarded.
-          mode = 'marks';
-          working = false;
-        }
-        for (const mark of marks) setWorking(mark === 'C', now);
-      }
-      return settle(now);
-    },
+    feedData: (data: unknown, now: number = Date.now()): boolean | null => feedData(t, data, now),
 
-    /** Feed one reading of the PTY's foreground process name. */
-    feedProcess(name: string | null | undefined, now: number = Date.now()): boolean | null {
-      if (mode === 'marks' || mode === 'off') return null;
-      if (!name) return settle(now);
-      if (!baselineLearned) {
-        // Wait for quiet: during rc-file execution the name is whatever the rc
-        // file is running. Learned rather than taken from the shell path
-        // because /bin/sh reports "bash" and a wrapper reports its target.
-        if (now - lastDataAt < baselineQuietMs) return settle(now);
-        baseline = name;
-        baselineLearned = true;
-      }
-      setWorking(name !== baseline, now);
-      return settle(now);
-    },
+    feedProcess: (name: string | null | undefined, now: number = Date.now()): boolean | null => feedProcess(t, name, now),
 
     /** Let time pass, so a long-running command can cross minBusyMs. Must be
      *  called on every sweep, marks included: a silent command (`sleep 5`)
      *  produces no output to settle on. */
-    tick(now: number = Date.now()): boolean | null {
-      return settle(now);
-    },
+    tick: (now: number = Date.now()): boolean | null => settle(t, now),
 
     /** False once the shell's own marks are driving this terminal, which is
      *  what keeps the sweep off most sessions. Ticking is still required. */
     needsPoll(): boolean {
-      if (mode === 'marks' || mode === 'off') return false;
+      if (t.mode === 'marks' || t.mode === 'off') return false;
       // 'unknown' polls too, so the baseline is ready the moment the grace
       // window closes.
-      return canPollProcess;
+      return t.canPollProcess;
     },
 
     /** For logging and tests. */
-    state(): { mode: ActivityMode; baseline: string | null; busy: boolean } {
-      return { mode, baseline, busy: reported };
-    },
+    state: (): { mode: ActivityMode; baseline: string | null; busy: boolean } => ({ mode: t.mode, baseline: t.baseline, busy: t.reported }),
   };
 }

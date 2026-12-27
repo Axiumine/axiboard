@@ -91,7 +91,7 @@ module.exports = {
       note: 'The colours of the app themes (app-theme-data.ts).',
       // The .ts extension is what node loads here; the scripts config does not allow it in an import path.
       // @ts-ignore TS5097
-      text: require('../shared/src/app-theme-data.ts').LICENSE_NOTICES,
+      text: require('../shared/src/app-theme-licenses.ts').LICENSE_NOTICES,
     },
     {
       name: 'Lucide',

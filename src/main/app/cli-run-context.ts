@@ -53,7 +53,8 @@ const defined = (env: Record<string, string | undefined>): Record<string, string
 /** The session's commands and the version of its CLI. */
 function commandsOf(deps: CliRunDeps, context: ReturnType<CliRunDeps['commandCatalogContext']>): Pick<CliRunContext, 'version' | 'entries'> {
   const catalog = catalogOf(deps, context);
-  const { session, installed } = fieldsIn(catalog?.version); const said = session ?? installed;
+  const { session, installed } = fieldsIn(catalog?.version);
+  const said = session ?? installed;
   return { version: typeof said === 'string' ? said : '', entries: catalog?.entries ?? [] };
 }
 
@@ -98,7 +99,7 @@ function createCliRunContext(get: () => CliRunDeps) {
       projectPath,
       project: basename(projectPath),
       ...commandsOf(deps, context),
-      readEntries: row ? (turns) => recentEntries(deps, row, turns) : undefined,
+      ...(row ? { readEntries: (turns: number) => recentEntries(deps, row, turns) } : {}),
       launch: { shell: shell.path, extraArgs: shell.args, envFiles: files, accountPrefix: accountPrefix(deps, shell.path, sessionId, projectId) },
       env: defined({ ...deps.cleanPtyEnv, ...Object.fromEntries(Object.entries(variables).filter(([name]) => !deps.isTokenVar(name))) }),
     };

@@ -258,10 +258,10 @@ describe('the confirmations', () => {
     const reads = callsOf(t.api.getPullRequests).length;
     await click(one('.pr-dialog .gg-dialog-cancel'));
     expect(t.api.getPullRequests).toHaveBeenCalledTimes(reads);
-    expect(prConfirmDialog(t.project, t.state, REPO_A, pr(7), 'explode')).toBe(false);
+    expect(prConfirmDialog({ project: t.project, state: t.state, repoPath: REPO_A, pr: pr(7) }, 'explode')).toBe(false);
     const options = { title: 'T', body: 'b', primaryLabel: 'Go', params: () => ({}) };
-    expect(prOpenActionDialog({ id: 'never-drawn' }, t.state, REPO_A, pr(7), options)).toBe(false);
-    expect(prOpenActionDialog(t.project, t.state, REPO_A, pr(7), options)).toBe(true);
+    expect(prOpenActionDialog({ project: { id: 'never-drawn' }, state: t.state, repoPath: REPO_A, pr: pr(7) }, options)).toBe(false);
+    expect(prOpenActionDialog({ project: t.project, state: t.state, repoPath: REPO_A, pr: pr(7) }, options)).toBe(true);
     expect(one('.pr-dialog h3').textContent).toBe('T');
   });
 });

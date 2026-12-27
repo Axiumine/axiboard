@@ -26,96 +26,84 @@ function namedWslProfile(id: unknown): ShellProfile | null {
   return distro ? wslProfile(distro) : null;
 }
 
+/** The first of `candidates` that is there, as the profile `id`; none when none is. */
+function firstInstalled(id: string, name: string, candidates: string[]): ShellProfile[] {
+  const found = candidates.find((p) => p && fs.existsSync(p));
+  return found ? [{ id, name, path: found }] : [];
+}
+
+const gitBashCandidates = (programFiles: string): string[] => [
+  path.join(programFiles, 'Git', 'bin', 'bash.exe'),
+  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'),
+  path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe'),
+];
+
+function windowsProfiles(wslList: string): ShellProfile[] {
+  const comspec = process.env.COMSPEC || 'C:\\WINDOWS\\system32\\cmd.exe';
+  const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+  const systemRoot = process.env.SystemRoot || 'C:\\WINDOWS';
+  // PowerShell 7+ (pwsh)
+  const pwsh = ['7', '7-preview'].map((version) => path.join(programFiles, 'PowerShell', version, 'pwsh.exe'));
+  // Windows PowerShell 5.x
+  const ps5 = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  // WSL distributions
+  const distros = wslList.replace(/\0/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  return [
+    ...firstInstalled('cmd', 'Command Prompt', [comspec]),
+    ...firstInstalled('pwsh', 'PowerShell 7', pwsh),
+    ...firstInstalled('powershell', 'Windows PowerShell', [ps5]),
+    ...firstInstalled('git-bash', 'Git Bash', gitBashCandidates(programFiles)),
+    ...firstInstalled('msys2', 'MSYS2', ['C:\\msys64\\usr\\bin\\bash.exe']),
+    ...distros.map(wslProfile),
+  ];
+}
+
+const SHELL_NAMES: Record<string, string> = {
+  'zsh': 'Zsh', 'bash': 'Bash', 'sh': 'POSIX Shell',
+  'fish': 'Fish', 'nu': 'Nushell', 'pwsh': 'PowerShell',
+  'dash': 'Dash', 'ksh': 'Korn Shell', 'tcsh': 'tcsh', 'csh': 'C Shell',
+};
+
+/** The shells of /etc/shells, the canonical list of macOS and Linux; throws when it cannot be read. */
+function listedShells(): ShellProfile[] {
+  const profiles: ShellProfile[] = [];
+  const seen = new Set<string>();
+  const lines = fs.readFileSync('/etc/shells', 'utf8').split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
+  for (const shellPath of lines) {
+    if (!fs.existsSync(shellPath)) continue;
+    const base = path.basename(shellPath);
+    // Deduplicate by basename (e.g. /bin/bash and /usr/bin/bash)
+    if (seen.has(base)) continue;
+    seen.add(base);
+    const name = SHELL_NAMES[base] || base;
+    profiles.push({ id: base, name, path: shellPath });
+  }
+  return profiles;
+}
+
+/** For when /etc/shells is unreadable. */
+function fallbackShells(): ShellProfile[] {
+  const known: [string, string, string][] = [
+    ['zsh', 'Zsh', '/bin/zsh'],
+    ['bash', 'Bash', '/bin/bash'],
+    ['sh', 'POSIX Shell', '/bin/sh'],
+  ];
+  return known.flatMap(([id, name, p]) => firstInstalled(id, name, [p]));
+}
+
 // Discover available shell profiles on this system.
 // Returns an array of { id, name, path, args? } objects. On Windows the WSL
 // distributions are those of `wslList`, the output of `wsl.exe --list --quiet`:
 // wsl.exe is never run here, where it would have to be waited for.
 export function discoverShellProfiles(wslList = ''): ShellProfile[] {
-  const profiles: ShellProfile[] = [];
-
-  if (isWindows) {
-    // CMD
-    const comspec = process.env.COMSPEC || 'C:\\WINDOWS\\system32\\cmd.exe';
-    if (fs.existsSync(comspec)) {
-      profiles.push({ id: 'cmd', name: 'Command Prompt', path: comspec });
-    }
-
-    // PowerShell 7+ (pwsh)
-    const pwshCandidates = [
-      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7', 'pwsh.exe'),
-      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7-preview', 'pwsh.exe'),
-    ];
-    for (const p of pwshCandidates) {
-      if (fs.existsSync(p)) {
-        profiles.push({ id: 'pwsh', name: 'PowerShell 7', path: p });
-        break;
-      }
-    }
-
-    // Windows PowerShell 5.x
-    const ps5 = path.join(process.env.SystemRoot || 'C:\\WINDOWS', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    if (fs.existsSync(ps5)) {
-      profiles.push({ id: 'powershell', name: 'Windows PowerShell', path: ps5 });
-    }
-
-    // Git Bash
-    const gitBashCandidates = [
-      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe'),
-      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'),
-      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe'),
-    ];
-    for (const p of gitBashCandidates) {
-      if (p && fs.existsSync(p)) {
-        profiles.push({ id: 'git-bash', name: 'Git Bash', path: p });
-        break;
-      }
-    }
-
-    // MSYS2
-    if (fs.existsSync('C:\\msys64\\usr\\bin\\bash.exe')) {
-      profiles.push({ id: 'msys2', name: 'MSYS2', path: 'C:\\msys64\\usr\\bin\\bash.exe' });
-    }
-
-    // WSL distributions
-    const distros = wslList.replace(/\0/g, '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    profiles.push(...distros.map(wslProfile));
-  } else {
-    // macOS / Linux: read /etc/shells for the canonical list
-    const seen = new Set<string>();
-    const shellNames: Record<string, string> = {
-      'zsh': 'Zsh', 'bash': 'Bash', 'sh': 'POSIX Shell',
-      'fish': 'Fish', 'nu': 'Nushell', 'pwsh': 'PowerShell',
-      'dash': 'Dash', 'ksh': 'Korn Shell', 'tcsh': 'tcsh', 'csh': 'C Shell',
-    };
-    try {
-      const lines = fs.readFileSync('/etc/shells', 'utf8').split('\n')
-        .map((l) => l.trim())
-        .filter((l) => l && !l.startsWith('#'));
-      for (const shellPath of lines) {
-        if (!fs.existsSync(shellPath)) continue;
-        const base = path.basename(shellPath);
-        // Deduplicate by basename (e.g. /bin/bash and /usr/bin/bash)
-        if (seen.has(base)) continue;
-        seen.add(base);
-        const name = shellNames[base] || base;
-        profiles.push({ id: base, name, path: shellPath });
-      }
-    } catch {
-      // Fallback if /etc/shells is unreadable
-      const fallback: [string, string, string][] = [
-        ['zsh', 'Zsh', '/bin/zsh'],
-        ['bash', 'Bash', '/bin/bash'],
-        ['sh', 'POSIX Shell', '/bin/sh'],
-      ];
-      for (const [id, name, p] of fallback) {
-        if (fs.existsSync(p)) {
-          profiles.push({ id, name, path: p });
-        }
-      }
-    }
+  if (isWindows) return windowsProfiles(wslList);
+  try {
+    return listedShells();
+  } catch {
+    return fallbackShells();
   }
-
-  return profiles;
 }
 
 const isWslProfile = (profile: ShellProfile): boolean => profile.id.startsWith('wsl:');

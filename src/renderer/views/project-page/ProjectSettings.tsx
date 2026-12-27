@@ -148,57 +148,71 @@ function BranchRow({ project }: { project: ShellProject }): ReactElement {
   );
 }
 
-export function ProjectSettings({ project }: { project: ShellProject }): ReactElement {
-  const folders = project.folders || [];
-  const tracks = project.tracks || [];
-  const snoozed = more.isProjectSnoozed(project);
+function IconRow({ project }: Readonly<{ project: ShellProject }>): ReactElement {
   return (
-    <div className="ws-settings ws-rows ws-project-settings">
-      <div className="ws-sec">Project</div>
-      <div className="ws-card">
-        <NameRow project={project} />
-        <div className="ws-row">
-          <div className="ws-row-k"><b>Icon</b><span>A PNG, JPG or SVG in place of the initials, cropped to a square.</span></div>
-          <div className="ws-row-v">
-            {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
-            <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-icon" onClick={() => own.chooseProjectIcon(project)}>
-              <Icon svg={PICONS.plus(11)} /><span>{project.iconUrl ? 'Change image…' : 'Choose image…'}</span>
-            </button>
-            {project.iconUrl ? (
-              <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-icon-remove" title="Show the initials again" onClick={() => own.saveProjectIcon(project, null)}>
-                <Icon svg={PICONS.x(11)} /><span>Remove</span>
-              </button>
-            ) : null}
-          </div>
-        </div>
-        <div className="ws-row">
-          <div className="ws-row-k"><b>Project folder</b><span>The brief, plan and todos live here.</span></div>
-          <div className="ws-row-v">
-            <span className="mono ws-path ws-path--clip" title={project.root}>{own.shortPathLabel(project.root)}</span>
-            <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-open" title={`Open in ${more.fileManagerName()}`} onClick={() => { void window.api.openPath(project.root); }}>
-              <Icon svg={ICONS.folderOpen(12)} /><span>Open</span>
-            </button>
-          </div>
-        </div>
-        <div className="ws-row">
-          <div className="ws-row-k"><b>Sessions start in</b><span>A track can pick its own.</span></div>
-          <div className="ws-row-v" id="ws-set-cwd">
-            <CwdField
-              project={project}
-              current={project.defaultCwd}
-              firstOptionLabel={`Project folder (${pathBasename(project.root)})`}
-              extraOptions={[]}
-              onChange={async defaultCwd => {
-                const result = await window.api.updateProject(project.id, { defaultCwd });
-                if (result?.error) { alertOnTarget(result.error); return; }
-                more.loadProjects();
-              }}
-            />
-          </div>
-        </div>
-        <ClaudeAccountRow project={project} />
+    <div className="ws-row">
+      <div className="ws-row-k"><b>Icon</b><span>A PNG, JPG or SVG in place of the initials, cropped to a square.</span></div>
+      <div className="ws-row-v">
+        {htmlElements(call.markHtml(project, 38, 'proj-mark--lg'))}
+        <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-icon" onClick={() => own.chooseProjectIcon(project)}>
+          <Icon svg={PICONS.plus(11)} /><span>{project.iconUrl ? 'Change image…' : 'Choose image…'}</span>
+        </button>
+        {project.iconUrl ? (
+          <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-icon-remove" title="Show the initials again" onClick={() => own.saveProjectIcon(project, null)}>
+            <Icon svg={PICONS.x(11)} /><span>Remove</span>
+          </button>
+        ) : null}
       </div>
+    </div>
+  );
+}
 
+function StartFolderRow({ project }: Readonly<{ project: ShellProject }>): ReactElement {
+  return (
+    <div className="ws-row">
+      <div className="ws-row-k"><b>Sessions start in</b><span>A track can pick its own.</span></div>
+      <div className="ws-row-v" id="ws-set-cwd">
+        <CwdField
+          project={project}
+          current={project.defaultCwd}
+          firstOptionLabel={`Project folder (${pathBasename(project.root)})`}
+          extraOptions={[]}
+          onChange={async defaultCwd => {
+            const result = await window.api.updateProject(project.id, { defaultCwd });
+            if (result?.error) { alertOnTarget(result.error); return; }
+            more.loadProjects();
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The project's own card: its name, picture, folder, start folder and account. */
+function ProjectCard({ project }: Readonly<{ project: ShellProject }>): ReactElement {
+  return (
+    <div className="ws-card">
+      <NameRow project={project} />
+      <IconRow project={project} />
+      <div className="ws-row">
+        <div className="ws-row-k"><b>Project folder</b><span>The brief, plan and todos live here.</span></div>
+        <div className="ws-row-v">
+          <span className="mono ws-path ws-path--clip" title={project.root}>{own.shortPathLabel(project.root)}</span>
+          <button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-open" title={`Open in ${more.fileManagerName()}`} onClick={() => { void window.api.openPath(project.root); }}>
+            <Icon svg={ICONS.folderOpen(12)} /><span>Open</span>
+          </button>
+        </div>
+      </div>
+      <StartFolderRow project={project} />
+      <ClaudeAccountRow project={project} />
+    </div>
+  );
+}
+
+function FoldersSection({ project }: Readonly<{ project: ShellProject }>): ReactElement {
+  const folders = project.folders || [];
+  return (
+    <>
       <div className="ws-sec"><span>Folders</span><button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" id="ws-set-attach" onClick={() => { void call.attachFolderAsk(project); }}><Icon svg={PICONS.plus(11)} /><span>Attach folder…</span></button></div>
       <div className="ws-card">
         <div id="ws-set-folders">
@@ -208,23 +222,51 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
         </div>
         <BranchRow project={project} />
       </div>
+    </>
+  );
+}
 
+function TracksSection({ project }: Readonly<{ project: ShellProject }>): ReactElement {
+  const tracks = project.tracks || [];
+  return (
+    <>
       <div className="ws-sec"><span>Tracks</span><button type="button" className="ws-ghost ws-ghost--sm ws-ghost--accent" id="ws-set-new-track" onClick={() => { void call.promptNewTrack(project); }}><Icon svg={PICONS.plus(11)} /><span>New track</span></button></div>
       <div className="ws-card" id="ws-set-tracks">
         {tracks.length
           ? tracks.map(track => <TrackSettingsRow key={track.id} project={project} track={track} />)
           : <div className="ws-item ws-item--empty">No tracks. A track is one line of work with its own sessions, start folder and CLI.</div>}
       </div>
+    </>
+  );
+}
+
+/** What finishes, wakes or removes the project. */
+function SettingsFoot({ project }: Readonly<{ project: ShellProject }>): ReactElement {
+  const snoozed = more.isProjectSnoozed(project);
+  return (
+    <div className="ws-foot">
+      {snoozed ? <button type="button" className="ws-btn" id="ws-set-wake" title={`Wakes ${more.snoozeWakeDescription(project.snoozedUntil ?? '')}`} onClick={() => more.wakeProject(project)}>Wake now</button> : null}
+      <button type="button" className="ws-btn" id="ws-set-status" onClick={() => more.toggleProjectDone(project)}>{project.status === 'done' ? 'Reopen project' : 'Mark as done'}</button>
+      <button type="button" className="ws-link-danger" id="ws-set-remove" onClick={() => more.removeProjectFlow(project)}>Remove project…</button>
+      <span className="ws-foot-note">Changes save as you make them.</span>
+    </div>
+  );
+}
+
+export function ProjectSettings({ project }: { project: ShellProject }): ReactElement {
+  return (
+    <div className="ws-settings ws-rows ws-project-settings">
+      <div className="ws-sec">Project</div>
+      <ProjectCard project={project} />
+
+      <FoldersSection project={project} />
+
+      <TracksSection project={project} />
       <ActivitySettingsGroup projectId={project.id} /><ProjectDataGroup projectId={project.id} />
       <div className="ws-sec"><span>Language servers</span><button type="button" className="ws-ghost ws-ghost--sm" id="ws-set-lsp-detect" title="Look at the project's folders again and turn on the servers of new languages">Detect again</button></div>
       <div className="ws-card" id="ws-set-lsp"></div>
 
-      <div className="ws-foot">
-        {snoozed ? <button type="button" className="ws-btn" id="ws-set-wake" title={`Wakes ${more.snoozeWakeDescription(project.snoozedUntil ?? '')}`} onClick={() => more.wakeProject(project)}>Wake now</button> : null}
-        <button type="button" className="ws-btn" id="ws-set-status" onClick={() => more.toggleProjectDone(project)}>{project.status === 'done' ? 'Reopen project' : 'Mark as done'}</button>
-        <button type="button" className="ws-link-danger" id="ws-set-remove" onClick={() => more.removeProjectFlow(project)}>Remove project…</button>
-        <span className="ws-foot-note">Changes save as you make them.</span>
-      </div>
+      <SettingsFoot project={project} />
     </div>
   );
 }

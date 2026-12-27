@@ -78,26 +78,46 @@ function SearchResults({ project, folder, d, api, run }: { project: KnProject; f
   );
 }
 
+/** What the form and its options hold, into the data. */
+function readSearchForm(hostRef: KnowledgeViewProps['hostRef'], d: SearchView): void {
+  d.query = knField(hostRef, 'query')?.value || '';
+  const label = knField<HTMLSelectElement>(hostRef, 'label');
+  if (label) d.label = label.value;
+  const meaning = knField(hostRef, 'meaning');
+  if (meaning) d.meaning = meaning.checked;
+  const namePattern = knField(hostRef, 'namePattern');
+  if (namePattern) d.namePattern = namePattern.value;
+  const regex = knField(hostRef, 'regex');
+  if (regex) d.regex = regex.checked;
+  d.filePattern = knField(hostRef, 'filePattern')?.value || '';
+}
+
+/** The options under the search box: for symbols, or for code. `init` is what the page was written from. */
+function SearchOptions({ init }: Readonly<{ init: Pick<SearchView, 'kind' | 'label' | 'meaning' | 'namePattern' | 'filePattern' | 'regex'> }>) {
+  return (
+    <div className="kn-search-options">
+      {init.kind === 'symbols'
+        ? (
+          <>
+            <select className="ws-select" data-kn-field="label" aria-label="Kind">{KN_LABELS.map(l => <KnOpt key={l} value={l} label={l || 'Any kind'} selected={l === init.label} />)}</select>
+            <label className="ws-check" title="Also find symbols whose code is about these words, not only named after them"><input type="checkbox" data-kn-field="meaning" defaultChecked={init.meaning} />By meaning</label>
+            <input type="text" className="ws-input mono" data-kn-field="namePattern" defaultValue={init.namePattern} placeholder="name regex" spellCheck={false} aria-label="Name pattern (regular expression)" />
+          </>
+        )
+        : <label className="ws-check"><input type="checkbox" data-kn-field="regex" defaultChecked={init.regex} />Regular expression</label>}
+      <input type="text" className="ws-input mono" data-kn-field="filePattern" defaultValue={init.filePattern} placeholder="files, e.g. src/**/*.ts" spellCheck={false} aria-label="File pattern" />
+    </div>
+  );
+}
+
 function SearchPageView({ project, folder, state: s, hostRef, api, full }: KnowledgeViewProps & { api: SearchApi; full: (sync?: boolean) => void }) {
   const d = knSearch(s, folder);
   // What the page was written from: the markup of one draw does not follow the data after it.
   const [init] = useState(() => ({ kind: d.kind, query: d.query, label: d.label, meaning: d.meaning, namePattern: d.namePattern, filePattern: d.filePattern, regex: d.regex, symbol: !!d.symbol }));
   const queryRef = useRef<HTMLInputElement | null>(null);
 
-  const read = (): void => {
-    d.query = knField(hostRef, 'query')?.value || '';
-    const label = knField<HTMLSelectElement>(hostRef, 'label');
-    if (label) d.label = label.value;
-    const meaning = knField(hostRef, 'meaning');
-    if (meaning) d.meaning = meaning.checked;
-    const namePattern = knField(hostRef, 'namePattern');
-    if (namePattern) d.namePattern = namePattern.value;
-    const regex = knField(hostRef, 'regex');
-    if (regex) d.regex = regex.checked;
-    d.filePattern = knField(hostRef, 'filePattern')?.value || '';
-  };
   const run = async (opts?: { more?: boolean }): Promise<void> => {
-    read();
+    readSearchForm(hostRef, d);
     const pending = knRunSearch(project, folder, d, opts);
     api.paint?.();
     await pending;
@@ -106,7 +126,7 @@ function SearchPageView({ project, folder, state: s, hostRef, api, full }: Knowl
   const onSubmit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); void run(); };
   const pickKind = (kind: string) => () => {
     if (d.kind === kind) return;
-    read();
+    readSearchForm(hostRef, d);
     d.kind = kind;
     d.results = null;
     full(true);
@@ -130,18 +150,7 @@ function SearchPageView({ project, folder, state: s, hostRef, api, full }: Knowl
           <input type="search" className="ws-input kn-search-input" data-kn-field="query" defaultValue={init.query} placeholder={init.kind === 'code' ? 'Text in the source' : 'Name or words, e.g. parse config'} spellCheck={false} aria-label="Search" ref={queryRef} />
           <button type="submit" className="ws-btn ws-btn--primary"><KnIcon name="search" size={12} /><span>Search</span></button>
         </form>
-        <div className="kn-search-options">
-          {init.kind === 'symbols'
-            ? (
-              <>
-                <select className="ws-select" data-kn-field="label" aria-label="Kind">{KN_LABELS.map(l => <KnOpt key={l} value={l} label={l || 'Any kind'} selected={l === init.label} />)}</select>
-                <label className="ws-check" title="Also find symbols whose code is about these words, not only named after them"><input type="checkbox" data-kn-field="meaning" defaultChecked={init.meaning} />By meaning</label>
-                <input type="text" className="ws-input mono" data-kn-field="namePattern" defaultValue={init.namePattern} placeholder="name regex" spellCheck={false} aria-label="Name pattern (regular expression)" />
-              </>
-            )
-            : <label className="ws-check"><input type="checkbox" data-kn-field="regex" defaultChecked={init.regex} />Regular expression</label>}
-          <input type="text" className="ws-input mono" data-kn-field="filePattern" defaultValue={init.filePattern} placeholder="files, e.g. src/**/*.ts" spellCheck={false} aria-label="File pattern" />
-        </div>
+        <SearchOptions init={init} />
         <div className="kn-results" data-kn-results=""><SearchResults project={project} folder={folder} d={d} api={api} run={run} /></div>
       </div>
       {init.symbol ? <div className="kn-split-detail" data-kn-symbol=""><KnSymbolPanel project={project} folder={folder} d={d} /></div> : null}

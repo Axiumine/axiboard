@@ -176,7 +176,7 @@ test('after the yes the user sees that the terminal is looked at, whatever they 
 });
 
 test('a stop while the terminal is looked at ends it there: nothing is sent, even when the window answers later', async (t) => {
-  for (const stop of [app => app.immediate.stopThinking(), app => app.say('stop')]) {
+  for (const stop of [(app) => { app.immediate.stopThinking(); return settled(); }, app => app.say('stop')]) {
     const app = await lookingAgain(t);
     await stop(app);
     await settled();

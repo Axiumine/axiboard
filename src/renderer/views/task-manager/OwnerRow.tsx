@@ -83,6 +83,31 @@ function Processes({ owner, ownerId, snap }: { owner: Owner; ownerId: string; sn
   );
 }
 
+function ownerBadges(owner: Owner, stopping: boolean | undefined): React.ReactElement[] {
+  const badges: React.ReactElement[] = [];
+  if (stopping) badges.push(<span key="stop" className="pm-badge pm-badge-stop">stopping…</span>);
+  else if (owner.busy) badges.push(<span key="busy" className="pm-badge pm-badge-busy">working</span>);
+  if (!owner.found) badges.push(<span key="nm" className="pm-badge">not measured</span>);
+  return badges;
+}
+
+/** Under the name: what it is, its folder and its PID. */
+function ownerSub(owner: Owner): string {
+  const sub = [kindLabel(owner)];
+  if (owner.projectPath) sub.push(legacy().shortProjectPath(owner.projectPath));
+  if (owner.pid) sub.push(`PID ${owner.pid}`);
+  return sub.join(' · ');
+}
+
+function stopButton({ owner, ownerId, pending, stopping }: Readonly<{ owner: Owner; ownerId: string; pending: boolean; stopping: boolean | undefined }>): React.ReactElement {
+  const what = owner.kind === 'task' ? 'task' : 'session';
+  return pending
+    ? <button className="pm-btn pm-btn-stop" disabled title="Ending every process in it">Stopping…</button>
+    : stopping
+    ? <button className="pm-btn pm-btn-danger" data-action="force" data-key={ownerId} title="Still running: SIGKILL every process in it">Force kill</button>
+    : <button className="pm-btn pm-btn-stop" data-action="stop" data-key={ownerId} title={`Stop this ${what}`}>Stop</button>;
+}
+
 export function OwnerRow({ owner, maxBytes, snap, data, host }: {
   owner: Owner; maxBytes: number; snap: Snapshot; data: ProcessUsage; host: TaskManagerHost;
 }): React.ReactElement {
@@ -93,21 +118,8 @@ export function OwnerRow({ owner, maxBytes, snap, data, host }: {
   const pending = snap.stopInFlight.has(key);
   const stopping = pending || owner.stopRequested || snap.stopAsked.has(key);
   const width = maxBytes ? Math.max(1.5, (owner.rssBytes / maxBytes) * 100) : 0;
-  const badges: React.ReactElement[] = [];
-  if (stopping) badges.push(<span key="stop" className="pm-badge pm-badge-stop">stopping…</span>);
-  else if (owner.busy) badges.push(<span key="busy" className="pm-badge pm-badge-busy">working</span>);
-  if (!owner.found) badges.push(<span key="nm" className="pm-badge">not measured</span>);
-  const sub = [kindLabel(owner)];
-  if (owner.projectPath) sub.push(g.shortProjectPath(owner.projectPath));
-  if (owner.pid) sub.push(`PID ${owner.pid}`);
   const title = ownerTitle(host, owner);
   const share = formatShare(data, owner.rssBytes);
-  const what = owner.kind === 'task' ? 'task' : 'session';
-  const stopButton = pending
-    ? <button className="pm-btn pm-btn-stop" disabled title="Ending every process in it">Stopping…</button>
-    : stopping
-    ? <button className="pm-btn pm-btn-danger" data-action="force" data-key={key} title="Still running: SIGKILL every process in it">Force kill</button>
-    : <button className="pm-btn pm-btn-stop" data-action="stop" data-key={key} title={`Stop this ${what}`}>Stop</button>;
   return (
     <div className={`pm-owner${open ? ' pm-open' : ''}`} data-key={key}>
       <div className="pm-row">
@@ -115,8 +127,8 @@ export function OwnerRow({ owner, maxBytes, snap, data, host }: {
         <div className="pm-name" data-action="toggle" data-key={key}>
           <span className="pm-icon" dangerouslySetInnerHTML={{ __html: ownerIcon(owner) }}></span>
           <div className="pm-name-text">
-            <div className="pm-title"><span className="pm-title-text" title={title}>{title}</span>{badges}</div>
-            <div className="pm-sub">{sub.join(' · ')}</div>
+            <div className="pm-title"><span className="pm-title-text" title={title}>{title}</span>{ownerBadges(owner, stopping)}</div>
+            <div className="pm-sub">{ownerSub(owner)}</div>
           </div>
         </div>
         <span className="pm-num" title="Processes in this tree">{owner.processCount}</span>
@@ -128,7 +140,7 @@ export function OwnerRow({ owner, maxBytes, snap, data, host }: {
         <span className="pm-uptime">{formatUptime(owner.startedAt)}</span>
         <div className="pm-actions">
           <button className="pm-btn pm-btn-ghost" data-action="open" data-key={key} title={`Show this ${owner.kind === 'task' ? 'task\'s output' : 'session'}`}>Open</button>
-          {stopButton}
+          {stopButton({ owner, ownerId: key, pending, stopping })}
         </div>
       </div>
       {open ? <Processes owner={owner} ownerId={key} snap={snap} /> : null}

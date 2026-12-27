@@ -17,7 +17,7 @@ import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
 import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps, type Start } from './meaning';
-import { messageIn, type Message, type Told } from './message-words';
+import { messageToSession, type Message, type Told } from './message-words';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Spoken, Thinking } from './thinking';
@@ -155,7 +155,7 @@ export class Immediate {
 
   /** What there is by a name comes before a message. */
   async #toldIn(text: string, known: readonly Doable[]): Promise<Told | null> {
-    return known.length > 0 ? null : messageIn(text, this.#deps.finder);
+    return known.length > 0 ? null : messageToSession(text, this.#deps.finder);
   }
 
   /** The rest is for the model, when there is one. */

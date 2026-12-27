@@ -67,23 +67,31 @@ function sessionFolder(dir: string, sessionId: string): string | null {
   return isRealDirectory(folder) ? folder : null;
 }
 
+/** Remove the files older than a week of one session folder, and the folder once it is empty. */
+function pruneFolder(folder: string, now: number): void {
+  try {
+    for (const file of fs.readdirSync(folder)) {
+      try {
+        const target = path.join(folder, file);
+        const stat = fs.lstatSync(target);
+        if (stat.isFile() && now - stat.mtimeMs > KEEP_MS) fs.unlinkSync(target);
+      } catch {
+        // Gone already, or in use: the next save looks again.
+      }
+    }
+    if (fs.readdirSync(folder).length === 0) fs.rmdirSync(folder);
+  } catch {
+    // A folder that cannot be read is left as it is.
+  }
+}
+
 /** Remove files older than a week from every session folder. Best effort. */
 function prune(dir: string, now: number): void {
   let sessions: string[];
   try { sessions = fs.readdirSync(dir); } catch { return; }
   for (const session of sessions) {
     const folder = path.join(dir, session);
-    if (!isRealDirectory(folder)) continue;
-    try {
-      for (const file of fs.readdirSync(folder)) {
-        try {
-          const target = path.join(folder, file);
-          const stat = fs.lstatSync(target);
-          if (stat.isFile() && now - stat.mtimeMs > KEEP_MS) fs.unlinkSync(target);
-        } catch {}
-      }
-      if (fs.readdirSync(folder).length === 0) fs.rmdirSync(folder);
-    } catch {}
+    if (isRealDirectory(folder)) pruneFolder(folder, now);
   }
 }
 
@@ -98,6 +106,46 @@ export interface AttachmentFailure {
   error: string;
 }
 
+/** Where attachments go, and the clock that names them. */
+interface Store {
+  dir: string;
+  now: () => number;
+}
+
+/** Writes the file under a name nothing has yet. */
+function store({ dir, now }: Store, sessionId: string, name: string, buffer: Buffer): SavedAttachment | AttachmentFailure {
+  const ext = path.extname(name);
+  const folder = sessionFolder(dir, sessionId);
+  if (!folder) return { ok: false, error: 'The attachments folder is not usable' };
+
+  const stem = name.slice(0, name.length - ext.length);
+  const prefix = stamp(now());
+  const room = MAX_STORED_NAME_BYTES - bytes(ext) - prefix.length - 1;
+  const base = `${prefix}-${fitBytes(stem, room)}`;
+  for (let n = 1; ; n++) {
+    const file = path.join(folder, `${base}${n === 1 ? '' : `-${n}`}${ext}`);
+    let fd: number;
+    try {
+      fd = fs.openSync(file, 'wx', 0o600);
+    } catch (err) {
+      if (codeOf(err) === 'EEXIST') continue;
+      throw err;
+    }
+    try {
+      fs.writeFileSync(fd, buffer);
+    } catch (err) {
+      try { fs.unlinkSync(file); } catch {
+        // What could not be written may not be there to remove.
+      }
+      throw err;
+    } finally {
+      fs.closeSync(fd);
+    }
+    prune(dir, now());
+    return { ok: true, path: file, bytes: buffer.length };
+  }
+}
+
 export function createAttachments({ dir, now = Date.now }: { dir: string; now?: () => number }): {
   save(sessionId: unknown, name: unknown, buffer: Buffer | null | undefined): SavedAttachment | AttachmentFailure;
 } {
@@ -108,40 +156,10 @@ export function createAttachments({ dir, now = Date.now }: { dir: string; now?: 
     if (bytes(ext) > MAX_EXTENSION_BYTES) return { ok: false, error: 'Not a file name' };
     if (!buffer || buffer.length === 0) return { ok: false, error: 'The file is empty' };
     try {
-      return store(sessionId, name, ext, buffer);
+      return store({ dir, now }, sessionId, name, buffer);
     } catch (err) {
       console.error('Could not save a session attachment:', err);
       return { ok: false, error: 'Could not save the file' };
-    }
-  }
-
-  function store(sessionId: string, name: string, ext: string, buffer: Buffer): SavedAttachment | AttachmentFailure {
-    const folder = sessionFolder(dir, sessionId);
-    if (!folder) return { ok: false, error: 'The attachments folder is not usable' };
-
-    const stem = name.slice(0, name.length - ext.length);
-    const prefix = stamp(now());
-    const room = MAX_STORED_NAME_BYTES - bytes(ext) - prefix.length - 1;
-    const base = `${prefix}-${fitBytes(stem, room)}`;
-    for (let n = 1; ; n++) {
-      const file = path.join(folder, `${base}${n === 1 ? '' : `-${n}`}${ext}`);
-      let fd: number;
-      try {
-        fd = fs.openSync(file, 'wx', 0o600);
-      } catch (err) {
-        if (codeOf(err) === 'EEXIST') continue;
-        throw err;
-      }
-      try {
-        fs.writeFileSync(fd, buffer);
-      } catch (err) {
-        try { fs.unlinkSync(file); } catch {}
-        throw err;
-      } finally {
-        fs.closeSync(fd);
-      }
-      prune(dir, now());
-      return { ok: true, path: file, bytes: buffer.length };
     }
   }
 

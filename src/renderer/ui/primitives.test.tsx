@@ -151,9 +151,9 @@ describe('Tooltip', () => {
 
 describe('Splitter', () => {
   test('dragSize: the file panel grows as the pointer goes left, never under its minimum', () => {
-    expect(dragSize(300, 500, 450, 200)).toBe(350);
-    expect(dragSize(300, 500, 700, 200)).toBe(200);
-    expect(dragSize(300, 500, 550, 200, 'start')).toBe(350);
+    expect(dragSize({ size: 300, x: 500 }, 450, { min: 200 })).toBe(350);
+    expect(dragSize({ size: 300, x: 500 }, 700, { min: 200 })).toBe(200);
+    expect(dragSize({ size: 300, x: 500 }, 550, { min: 200, edge: 'start' })).toBe(350);
   });
 
   test('<Splitter>: classes, the page cursor and the sizes of a drag', () => {

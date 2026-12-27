@@ -8,6 +8,7 @@ import { useCallback, useState } from 'react';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
+import type { StatusAnswer } from '@axiboard/shared/remote/dto-gitlab';
 import type { ForgesAnswer, RepoForges } from '@axiboard/shared/remote/dto-issues';
 
 // A server whose name does not say what it is: the computer asks glab, which asks every server it is signed in to.
@@ -24,6 +25,14 @@ export function forgesOf(answer: ForgesAnswer | undefined, path: string | null |
   if (!list) return null;
   const found = list.find((repo) => repo.path === path) ?? list[0] ?? NO_REPOSITORY;
   return answer.isAsking && !found.github && !found.gitlab && found.otherHosts.length ? null : found;
+}
+
+/** A repository on neither service by the names of its hosts, one of which may be a GitLab server of one's own: only glab can say. */
+export const mayBeGitlab = (found: RepoForges | null): boolean => !!found && !found.github && !found.gitlab && found.otherHosts.length > 0;
+
+/** The computer's words for having no glab, when that is what keeps it from saying. */
+export function missingGlab(status: StatusAnswer | undefined): string | null {
+  return status && 'state' in status && status.state === 'glab-missing' ? status.error : null;
 }
 
 /** The services as a computer from before get-project-forges lets the app tell: GitHub's views always, GitLab's when the folder is on it. */

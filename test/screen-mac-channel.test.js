@@ -376,10 +376,11 @@ test('one that was unlocked and ends by itself has stopped all, as when the user
     const program = new MacProgram({ start: mac.start, stopped: () => { stopped += 1; }, touched: () => {}, isDebugged: () => false });
     await program.ask(isUnlocked ? { do: 'unlock-hands', code: '417' } : { do: 'windows' });
     mac.answer = ({ do: asked }) => (asked === 'act' ? null : {});
-    const acting = isActing ? assert.rejects(program.ask({ do: 'act', act: { act: 'type', text: 'a' }, on: { id: '7', app: 'Numbers' } })) : null;
+    const acting = [];
+    if (isActing) acting.push(assert.rejects(program.ask({ do: 'act', act: { act: 'type', text: 'a' }, on: { id: '7', app: 'Numbers' } })));
     await settled();
     mac.started[0].emit('exit', null);
-    await acting;
+    await Promise.all(acting);
     assert.equal(stopped, expected);
   }
 });

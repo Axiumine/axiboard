@@ -121,6 +121,102 @@ async function allRows(client, project, query) {
   return rows;
 }
 
+/**
+ * CROSS_* edges by type, from the schema (CBM's Cypher has no type() in WHERE); null when the schema cannot be read.
+ * @param {CbmClient} client
+ * @param {string} project
+ */
+async function countCrossLinks(client, project) {
+  let /** @type {number | null} */ cross = null;
+  try {
+    const schema = await client.call('get_graph_schema', { project });
+    const types = Array.isArray(schema.edge_types) ? schema.edge_types : Array.isArray(schema.edge_types?.rows) ? schema.edge_types.rows : [];
+    cross = types.filter(t => String(t.type || t[0] || '').startsWith('CROSS_')).reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
+  } catch {}
+  return cross;
+}
+
+/**
+ * Reads every graph of the table into the report, and notes which graphs hold each file.
+ * @param {CbmClient} client
+ * @param {Graph[]} graphs
+ * @param {Report} report
+ * @returns {Promise<Map<string, string[]>>} absolute file → [graph names]
+ */
+async function readGraphs(client, graphs, report) {
+  const listed = (await client.call('list_projects', { limit: 500 })).projects || [];
+  /** @type {Map<string, string[]>} */
+  const owners = new Map();
+  for (const g of graphs) {
+    const entry = listed.find(p => p.name === g.name);
+    if (!entry) { report.graphs.push({ ...g, error: 'not in CBM' }); continue; }
+    const root = entry.root_path;
+    const files = (await allRows(client, g.name, 'MATCH (f:File) RETURN f.file_path')).map(r => path.join(root, String(r[0])));
+    for (const f of files) owners.set(f, [...(owners.get(f) || []), g.name]);
+    const cross = await countCrossLinks(client, g.name);
+    report.graphs.push({ ...g, root, files: files.length, cross });
+  }
+  return owners;
+}
+
+/**
+ * The files in two graphs, and those in another graph than the brief's rule says.
+ * @param {Graph[]} graphs
+ * @param {Map<string, string[]>} owners
+ * @param {Report} report
+ */
+function checkRouting(graphs, owners, report) {
+  const folders = graphs.map(g => ({ ...g, real: path.resolve(g.folder) }));
+  for (const [file, names] of owners) {
+    if (names.length > 1) report.duplicates.push({ file, graphs: names });
+    // The innermost folder of the table that holds the file.
+    /** @type {(Graph & { real: string }) | null} */
+    let best = null;
+    for (const f of folders) if (inside(file, f.real) && (!best || inside(f.real, best.real))) best = f;
+    if (best && !names.includes(best.name)) report.misrouted.push({ file, in: names, expected: best.name });
+  }
+}
+
+/**
+ * Whether a repository inside is where the brief says.
+ * @param {RepoInside} m
+ * @param {Map<string, string[]>} owners
+ */
+function checkModule(m, owners) {
+  /** @type {Set<string>} */
+  const holders = new Set();
+  let count = 0;
+  for (const [file, names] of owners) if (inside(file, m.path)) { count += 1; names.forEach(n => holders.add(n)); }
+  const ok = m.where === 'out' ? count === 0 : m.where === 'in' ? holders.has(String(m.graph)) && holders.size === 1 : m.where === 'own' ? holders.size <= 1 : true;
+  return { ...m, files: count, holders: [...holders], ok };
+}
+
+/** @param {Report} report */
+function printShared(report) {
+  console.log(`\nOne file, one graph: ${report.duplicates.length ? `${report.duplicates.length} files in two graphs or more` : 'yes'}`);
+  for (const d of report.duplicates.slice(0, SAMPLE)) console.log(`  ${d.file}: ${d.graphs.join(', ')}`);
+  console.log(`Routing (innermost folder of the table): ${report.misrouted.length ? `${report.misrouted.length} files in another graph` : 'every file where the brief says'}`);
+  for (const d of report.misrouted.slice(0, SAMPLE)) console.log(`  ${d.file}: in ${d.in.join(', ')}, the brief says ${d.expected}`);
+}
+
+/**
+ * @param {Report} report
+ * @param {number} graphCount
+ * @param {number} moduleCount
+ */
+function printReport(report, graphCount, moduleCount) {
+  console.log(`Brief: ${graphCount} graphs, ${moduleCount} repositories inside\n`);
+  for (const g of report.graphs) console.log(`  ${g.name.padEnd(40)} ${g.error || `${g.files} files${g.cross != null ? `, ${g.cross} cross-repo links` : ''}`}  ${g.folder}`);
+  printShared(report);
+  if (report.modules.length) console.log('Repositories inside:');
+  for (const m of report.modules) console.log(`  ${m.ok ? 'ok ' : 'BAD'} ${m.path}: the brief says ${m.where}${m.graph ? ` (${m.graph})` : ''}; ${m.files} files in ${m.holders.join(', ') || 'no graph'}`);
+}
+
+/** @param {Report} report a file in two graphs or in the wrong one, or a repository inside that is not where the brief says */
+function isBad(report) {
+  return report.duplicates.length || report.misrouted.length || report.modules.some(m => !m.ok);
+}
+
 /** @param {string[]} [args] the command line after the script's name */
 async function main(args = process.argv.slice(2)) {
   const folder = args[0] ? path.resolve(args[0]) : null;
@@ -134,55 +230,15 @@ async function main(args = process.argv.slice(2)) {
   // Started in the home folder, which CBM never indexes: this check makes no graph.
   const client = createCbmClient({ locate: () => found, cwd: os.homedir(), log: { warn() {}, info() {} } });
   try {
-    const listed = (await client.call('list_projects', { limit: 500 })).projects || [];
-    /** @type {Map<string, string[]>} */
-    const owners = new Map(); // absolute file → [graph names]
     /** @type {Report} */
     const report = { graphs: [], duplicates: [], misrouted: [], modules: [] };
-    for (const g of graphs) {
-      const entry = listed.find(p => p.name === g.name);
-      if (!entry) { report.graphs.push({ ...g, error: 'not in CBM' }); continue; }
-      const root = entry.root_path;
-      const files = (await allRows(client, g.name, 'MATCH (f:File) RETURN f.file_path')).map(r => path.join(root, String(r[0])));
-      for (const f of files) owners.set(f, [...(owners.get(f) || []), g.name]);
-      // CROSS_* edges by type, from the schema (CBM's Cypher has no type() in WHERE).
-      let /** @type {number | null} */ cross = null;
-      try {
-        const schema = await client.call('get_graph_schema', { project: g.name });
-        const types = Array.isArray(schema.edge_types) ? schema.edge_types : Array.isArray(schema.edge_types?.rows) ? schema.edge_types.rows : [];
-        cross = types.filter(t => String(t.type || t[0] || '').startsWith('CROSS_')).reduce((n, t) => n + (Number(t.count ?? t[1]) || 0), 0);
-      } catch {}
-      report.graphs.push({ ...g, root, files: files.length, cross });
-    }
-    const folders = graphs.map(g => ({ ...g, real: path.resolve(g.folder) }));
-    for (const [file, names] of owners) {
-      if (names.length > 1) report.duplicates.push({ file, graphs: names });
-      // The innermost folder of the table that holds the file.
-      /** @type {(Graph & { real: string }) | null} */
-      let best = null;
-      for (const f of folders) if (inside(file, f.real) && (!best || inside(f.real, best.real))) best = f;
-      if (best && !names.includes(best.name)) report.misrouted.push({ file, in: names, expected: best.name });
-    }
-    for (const m of modules) {
-      /** @type {Set<string>} */
-      const holders = new Set();
-      let count = 0;
-      for (const [file, names] of owners) if (inside(file, m.path)) { count += 1; names.forEach(n => holders.add(n)); }
-      const ok = m.where === 'out' ? count === 0 : m.where === 'in' ? holders.has(String(m.graph)) && holders.size === 1 : m.where === 'own' ? holders.size <= 1 : true;
-      report.modules.push({ ...m, files: count, holders: [...holders], ok });
-    }
+    const owners = await readGraphs(client, graphs, report);
+    checkRouting(graphs, owners, report);
+    for (const m of modules) report.modules.push(checkModule(m, owners));
 
-    console.log(`Brief: ${graphs.length} graphs, ${modules.length} repositories inside\n`);
-    for (const g of report.graphs) console.log(`  ${g.name.padEnd(40)} ${g.error || `${g.files} files${g.cross != null ? `, ${g.cross} cross-repo links` : ''}`}  ${g.folder}`);
-    console.log(`\nOne file, one graph: ${report.duplicates.length ? `${report.duplicates.length} files in two graphs or more` : 'yes'}`);
-    for (const d of report.duplicates.slice(0, SAMPLE)) console.log(`  ${d.file}: ${d.graphs.join(', ')}`);
-    console.log(`Routing (innermost folder of the table): ${report.misrouted.length ? `${report.misrouted.length} files in another graph` : 'every file where the brief says'}`);
-    for (const d of report.misrouted.slice(0, SAMPLE)) console.log(`  ${d.file}: in ${d.in.join(', ')}, the brief says ${d.expected}`);
-    if (report.modules.length) console.log('Repositories inside:');
-    for (const m of report.modules) console.log(`  ${m.ok ? 'ok ' : 'BAD'} ${m.path}: the brief says ${m.where}${m.graph ? ` (${m.graph})` : ''}; ${m.files} files in ${m.holders.join(', ') || 'no graph'}`);
-    const bad = report.duplicates.length || report.misrouted.length || report.modules.some(m => !m.ok);
+    printReport(report, graphs.length, modules.length);
     if (process.env.ROUTING_JSON) fs.writeFileSync(process.env.ROUTING_JSON, JSON.stringify(report, null, 2));
-    process.exitCode = bad ? 1 : 0;
+    process.exitCode = isBad(report) ? 1 : 0;
   } finally {
     client.stop();
   }

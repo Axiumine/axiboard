@@ -154,16 +154,21 @@ function button(dom: HTMLElement, className: string, title: string, onClick: (el
   return el;
 }
 
-function statusBarPanel(view: EditorView): Panel {
-  const dom = document.createElement('div');
-  dom.className = 'cm-status-bar';
-  const toggles = BAR_TOGGLES.flatMap((toggle) => {
+/** The preferences' switches, on the left of the bar. */
+function prefToggles(dom: HTMLElement): { name: string; el: HTMLButtonElement }[] {
+  return BAR_TOGGLES.flatMap((toggle) => {
     const pref = PREFS.get(toggle.name);
     if (!pref) return [];
     const el = button(dom, `cm-status-toggle ${toggle.className}`, pref.label, () => togglePref(toggle.name));
     if (toggle.text === undefined) el.innerHTML = toggle.html; else el.textContent = toggle.text;
     return [{ name: toggle.name, el }];
   });
+}
+
+function statusBarPanel(view: EditorView): Panel {
+  const dom = document.createElement('div');
+  dom.className = 'cm-status-bar';
+  const toggles = prefToggles(dom);
   const vim = span(dom, 'cm-status-vim', 'Vim mode');
   vim.hidden = true;
   const spacer = document.createElement('span');

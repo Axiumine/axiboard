@@ -83,7 +83,7 @@ interface MainDb {
   isCachePopulated(): boolean;
   getFolderMeta(folder: string): { folder: string; projectPath: string | null; indexMtimeMs: number | null } | null;
   deleteSearchType(type: string): void;
-  searchByType(type: string, query: string, limit?: number, titleOnly?: boolean, sessionIds?: string[] | null): { id: string; snippet: string }[];
+  searchByType(type: string, query: string, options?: { limit?: number; titleOnly?: boolean; sessionIds?: string[] | null }): { id: string; snippet: string }[];
   isSearchIndexPopulated(): boolean;
   searchFtsRecreated: boolean;
   getSetting(key: 'global'): GlobalSettings | null | undefined;

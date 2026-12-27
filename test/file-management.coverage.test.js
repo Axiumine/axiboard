@@ -18,7 +18,7 @@ function fixture(t) {
   fs.mkdirSync(root);
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   const shell = { showItemInFolder: () => {}, openPath: async () => '', trashItem: async () => {} };
-  return { root, shell, run: (rel, action, name) => manageProjectEntry(root, rel, action, name, { shell, confirmTrash: async () => true }) };
+  return { root, shell, run: (rel, action, name) => manageProjectEntry(root, rel, { action, newName: name }, { shell, confirmTrash: async () => true }) };
 }
 
 const TOO_LONG = 'n'.repeat(300);
@@ -64,7 +64,7 @@ test('a link is pasted as a link, never followed', { skip: process.platform === 
   fs.mkdirSync(path.join(root, 'to'));
   fs.writeFileSync(path.join(root, 'real.txt'), 'target');
   fs.symlinkSync('real.txt', path.join(root, 'link.txt'));
-  const pasted = await pasteProjectEntry(root, 'link.txt', root, 'to', 'copy');
+  const pasted = await pasteProjectEntry({ projectPath: root, relativePath: 'link.txt' }, { projectPath: root, folderRelative: 'to' }, 'copy');
   assert.equal(pasted.newRelativePath, path.join('to', 'link.txt'));
   assert.equal(fs.lstatSync(path.join(root, 'to', 'link.txt')).isSymbolicLink(), true);
   assert.equal(fs.readlinkSync(path.join(root, 'to', 'link.txt')), 'real.txt');

@@ -7,6 +7,7 @@
 // existed. The script is gone: the twin is checked against the goldens, and
 // RepoTabs against the twin's own helpers (REPO_TABS_GOLDENS_ONLY=1 still
 // forces that path).
+// The inputs are repo-tabs.golden.scenarios.ts.
 // Run: npx vitest run src/renderer/views/worktrees/repo-tabs
 /// <reference types="node" />
 import { beforeAll, describe, expect, test, vi } from 'vitest';
@@ -18,6 +19,8 @@ import { createRequire } from 'node:module';
 import { RepoTabs } from './RepoTabs';
 import * as twin from './repo-tabs';
 import type { RepoColorProject, RepoSelectionState, RepoTabRepo, RepoTabsOpts, RepoSelection } from './repo-tabs';
+import { A, OPTS, REPO_SETS, SELECTIONS } from './repo-tabs.golden.scenarios';
+import type { Sel } from './repo-tabs.golden.scenarios';
 import { golden } from '../../../../testing/golden-api';
 import { must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
@@ -41,7 +44,6 @@ function check(name: string, legacyOut: (() => unknown) | null, twinOut: () => u
   golden.matchGolden(name, actual, { dir: GOLDENS });
 }
 
-type Sel = Partial<RepoSelection> | null | undefined;
 interface Handlers { onOnly?: (repo: RepoTabRepo) => void; onToggle?: (repo: RepoTabRepo) => boolean | void }
 interface Legacy {
   gitRepoColors(project: RepoColorProject | null | undefined, repos: readonly RepoTabRepo[] | null | undefined): Record<string, string>;
@@ -82,82 +84,6 @@ beforeAll(() => {
 
 /** `run` on the legacy functions; null when there are none. */
 const legacySide = <T,>(run: (h: Legacy) => T): (() => T) | null => legacy && run.bind(null, legacy);
-
-// ---- Inputs ----
-
-const A = { path: '/work/alpha' };
-const B = { path: '/work/beta', label: 'Beta repo' };
-const C = { path: '/work/gamma', title: 'The gamma repository' };
-const D = { path: '/work/delta/', colorKey: '/work/other' };
-
-const REPO_SETS: Record<string, RepoTabRepo[] | null | undefined> = {
-  undefined: undefined,
-  null: null,
-  empty: [],
-  one: [A],
-  two: [A, B],
-  three: [A, B, C],
-  four: [A, B, C, D],
-  longNames: [
-    { path: '/a/' + 'very-long-repository-name-'.repeat(8), title: 'T'.repeat(200) },
-    { path: '/b', label: 'L'.repeat(120) },
-    { path: '/c' },
-  ],
-  escaping: [
-    { path: '/w/a<b>&"q\'', label: 'A <script>alert(1)</script> & "x" \'y\'', title: 'title "q" & <t>' },
-    { path: '/w/b&amp;c', label: '&lt;already&gt;' },
-    { path: '/w/c', label: '', title: '' },
-  ],
-  paths: [
-    { path: 'C:\\Users\\me\\proj' },
-    { path: '/' },
-    { path: '/trailing/slash///' },
-    { path: 'relative/name' },
-    { path: '/üñí/çödé repo' },
-  ],
-  labelsFallback: [{ path: '/x', label: undefined }, { path: '/y', label: '' }, { path: '/z/', label: 'Z' }],
-};
-
-const SELECTIONS: Record<string, Sel> = {
-  undefined: undefined,
-  null: null,
-  empty: { primary: null, paths: [] },
-  primaryOnly: { primary: '/work/alpha' },
-  one: { primary: '/work/alpha', paths: ['/work/alpha'] },
-  second: { primary: '/work/beta', paths: ['/work/beta'] },
-  two: { primary: '/work/alpha', paths: ['/work/alpha', '/work/beta'] },
-  twoPrimaryLast: { primary: '/work/beta', paths: ['/work/alpha', '/work/beta'] },
-  all: { primary: '/work/gamma', paths: ['/work/alpha', '/work/beta', '/work/gamma', '/work/delta/', '/b', '/c'] },
-  primaryNotInPaths: { primary: '/work/gamma', paths: ['/work/alpha'] },
-  unknown: { primary: '/nope', paths: ['/nope', '/nada'] },
-  pathsNoPrimary: { primary: null, paths: ['/work/beta', '/work/gamma'] },
-  forEscaping: { primary: '/w/b&amp;c', paths: ['/w/b&amp;c', '/w/c'] },
-  forLong: { primary: '/b', paths: ['/b', '/c'] },
-  forPaths: { primary: '/', paths: ['/', 'relative/name', 'C:\\Users\\me\\proj'] },
-  forFallback: { primary: '/y', paths: ['/x', '/y'] },
-};
-
-const COLORS = {
-  '/work/alpha': '#4fb3ff',
-  '/work/beta': 'rgb(255, 138, 92)',
-  '/work/gamma': 'red',
-  '/work/other': '#3fd0a4',
-  '/work/delta/': '#ffffff',
-  '/b': '',
-  '/c': '#abc"; background: url(x)',
-  '/w/c': '#e3b341',
-};
-
-const OPTS: Record<string, RepoTabsOpts | undefined> = {
-  undefined: undefined,
-  empty: {},
-  multiFalse: { multi: false },
-  multi: { multi: true },
-  colors: { colors: COLORS },
-  multiColors: { multi: true, colors: COLORS },
-  multiNullColors: { multi: true, colors: null },
-  falsyMulti: { multi: unchecked<boolean>(0), colors: COLORS },
-};
 
 // ---- Helpers that return values ----
 

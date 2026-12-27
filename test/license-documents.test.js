@@ -122,7 +122,7 @@ test('a page that is missing or cannot be opened says why', async (t) => {
 
 test('the About panel shows the app\'s copyright', () => {
   assert.deepEqual(ABOUT, { copyright: pkg.build.copyright });
-  assert.match(read('main.ts'), /app\.setAboutPanelOptions\(\{[^}]*\.\.\.ABOUT/);
+  assert.match(read('src/main/app/app-menu.ts'), /app\.setAboutPanelOptions\(\{[^}]*\.\.\.ABOUT/);
 });
 
 test('Settings and the app menu open the licences, and a phone cannot ask for them', () => {
@@ -135,16 +135,16 @@ test('Settings and the app menu open the licences, and a phone cannot ask for th
   // R24: the page's module entry as the classic tag of its bundle, its vendor tags where they were (testing/classic/pages.js).
   const page = require('../testing/classic/pages').withVendorTags(read('public/index.html'), 'index');
   assert.ok(page.includes('<script src="islands-index.js"></script>'));
-  const main = read('main.ts');
-  assert.match(main, /label: 'Licenses…'/);
+  const menu = read('src/main/app/app-menu.ts');
+  assert.match(menu, /label: 'Licenses…'/);
   const preload = require('../testing/preload-source').preloadSource();
   // The handlers are in ipc/app.ts, which main.js requires.
   const handlers = read('src/main/ipc/app.ts');
-  assert.ok(main.includes("require('./ipc/app').register(ipcMain, {"));
+  assert.ok(read('src/main/app/app-ipc-wiring.ts').includes('registerApp(ipcMain, {'));
   for (const channel of ['license-documents-list', 'license-documents-read', 'license-documents-open']) {
     assert.ok(handlers.includes(`ipcMain.handle('${channel}'`), channel);
     assert.ok(preload.includes(`ipcRenderer.invoke('${channel}'`), channel);
     assert.ok(!read('remote-api.js').includes(channel), channel);
   }
-  assert.ok(main.includes('\'show-licenses\'') && preload.includes('\'show-licenses\''));
+  assert.ok(menu.includes('\'show-licenses\'') && preload.includes('\'show-licenses\''));
 });

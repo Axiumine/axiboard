@@ -21,14 +21,23 @@ const HEARS = { mode: 'always', isHearing: true, problem: null };
 const { setTimeout: later } = globalThis;
 const turns = async (count = 40) => { for (let turn = 0; turn < count; turn++) await new Promise((go) => { setImmediate(go); }); };
 
-function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasHands = true, canTellLock = true, keys = '⌃⇧⌫', code = null } = {}) {
+function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasHands = true, canTellLock = true, keys = '⌃⇧⌫', code = null, holdsCli = false } = {}) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
   let now = 0;
   t.mock.method(performance, 'now', () => now);
   const saved = { axiboardUsesScreen: true, workReasoningProvider: 'claude', ...settings };
   const app = createVoiceApp({
     listening: fakeListening(saved).listening,
-    reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => { world.asked += 1; return { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }; } },
+    reasoning: {
+      tmpDir: require('node:os').tmpdir(),
+      run: async ({ onKill }) => {
+        world.asked += 1;
+        const result = answers.shift() ?? DONE;
+        // `holdsCli`: it thinks until it is stopped. An answer given at once can come and be used between two looks of `until`.
+        const cancelled = holdsCli && await new Promise((stop) => { onKill?.(() => stop(true)); });
+        return { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result }), stderr: '', timedOut: false, cancelled };
+      },
+    },
   });
   const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some(uses => uses()), isOpen: new Set(), drawn: [], shortcuts: [] };
   const users = [];
@@ -165,7 +174,7 @@ test('while it goes on a word stops it or pauses it, and none has it go on: a so
 });
 
 test('so do the keys, the lock and the user at the mouse, and "never mind" is a stop', async (t) => {
-  const world = using(t, { answers: ['One', 'Two', 'Three'].map(target => next({ target })) });
+  const world = using(t, { holdsCli: true });
   await world.allowed();
   world.stopped();
   assert.deepEqual([world.plans.current().state, world.made.control.now().why], ['paused', 'screen']);
@@ -207,7 +216,7 @@ test('a switch that is turned off ends the step, and turning it on again does no
 });
 
 test('a CLI that may no longer be asked gets no other picture: the step that asks it ends', async (t) => {
-  const world = using(t);
+  const world = using(t, { holdsCli: true });
   await world.allowed();
   await world.until(() => world.made.control.now().doing === 'thinking');
   world.app.voice.board.thinkers.disallow('codex');

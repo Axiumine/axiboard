@@ -129,10 +129,10 @@ test('a claim is always recorded, and says which claims of others it meets; a fo
   let clock = AT;
   const { dir, store } = makeStore(t, { now: () => clock });
   const until = minutes => new Date(clock + minutes * MINUTE).toISOString();
-  assert.deepEqual(store.claim('sq', 'dev1', '/Users/demo/app', ['src/'], 60), { conflicts: [] });
+  assert.deepEqual(store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 60 }), { conflicts: [] });
   const dev1Until = until(60);
   clock += MINUTE;
-  assert.deepEqual(store.claim('sq', 'dev2', '/Users/demo/app', ['src/parse.js', 'README.md'], 30), {
+  assert.deepEqual(store.claim('sq', 'dev2', { folder: '/Users/demo/app', paths: ['src/parse.js', 'README.md'], minutes: 30 }), {
     conflicts: [{ path: '/Users/demo/app/src/', by: 'dev1', until: dev1Until }],
   });
   assert.deepEqual(store.claims('sq'), [
@@ -143,12 +143,12 @@ test('a claim is always recorded, and says which claims of others it meets; a fo
   assert.equal(modeOf(path.join(dir, 'sq', 'claims.json')), 0o600);
   // Each way: a folder meets what is under it, and the path without its /; a path from another folder is the same path.
   // Each claim of another is said once.
-  assert.deepEqual(store.claim('sq', 'dev3', '/Users/demo/app/src', ['./', '/Users/demo/app/src'], 60).conflicts.map(c => [c.path, c.by]), [
+  assert.deepEqual(store.claim('sq', 'dev3', { folder: '/Users/demo/app/src', paths: ['./', '/Users/demo/app/src'], minutes: 60 }).conflicts.map(c => [c.path, c.by]), [
     ['/Users/demo/app/src/', 'dev1'], ['/Users/demo/app/src/parse.js', 'dev2'],
   ]);
-  assert.deepEqual(store.claim('sq', 'dev4', '/Users/demo/other', ['src/', '../app/srcx'], 60).conflicts, [], 'not inside');
+  assert.deepEqual(store.claim('sq', 'dev4', { folder: '/Users/demo/other', paths: ['src/', '../app/srcx'], minutes: 60 }).conflicts, [], 'not inside');
   // One's own claims meet nothing, and a claim again takes the new time.
-  assert.deepEqual(store.claim('sq', 'dev1', '/Users/demo/app', ['src/'], 120).conflicts.map(c => c.by), ['dev2', 'dev3', 'dev3']);
+  assert.deepEqual(store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 120 }).conflicts.map(c => c.by), ['dev2', 'dev3', 'dev3']);
   assert.equal(store.claims('sq').filter(c => c.by === 'dev1').length, 1);
   assert.equal(store.claims('sq').find(c => c.by === 'dev1').until, until(120));
 });
@@ -156,13 +156,13 @@ test('a claim is always recorded, and says which claims of others it meets; a fo
 test('claims end at their time, and release takes them away: the paths named, or all of a member', (t) => {
   let clock = AT;
   const { store } = makeStore(t, { now: () => clock });
-  store.claim('sq', 'dev1', '/Users/demo/app', ['src/', 'docs/a.md', 'docs/b.md'], 60);
-  store.claim('sq', 'dev2', '/Users/demo/app', ['test/'], 120);
+  store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/', 'docs/a.md', 'docs/b.md'], minutes: 60 });
+  store.claim('sq', 'dev2', { folder: '/Users/demo/app', paths: ['test/'], minutes: 120 });
   clock += 61 * MINUTE;
   assert.deepEqual(store.claims('sq').map(c => [c.path, c.by]), [['/Users/demo/app/test/', 'dev2']], "dev1's are over");
-  assert.deepEqual(store.claim('sq', 'dev3', '/Users/demo/app', ['src/x.js'], 60).conflicts, []);
+  assert.deepEqual(store.claim('sq', 'dev3', { folder: '/Users/demo/app', paths: ['src/x.js'], minutes: 60 }).conflicts, []);
 
-  store.claim('sq', 'dev1', '/Users/demo/app', ['src/', 'docs/a.md', 'docs/b.md'], 60);
+  store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/', 'docs/a.md', 'docs/b.md'], minutes: 60 });
   assert.equal(store.release('sq', 'dev1', ['docs/a.md'], '/Users/demo/app'), 1);
   assert.deepEqual(store.claims('sq').filter(c => c.by === 'dev1').map(c => c.path), ['/Users/demo/app/src/', '/Users/demo/app/docs/b.md']);
   assert.equal(store.release('sq', 'dev1', null), 2);
@@ -174,7 +174,7 @@ test('claims end at their time, and release takes them away: the paths named, or
 test('story.md shows what each member does and the files that are claimed', (t) => {
   const { store } = makeStore(t);
   store.setStatus('sq', 'dev1', { issue: 'The parser', next: 'Tests' });
-  store.claim('sq', 'dev1', '/Users/demo/app', ['src/'], 60);
+  store.claim('sq', 'dev1', { folder: '/Users/demo/app', paths: ['src/'], minutes: 60 });
   const story = fs.readFileSync(store.writeStory('sq', [
     { name: 'lead', cli: 'claude', project: 'App', state: 'idle' },
     { name: 'dev1', cli: 'codex', project: 'App', state: 'working' },

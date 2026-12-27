@@ -24,7 +24,7 @@ export async function applyAndReload(project: ShellProject, state: PlanTabState,
 }
 
 /** Delete a phase (with its items), an item or a todo; the Undo bar of `tab` brings it back. */
-export async function deleteEntry(project: ShellProject, state: PlanTabState, id: string, text: string, tab: string): Promise<void> {
+export async function deleteEntry(project: ShellProject, state: PlanTabState, { id, text, tab }: { id: string; text: string; tab: string }): Promise<void> {
   const error = await changePlan(project, [{ op: 'delete', id }]);
   if (error) { alertOnTarget(error); return; }
   state.undo = { id, text, tab };
@@ -85,7 +85,7 @@ export function showEntryMenu({ project, state, list, index, text, tab, onEdit, 
       { label: 'Move down', disabled: !down, onClick: () => { if (down) void applyAndReload(project, state, [down]); } },
     ] : []),
     { sep: true },
-    { label: deleteLabel, icon: PICONS.trash(13), danger: true, onClick: () => { void deleteEntry(project, state, id, text, tab); } },
+    { label: deleteLabel, icon: PICONS.trash(13), danger: true, onClick: () => { void deleteEntry(project, state, { id, text, tab }); } },
   ];
   call.showContextMenu(items, { anchor });
 }

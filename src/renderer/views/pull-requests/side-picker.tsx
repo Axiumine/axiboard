@@ -7,7 +7,7 @@
 // chosen to the caller, which saves what changed, as GitHub's sidebar does.
 import { nodeOf } from '../../ui/event-target';
 import { StrictMode, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement } from 'react';
+import type { CSSProperties, ReactElement, RefObject } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { PrdAvatar, PrdLabel } from './conversation';
@@ -41,20 +41,17 @@ export function closeOpenSidePicker(): boolean {
   return true;
 }
 
-function SidePicker({ options, chosen, close }: { options: SidePickerOptions; chosen: Set<string>; close: () => void }): ReactElement {
-  const { side, anchor, current, author, read } = options;
+type Candidates = { items: PickItem[]; error: string | null; loaded: boolean; filter: (value: string) => void };
+
+/** The candidates for what is typed in the filter: asked for when the popover opens, then 250 ms after the last key. */
+function useCandidates({ side, author, read }: SidePickerOptions): Candidates {
   const [items, setItems] = useState<PickItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  // The window it opens in, taken once (ui/overlay-target.ts): a menu goes where the user last pressed.
-  const [target] = useState(() => overlayTarget('menu'));
-  const search = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const started = useRef(false);
   const alive = useRef(true);
-  const keyOf = (item: PickItem): string => String(side === 'reviewers' ? item.login : item.id);
 
   const ask = (query: string): void => {
     const mine = ++request.current;
@@ -70,6 +67,28 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
 
   useLayoutEffect(() => {
     alive.current = true;
+    // The candidates are asked for once, when it opens.
+    if (!started.current) { started.current = true; ask(''); }
+    return () => {
+      alive.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filter = (value: string): void => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => ask(value), 250);
+  };
+  return { items, error, loaded, filter };
+}
+
+type Dismiss = { menu: RefObject<HTMLDivElement | null>; search: RefObject<HTMLInputElement | null> };
+
+/** A click outside (but on the gear) or Escape closes the popover; the filter has the cursor when it opens. */
+function useDismiss(anchor: HTMLElement, close: () => void): Dismiss {
+  const menu = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
     const onDown = (e: Event): void => {
       const target = nodeOf(e.target);
       if (!menu.current?.contains(target) && !anchor.contains(target)) close();
@@ -78,56 +97,86 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
     const stopDown = listenOnBothWindows('document', 'pointerdown', (e) => onDown(e), { capture: true });
     const stopKey = listenOnBothWindows('document', 'keydown', (e) => onKey(e), { capture: true });
     search.current?.focus();
-    // The candidates are asked for once, when it opens.
-    if (!started.current) { started.current = true; ask(''); }
     return () => {
-      alive.current = false;
-      clearTimeout(timer.current);
       stopDown();
       stopKey();
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // Neither changes while the popover is open.
+  }, [anchor, close]);
+  return { menu, search };
+}
+
+/** One person or label, with its checkbox. */
+function PickOption({ side, id, item, chosen }: Readonly<{ side: string; id: string; item: PickItem; chosen: Set<string> }>): ReactElement {
+  return (
+    <label className="pr-filter-option">
+      <input
+        type="checkbox"
+        data-key={id}
+        defaultChecked={chosen.has(id)}
+        onChange={(e) => { if (e.target.checked) chosen.add(id); else chosen.delete(id); }}
+      />
+      {side === 'labels'
+        ? <PrdLabel label={item} />
+        : <>
+          <PrdAvatar login={item.login} url={item.avatar} size={16} />
+          <span>{item.login}</span>
+          {item.name ? <span className="pr-muted">{item.name}</span> : null}
+        </>}
+    </label>
+  );
+}
+
+type PickListProps = Readonly<{
+  options: SidePickerOptions;
+  chosen: Set<string>;
+  candidates: Candidates;
+  search: RefObject<HTMLInputElement | null>;
+}>;
+
+/** The candidates, or why none is listed. */
+function PickList({ options, chosen, candidates, search }: PickListProps): ReactElement {
+  const { side, current } = options;
+  const { items, error, loaded } = candidates;
+  const keyOf = (item: PickItem): string => String(side === 'reviewers' ? item.login : item.id);
 
   // What is chosen stays listed even when the search does not find it.
   const shown = [...items];
   for (const [key, value] of current) if (chosen.has(key) && !shown.some(i => keyOf(i) === key)) shown.unshift(value);
 
-  let body: ReactElement | ReactElement[];
-  if (error) body = <div className="pr-muted is-error">{error}</div>;
-  else if (!loaded) body = <div className="pr-muted"><span className="git-loading-dot"></span>Reading…</div>;
-  else if (!shown.length) {
-    body = <div className="pr-muted">{side === 'reviewers' && !(search.current?.value.trim()) ? 'No one else to ask: GitHub takes no review from the pull request\'s author.' : 'Nothing found.'}</div>;
-  } else {
-    body = shown.map((item) => {
-      const key = keyOf(item);
-      return (
-        <label key={key} className="pr-filter-option">
-          <input
-            type="checkbox"
-            data-key={key}
-            defaultChecked={chosen.has(key)}
-            onChange={(e) => { if (e.target.checked) chosen.add(key); else chosen.delete(key); }}
-          />
-          {side === 'labels'
-            ? <PrdLabel label={item} />
-            : <>
-              <PrdAvatar login={item.login} url={item.avatar} size={16} />
-              <span>{item.login}</span>
-              {item.name ? <span className="pr-muted">{item.name}</span> : null}
-            </>}
-        </label>
-      );
-    });
+  if (error) return <div className="pr-muted is-error">{error}</div>;
+  if (!loaded) return <div className="pr-muted"><span className="git-loading-dot"></span>Reading…</div>;
+  if (!shown.length) {
+    return <div className="pr-muted">{side === 'reviewers' && !(search.current?.value.trim()) ? 'No one else to ask: GitHub takes no review from the pull request\'s author.' : 'Nothing found.'}</div>;
   }
+  return (
+    <>
+      {shown.map((item) => {
+        const key = keyOf(item);
+        return <PickOption key={key} side={side} id={key} item={item} chosen={chosen} />;
+      })}
+    </>
+  );
+}
 
+/** Under the gear that opened it, kept inside the window. */
+function menuStyle(anchor: HTMLElement): CSSProperties {
   const rect = anchor.getBoundingClientRect();
-  const style: CSSProperties = {
+  return {
     position: 'fixed',
     top: `${Math.min(rect.bottom + 4, window.innerHeight - 320)}px`,
     left: `${Math.max(8, Math.min(rect.right - 260, window.innerWidth - 268))}px`,
   };
+}
+
+function SidePicker({ options, chosen, close }: { options: SidePickerOptions; chosen: Set<string>; close: () => void }): ReactElement {
+  const { side, anchor } = options;
+  // The window it opens in, taken once (ui/overlay-target.ts): a menu goes where the user last pressed.
+  const [target] = useState(() => overlayTarget('menu'));
+  const { menu, search } = useDismiss(anchor, close);
+  const candidates = useCandidates(options);
   return createPortal(
-    <div className="ctx-menu pr-side-menu" data-react-owned="" style={style} ref={menu}>
+    <div className="ctx-menu pr-side-menu" data-react-owned="" style={menuStyle(anchor)} ref={menu}>
       <input
         type="text"
         className="pr-side-search"
@@ -135,13 +184,9 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
         aria-label="Filter"
         spellCheck={false}
         ref={search}
-        onInput={(e) => {
-          const value = e.currentTarget.value.trim();
-          clearTimeout(timer.current);
-          timer.current = setTimeout(() => ask(value), 250);
-        }}
+        onInput={(e) => candidates.filter(e.currentTarget.value.trim())}
       />
-      <div className="pr-side-options">{body}</div>
+      <div className="pr-side-options"><PickList options={options} chosen={chosen} candidates={candidates} search={search} /></div>
     </div>,
     target.body,
   );

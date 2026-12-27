@@ -300,6 +300,15 @@ describe('links in the output', () => {
     expect(askedOf('openFileInPanel')).toEqual([['s1', '/work/web/a.ts', choices[1]]]);
   });
 
+  test('a choice with no label gets a row with its hint alone', async () => {
+    const choices = [{ filePath: '/work/api/a.ts' }, { filePath: '/work/web/a.ts' }];
+    install({ resolveTerminalFiles: () => [{ choices }] });
+    const { terminal } = make();
+    await handlerOf(terminal).activate({ clientX: 0, clientY: 0 }, 'a.ts');
+    const rows = [...document.querySelectorAll<HTMLElement>('.terminal-file-choices .ctx-item')];
+    expect(rows.map(row => row.querySelector('.ctx-label')?.textContent)).toEqual(['', '']);
+  });
+
   test('the menu opens where the click was, and other keys on a row do nothing', async () => {
     const choices = [{ label: 'api', filePath: '/work/api/a.ts' }, { label: 'web', filePath: '/work/web/a.ts' }];
     install({ resolveTerminalFiles: () => [{ choices }] });

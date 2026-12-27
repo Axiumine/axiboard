@@ -9,7 +9,7 @@
 // reload) is reached through an environment: by default the modules that own
 // them, looked up when the dialog runs; a test hands its own.
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactElement } from 'react';
+import type { CSSProperties, Dispatch, ReactElement, RefObject, SetStateAction } from 'react';
 import { flushSync } from 'react-dom';
 import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -240,67 +240,96 @@ interface PanelProps {
   onExit: (out: Exit) => void;
 }
 
-/** The panel: the frame, the read of the worktree and the diffs a click opens. */
-function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): ReactElement {
+/** What the legacy closure held: the diffs asked for, the newest read, whether a read ever answered, the open files. */
+interface Run {
+  diffs: Map<string, DiffEntry>;
+  request: number;
+  read: boolean;
+  alive: boolean;
+  started: boolean;
+  open: Record<number, boolean>;
+}
+
+/** The panel's state, as the reads change it. */
+interface Setters {
+  setView: Dispatch<SetStateAction<View>>;
+  setBusy: Dispatch<SetStateAction<boolean>>;
+  setOpen: Dispatch<SetStateAction<Record<number, boolean>>>;
+  setSlots: Dispatch<SetStateAction<Record<number, Slot | undefined>>>;
+}
+
+/** One read: of which worktree, what it remembers and where it shows. */
+interface Read {
+  run: Run;
+  projectId: string;
+  path: string;
+  set: Setters;
+}
+
+/** Read the worktree: what it shows is replaced, and the open files close. */
+async function readChanges({ run: r, projectId, path, set }: Read): Promise<void> {
+  const mine = ++r.request;
+  r.diffs.clear();
+  if (r.read) set.setBusy(true);
+  const result = await wtApi<ChangesResult>('getWorktreeChanges', projectId, path);
+  if (mine !== r.request || !r.alive) return;
+  flushSync(() => {
+    set.setBusy(false);
+    r.open = {};
+    set.setOpen({});
+    set.setSlots({});
+    if (!result.ok) {
+      set.setView({ kind: 'error', text: result.error || 'Could not read the worktree.' });
+      return;
+    }
+    r.read = true;
+    set.setView({ kind: 'info', info: result });
+  });
+}
+
+/** Open or close a file of the list; its diff is read once, the first time. */
+async function toggleDiff({ run: r, projectId, path, set }: Read, index: number, change: WtChange): Promise<void> {
+  const opening = !r.open[index];
+  r.open = { ...r.open, [index]: opening };
+  set.setOpen(r.open);
+  if (!opening) return;
+  const cached = r.diffs.get(change.path);
+  if (cached) {
+    set.setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry: cached } }));
+    return;
+  }
+  set.setSlots(prev => ({ ...prev, [index]: { kind: 'loading' } }));
+  const mine = r.request;
+  const result = await wtApi<FileDiffAnswer>('getWorktreeFileDiff', projectId, path, change.path);
+  if (mine !== r.request) return;
+  const entry: DiffEntry = result.ok ? { diff: `${result.diff || ''}`, truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
+  r.diffs.set(change.path, entry);
+  if (r.open[index]) flushSync(() => set.setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry } })));
+}
+
+/** What the panel shows of the worktree, and what reads it, opens a file and folds a folder. */
+function useWtChanges(projectId: string, path: string) {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [slots, setSlots] = useState<Record<number, Slot | undefined>>({});
   const [closedFolders, setClosedFolders] = useState<Set<string>>(() => new Set());
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const latest = useRef(onExit);
-  latest.current = onExit;
-  // What the legacy closure held: the diffs asked for, the newest read, whether a read ever answered, the open files.
   const run = useRef({ diffs: new Map<string, DiffEntry>(), request: 0, read: false, alive: true, started: false, open: {} as Record<number, boolean> });
-
-  const load = async (): Promise<void> => {
-    const r = run.current;
-    const mine = ++r.request;
-    r.diffs.clear();
-    if (r.read) setBusy(true);
-    const result = await wtApi<ChangesResult>('getWorktreeChanges', project.id, wt.path);
-    if (mine !== r.request || !r.alive) return;
-    flushSync(() => {
-      setBusy(false);
-      r.open = {};
-      setOpen({});
-      setSlots({});
-      if (!result.ok) {
-        setView({ kind: 'error', text: result.error || 'Could not read the worktree.' });
-        return;
-      }
-      r.read = true;
-      setView({ kind: 'info', info: result });
-    });
-  };
-
-  const toggle = async (index: number, change: WtChange): Promise<void> => {
-    const r = run.current;
-    const opening = !r.open[index];
-    r.open = { ...r.open, [index]: opening };
-    setOpen(r.open);
-    if (!opening) return;
-    const cached = r.diffs.get(change.path);
-    if (cached) {
-      setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry: cached } }));
-      return;
-    }
-    setSlots(prev => ({ ...prev, [index]: { kind: 'loading' } }));
-    const mine = r.request;
-    const result = await wtApi<FileDiffAnswer>('getWorktreeFileDiff', project.id, wt.path, change.path);
-    if (mine !== r.request) return;
-    const entry: DiffEntry = result.ok ? { diff: `${result.diff || ''}`, truncated: !!result.truncated } : { error: result.error || 'Could not load this diff.' };
-    r.diffs.set(change.path, entry);
-    if (r.open[index]) flushSync(() => setSlots(prev => ({ ...prev, [index]: { kind: 'entry', entry } })));
-  };
-
+  const read = (): Read => ({ run: run.current, projectId, path, set: { setView, setBusy, setOpen, setSlots } });
+  const load = (): Promise<void> => readChanges(read());
+  const toggle = (index: number, change: WtChange): Promise<void> => toggleDiff(read(), index, change);
   const toggleFolder = (key: string): void => setClosedFolders((prev) => {
     const next = new Set(prev);
     if (!next.delete(key)) next.add(key);
     return next;
   });
+  return { view, busy, open, slots, closedFolders, run, load, toggle, toggleFolder };
+}
 
-  // Escape, captured so nothing under the panel sees it; the first read; Close takes the focus.
+/** Escape, captured so nothing under the panel sees it; the first read; Close takes the focus. */
+function usePanelOpened(run: RefObject<Run>, load: () => Promise<void>, closeRef: RefObject<HTMLButtonElement | null>, onExit: (out: Exit) => void): void {
+  const latest = useRef(onExit);
+  latest.current = onExit;
   useLayoutEffect(() => {
     const r = run.current;
     r.alive = true;
@@ -320,6 +349,24 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
       stopKeys();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** "Remove worktree…", the Git tab and Close. */
+function PanelActions({ project, wt, folder, closeRef, onExit }: Readonly<Omit<PanelProps, 'env'> & { closeRef: RefObject<HTMLButtonElement | null> }>): ReactElement {
+  return (
+    <div className="add-project-actions wt-ch-actions">
+      {wt.isMain ? null : <button type="button" className="add-project-cancel-btn wt-ch-remove" data-act="remove" onClick={() => onExit('remove')}>Remove worktree…</button>}
+      {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>{`Open in the ${wtToolName(project.id)} tab`}</button> : null}
+      <button ref={closeRef} type="button" className="add-project-add-btn" data-act="close" onClick={() => onExit(null)}>Close</button>
+    </div>
+  );
+}
+
+/** The panel: the frame, the read of the worktree and the diffs a click opens. */
+function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): ReactElement {
+  const { view, busy, open, slots, closedFolders, run, load, toggle, toggleFolder } = useWtChanges(project.id, wt.path);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  usePanelOpened(run, load, closeRef, onExit);
 
   return (
     <div
@@ -338,11 +385,7 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
         {view.kind === 'error' ? <div className="wt-dialog-error">{view.text}</div> : null}
         {view.kind === 'info' ? <ChangesBody info={view.info} open={open} slots={slots} closedFolders={closedFolders} onToggle={(index, change) => { void toggle(index, change); }} onToggleFolder={toggleFolder} /> : null}
       </div>
-      <div className="add-project-actions wt-ch-actions">
-        {wt.isMain ? null : <button type="button" className="add-project-cancel-btn wt-ch-remove" data-act="remove" onClick={() => onExit('remove')}>Remove worktree…</button>}
-        {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>{`Open in the ${wtToolName(project.id)} tab`}</button> : null}
-        <button ref={closeRef} type="button" className="add-project-add-btn" data-act="close" onClick={() => onExit(null)}>Close</button>
-      </div>
+      <PanelActions project={project} wt={wt} folder={folder} closeRef={closeRef} onExit={onExit} />
     </div>
   );
 }

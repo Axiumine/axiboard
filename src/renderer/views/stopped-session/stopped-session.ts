@@ -317,17 +317,34 @@ function bindStoppedSession(): void {
   bindLoadEarlier(stoppedEl('load-earlier-btn'));
 }
 
+function endPress(): void {
+  if (!stoppedView?.press) return;
+  stoppedView.press = null;
+  paintLoadEarlier();
+}
+
+/** The arrows choose how many earlier messages to load; Escape lets go of a press. */
+function onEarlierKey(event: KeyboardEvent): void {
+  if (!stoppedView) return;
+  if (event.key === 'Escape' && stoppedView.press) {
+    endPress();
+  } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    const last = earlierChoices(stoppedView.earlier).length - 1;
+    stoppedView.choice = Math.max(0, Math.min(stoppedView.choice + (event.key === 'ArrowUp' ? 1 : -1), last));
+    paintLoadEarlier();
+  } else {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 function bindLoadEarlier(target: HTMLElement): void {
   const movePress = (event: MouseEvent): void => {
     const { press, earlier } = present(stoppedView, 'stopped session');
     const held = present(press, 'press');
     held.up = held.from - event.clientY;
     held.count = earlierChoiceAt(earlierChoices(earlier), held.up);
-    paintLoadEarlier();
-  };
-  const endPress = (): void => {
-    if (!stoppedView?.press) return;
-    stoppedView.press = null;
     paintLoadEarlier();
   };
   target.addEventListener('pointerdown', (event) => {
@@ -354,18 +371,5 @@ function bindLoadEarlier(target: HTMLElement): void {
     const choices = earlierChoices(stoppedView.earlier);
     if (choices.length) void loadEarlierMessages(choices[Math.min(stoppedView.choice, choices.length - 1)]);
   });
-  target.addEventListener('keydown', (event) => {
-    if (!stoppedView) return;
-    if (event.key === 'Escape' && stoppedView.press) {
-      endPress();
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      const last = earlierChoices(stoppedView.earlier).length - 1;
-      stoppedView.choice = Math.max(0, Math.min(stoppedView.choice + (event.key === 'ArrowUp' ? 1 : -1), last));
-      paintLoadEarlier();
-    } else {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  });
+  target.addEventListener('keydown', onEarlierKey);
 }

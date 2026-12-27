@@ -142,18 +142,13 @@ function partOf(dialog: HTMLElement, selector: string): HTMLElement {
 function asText(value: string | undefined): string;
 function asText(value: string | undefined): unknown { return value; }
 
-/**
- * Ask for a message and commit what is staged in `repoPath`, a folder
- * attached to the project. Resolves { ok, hash, branch } after a commit, or
- * null when the dialog was cancelled. A failure stays in the dialog, with
- * git's own words and the message as typed.
- */
-export function openCommitDialog({ projectId, repoPath }: { projectId?: string; repoPath?: string } = {}): Promise<CommitResult | null> {
-  return new Promise((resolve) => {
-    const key = `${projectId}\u0000${repoPath}`;
-    const repoName = String(repoPath).split(/[\\/]/).filter(Boolean).pop() || String(repoPath);
-    const commitKey = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘+Enter' : 'Ctrl+Enter';
-    const bodyHtml = `
+/** Who hears how the dialog ended. */
+type Done = (result: CommitResult | null) => void;
+
+function commitBodyHtml(repoPath: string | undefined): string {
+  const repoName = String(repoPath).split(/[\\/]/).filter(Boolean).pop() || String(repoPath);
+  const commitKey = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘+Enter' : 'Ctrl+Enter';
+  return `
       <div class="git-commit-target">
         <span class="git-commit-repo" title="${escapeAttr(repoPath)}">${escapeHtml(repoName)}</span>
         <span class="git-commit-branch">Reading repository…</span>
@@ -168,102 +163,152 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
         <textarea id="git-commit-message" class="gg-field-input" rows="7" placeholder="Subject, then a blank line and the details"></textarea>
         <div class="git-commit-hint">The first line is the subject. ${commitKey} commits, Esc cancels.</div>
       </div>`;
+}
 
-    const pid = asText(projectId);
-    const path = asText(repoPath);
-    let target: CommitTarget | null = null;
-    const handle = pageDeps.gitGraphOpenDialog({
+/** One open Commit Staged Changes dialog: its parts, and what it has read of the repository. */
+class CommitDialog {
+  private readonly key: string;
+  private readonly pid: string;
+  private readonly path: string;
+  private readonly resolve: Done;
+  private target: CommitTarget | null = null;
+  private readonly handle: ReturnType<typeof pageDeps.gitGraphOpenDialog>;
+  private readonly input: HTMLTextAreaElement;
+  private readonly slot: HTMLElement;
+  private readonly primary: HTMLButtonElement;
+
+  constructor(projectId: string | undefined, repoPath: string | undefined, resolve: Done) {
+    this.key = `${projectId}\u0000${repoPath}`;
+    this.pid = asText(projectId);
+    this.path = asText(repoPath);
+    this.resolve = resolve;
+    this.handle = this.open(commitBodyHtml(repoPath));
+    const { dialog } = this.handle;
+    dialog.className += ' git-commit-dialog';
+    this.input = present(dialog.querySelector<HTMLTextAreaElement>('#git-commit-message'), '#git-commit-message');
+    this.slot = partOf(dialog, '.git-commit-input-actions');
+    this.primary = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
+    this.input.value = gitCommitDrafts.get(this.key) || '';
+    if (this.input.setSelectionRange) this.input.setSelectionRange(this.input.value.length, this.input.value.length);
+    this.input.oninput = () => { this.remember(); this.sync(); };
+    this.sync();
+  }
+
+  /** Read the repository, then give each input action its place. */
+  start(): void {
+    const ready = this.readTarget();
+    const context: CommitInputContext = {
+      projectId: this.pid, repoPath: this.path, input: this.input, slot: this.slot,
+      getMessage: () => this.input.value, setMessage: (text) => { this.setMessage(text); }, ready,
+    };
+    addInputActions(context);
+  }
+
+  private open(bodyHtml: string): ReturnType<typeof pageDeps.gitGraphOpenDialog> {
+    return pageDeps.gitGraphOpenDialog({
       title: 'Commit Staged Changes',
       bodyHtml,
       primaryLabel: 'Commit',
       focusSelector: '#git-commit-message',
       // A button of the slot keeps its own Enter, and Enter in the message is a new line.
       modifierEnterOnly: true,
-      canSubmit: () => canCommit(),
+      canSubmit: () => this.canCommit(),
       // While git (and the hooks) run, Cancel and Escape stop them.
-      onBusyCancel: () => window.api.cancelGitGraphAction(pid, path, 'commitStaged'),
-      onCancel: () => resolve(null),
-      onSubmit: () => submit(),
-      onIdle: () => sync(),
+      onBusyCancel: () => window.api.cancelGitGraphAction(this.pid, this.path, 'commitStaged'),
+      onCancel: () => this.resolve(null),
+      onSubmit: () => this.submit(),
+      onIdle: () => this.sync(),
     });
-    const { dialog } = handle;
-    dialog.className += ' git-commit-dialog';
-    const input = present(dialog.querySelector<HTMLTextAreaElement>('#git-commit-message'), '#git-commit-message');
-    const slot = partOf(dialog, '.git-commit-input-actions');
-    const primary = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
-    input.value = gitCommitDrafts.get(key) || '';
-    if (input.setSelectionRange) input.setSelectionRange(input.value.length, input.value.length);
+  }
 
-    function canCommit(): boolean {
-      return !!(target && target.stagedFiles.length && input.value.trim());
-    }
-    function sync(): void {
-      primary.disabled = !canCommit();
-    }
-    function remember(): void {
-      if (input.value) gitCommitDrafts.set(key, input.value);
-      else gitCommitDrafts.delete(key);
-    }
-    function setMessage(text: unknown): void {
-      input.value = String(text ?? '');
-      remember();
-      sync();
-    }
-    input.oninput = () => { remember(); sync(); };
-    sync();
+  private canCommit(): boolean {
+    return !!(this.target && this.target.stagedFiles.length && this.input.value.trim());
+  }
 
-    async function readTarget(): Promise<CommitTarget | null> {
-      try {
-        target = await gitCommitReadTarget(pid, path);
-      } catch (err) {
-        target = null;
-        partOf(dialog, '.git-commit-branch').textContent = '';
-        handle.showError(errorMessage(err));
-        sync();
-        return null;
-      }
-      partOf(dialog, '.git-commit-branch').textContent = `Branch: ${gitCommitBranchLabel(target)}`;
-      partOf(dialog, '.git-commit-count').textContent = gitCommitCountLabel(target.stagedFiles.length);
-      const warning = partOf(dialog, '.git-commit-detached');
-      warning.hidden = !target.detached;
-      if (target.detached) warning.textContent = 'HEAD is detached: this commit will be on no branch. Create a branch afterwards to keep it.';
-      sync();
-      return target;
-    }
+  private sync(): void {
+    this.primary.disabled = !this.canCommit();
+  }
 
-    async function submit(): Promise<void> {
-      const message = input.value;
-      let result: CommitResult | null | undefined;
-      try {
-        const current = present(target, 'target of the commit');
-        result = (await window.api.runGitGraphAction(pid, path, 'commitStaged', {
-          message,
-          expectedBranch: current.detached ? 'HEAD' : current.branch || undefined,
-        }));
-      } catch (err) {
-        result = { error: errorMessage(err) };
-      }
-      // A hook can change files and the index even when it stops the commit.
-      gitCommitRefreshViews(pid);
-      if (!result || result.error || !result.ok) {
-        await readTarget();
-        throw new Error(gitCommitErrorText(result && result.error));
-      }
-      gitCommitDrafts.delete(key);
-      handle.close();
-      showCommitToast(gitCommitDoneText(result, message));
-      resolve(result);
-    }
+  private remember(): void {
+    if (this.input.value) gitCommitDrafts.set(this.key, this.input.value);
+    else gitCommitDrafts.delete(this.key);
+  }
 
-    const ready = readTarget();
-    const context: CommitInputContext = { projectId: pid, repoPath: path, input, slot, getMessage: () => input.value, setMessage, ready };
-    for (const build of gitCommitInputActions) {
-      try {
-        const element = build(context);
-        if (element) slot.appendChild(element); // a builder may also draw into the slot itself (the Write button does, through React)
-      } catch (err) {
-        console.error('[git-commit] an input action failed', err);
-      }
+  private setMessage(text: unknown): void {
+    this.input.value = String(text ?? '');
+    this.remember();
+    this.sync();
+  }
+
+  private async readTarget(): Promise<CommitTarget | null> {
+    const { dialog } = this.handle;
+    try {
+      this.target = await gitCommitReadTarget(this.pid, this.path);
+    } catch (err) {
+      this.target = null;
+      partOf(dialog, '.git-commit-branch').textContent = '';
+      this.handle.showError(errorMessage(err));
+      this.sync();
+      return null;
     }
+    showTarget(dialog, this.target);
+    this.sync();
+    return this.target;
+  }
+
+  private async submit(): Promise<void> {
+    const message = this.input.value;
+    let result: CommitResult | null | undefined;
+    try {
+      const current = present(this.target, 'target of the commit');
+      result = (await window.api.runGitGraphAction(this.pid, this.path, 'commitStaged', {
+        message,
+        expectedBranch: current.detached ? 'HEAD' : current.branch || undefined,
+      }));
+    } catch (err) {
+      result = { error: errorMessage(err) };
+    }
+    // A hook can change files and the index even when it stops the commit.
+    gitCommitRefreshViews(this.pid);
+    if (!result || result.error || !result.ok) {
+      await this.readTarget();
+      throw new Error(gitCommitErrorText(result && result.error));
+    }
+    gitCommitDrafts.delete(this.key);
+    this.handle.close();
+    showCommitToast(gitCommitDoneText(result, message));
+    this.resolve(result);
+  }
+}
+
+/** The branch, the number of staged files and, with HEAD detached, the warning. */
+function showTarget(dialog: HTMLElement, target: CommitTarget): void {
+  partOf(dialog, '.git-commit-branch').textContent = `Branch: ${gitCommitBranchLabel(target)}`;
+  partOf(dialog, '.git-commit-count').textContent = gitCommitCountLabel(target.stagedFiles.length);
+  const warning = partOf(dialog, '.git-commit-detached');
+  warning.hidden = !target.detached;
+  if (target.detached) warning.textContent = 'HEAD is detached: this commit will be on no branch. Create a branch afterwards to keep it.';
+}
+
+function addInputActions(context: CommitInputContext): void {
+  for (const build of gitCommitInputActions) {
+    try {
+      const element = build(context);
+      if (element) context.slot.appendChild(element); // a builder may also draw into the slot itself (the Write button does, through React)
+    } catch (err) {
+      console.error('[git-commit] an input action failed', err);
+    }
+  }
+}
+
+/**
+ * Ask for a message and commit what is staged in `repoPath`, a folder
+ * attached to the project. Resolves { ok, hash, branch } after a commit, or
+ * null when the dialog was cancelled. A failure stays in the dialog, with
+ * git's own words and the message as typed.
+ */
+export function openCommitDialog({ projectId, repoPath }: { projectId?: string; repoPath?: string } = {}): Promise<CommitResult | null> {
+  return new Promise((resolve) => {
+    new CommitDialog(projectId, repoPath, resolve).start();
   });
 }

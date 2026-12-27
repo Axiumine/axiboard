@@ -127,7 +127,7 @@ describe('Project Files search goldens', () => {
     return log;
   });
 
-  t('context-world.menus', async (m) => {
+  t('context-menus', async (m) => {
     const { container, project, root, s } = open(m, { query: 'Hello', replace: 'Bye' });
     const log: unknown[] = [];
     call(m, 'renderFilesSearch', project, root, container);

@@ -6440,14 +6440,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/pull-requests/list.golden.test.tsx": {
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
-      "count": 1
-    }
-  },
   "src/renderer/views/pull-requests/list.tsx": {
     "complexity": {
       "count": 5

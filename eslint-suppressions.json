@@ -5080,7 +5080,7 @@
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/prefer-read-only-props": {
       "count": 4

@@ -61,7 +61,9 @@ function useSameScroll({ stage }: Places, scrolled: RefObject<number>): void {
   useLayoutEffect(() => {
     const view = present(stage.current, 'stage');
     view.scrollTop = scrolled.current;
-    return () => { scrolled.current = view.scrollTop; };
+    return () => {
+      scrolled.current = view.scrollTop;
+    };
   }, [stage, scrolled]);
 }
 
@@ -71,7 +73,18 @@ function Start({ edit }: Readonly<{ edit: EditNow }>): ReactElement {
     <div className="ov-e-start">
       <span id="ov-e-start">Start from</span>
       <span role="group" aria-labelledby="ov-e-start">
-        {START_NAMES.map(([from, name]) => <button key={from} type="button" className="ws-ghost ws-ghost--sm" onClick={() => { edit.start(from); }}>{name}</button>)}
+        {START_NAMES.map(([from, name]) => (
+          <button
+            key={from}
+            type="button"
+            className="ws-ghost ws-ghost--sm"
+            onClick={() => {
+              edit.start(from);
+            }}
+          >
+            {name}
+          </button>
+        ))}
       </span>
       <span className="ov-e-hint">Drag to move, by the corner to resize. On a widget the arrows move it, with Shift they resize it, and Delete removes it.</span>
     </div>
@@ -93,14 +106,27 @@ function useCatalogue(room: Room) {
   const isShown = room === 'beside' || (room === 'over' && isOpen);
   const isOver = room === 'over' && isOpen;
   // It was opened by its button, which is where the focus goes back to.
-  useEffect(() => { if (isOver) search.current?.focus(); }, [isOver]);
+  useEffect(() => {
+    if (isOver) search.current?.focus();
+  }, [isOver]);
   const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
   }, []);
   /** Where one starts from: the search, or the button that opens the catalogue. */
-  const focus = useCallback(() => { (search.current ?? button.current)?.focus(); }, []);
-  const picker = room === 'over' ? { button, isOpen, onPress: () => { setOpen(open => !open); } } : null;
+  const focus = useCallback(() => {
+    (search.current ?? button.current)?.focus();
+  }, []);
+  const picker =
+    room === 'over'
+      ? {
+          button,
+          isOpen,
+          onPress: () => {
+            setOpen((open) => !open);
+          },
+        }
+      : null;
   return { search, isShown, isOver, close, focus, picker };
 }
 
@@ -131,11 +157,21 @@ function useScopeQuestion(open: OpenEdit, edit: EditNow, onStart: () => void) {
   };
 }
 
-type EditViewProps = Shown & Readonly<{
-  open: OpenEdit;
-  /** How far the Overview was scrolled; it is given back when the edit ends. */
-  scrolled: RefObject<number>;
-}>;
+function NoRoom(): ReactElement {
+  return (
+    <div className="git-empty-state">
+      <div className="git-empty-title">There is no room to edit the Overview</div>
+      <div>Make the window wider, or hide the sidebar. What you changed is still here.</div>
+    </div>
+  );
+}
+
+type EditViewProps = Shown &
+  Readonly<{
+    open: OpenEdit;
+    /** How far the Overview was scrolled; it is given back when the edit ends. */
+    scrolled: RefObject<number>;
+  }>;
 
 export function EditView({ open, scrolled, ...shown }: EditViewProps): ReactElement {
   const places = usePlaces();
@@ -156,18 +192,19 @@ export function EditView({ open, scrolled, ...shown }: EditViewProps): ReactElem
   const onShow = (id: string): void => {
     if (catalogue.isOver) catalogue.close();
     slotIn(board, id)?.focus({ preventScroll: true });
-    showPlace(places, present(items.find(one => one.id === id), 'widget to show'));
+    showPlace(
+      places,
+      present(
+        items.find((one) => one.id === id),
+        'widget to show',
+      ),
+    );
   };
   const isNarrow = room === 'narrow';
   return (
     <div className={`ov-e-editor is-${room}`} ref={editor} role="region" aria-label="Edit overview">
       <EditBar edit={edit} onScope={question.ask} picker={catalogue.picker} isNarrow={isNarrow} />
-      {isNarrow ? (
-        <div className="git-empty-state">
-          <div className="git-empty-title">There is no room to edit the Overview</div>
-          <div>Make the window wider, or hide the sidebar. What you changed is still here.</div>
-        </div>
-      ) : null}
+      {isNarrow ? <NoRoom /> : null}
       <div className="ov-e-main" hidden={isNarrow}>
         {catalogue.isShown ? <Catalogue placed={placed} search={catalogue.search} drag={drag} onAdd={edit.add} onShow={onShow} /> : null}
         <div className="ov-e-stage" ref={stage}>
@@ -175,8 +212,12 @@ export function EditView({ open, scrolled, ...shown }: EditViewProps): ReactElem
           <EditGrid {...shown} board={board} items={items} drag={drag} added={last.isNew ? last.id : null} onRemove={edit.remove} onEmptied={catalogue.focus} />
         </div>
       </div>
-      <div className="ov-e-ghost" ref={ghost} hidden={drag.held?.how !== 'new'} aria-hidden="true">{titleOf(drag.held?.id ?? '')}</div>
-      <div className="ov-w-hidden" role="status" aria-live="polite"><span key={last.turn}>{last.text}</span></div>
+      <div className="ov-e-ghost" ref={ghost} hidden={drag.held?.how !== 'new'} aria-hidden="true">
+        {titleOf(drag.held?.id ?? '')}
+      </div>
+      <div className="ov-w-hidden" role="status" aria-live="polite">
+        <span key={last.turn}>{last.text}</span>
+      </div>
       <Dialogs open={open} edit={edit} asksScope={question.isAsked} onChosen={question.onChosen} onCancel={question.onCancel} />
     </div>
   );
